@@ -1,0 +1,82 @@
+// Dev mode, brought over from the browser game: the key ` (or F1), or from the menu. Hero, Move, World, Test.
+// Nothing here is part of the game itself: it is for trying things out. The first change to a hero keeps a copy of how he was.
+using System;
+using UnityEngine;
+
+namespace SpireTest
+{
+    public static class Dev
+    {
+        public static string Page = "Hero"; public static bool Free, One, Place, NoText; public static int Fly; public static float FlySpeed = 14, Run = 1, Speed = 1, Wind = 1, WindFrom = .57f; public static int Sky = -9; static Vector3 was; static float alt;
+        public static void Reset() { Page = "Hero"; Free = One = Place = NoText = false; Fly = 0; FlySpeed = 14; Run = Speed = Wind = 1; WindFrom = .57f; Sky = -9; }
+        static string K(Hero P) { return "spire.dev.copy." + P.c.id; }
+        // how he was before the first change
+        public static void Touch(Hero P) { if (In.Robot || PlayerPrefs.HasKey(K(P))) return; Game.I.Save(); PlayerPrefs.SetString(K(P), Game.I.Pack()); PlayerPrefs.Save(); }
+        public static void Restore(Hero P) { if (!PlayerPrefs.HasKey(K(P))) { Hud.Note("This hero has not been changed", 1.6f); return; } Game.I.Unpack(PlayerPrefs.GetString(K(P))); PlayerPrefs.DeleteKey(K(P)); PlayerPrefs.Save(); Hud.Note("Hero restored", 1.6f); }
+        public static void Level(Hero P, int n) { Touch(P); P.level = Mathf.Clamp(n, 1, 50); P.xp = 0; Game.I.Save(); }
+        public static void All(Hero P, bool upgrades) { Touch(P); for (int i = 0; i < P.c.skills.Length; i++) { if (P.own[i] < 0) { P.own[i] = 0; int s = Array.IndexOf(P.slots, -1); if (s >= 0) P.slots[s] = i; } if (upgrades) P.own[i] = 7; } Game.I.Save(); }
+        public static void Before(Hero P) { was = P.pos; }
+        public static void Tick(Hero P, float dt)
+        {
+            Swing.Blow = Wind; Swing.From = WindFrom; if (Game.God && !P.down) P.hp = 100; if (Free) { P.energy = 100; P.stamina = P.stamina < 60 ? 100 : P.stamina; for (int i = 0; i < P.ready.Length; i++) P.ready[i] = 0; P.classReady = 0; } if (One) foreach (var f in Fight.Foes) if (f.hp > 1) f.hp = 1;
+            if (Hud.Open && Fly > 0) { P.pos = was; P.height = alt; P.Hover(); return; }
+            if (Fly > 0)
+            {
+                float f = (In.Held(Act.Fwd) ? 1 : 0) - (In.Held(Act.Back) ? 1 : 0), r = (In.Held(Act.Right) ? 1 : 0) - (In.Held(Act.Left) ? 1 : 0), u = (In.Held(Act.Dodge) ? 1 : 0) - (In.Held(Act.Launch) ? 1 : 0), v = FlySpeed * (In.Held(Act.Sprint) ? 3 : 1); var d = new Vector3(Mathf.Sin(Cam.Yaw) * f + Mathf.Cos(Cam.Yaw) * r, 0, Mathf.Cos(Cam.Yaw) * f - Mathf.Sin(Cam.Yaw) * r); if (d.sqrMagnitude > 1) d.Normalize();
+                P.pos = was + d * v * dt; if (Fly == 1) P.pos = P.Inside(P.pos); alt = Mathf.Max(0, alt + u * v * .8f * dt); P.height = alt; P.Hover(); if (d.sqrMagnitude > .01f) P.a = Mathf.Atan2(d.x, d.z);
+            }
+            else { alt = P.height; if (Run > 1.01f && !Hud.Open && !P.down) { var d = P.pos - was; d.y = 0; if (d.magnitude > 1e-4f && d.magnitude < 1.5f) P.pos = P.Inside(P.pos + d * (Run - 1)); } }
+        }
+        public static void Bring(string kind) { var P = Fight.P; if (Game.Now != Mode.Spire || !Fight.Active) { Hud.Note("Only inside the Spire", 1.6f); return; } var at = P.pos + new Vector3(Mathf.Sin(Cam.Yaw), 0, Mathf.Cos(Cam.Yaw)) * 6; Fight.Foes.Add(new Foe(kind, P.Inside(at), Fight.Floor)); }
+        public static void Fell() { foreach (var f in Fight.Foes.ToArray()) if (f.Hittable) { f.hp = Mathf.Min(f.hp, 1); f.Hurt(5, Fight.P.a, 2, 2, true); } }
+    }
+
+    public static partial class Hud
+    {
+        static float devY, devTo; static readonly string[] Pages = { "Hero", "Move", "World", "Test" };
+        static void Slide(int id, float x, float y, float w, string s, ref float v, float lo, float hi, float step, Func<float, string> show)
+        {
+            Text(x, y, 170, 40, s, 19, Cream, TextAnchor.MiddleLeft); float X = x + 175, ww = w - 175 - 90, k = Mathf.InverseLerp(lo, hi, v); Box(X, y + 17, ww, 6, Ink2, 3); Box(X, y + 17, ww * k, 6, Lilac, 3); Dot(X + ww * k, y + 20, 10, drag == id || Over(X - 10, y, ww + 20, 40) ? Cream : GoldC); Text(X + ww + 14, y, 76, 40, show(v), 19, GoldC, TextAnchor.MiddleRight);
+            if (click && Over(X - 12, y, ww + 24, 40)) { click = false; drag = id; } if (drag == id && held) { float n = Mathf.Lerp(lo, hi, Mathf.Clamp01((mouse.x - X) / ww)); v = Mathf.Round(n / step) * step; }
+        }
+        static bool Tick_(float x, float y, float w, string s, bool on) { Box(x, y + 6, 28, 28, Ink2, 6); Edge(x, y + 6, 28, 28, on ? GoldC : No, 2, 6); if (on) Box(x + 6, y + 12, 16, 16, GoldC, 3); Text(x + 42, y, w - 42, 40, s, 20, Cream, TextAnchor.MiddleLeft); return Hit(x, y, w, 40); }
+        static void Title(float x, ref float y, string s) { y += 8; Text(x, y, 400, 32, s, 22, GoldC, TextAnchor.MiddleLeft, true); y += 38; }
+        // buttons in a row that break into the next one
+        static int Row(float x, ref float y, float w, string[] names, int on, int per) { int hit = -1; float bw = (w - (per - 1) * 8) / per; for (int i = 0; i < names.Length; i++) { if (Btn(x + i % per * (bw + 8), y + i / per * 48, bw, 40, names[i], i == on, true, 18)) hit = i; } y += (names.Length + per - 1) / per * 48 + 4; return hit; }
+        static void DevMenu(Hero P)
+        {
+            float x = 24, y0 = 24, w = 560, h = H - 48, X = x + 30, ww = w - 60, y = y0 + 84; Sheet(x, y0, w, h, "Dev mode", null); Text(x + w - 190, y0 + 24, 130, 30, "Key: `  or F1", 17, Dim, TextAnchor.MiddleRight); if (Btn(x + w - 52, y0 + 18, 38, 38, "x", false, true, 20)) Game.Next = () => Show(Panel.None);
+            int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), 4); if (p >= 0) Dev.Page = Pages[p]; y += 2;
+            if (Dev.Page == "Hero")
+            {
+                Title(X, ref y, "Level"); float l = P.level; Slide(200, X, y, ww, "Level", ref l, 1, 50, 1, v => v.ToString("0")); if ((int)l != P.level) Dev.Level(P, (int)l); y += 46; int q = Row(X, ref y, ww, new[] { "1", "10", "25", "50" }, -1, 4); if (q >= 0) Dev.Level(P, new[] { 1, 10, 25, 50 }[q]);
+                q = Row(X, ref y, ww, new[] { "Learn every skill", "And every upgrade" }, -1, 2); if (q >= 0) Dev.All(P, q == 1);
+                Title(X, ref y, "Class"); var N = new string[DB.Classes.Length]; for (int i = 0; i < N.Length; i++) N[i] = DB.Classes[i].name; q = Row(X, ref y, ww, N, Game.I.classI, 3); if (q >= 0 && q != Game.I.classI) Game.Next = () => Game.I.Become(q, P.female); q = Row(X, ref y, ww, new[] { "Male", "Female" }, P.female ? 1 : 0, 2); if (q >= 0 && q == 1 != P.female) Game.Next = () => Game.I.Become(Game.I.classI, q == 1);
+                Title(X, ref y, "In a fight"); if (Tick_(X, y, ww, "Never hurt", Game.God)) Game.God = !Game.God; y += 42; if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 42; if (Tick_(X, y, ww, "One blow is enough", Dev.One)) Dev.One = !Dev.One; y += 48;
+                q = Row(X, ref y, ww, new[] { "Heal", "Restore my hero" }, -1, 2); if (q == 0) { P.hp = 100; P.energy = 100; P.stamina = 100; } if (q == 1) Game.Next = () => Dev.Restore(P); Text(X, y, ww, 60, "The first change keeps a copy of your hero.", 16, Dim, TextAnchor.UpperLeft, false, true);
+            }
+            else if (Dev.Page == "Move")
+            {
+                Title(X, ref y, "Flying"); int q = Row(X, ref y, ww, new[] { "On foot", "Fly", "No clip" }, Dev.Fly, 3); if (q >= 0) { Dev.Fly = q; Note(q > 0 ? "Space goes up, C goes down, Shift is faster" : "On foot", 2); }
+                Slide(210, X, y, ww, "Flying speed", ref Dev.FlySpeed, 4, 80, 2, v => v.ToString("0") + " m/s"); y += 44; Slide(211, X, y, ww, "Running speed", ref Dev.Run, 1, 6, .5f, v => v.ToString("0.0") + "x"); y += 52;
+                Title(X, ref y, "Go to"); q = Row(X, ref y, ww, new[] { "The city", "Class and creator" }, -1, 2); if (q == 0) Game.Next = () => Game.I.ToCity(); if (q == 1) Game.Next = Game.I.ToPick;
+                Title(X, ref y, "Levels of the Spire"); var N = new string[10]; for (int i = 0; i < 10; i++) N[i] = i + 1 + "  " + DB.Floors[i].n; q = Row(X, ref y, ww, N, Game.Now == Mode.Spire ? Fight.Floor - 1 : -1, 2); if (q >= 0) Game.Next = () => { Game.I.Enter(q + 1); Show(Panel.None); };
+                q = Row(X, ref y, ww, new[] { "Straight to the lord of this level", "All ten levels open" }, Game.OpenAll ? 1 : -1, 2); if (q == 0) { if (Game.Now == Mode.Spire) Game.Next = () => { Fight.StartWave(4); Show(Panel.None); }; else Note("Go into a level first", 1.6f); } if (q == 1) Game.OpenAll = !Game.OpenAll;
+            }
+            else if (Dev.Page == "World")
+            {
+                Title(X, ref y, "Speed of the game"); Slide(220, X, y, ww, "Speed", ref Dev.Speed, 0, 4, .1f, v => v < .05f ? "stopped" : v.ToString("0.0") + "x"); y += 46; var S = new[] { 0, .25f, .5f, 1, 2, 4 }; int on = Array.FindIndex(S, v => Mathf.Abs(v - Dev.Speed) < .01f), q = Row(X, ref y, ww, new[] { "Stop", "0.25x", "0.5x", "1x", "2x", "4x" }, on, 6); if (q >= 0) Dev.Speed = S[q];
+                Title(X, ref y, "Sky and light"); var N = new string[12]; N[0] = "As it is"; N[1] = "The city"; for (int i = 0; i < 10; i++) N[i + 2] = DB.Floors[i].n; q = Row(X, ref y, ww, N, Dev.Sky == -9 ? 0 : Dev.Sky + 1, 3); if (q >= 0) { Dev.Sky = q == 0 ? -9 : q - 1; Game.I.Air(q == 0 ? Game.Now == Mode.Spire ? Fight.Floor : Game.Now == Mode.Pick ? -1 : 0 : q - 1); }
+                Title(X, ref y, "Wind, in cloth and hair"); Slide(221, X, y, ww, "Strength", ref Dev.Wind, 0, 6, .1f, v => v.ToString("0.0")); y += 44; Slide(223, X, y, ww, "Body physics", ref Rig.Soft, 0, 2, .1f, v => v < .05f ? "off" : v.ToString("0.0")); y += 44; if (Btn(X, y, ww, 38, Rig.Plain ? "Figures: plain, put the armour on" : "Figures: in armour, take it off", false, true, 17)) { Rig.Plain = !Rig.Plain; Game.I.Redress(); } y += 46; Slide(222, X, y, ww, "Where it blows", ref Dev.WindFrom, 0, 6.28f, .05f, v => Mathf.Round(v * 57.3f) + "°"); y += 48; if (Btn(X, y, ww, 40, "One strong gust", false, true, 18)) P.rig.Gust(new Vector3(Mathf.Sin(Dev.WindFrom), .25f, Mathf.Cos(Dev.WindFrom)) * 9); y += 50;
+                Title(X, ref y, "Picture"); if (Tick_(X, y, ww, "Show place and frame rate", Dev.Place)) Dev.Place = !Dev.Place; y += 42; if (Tick_(X, y, ww, "Hide the screen texts", Dev.NoText)) Dev.NoText = !Dev.NoText;
+            }
+            else
+            {
+                Title(X, ref y, "Bring a creature here"); int q = Row(X, ref y, ww, new[] { "Fighter", "Leaper", "Caster", "The lord" }, -1, 4); if (q >= 0) Dev.Bring(new[] { "grunt", "skirm", "caster", "boss" }[q]); q = Row(X, ref y, ww, new[] { "Knock out everything", "Next wave" }, -1, 2); if (q == 0) Dev.Fell(); if (q == 1 && Game.Now == Mode.Spire) Game.Next = () => Fight.StartWave(Mathf.Min(4, Fight.Wave + 1));
+                Title(X, ref y, "Skills, without their price"); if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 48; var N = new string[P.c.skills.Length]; for (int i = 0; i < N.Length; i++) N[i] = P.c.skills[i].name; q = Row(X, ref y, ww, N, -1, 2); if (q >= 0) { int s = q; Game.Next = () => { Show(Panel.None); if (P.peace) { Note("Only inside the Spire", 1.6f); return; } P.Begin(P.c.skills[s].move, P.CastOf(s)); }; }
+                Title(X, ref y, "Photo"); if (Btn(X, y, ww, 40, "Take a photo for Discord (F2)", false, true, 18)) Game.Next = () => { Show(Panel.None); Photo.Take(null); };
+            }
+        }
+        static void DevLine(Hero P) { if (!Dev.Place) return; string s = "x " + P.pos.x.ToString("0.0") + "   z " + P.pos.z.ToString("0.0") + "   up " + P.height.ToString("0.0") + "   " + fps.ToString("0") + " fps" + (Dev.Speed != 1 ? "   speed " + Dev.Speed.ToString("0.0") + "x" : "") + (Dev.Fly > 0 ? "   flying" : ""); Box(W / 2 - 230, 60, 460, 34, Ink, 8); Text(W / 2 - 230, 60, 460, 34, s, 17, Cream, TextAnchor.MiddleCenter); }
+    }
+}

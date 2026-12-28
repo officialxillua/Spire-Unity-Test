@@ -1,0 +1,4 @@
+The water's normals, pattern and net of light (normal, pattern, net) come from
+"Water System for Unity URP" by LazySakana, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+https://www.fab.com/listings/db5a4da2-8c0c-427a-93d0-d4189fcba397
+Changed: made smaller and drawn by a new shader. This credit must appear in the released game.

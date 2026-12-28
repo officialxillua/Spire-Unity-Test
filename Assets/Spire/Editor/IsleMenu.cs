@@ -1,0 +1,12 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace SpireTest
+{
+    public static class IsleMenu
+    {
+        [MenuItem("Spire/Photos of Floor One (preview)", priority = 24)]
+        public static void Run() { if (Application.isPlaying) return; SpireSetup.Open(); File.WriteAllText(IslePhotos.Flag, "photos"); EditorApplication.isPlaying = true; }
+    }
+}

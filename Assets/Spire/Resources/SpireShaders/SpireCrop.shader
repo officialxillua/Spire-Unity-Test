@@ -1,0 +1,157 @@
+// The crops of the fields: the light and wind of SpirePlant.shader, and the stalks lean away from whoever wades through them.
+// Spire's plants: flowers, grass, bushes, ivy. Many stand together in one mesh, their colours in the corners. Leaves are cards with four tones like those of
+// the trees (which green: a third of the blue channel each), petals, stems and blades carry their own colour. Alpha or green is how much they sway.
+Shader "Spire/Crop"
+{
+    Properties
+    {
+        [NoScaleOffset] _MainTex ("Leaves or bark", 2D) = "white" {}
+        _C0 ("Shade", Vector) = (.12,.42,.34,1)
+        _C1 ("Middle", Vector) = (.25,.60,.31,1)
+        _C2 ("Light", Vector) = (.53,.78,.30,1)
+        _C3 ("Brightest", Vector) = (.84,.92,.48,1)
+        _Leaf ("Leaves", Float) = 0
+        _Cull ("Cull", Float) = 0
+        _Wind ("Wind", Float) = .030
+    }
+    SubShader
+    {
+        PackageRequirements { "com.unity.render-pipelines.universal" }
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
+        Cull [_Cull]
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+        CBUFFER_START(UnityPerMaterial)
+            float4 _C0, _C1, _C2, _C3; float _Leaf, _Cull, _Wind;
+        CBUFFER_END
+        float4 _CropHero; float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
+        struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+        struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; float4 c : TEXCOORD3; };
+        float3 ToScreen(float3 c)
+        {
+        #ifdef UNITY_COLORSPACE_GAMMA
+            return c;
+        #else
+            return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878);
+        #endif
+        }
+        float Hash(float3 p) { p = frac(p * .3183099 + .1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float Noise(float3 x)
+        {
+            float3 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f);
+            return lerp(lerp(lerp(Hash(i), Hash(i + float3(1,0,0)), f.x), lerp(Hash(i + float3(0,1,0)), Hash(i + float3(1,1,0)), f.x), f.y),
+                        lerp(lerp(Hash(i + float3(0,0,1)), Hash(i + float3(1,0,1)), f.x), lerp(Hash(i + float3(0,1,1)), Hash(i + float3(1,1,1)), f.x), f.y), f.z);
+        }
+        float3 Place(A i)
+        {
+            float3 w = TransformObjectToWorld(i.p.xyz); float t = _Time.y * 1.35, k = _Leaf > .5 ? i.c.g : i.c.a;
+            w.xz += float2(1, .6) * (sin(t + w.x * .7 + w.z * .5) * .6 + sin(t * 2.3 + w.x * 2.7 + w.y * 1.9 + w.z * 2.1) * .4) * k * k * _Wind; float2 o = w.xz - _CropHero.xz; float q = length(o), b = saturate(1 - q / 1.05) * saturate(1.6 - abs(w.y - _CropHero.y) * .6) * k; w.xz += o / max(q, .05) * b * .55; w.y -= b * b * .45; return w;
+        }
+        V Make(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.w = Place(i); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); o.uv = i.uv; o.c = i.c; return o; }
+        // far away the holes of a leaf picture would eat the crown, so it is cut a little fuller there
+        float Solid(float a, float2 uv) { float2 x = ddx(uv * 1024), y = ddy(uv * 1024); float far = max(0, .5 * log2(max(dot(x, x), dot(y, y)))); return a * (1 + far * .22); }
+        void Cut(V i) { if (_Leaf > .5) clip(Solid(SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).a, i.uv) - .5); }
+        float Edge(float v, float at) { return smoothstep(at - .03, at + .03, v); }
+        ENDHLSL
+        Pass
+        {
+            Name "Tree"
+            Tags { "LightMode"="UniversalForward" }
+            AlphaToMask [_Leaf]
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            V vert(A i) { return Make(i); }
+            half4 frag(V i) : SV_Target
+            {
+                float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv); float a = 1;
+                if (_Leaf > .5) { float q = Solid(t.a, i.uv); a = saturate((q - .5) / max(fwidth(q), 1e-4) + .5); clip(a - .05); }
+                float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); Light l = GetMainLight(TransformWorldToShadowCoord(i.w)); float d = dot(n, l.direction), att = smoothstep(.28, .62, l.shadowAttenuation);
+                float cl = 1; if (_SpireCloud.w > 0) { float2 u = i.w.xz * .022 + _Time.y * float2(.018, .011); float f = Noise(float3(u, 0)) * .65 + Noise(float3(u * 2.3, 3)) * .35; cl = 1 - smoothstep(.50, .60, f) * _SpireCloud.w; }
+                float3 b, r;
+                if (_Leaf > .5)
+                {
+                    // the three greens: fresh, deep, golden
+                    float g = floor(i.c.b * 255 / 32 + .02), chance = frac(i.c.b * 255 / 32);
+                    float3 c0 = g < .5 ? float3(.122, .420, .341) : g < 1.5 ? float3(.110, .333, .376) : float3(.659, .510, .122), c1 = g < .5 ? float3(.247, .604, .306) : g < 1.5 ? float3(.184, .502, .384) : float3(.788, .690, .290);
+                    float3 c2 = g < .5 ? float3(.525, .780, .302) : g < 1.5 ? float3(.373, .682, .369) : float3(.902, .824, .478), c3 = g < .5 ? float3(.839, .918, .478) : g < 1.5 ? float3(.706, .851, .486) : float3(1, .949, .722);
+                    float k = (d * .5 + .5) * .72 + i.c.r * .28 + (t.r - .5) * .34 + (chance - .45) * .06 - (1 - att * cl) * .24;
+                    r = lerp(c0, c1, Edge(k, .30)); r = lerp(r, c2, Edge(k, .57)); r = lerp(r, c3, Edge(k, .85)); b = lerp(c1, c2, .5);
+                    r *= lerp(lerp(1, _SpireShade.rgb * 1.45, .40), float3(1.06, 1.02, .97), Edge(k, .57));
+                }
+                else
+                {
+                    // a petal or blade is lit from both sides, and glows a little against the sun
+                    b = i.c.rgb; d = i.uv.y > .5 ? abs(d) * .7 + .15 : d; float k = smoothstep(.02, .16, d) * att * cl; r = lerp(b * lerp(_SpireShade.rgb, float3(1, 1, 1), .18), b * float3(1.10, 1.05, .98), k);
+                    r += b * _SpireRim.rgb * pow(saturate(dot(-v, l.direction)), 4) * .25 * att * cl; r = lerp(r, b * 1.35 + .04, i.uv.x);
+                }
+                float3 lamp = 0;
+                for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); q *= q; lamp += _SpireLampC[j].rgb * q * (.35 + .65 * smoothstep(-.1, .25, dot(n, normalize(u)))); }
+                lamp /= 1 + max(lamp.r, max(lamp.g, lamp.b)) * .85; r += (b * .8 + .05) * lamp;
+                float dist = distance(GetCameraPositionWS(), i.w); float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55);
+                r = lerp(r, air, (1 - exp(-max(dist - 14, 0) * _SpireAir.a)) * .78);
+                return half4(ToScreen(max(r, 0)), a);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ColorMask 0
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            float3 _LightDirection;
+            V vert(A i)
+            {
+                V o = Make(i); o.pos = TransformWorldToHClip(ApplyShadowBias(o.w, _Leaf > .5 ? _LightDirection : o.n, _LightDirection));
+                #if UNITY_REVERSED_Z
+                o.pos.z = min(o.pos.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                o.pos.z = max(o.pos.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                return o;
+            }
+            half4 frag(V i) : SV_Target { Cut(i); return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ColorMask R
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            V vert(A i) { return Make(i); }
+            half4 frag(V i) : SV_Target { Cut(i); return 0; }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            V vert(A i) { return Make(i); }
+            half4 frag(V i) : SV_Target { Cut(i); return half4(normalize(i.n), 0); }
+            ENDHLSL
+        }
+    }
+    Fallback Off
+}
