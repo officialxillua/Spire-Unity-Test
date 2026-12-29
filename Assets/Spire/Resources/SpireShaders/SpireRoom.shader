@@ -66,6 +66,7 @@ Shader "Spire/Room"
                 float3 k = pow(abs(rn) + 1e-3, 5); k /= k.x + k.y + k.z; float4 o = 0; bump = 0; p /= size; float2 U[3] = { p.zy, p.xz, p.xy }; float W[3] = { k.x, k.y, k.z };
                 for (int i = 0; i < 3; i++) { float4 t = SAMPLE_TEXTURE2D_ARRAY(_SpireMap, sampler_SpireMap, U[i], layer); o += t * W[i]; bump += Relief(N, w, U[i], t.rg * 2 - 1) * W[i]; } bump *= deep; return o;
             }
+            #include "SpireHue.hlsl"
             // the great tower: hewn walls, floor slabs, carved stone and iron of its own
             float4 Hall(float3 p, float3 rn, float3 N, float3 w, float layer, float size, float deep, out float3 bump)
             {
@@ -79,12 +80,12 @@ Shader "Spire/Room"
             half4 frag(V i) : SV_Target
             {
                 if (_SpireDoorS.z > .5 && _SpireDoorS.z < 1.5 && !Thru(i.w)) discard; Open_(i.w);
-                float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w), b = i.c.rgb, fine = n; float m = floor(i.c.a * 255 / 50 + .5), smooth = .4; bool hall = _SpireCaveN > 2.5 && _SpireHallOn > .5; if (_SpireCaveN > 2.5 && !hall && m > 3.5) m = 2;
+                float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w), b = i.c.rgb, fine = n; float m = floor(i.c.a * 255 / 50 + .5), smooth = .4, rr_ = 0; bool hall = _SpireCaveN > 2.5 && _SpireHallOn > .5; if (_SpireCaveN > 2.5 && !hall && m > 3.5) m = 2;
                 if (hall) { } else if (m > 4.5) { b = Ground(i.o); m = _SpireFloorC.w > .5 && _SpireFloorC.w < 2.5 ? 2 : 1; } else if (m > 3.5) { if (i.c.g > .5) { b = Paper(i.o, i.on); m = _SpireHomeC.w > 3.5 && _SpireHomeC.w < 4.5 ? 1 : 0; } else { b = _SpireHomeD.rgb * i.c.b * 255 / 138; m = 1; } }
                 if (hall && i.g < .1 && m > 1.5)
                 {
                     bool up = i.on.y > .7; float L = m == 2 ? (up ? 1 : 0) : m == 3 ? 3 : 2, size = L == 0 ? 3.3 : L == 1 ? 3.9 : L == 3 ? .8 : 1.7, deep = L == 0 ? .50 : L == 1 ? .46 : L == 3 ? .22 : .26; float3 bump, no; float4 q = Hall(i.o, i.on, n, i.w, L, size, deep, bump);
-                    float t = (q.b * 2 - 1) * (L == 3 ? .9 : L == 2 ? .85 : 1.0); if (L < 2.5) { float broad = Hall(i.o + 5.3, i.on, n, i.w, 2, 11, 0, no).b * 2 - 1; t += broad * .45; } t = t > 0 ? t * .62 : t; b *= max(.2, 1 + t); b *= lerp(float3(1, 1, 1), t < 0 ? float3(.93, .92, 1.10) : float3(1.06, 1.02, .92), saturate(abs(t) * 1.4)); fine = normalize(n + bump); smooth = q.a;
+                    float t = (q.b * 2 - 1) * (L == 3 ? .9 : L == 2 ? .85 : 1.0), br_ = 0; if (L < 2.5) { float broad = Hall(i.o + 5.3, i.on, n, i.w, 2, 11, 0, no).b * 2 - 1; t += broad * .45; br_ = broad; } t = t > 0 ? t * .62 : t; if (_SpireHueOn > .5) b *= Hue(i.o, i.on, i.w, L == 3 ? 4 : L, size, rr_) * (1 + br_ * .22); else { b *= max(.2, 1 + t); b *= lerp(float3(1, 1, 1), t < 0 ? float3(.93, .92, 1.10) : float3(1.06, 1.02, .92), saturate(abs(t) * 1.4)); } fine = normalize(n + bump); smooth = q.a;
                     #if defined(_SPIRE_PBR)
                     { float3 more; Hall(i.o, i.on, n, i.w, 2, L == 3 ? .5 : .62, .30, more); fine = normalize(fine + bump * .5 + more * saturate(1.4 - distance(GetCameraPositionWS(), i.w) / 14)); }
                     #endif
@@ -93,11 +94,11 @@ Shader "Spire/Room"
                 else if (_SpireMapOn > .5 && i.g < .1)
                 {
                     // a hollow nobody built: the painted rock of the mountains, its layers softer
-                    if (_SpireCaveN > .5 && _SpireCaveN < 2.5 && m == 2) { float3 k = pow(abs(i.on) + 1e-3, 5); k /= k.x + k.y + k.z; float3 bu = 0, p = i.o / 4.2, s = i.o / 11 + .37; float2 U[3] = { p.zy, p.xz, p.xy }, S[3] = { s.zy, s.xz, s.xy }; float K[3] = { k.x, k.y, k.z }; float4 o = 0; for (int j = 0; j < 3; j++) { float4 t = SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, U[j]), q2 = SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, S[j]); t = float4(lerp(t.rg, q2.rg, .35), t.b * .65 + q2.b * .35, t.a); o += t * K[j]; bu += Relief(n, i.w, U[j], t.rg * 2 - 1) * K[j]; } float l0 = max(b.r, max(b.g, b.b)); b *= lerp(1, .56 / max(l0, .08), .72); float t2 = o.b * 2 - 1; b *= 1 + t2 * .55; b *= lerp(float3(1, 1, 1), t2 < 0 ? float3(.92, .90, 1.10) : float3(1.05, 1.02, .95), saturate(abs(t2) * 1.2)); fine = normalize(n + bu * .4); smooth = o.a; }
+                    if (_SpireCaveN > .5 && _SpireCaveN < 2.5 && m == 2) { float3 k = pow(abs(i.on) + 1e-3, 5); k /= k.x + k.y + k.z; float3 bu = 0, p = i.o / 4.2, s = i.o / 11 + .37; float2 U[3] = { p.zy, p.xz, p.xy }, S[3] = { s.zy, s.xz, s.xy }; float K[3] = { k.x, k.y, k.z }; float4 o = 0; for (int j = 0; j < 3; j++) { float4 t = SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, U[j]), q2 = SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, S[j]); t = float4(lerp(t.rg, q2.rg, .35), t.b * .65 + q2.b * .35, t.a); o += t * K[j]; bu += Relief(n, i.w, U[j], t.rg * 2 - 1) * K[j]; } float l0 = max(b.r, max(b.g, b.b)); b *= lerp(1, .56 / max(l0, .08), .72); float t2 = o.b * 2 - 1; if (_SpireHueOn > .5) b *= Hue(i.o, i.on, i.w, 13, 4.2, rr_); else { b *= 1 + t2 * .55; b *= lerp(float3(1, 1, 1), t2 < 0 ? float3(.92, .90, 1.10) : float3(1.05, 1.02, .95), saturate(abs(t2) * 1.2)); } fine = normalize(n + bu * .4); smooth = o.a; }
                     else {
                     if (_SpireCaveN > 1.5 && m == 1) { float l1 = max(b.r, max(b.g, b.b)); b *= lerp(1, .50 / max(l1, .07), .62); if (_SpireCaveN > 2.5) b = lerp(b, dot(b, float3(.3, .5, .2)).xxx * float3(1.10, .96, .84), .30); }
                     bool lime = m == 0 && _Leaf < .5 && _SpireCaveN < .5; float L = lime ? 10 : m == 1 ? 6 : m == 2 ? 5 : m == 3 ? 3 : 0, size = lime ? 5.2 : m == 1 ? 1.5 : m == 2 ? 2.4 : m == 3 ? .5 : .7, deep = m == 1 ? .30 : m == 2 ? .36 : m == 3 ? .3 : .22; float3 bump; float4 q = Map(i.o, i.on, n, i.w, L, size, deep, bump);
-                    float t = q.b * 2 - 1; b *= 1 + t * (m == 1 ? .52 : m == 2 ? .42 : .26); b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .93, 1.08) : float3(1.05, 1.02, .94), saturate(abs(t) * 1.2)); fine = normalize(n + bump); smooth = q.a;
+                    float t = q.b * 2 - 1; if (_SpireHueOn > .5 && L > 2.5) b *= Hue(i.o, i.on, i.w, L, size, rr_); else { b *= 1 + t * (m == 1 ? .52 : m == 2 ? .42 : .26); b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .93, 1.08) : float3(1.05, 1.02, .94), saturate(abs(t) * 1.2)); } fine = normalize(n + bump); smooth = q.a;
                     #if defined(_SPIRE_PBR)
                     { float3 more; bool grain = m == 1 || m == 3; Map(i.o, i.on, n, i.w, grain ? L : 4, grain ? size * .41 : .8, m == 1 ? .13 : .22, more); fine = normalize(fine + bump * .5 + more * saturate(1.4 - distance(GetCameraPositionWS(), i.w) / 12)); }
                     #endif
@@ -123,7 +124,7 @@ Shader "Spire/Room"
                 float3 r = b * light; float3 h = normalize(v + tof);
                 #if defined(_SPIRE_PBR)
                 {
-                    float rough = (m == 3 ? .40 : m == 1 ? .62 : m == 2 ? .70 : .86) - (smooth - .35) * .45; float3 L = normalize(tof * (.35 + i.l.a * 2) + float3(.2, .9, .1)), up = reflect(-v, fine), glow = i.l.a * flick * float3(1, .56, .26) * 2.2 + i.l.rgb * 1.3;
+                    float rough = (m == 3 ? .40 : m == 1 ? .62 : m == 2 ? .70 : .86) - (smooth - .35) * .45 + rr_; float3 L = normalize(tof * (.35 + i.l.a * 2) + float3(.2, .9, .1)), up = reflect(-v, fine), glow = i.l.a * flick * float3(1, .56, .26) * 2.2 + i.l.rgb * 1.3;
                     // a room mirrors its own light: brighter towards the fire and overhead, dark towards the floor
                     float3 room = light * lerp(.35, .95, smoothstep(-.6, .8, up.y)) + float3(1, .62, .32) * i.l.a * 1.6 * pow(saturate(dot(up, tof)), lerp(24, 3, saturate(rough))); room = min(room, 2);
                     #if defined(_SPIRE_RT)
