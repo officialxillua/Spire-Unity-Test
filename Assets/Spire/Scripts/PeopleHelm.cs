@@ -13,26 +13,27 @@ namespace SpireTest
         public readonly WearData d; public readonly int[] corner, tris; readonly float[] wall = new float[A * B], cover = new float[A * B], shell = new float[A * B]; readonly Vector3 mid; readonly float[] near = new float[A * B], off = new float[A * B]; /* off: how far a cell is from the shell, as an angle */ readonly Vector3[] W = new Vector3[A * B]; public readonly bool open; readonly int[] put; /* the places of the outfit that belong to it */
         static readonly Dictionary<string, HelmData> all = new Dictionary<string, HelmData>(); static readonly Dictionary<string, Pressed> done = new Dictionary<string, Pressed>(); static readonly List<string> order = new List<string>();
         public static void Forget() { all.Clear(); done.Clear(); order.Clear(); }
-        public static HelmData Get(string id, bool fem) { string k = id + fem; HelmData h; if (all.TryGetValue(k, out h)) return h; var d = WearData.Get(id, fem); h = null; if (d != null) foreach (var p in d.parts) if (p.name == "helmet" && p.n > 0) { h = new HelmData(d, p, People.Body(fem)); break; } return all[k] = h; }
+        public static HelmData Get(string id, bool fem) { string k = id + fem; HelmData h; if (all.TryGetValue(k, out h)) return h; char how = ' '; string own = id; int tail = id.IndexOf('~'); if (tail >= 0) { how = id[tail + 1]; id = id.Substring(0, tail); } var d = WearData.Get(id, fem); h = null; if (d != null) foreach (var p in d.parts) if (p.name == "helmet" && p.n > 0) { int solid; var t = Masks.Cut(d, p, id, fem, how, out solid); if (t != null) h = new HelmData(d, t, People.Body(fem), own, how == 'm', solid); break; } return all[k] = h; }
         static int Cell(Vector3 v) { float r = v.magnitude; if (r < 1e-6f) return 0; int a = (int)((Mathf.Atan2(v.x, v.z) / (2 * Mathf.PI) + .5f) * A), b = (int)(Mathf.Acos(Mathf.Clamp(v.y / r, -1, 1)) / Mathf.PI * B); return Mathf.Clamp(b, 0, B - 1) * A + Mathf.Clamp(a, 0, A - 1); }
         static Vector3 Way(int c) { float a = ((c % A + .5f) / A - .5f) * 2 * Mathf.PI, b = (c / A + .5f) / B * Mathf.PI; return new Vector3(Mathf.Sin(b) * Mathf.Sin(a), Mathf.Cos(b), Mathf.Sin(b) * Mathf.Cos(a)); }
         // between the cells it runs smoothly
         static float Read(float[] m, Vector3 v) { float r = Mathf.Max(1e-6f, v.magnitude), x = (Mathf.Atan2(v.x, v.z) / (2 * Mathf.PI) + .5f) * A - .5f, y = Mathf.Acos(Mathf.Clamp(v.y / r, -1, 1)) / Mathf.PI * B - .5f; int a = Mathf.FloorToInt(x), b = Mathf.FloorToInt(y); float u = x - a, w = y - b; Func<int, int, float> g = (i, j) => m[Mathf.Clamp(j, 0, B - 1) * A + (i % A + A) % A]; return Mathf.Lerp(Mathf.Lerp(g(a, b), g(a + 1, b), u), Mathf.Lerp(g(a, b + 1), g(a + 1, b + 1), u), w); }
 
-        HelmData(WearData d, WearData.Part part, BodyData body)
+        readonly string own; /* its name, with what is left out of it */ readonly int solid; /* so many corners are the hood; the mask comes after them */ readonly bool face; /* only a mask: the hair stays as it is */
+        HelmData(WearData d, int[] part, BodyData body, string own, bool face, int solid)
         {
-            this.d = d; mid = body.J[body.Bone("Head")] + new Vector3(0, .125f, -.012f); var C = new List<int>(); var at = new Dictionary<int, int>(); tris = new int[part.n]; for (int i = 0; i < part.n; i++) { int v = d.tri[part.from + i], w; if (!at.TryGetValue(v, out w)) { at[v] = w = C.Count; C.Add(v); } tris[i] = w; } corner = C.ToArray(); { var has = new HashSet<int>(); foreach (int v in corner) has.Add(d.weld[v]); put = new List<int>(has).ToArray(); }
+            this.d = d; this.own = own; this.face = face; this.solid = solid; mid = body.J[body.Bone("Head")] + new Vector3(0, .125f, -.012f); var C = new List<int>(); var at = new Dictionary<int, int>(); tris = new int[part.Length]; for (int i = 0; i < part.Length; i++) { int v = part[i], w; if (!at.TryGetValue(v, out w)) { at[v] = w = C.Count; C.Add(v); } tris[i] = w; } corner = C.ToArray(); { var has = new HashSet<int>(); foreach (int v in corner) has.Add(d.weld[v]); put = new List<int>(has).ToArray(); }
             // the inner wall in every direction in which there is one
             Wall(d.P, near);
             // from there it opens like a cone
             var on = new List<int>(); for (int i = 0; i < near.Length; i++) if (near[i] < 8) { on.Add(i); shell[i] = 1; } for (int i = 0; i < W.Length; i++) W[i] = Way(i);
             for (int i = 0; i < W.Length; i++) { float best = 9, close = 9; foreach (int j in on) { float k = Vector3.Dot(W[i], W[j]); if (k < .2f) continue; float a = Mathf.Acos(Mathf.Min(1, k)), r = near[j] - Gap + Mathf.Max(0, a - .06f) * Slope; if (r < best) best = r; if (a < close) close = a; } wall[i] = best; off[i] = close; float u = Mathf.Clamp01(1 - (close - .07f) / Far); cover[i] = u * u * (3 - 2 * u); }
-            float roof = 0, whole = 0; for (int i = 0; i < W.Length; i++) if (W[i].y > .70f) { float k = Mathf.Sqrt(1 - W[i].y * W[i].y); whole += k; roof += shell[i] * k; } open = roof < whole * .5f;
+            float roof = 0, whole = 0; for (int i = 0; i < W.Length; i++) if (W[i].y > .70f) { float k = Mathf.Sqrt(1 - W[i].y * W[i].y); whole += k; roof += shell[i] * k; } open = !face && roof < whole * .5f;
         }
         // the nearest place of what is worn in every direction (9: nothing there). at: where the points of the outfit lie
         void Wall(Vector3[] at, float[] near)
         {
-            for (int i = 0; i < near.Length; i++) near[i] = 9; var weld = d.weld; for (int i = 0; i < tris.Length; i += 3)
+            for (int i = 0; i < near.Length; i++) near[i] = 9; var weld = d.weld; for (int i = 0; i < solid; i += 3)
             {
                 Vector3 a = at[weld[corner[tris[i]]]], b = at[weld[corner[tris[i + 1]]]], c = at[weld[corner[tris[i + 2]]]]; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((b - a).magnitude, Mathf.Max((c - a).magnitude, (c - b).magnitude)) / .005f), 1, 40);
                 for (int x = 0; x <= n; x++) for (int y = 0; y <= n - x; y++) { var p = a + (b - a) * (x / (float)n) + (c - a) * (y / (float)n) - mid; if (p.y < -.16f) continue; float r = p.magnitude; int k = Cell(p); if (r < near[k]) near[k] = r; }
@@ -64,7 +65,7 @@ namespace SpireTest
         /// the hair of this style as it lies under this helmet
         public Pressed Press(HairData h, BodyData body)
         {
-            string key = h.style + d.id + body.female; Pressed o; if (done.TryGetValue(key, out o)) return o; int k = body.female ? 0 : 1; var P = h.P[k]; o = new Pressed { P = new Vector3[h.n], W = new BoneWeight[h.n], stiff = new bool[h.nb] };
+            string key = h.style + own + body.female; Pressed o; if (done.TryGetValue(key, out o)) return o; int k = body.female ? 0 : 1; var P = h.P[k]; o = new Pressed { P = new Vector3[h.n], W = new BoneWeight[h.n], stiff = new bool[h.nb] }; if (face) { Array.Copy(P, o.P, h.n); Array.Copy(h.W, o.W, h.n); done[key] = o; order.Add(key); return o; }
             // how thick skull and hair are in every direction
             var bone = new float[A * B]; var full = new float[A * B]; for (int i = 0; i < body.n; i++) { var p = new Vector3(-body.uv[i].x, body.uv[i].y, body.uv[i].z) - mid; if (p.y < -.12f || p.magnitude > .16f) continue; int c = Cell(p); bone[c] = Mathf.Max(bone[c], p.magnitude); } foreach (var r0 in P) { var p = r0 - mid; int c = Cell(p); full[c] = Mathf.Max(full[c], p.magnitude); } Fill(bone, false); Fill(full, true); var cover = this.cover; float[] ring = null; if (open) Lay(h, k, bone, o, out ring, out cover);
             for (int i = 0; i < h.n; i++)

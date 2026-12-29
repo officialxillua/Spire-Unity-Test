@@ -50,7 +50,7 @@ namespace SpireTest
         static void Ready(string s) { ready = true; Alone = false; Brought(); Said = s; Menus.Say(s); sent = ""; next = Time.unscaledTime + 5; Game.Next = Game.I.Reload; NetPlay.Join(); }
 
         // ---- what goes up ----
-        static readonly string[] Ints = { "level", "xp", "floor", "made", "fem", "last" }, Words = { "own", "slots", "bag", "quests" };
+        static readonly string[] Ints = { "level", "xp", "floor", "made", "fem", "last" }, Words = { "own", "slots", "ways", "bag", "quests" };
         static void Pack()
         {
             var b = new StringBuilder("\"i\":{"); bool one = true; Action<string> num = k => { if (!PlayerPrefs.HasKey(Who.P + k)) return; b.Append(one ? "" : ",").Append(Js.Q(k)).Append(':').Append(PlayerPrefs.GetInt(Who.P + k).ToString(CultureInfo.InvariantCulture)); one = false; }; num("spire.unity.class"); num("spire.unity.female"); foreach (var c in DB.Classes) foreach (var q in Ints) num("spire.unity." + c.id + "." + q);

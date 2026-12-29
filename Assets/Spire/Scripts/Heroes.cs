@@ -32,7 +32,7 @@ namespace SpireTest
         }
         static Made Read(int i)
         {
-            string c = DB.Classes[i].id; if (!PlayerPrefs.HasKey(K(c, "level"))) return null; BagS b = null; var s = PlayerPrefs.GetString(K(c, "bag"), ""); if (s != "") try { b = JsonUtility.FromJson<BagS>(s); } catch (Exception) { }
+            string c = DB.Classes[i].id; if (!PlayerPrefs.HasKey(K(c, "level"))) return null; BagS b = null; var s = PlayerPrefs.GetString(K(c, "bag"), ""); if (s != "") try { b = JsonUtility.FromJson<BagS>(s); if (b != null) Jewel.Together(b); } catch (Exception) { }
             var h = new Made { cls = c, i = i, level = Mathf.Clamp(PlayerPrefs.GetInt(K(c, "level"), 1), 1, 50), xp = PlayerPrefs.GetInt(K(c, "xp"), 0), last = PlayerPrefs.GetInt(K(c, "last"), 0), marks = b == null ? 40 : b.m, name = b == null ? "" : b.name ?? "" };
             // from before there was a selector: a class counts only when something was done with it
             if (PlayerPrefs.GetInt(K(c, "made"), 0) != 1 && h.level <= 1 && h.xp <= 0 && PlayerPrefs.GetInt(K(c, "floor"), 1) <= 1 && !Used(c, b)) return null;
@@ -73,7 +73,7 @@ namespace SpireTest
         {
             if (In.Robot) { if (Bench != null) Bench.RemoveAll(h => h.cls == cls); return; } Strip(cls, true); PlayerPrefs.Save(); Touch(); if (Bag.Class == cls) { Bag.Forget(); Quests.Forget(); }
         }
-        static void Strip(string cls, bool looks) { foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "bag", "bag.before", "quests" }) PlayerPrefs.DeleteKey(K(cls, k)); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
+        static void Strip(string cls, bool looks) { foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "ways", "bag", "bag.before", "quests" }) PlayerPrefs.DeleteKey(K(cls, k)); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
         /// nobody goes into the world without a hero
         public static bool Barred { get { return !In.Robot && !Free && !Menus.Showing && Game.I != null && Of(DB.Classes[Game.I.classI].id) == null; } }
     }

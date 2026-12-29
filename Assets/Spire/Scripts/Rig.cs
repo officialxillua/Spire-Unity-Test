@@ -161,7 +161,15 @@ namespace SpireTest
             if (fighter == null || mine != f.rot) return; if (struck <= 0) { fighter.Seen(); Laid(false); return; } float k = struck * struck * (3 - 2 * struck), S = f.size; if (k >= .999f) for (int i = 0; i < n; i++) { f.rot[i] = fighter.rot[i]; f.at[i] = fighter.at[i]; } else { f.at[hips] = Vector3.Lerp(f.at[hips], fighter.at[hips], k); for (int i = 0; i < n; i++) f.rot[i] = Quaternion.Slerp(f.rot[i], fighter.rot[i], k); for (int i = 1; i < n; i++) f.Chain(i); }
             fighter.Seen();
             // the weapon goes with the hand, the shield and the iron with the forearm
-            float h = k * held * held * (3 - 2 * held); for (int s = 0; s < 2; s++) { var e = b[s == 0 ? 4 : 6]; var w = b[s == 0 ? 11 : 15]; Vector3 wp = w.position; var wr = w.rotation; if (struck >= 1 && held < 1 && taken) { wp = root.TransformPoint((f.at[hand[s]] + f.rot[hand[s]] * fromAt[s]) * S); wr = root.rotation * f.rot[hand[s]] * from[s]; } if (k > 0) { var g = fighter.hold[2 + s]; e.SetPositionAndRotation(root.TransformPoint(f.at[fore[s]] * S), Quaternion.Slerp(e.rotation, root.rotation * g, h)); } w.SetPositionAndRotation(Vector3.Lerp(wp, root.TransformPoint((f.at[hand[s]] + f.rot[hand[s]] * Quaternion.Inverse(fighter.rot[hand[s]]) * (fighter.holdAt[s] - fighter.at[hand[s]])) * S), h), Quaternion.Slerp(wr, root.rotation * f.rot[hand[s]] * Quaternion.Inverse(fighter.rot[hand[s]]) * fighter.hold[s], h)); } Laid(false);
+            float h = k * held * held * (3 - 2 * held); for (int s = 0; s < 2; s++) { var e = b[s == 0 ? 4 : 6]; var w = b[s == 0 ? 11 : 15]; Vector3 wp = w.position; var wr = w.rotation; if (struck >= 1 && held < 1 && taken) { wp = root.TransformPoint((f.at[hand[s]] + f.rot[hand[s]] * fromAt[s]) * S); wr = root.rotation * f.rot[hand[s]] * from[s]; } if (k > 0) { var g = fighter.hold[2 + s]; e.SetPositionAndRotation(root.TransformPoint(f.at[fore[s]] * S), Quaternion.Slerp(e.rotation, root.rotation * g, h)); } w.SetPositionAndRotation(Vector3.Lerp(wp, root.TransformPoint((f.at[hand[s]] + f.rot[hand[s]] * Quaternion.Inverse(fighter.rot[hand[s]]) * (fighter.holdAt[s] - fighter.at[hand[s]])) * S), h), Quaternion.Slerp(wr, root.rotation * f.rot[hand[s]] * Quaternion.Inverse(fighter.rot[hand[s]]) * fighter.hold[s], h)); } Laid(false); if (cls == "archer") Level(mv, k, dt);
+        }
+        // a bow stands upright and looks at the target while it is drawn: along the longest side of its model the limbs, the string on the side of the archer
+        float level, levelTo; Quaternion bowQ; bool bowKnown;
+        void Level(Blows.Move mv, float k, float dt)
+        {
+            float to = 0; if (mv != null && mv.parts != null) { int i = 0; while (i < mv.parts.Length - 1 && BlowT >= mv.parts[i].t1) i++; string n = mv.parts[i].c.name; to = n.Contains("Draw_and") ? 1.15f : n.Contains("Archery") ? 1.5f : 0; } if (to > 0) levelTo = to; level += ((to > 0 ? 1 : 0) - level) * (1 - Mathf.Exp(-14 * dt)); if (level < .01f) return; var w = b[15];
+            if (!bowKnown) { float most = 0; foreach (var r in arms) { if (!r || !r.transform.IsChildOf(w)) continue; var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue; var B = mf.sharedMesh.bounds; var e = B.size; float m = Mathf.Max(e.x, Mathf.Max(e.y, e.z)); if (m <= most) continue; most = m; int l = m == e.x ? 0 : m == e.y ? 1 : 2, o = (l + 1) % 3, q = (l + 2) % 3; if (e[q] > e[o]) o = q; Vector3 L = Vector3.zero, F = Vector3.zero; L[l] = 1; F[o] = B.center[o] > 0 ? 1 : -1; var to0 = Quaternion.Inverse(w.rotation) * r.transform.rotation; bowQ = to0 * Quaternion.LookRotation(F, L); bowKnown = true; } if (!bowKnown) return; }
+            var d = Quaternion.Euler(0, -levelTo * Mathf.Rad2Deg, 0) * root.forward; d.y = 0; var up = Vector3.Dot(w.rotation * bowQ * Vector3.up, Vector3.up) < 0 ? Vector3.down : Vector3.up; var want = Quaternion.LookRotation(d, up) * Quaternion.Inverse(bowQ); w.rotation = Quaternion.Slerp(w.rotation, want, level * k);
         }
         // clothes for townspeople (Garb says in which colours)
         public bool Dressed { get { return stage == 0; } } public void Clothe(Garb.Plan p) { if (man == null) return; Planned(p); Again(); Dye(p); }
@@ -181,7 +189,7 @@ namespace SpireTest
             if (set == null) Wear(parts); else foreach (var p in set.bits) { var look = Arms.Look(set.paint, p.bone == 6 && cls == "shield" || p.bone == 15 && cls == "cleric" ? second : rank); if (p.soft) { tome = new Arms.Tome(p, root, look); looks.Add(tome.skin); continue; } var g = Geo.Put(p.mesh, b[p.bone], Vector3.zero); var q = g.GetComponent<Renderer>(); q.sharedMaterial = look; looks.Add(q); }
             for (int i = n; i < looks.Count; i++) { arms.Add(looks[i]); looks[i].enabled = armed; if (lit) looks[i].SetPropertyBlock(block); }
         }
-        public void Rearm(int weapon, int other) { if (plain == null || weapon == blade && other == off) return; blade = weapon; off = other; WearArms(plain); }
+        public void Rearm(int weapon, int other) { if (plain == null || weapon == blade && other == off) return; blade = weapon; off = other; bowKnown = false; WearArms(plain); }
         void Leaf(float dt) { var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); tome.Lay(f.at[h], f.rot[h], f.size); }
         // where the weapon begins and ends, for the light it leaves behind
         public void Edge(int which, out Vector3 a, out Vector3 z)
@@ -268,6 +276,8 @@ namespace SpireTest
             float back = Mathf.Max(0, Mathf.Max(cur[18], cur[22])) * .7f, front = Mathf.Min(0, Mathf.Min(cur[18], cur[22])) * .7f, sway = Mathf.Sin(phase * 2) * .05f;
             Turn(12, back + .08f + sway, 0, 0); Turn(13, cur[18] * .4f, 0, -.12f); Turn(14, cur[22] * .4f, 0, .12f); Turn(16, front - sway, 0, 0);
         }
+        /// the top of the head
+        public Vector3 Crown { get { return man != null && root ? root.TransformPoint(man.at[head] * man.size) + (root.rotation * man.rot[head]) * Vector3.up * .20f * man.size : root.position + Vector3.up * 1.8f; } }
         public Vector3 Hand(float along = .5f) { return b[11].TransformPoint(new Vector3(0, 0, along)); }
 
         // ---- poses ----

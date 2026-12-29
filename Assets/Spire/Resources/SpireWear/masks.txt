@@ -1,0 +1,16 @@
+# outfit, body, triangles of the helmet part, then from,count of those that are the mask
+dance3 f 2793 1312,1481
+dance4 f 2855 1374,1481
+dance5 f 3552 2012,1540
+dance6 f 2797 1316,1481
+dance7 f 4780 3299,1481
+dance8 f 2852 1312,1540
+dance9 f 2864 1324,1540
+dance10 f 2801 1320,1481
+dance11 f 3254 1324,1930
+dance6 m 1336 0,960 1160,16
+dance11 m 2369 288,1081 2185,24
+necro10 f 2960 0,1136 1568,8
+necro10 m 2972 0,1148 1580,8
+necro11 f 1544 216,1144
+necro11 m 1544 216,1144

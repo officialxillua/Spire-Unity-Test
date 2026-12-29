@@ -12,7 +12,7 @@ namespace SpireTest
         class Shot { public string key = "", want = ""; public RenderTexture t; public Func<Sitter> who; public float asked = -9, seen = -9; public int size; public bool failed; }
         // whoever sits for the picture: made for it, or somebody who stands in the world anyway
         class Sitter { public Figure f; public Person p; public Rig rig; public float low, high; public Action done; }
-        static readonly Dictionary<string, Shot> all = new Dictionary<string, Shot>(); static Camera eye; static Shot now; static Sitter sits; static int step; static float rest;
+        static readonly Dictionary<string, Shot> all = new Dictionary<string, Shot>(); static Camera eye; static Shot now; static Sitter sits; static int step; static float rest, wait;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { all.Clear(); eye = null; now = null; sits = null; step = 0; rest = 0; Keepers.Clear(); }
         /// who stands behind the counter of a shop at the moment (Folk)
         public static readonly Dictionary<string, Rig> Keepers = new Dictionary<string, Rig>();
@@ -49,9 +49,11 @@ namespace SpireTest
         {
             if (now == null)
             {
-                rest -= Time.unscaledDeltaTime; if (rest > 0) return; float T = Time.unscaledTime; Shot best = null; foreach (var q in all.Values) if (q.who != null && !q.failed && q.want != q.key && T - q.seen < .6f && (best == null || q.key == "" && best.key != "")) best = q; if (best == null) return; now = best; step = 0; now.asked = T;
+                rest -= Time.unscaledDeltaTime; if (rest > 0) return; float T = Time.unscaledTime; Shot best = null; foreach (var q in all.Values) if (q.who != null && !q.failed && q.want != q.key && T - q.seen < .6f && (best == null || q.key == "" && best.key != "")) best = q; if (best == null) return; now = best; step = 0; wait = 0; now.asked = T;
                 try { taking = now.want; sits = now.who(); } catch (Exception e) { Debug.LogException(e); now.failed = true; now = null; sits = null; } return;
             }
+            // the clothes of townspeople are made ready beside the game: whoever is not dressed yet is not photographed yet
+            if (step == 0 && sits != null && sits.p != null && sits.p.rig.Fitting()) { wait += Time.unscaledDeltaTime; if (wait < 6) return; if (sits.done != null) sits.done(); sits = null; now = null; rest = 1; return; }
             step++; try { if (step == 1) { if (sits.f != null) { sits.f.walk.Put(Far, 0); for (int i = 0; i < 10; i++) sits.f.walk.Drive(Vector2.zero, 0, 1 / 30f); } else if (sits.p != null) for (int i = 0; i < 10; i++) sits.p.Tick(1 / 30f); return; } if (step == 2) { Photograph(); return; } } catch (Exception e) { Debug.LogException(e); now.failed = true; } if (sits != null && sits.done != null) sits.done(); sits = null; now = null; rest = .05f;
         }
         static string taking;

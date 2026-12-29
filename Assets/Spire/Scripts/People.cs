@@ -245,11 +245,11 @@ namespace SpireTest
         // puts on an outfit (Gowns, Resources/SpireWear). Empty: only the underwear
         public void Dress(string id, bool later = false) /* later: its shape is asked for in a step of its own */
         {
-            id = id ?? ""; int bar = id.IndexOf('|'); string top = bar < 0 ? "" : id.Substring(bar + 1); if (bar >= 0) id = id.Substring(0, bar); if (top != cap) { cap = top; Crown(); } if (id == dress) return; dress = id; Clothe(); Lean.Lap("outfit, on the body"); if (wear != null && !later) wear.Shape(); Lean.Lap("outfit, shaped");
+            id = id ?? ""; int bar = id.IndexOf('|'); string top = bar < 0 ? "" : id.Substring(bar + 1); if (bar >= 0) id = id.Substring(0, bar); if (top != cap) { cap = top; Crown(); } if (id == dress && (id != "" || wear != null)) return; dress = id; Clothe(); Lean.Lap("outfit, on the body"); if (wear != null && !later) wear.Shape(); Lean.Lap("outfit, shaped");
         }
         // the helmet, by the name of the outfit it belongs to, and the hair beneath it
         void Crown() { if (helm != null) { helm.Destroy(); helm = null; } var h = cap == "" ? null : HelmData.Get(cap, body.female); if (h != null) { helm = new FigureHelm(this, h); helm.Shape(); } if (hair != null) { hair.Under(h); hair.Fit(); hair.fresh = true; } }
-        void Clothe() { if (wear != null) { wear.Destroy(); wear = null; } Lean.Lap(""); var d = dress == "" ? null : WearData.Get(dress, body.female); Lean.Lap("outfit, read"); if (d != null) wear = new FigureWear(this, d); Lean.Lap("outfit, made"); mesh.triangles = d != null ? d.skin : body.tris; }
+        void Clothe() { if (wear != null) { var old = wear; wear = null; old.skin.enabled = false; if (old.hang) old.hang.enabled = false; Later.Do(4, old.Destroy); /* the rays must not look at a body that changes its shape: that stops the graphics card. So they rest for a few pictures */ if (Rays.On) { Rays.Turn(false); Later.Do(4, () => { if (Gfx.Ray) Rays.Turn(true); }); } } Lean.Lap(""); var d = WearData.Get(dress == "" && WearData.Has("under") ? "under" : dress, body.female); /* undressed: the underwear is an outfit too */ Lean.Lap("outfit, read"); if (d != null) wear = new FigureWear(this, d); Lean.Lap("outfit, made"); mesh.triangles = d != null ? d.skin : body.tris; }
         public IEnumerable<Renderer> Renderers { get { yield return skin; if (hair != null) yield return hair.Skin; if (helm != null) yield return helm.skin; if (wear != null) { yield return wear.skin; if (wear.hang) yield return wear.hang; } } }
         static readonly Mesh[] first = new Mesh[2];
         void Build(bool fem)

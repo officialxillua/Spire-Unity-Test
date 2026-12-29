@@ -39,6 +39,7 @@ namespace SpireTest
         static float mean = 1 / 60f, low, high, hold = 4, gpu, cpu; static readonly FrameTiming[] ft = new FrameTiming[1]; static bool away; static int raised, wish; static LeanLate late;
         public static void Tick()
         {
+            Gfx.Tick();
             if (!late) { late = new GameObject("Lean").AddComponent<LeanLate>(); Object.DontDestroyOnLoad(late.gameObject); }
             // in the background a few pictures are enough
             bool off = Rest && !Application.isFocused && !Application.isEditor; if (off != away) { away = off; if (off) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20; } else { Application.targetFrameRate = Set.Limit == 0 ? -1 : Set.Limit; QualitySettings.vSyncCount = Gfx.Sync; } mean = 1f / Mathf.Max(30, Rate); hold = 4; }
@@ -69,6 +70,6 @@ namespace SpireTest
     [DefaultExecutionOrder(32000)] public class LeanLate : MonoBehaviour
     {
         void OnEnable() { UnityEngine.Rendering.RenderPipelineManager.beginContextRendering += Last; } void OnDisable() { UnityEngine.Rendering.RenderPipelineManager.beginContextRendering -= Last; } static void Last(UnityEngine.Rendering.ScriptableRenderContext c, List<Camera> l) { FigureWear.FinishAll(); }
-        void LateUpdate() { FigureWear.FinishAll(); }
+        void LateUpdate() { FigureWear.FinishAll(); Sheath.Late(); }
     }
 }

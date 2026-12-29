@@ -21,7 +21,7 @@ namespace SpireTest
         [Serializable] class BuiltFile { public int v = 1; public BuiltD[] all = new BuiltD[0]; public MovedD[] moved = new MovedD[0]; }
         public const string BuiltName = "SpireData/world"; public readonly Dictionary<int, Cell_> Changed = new Dictionary<int, Cell_>(); public readonly List<BuiltD> Built = new List<BuiltD>(); public readonly Dictionary<int, MovedD> Moved = new Dictionary<int, MovedD>();
         // bare: 1 none of the island's own trees, 2 no grass and flowers
-        byte[] bare; class Kit { public string n; public Mesh[] m; public Vector4[] foot; } readonly Dictionary<string, Kit> kit = new Dictionary<string, Kit>(); readonly List<Transform> own = new List<Transform>(); readonly List<string> ownName = new List<string>(); readonly List<Vector3> felled = new List<Vector3>(); float[] solid0, walls0;
+        byte[] bare; class Kit { public string n; public Mesh[] m; public Vector4[] foot; public Material mat; } readonly Dictionary<string, Kit> kit = new Dictionary<string, Kit>(); readonly List<Transform> own = new List<Transform>(); readonly List<string> ownName = new List<string>(); readonly List<Vector3> felled = new List<Vector3>(); float[] solid0, walls0;
         public class Stand { public BuiltD d; public int own = -1; public Transform t; public Bounds box; public Mesh mesh; public Material mat; internal Thing thing; } public readonly List<Stand> Stands = new List<Stand>(); Transform hand; readonly List<Cell> grown = new List<Cell>();
         public ICollection<string> KitNames { get { return kit.Keys; } } public int NX { get { return nx; } } public int NZ { get { return nz; } } public float Step_ { get { return S; } } public Vector2 From { get { return new Vector2(X0, Z0); } }
 
@@ -76,12 +76,12 @@ namespace SpireTest
         public void Repaint(int i0, int j0, int i1, int j1) { Paintable(); i0 = Mathf.Clamp(i0, 0, nx - 1); i1 = Mathf.Clamp(i1, 0, nx - 1); j0 = Mathf.Clamp(j0, 0, nz - 1); j1 = Mathf.Clamp(j1, 0, nz - 1); int w = i1 - i0 + 1, h = j1 - j0 + 1; var s = new Color32[w * h]; var c = new[] { col, aux, reg }; for (int q = 0; q < 3; q++) { for (int j = 0; j < h; j++) Array.Copy(c[q], (j0 + j) * nx + i0, s, j * w, w); paint[q].SetPixels32(i0, j0, w, h, s); paint[q].Apply(q != 1, false); } }
         public void Rewall() { BuiltWalls(); Walls(); }
         public float RawHeight(int k) { return H[k] / 400f; } public static short Pack(float y) { return (short)Mathf.Clamp(Mathf.RoundToInt(y * 400), -32767, 32767); }
-        public string[] TreeKinds() { var l = new List<string>(); for (int i = 0; i < 20; i++) l.Add("t:" + i); return l.ToArray(); }
+        public string[] TreeKinds() { var l = new List<string>(); for (int i = 0; i < shape.Length; i++) l.Add("t:" + i); return l.ToArray(); }
         /// a mesh, its stuffs and its size for a small picture of a thing
         public bool Look(string k, out Mesh m, out Material a, out Material b, out Matrix4x4 at)
         {
-            m = null; a = b = null; at = Matrix4x4.identity; if (k.StartsWith("t:")) { var q = k.Split(':'); int s, t; int.TryParse(q[1], out s); int.TryParse(q.Length > 2 ? q[2] : "0", out t); if (shape[s] == null) return false; m = shape[s][0]; a = bark; b = tint[Mathf.Clamp(t, 0, 8)]; return true; }
-            if (IsPlant(k)) { int i; if (herbs == null || !int.TryParse(k.Substring(2), out i) || i >= herbs.Length || herbs[i] == null) return false; m = herbs[i].k.mesh; a = herbs[i].k.a; b = herbs[i].k.b; return true; } Kit c; if (!kit.TryGetValue(k, out c)) return false; m = c.m[0]; a = props; float w = c.foot[0].w > 0 ? c.foot[0].w : 1; at = Matrix4x4.TRS(c.foot[0].w > 0 ? (Vector3)c.foot[0] : Vector3.zero, Quaternion.identity, Vector3.one * w); return true;
+            m = null; a = b = null; at = Matrix4x4.identity; if (k.StartsWith("t:")) { var q = k.Split(':'); int s, t; int.TryParse(q[1], out s); int.TryParse(q.Length > 2 ? q[2] : "0", out t); if (s < 0 || s >= shape.Length || shape[s] == null) return false; m = shape[s][0]; a = bark; b = tint[Mathf.Clamp(t, 0, 8)]; return true; }
+            if (IsPlant(k)) { int i; if (herbs == null || !int.TryParse(k.Substring(2), out i) || i >= herbs.Length || herbs[i] == null) return false; m = herbs[i].k.mesh; a = herbs[i].k.a; b = herbs[i].k.b; return true; } Kit c; if (!kit.TryGetValue(k, out c)) return false; m = c.m[0]; a = c.mat ? c.mat : props; float w = c.foot[0].w > 0 ? c.foot[0].w : 1; at = Matrix4x4.TRS(c.foot[0].w > 0 ? (Vector3)c.foot[0] : Vector3.zero, Quaternion.identity, Vector3.one * w); return true;
         }
         bool Bare(float x, float z, int what) { return (bare[At(Mathf.RoundToInt((x - X0) / S), Mathf.RoundToInt((z - Z0) / S))] & what) != 0; }
 
@@ -90,7 +90,7 @@ namespace SpireTest
         public bool Loose(int i) { foreach (var f in Fixed) if (ownName[i].StartsWith(f)) return false; return true; } public string OwnName(int i) { return ownName[i]; } public int Owns { get { return own.Count; } } public Transform Own(int i) { return own[i]; }
         void PutBuilt()
         {
-            if (hand) return; hand = new GameObject("Built by hand").transform; hand.SetParent(transform, false); if (Changed.Count > 0) Ride(-1e6f, -1e6f, 1e6f, 1e6f); foreach (var m in Moved.Values) if (m.i >= 0 && m.i < own.Count) Settle(m); foreach (var b in Built) Raise(b); Regrow();
+            if (hand) return; HandMade(); hand = new GameObject("Built by hand").transform; hand.SetParent(transform, false); if (Changed.Count > 0) Ride(-1e6f, -1e6f, 1e6f, 1e6f); foreach (var m in Moved.Values) if (m.i >= 0 && m.i < own.Count) Settle(m); foreach (var b in Built) Raise(b); Regrow();
         }
         public MovedD Rest(int i) { MovedD m; if (Moved.TryGetValue(i, out m)) return m; var t = own[i]; var e = t.localEulerAngles; return new MovedD { i = i, x = t.localPosition.x, y = t.localPosition.y, z = t.localPosition.z, rx = e.x, ry = e.y, rz = e.z, s = t.localScale.x }; }
         public void Settle(MovedD m) { var t = own[m.i]; t.gameObject.SetActive(!m.gone); t.localPosition = new Vector3(m.x, m.y, m.z); t.localRotation = Quaternion.Euler(m.rx, m.ry, m.rz); t.localScale = Vector3.one * m.s; foreach (var q in things) if (q.r && q.r.transform.parent == t) { var b = q.r.bounds; q.c = b.center; q.rad = b.extents.magnitude; } }
@@ -99,7 +99,7 @@ namespace SpireTest
         public Stand Raise(BuiltD b)
         {
             var s = new Stand { d = b }; Stands.Add(s); if (IsTree(b.k) || IsPlant(b.k) || IsBeast(b.k)) { Fit(s); return s; } if (b.k == "water") { var g = new GameObject("water"); g.transform.SetParent(hand, false); s.t = g.transform; s.mesh = Pond(); g.AddComponent<MeshFilter>().sharedMesh = s.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = s.mat = stream; r.shadowCastingMode = ShadowCastingMode.Off; Fit(s); return s; }
-            Kit k; if (!kit.TryGetValue(b.k, out k)) return s; var piv = new GameObject(b.k).transform; piv.SetParent(hand, false); s.t = piv; piv.localPosition = new Vector3(b.x, b.y, b.z); piv.localRotation = Quaternion.Euler(b.rx, b.ry, b.rz); piv.localScale = Vector3.one * b.s; var t = new Thing { m = k.m }; Put(t, "model", piv, k.foot[0], props); t.foot = k.foot; s.thing = t; s.mesh = k.m[0]; s.mat = props; Fit(s); return s;
+            Kit k; if (!kit.TryGetValue(b.k, out k)) return s; var piv = new GameObject(b.k).transform; piv.SetParent(hand, false); s.t = piv; piv.localPosition = new Vector3(b.x, b.y, b.z); piv.localRotation = Quaternion.Euler(b.rx, b.ry, b.rz); piv.localScale = Vector3.one * b.s; var t = new Thing { m = k.m }; Put(t, "model", piv, k.foot[0], k.mat ? k.mat : props); t.foot = k.foot; s.thing = t; s.mesh = k.m[0]; s.mat = k.mat ? k.mat : props; Fit(s); return s;
         }
         public void Fit(Stand s)
         {
@@ -116,7 +116,7 @@ namespace SpireTest
         public void Regrow()
         {
             close.Clear(); foreach (var c in grown) cells.Remove(c); grown.Clear(); var by = new Dictionary<long, List<BuiltD>>(); foreach (var b in Built) if (IsTree(b.k)) { long k = Key(Mathf.FloorToInt(b.x / 64), Mathf.FloorToInt(b.z / 64)); List<BuiltD> l; if (!by.TryGetValue(k, out l)) by[k] = l = new List<BuiltD>(); l.Add(b); }
-            foreach (var l in by.Values) { var c = new Cell { m = new Matrix4x4[l.Count], at = new Vector3[l.Count], kind = new int[l.Count] }; for (int i = 0; i < l.Count; i++) { var b = l[i]; var q = b.k.Split(':'); int sh, ti; int.TryParse(q[1], out sh); int.TryParse(q.Length > 2 ? q[2] : "0", out ti); var p = new Vector3(b.x, b.y, b.z); c.at[i] = p; c.kind[i] = Mathf.Clamp(sh, 0, 19) * 9 + Mathf.Clamp(ti, 0, 8); c.m[i] = Matrix4x4.TRS(p, Quaternion.Euler(b.rx, b.ry, b.rz), Vector3.one * b.s); var x = new Bounds(p + Vector3.up * b.s * .5f, Vector3.one * b.s * 1.1f); if (i == 0) c.box = x; else c.box.Encapsulate(x); } c.Bundle(false); cells.Add(c); grown.Add(c); }
+            foreach (var l in by.Values) { var c = new Cell { m = new Matrix4x4[l.Count], at = new Vector3[l.Count], kind = new int[l.Count] }; for (int i = 0; i < l.Count; i++) { var b = l[i]; var q = b.k.Split(':'); int sh, ti; int.TryParse(q[1], out sh); int.TryParse(q.Length > 2 ? q[2] : "0", out ti); var p = new Vector3(b.x, b.y, b.z); c.at[i] = p; c.kind[i] = Mathf.Clamp(sh, 0, shape.Length - 1) * 9 + Mathf.Clamp(ti, 0, 8); c.m[i] = Matrix4x4.TRS(p, Quaternion.Euler(b.rx, b.ry, b.rz), Vector3.one * b.s); var x = new Bounds(p + Vector3.up * b.s * .5f, Vector3.one * b.s * 1.1f); if (i == 0) c.box = x; else c.box.Encapsulate(x); } c.Bundle(false); cells.Add(c); grown.Add(c); }
             plantsAt.Clear(); foreach (var b in Built) if (IsPlant(b.k)) plantsAt.Add(b);
         }
         /// a tree or plant that is only held over the ground: seen for this picture alone

@@ -42,9 +42,28 @@ Shader "Spire/Solid"
                     else { col = j < .46 ? c * .10 + float3(.03, .015, .06) : j < .64 ? c * .55 : j < .86 ? c * 1.10 : lerp(c, 1, .55); glow = j < .46 ? 0 : j < .64 ? .15 : .55; }
                 }
                 else if (e == 2) { float q = N(float2(y * 5 - t * 4 + s, x * 9)); col = lerp(lerp(c, 1, .30), 1.12, smoothstep(.45, .6, q)) * lerp(.80, 1.08, smoothstep(-.1, .1, d)); glow = .18; a = life * 1.6 - N(float2(y * 1.1 - t * 1.4 + s, x * 3)) * 1.25; }
+                else if (e == 6)
+                {
+                    // black and red: ink that is torn into hairs along the stroke, an edge that burns
+                    float hair = N(float2(y * 1.3 + s, x * 13)), j = x + (N(float2(y * 4.5 + s, x * 4 - t * 2)) - .5) * .15, edge = smoothstep(.86, .90, j) + .75 * Rib(x - .46 - (N(float2(y * 2.3, s)) - .5) * .3, .035) * step(.45, N(float2(y * 1.7 + s, 3))), hot = smoothstep(.94, .98, j); col = float3(.040, .009, .018) + c * .22 * smoothstep(.56, .84, hair) * smoothstep(-.4, .3, d + .1);
+                    col = lerp(col, c * float3(.42, .3, .3), smoothstep(.76, .86, j) * .7); col = lerp(col, c * lerp(1.08, .5, gone), edge); col = lerp(col, float3(1.15, .46, .38), hot * .75 * life); a = life * 1.7 - (N(float2(y * 1.2 + s, x * 14)) * .72 + N(float2(y * 6 + s, x * 22)) * .28) * 1.15 - .08; float burn = 1 - smoothstep(.0, .05, a); col = lerp(col, c * .45, burn * .8); glow = max(edge * (.55 + hot * .45), burn * .25) * (.4 + .6 * life);
+                }
+                else if (e == 7)
+                {
+                    // black and red: ink that is torn into hairs along the stroke, an edge that burns
+                    float hair = N(float2(y * 1.3 + s, x * 13)), j = x + (N(float2(y * 4.5 + s, x * 4 - t * 2)) - .5) * .20, edge = smoothstep(.70, .79, j), hot = smoothstep(.90, .97, j); col = float3(.040, .009, .018) + c * .22 * smoothstep(.56, .84, hair) * smoothstep(-.4, .3, d + .1);
+                    col = lerp(col, c * lerp(1.12, .55, gone), edge); col = lerp(col, float3(1.15, .46, .38), hot * .75 * life); a = life * 1.7 - (N(float2(y * 1.2 + s, x * 14)) * .72 + N(float2(y * 6 + s, x * 22)) * .28) * 1.15 - .08; float burn = 1 - smoothstep(.0, .11, a); col = lerp(col, c * 1.1, burn * .9); glow = max(edge * (.55 + hot * .45), burn * .6) * (.4 + .6 * life);
+                }
+                else if (e == 8)
+                {
+                    // between ink and blood: half black, red runs into the black along the hairs, a broad edge that burns
+                    float hair = N(float2(y * 1.5 + s, x * 11)), j = x + (N(float2(y * 4 + s, x * 4 - t * 2)) - .5) * .20, edge = smoothstep(.76, .84, j), hot = smoothstep(.93, .98, j), run = smoothstep(.34, .80, j + (hair - .5) * .42);
+                    col = float3(.034, .007, .014) + c * .20 * smoothstep(.60, .86, hair); col = lerp(col, c * float3(.52, .36, .36), run * .85); float vein = Rib(x - .42 - (N(float2(y * 2.1, s)) - .5) * .34, .045) * step(.42, N(float2(y * 1.6 + s, 3))); edge = max(edge, vein * .8);
+                    col = lerp(col, c * lerp(1.10, .52, gone), edge); col = lerp(col, float3(1.15, .44, .36), hot * .75 * life); a = life * 1.7 - (N(float2(y * 1.3 + s, x * 12)) * .70 + N(float2(y * 6 + s, x * 20)) * .30) * 1.15 - .08; float burn = 1 - smoothstep(.0, .07, a); col = lerp(col, c * .75, burn * .85); glow = max(edge * (.52 + hot * .45), burn * .35) * (.4 + .6 * life);
+                }
                 else { float beat = floor(t * 18); col = lerp(lerp(c, 1, .72), c, smoothstep(.25, .75, f)); glow = 1.0; a = life * 1.5 - step(.72, N(float2(y * 3 + beat * 3.1, x * 4 + s))) * .9; }
                 // an ink line round the form, and one where it is torn
-                float line_ = e == 3 ? 0 : smoothstep(.70, .82, f) * (e == 1 ? .75 : .9); if (e == 1) col = lerp(col, c * float3(.50, .12, .16), line_); else col = lerp(col, ink, line_); glow *= 1 - line_ * .85;
+                float line_ = e == 3 ? 0 : smoothstep(.70, .82, f) * (e == 1 ? .75 : .9); if (e == 1) col = lerp(col, c * float3(.50, .12, .16), line_); else if (e == 7) { col = lerp(col, c * 1.05, line_ * .9); glow = max(glow, line_ * .5); } else if (e == 8) { line_ = smoothstep(.78, .92, f); col = lerp(col, c * .98, line_ * .85); glow = max(glow, line_ * .40); } else if (e == 6) { line_ = smoothstep(.84, .95, f); col = lerp(col, c * .9, line_ * .8); glow = max(glow, line_ * .3); } else col = lerp(col, ink, line_); if (e < 6) glow *= 1 - line_ * .85;
                 float w = max(fwidth(a), 1e-3); if (e == 0) col = lerp(ink, col, smoothstep(.0, .05 + w, a)); clip(a / w + .5);
                 return half4(Lin(max(col, 0)) * (1 + glow * 1.5), saturate(a / w + .5));
             }

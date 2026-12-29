@@ -12,7 +12,7 @@ namespace SpireTest
     [Serializable]
     public class BagS
     {
-        public int v = 1, m = 40, z, hd, lamp = 1, bait, pole, home = -1, horse, luck; public string name = ""; public string[] k = new string[0]; public int[] n = new int[0]; public int cf, cl; public int[] w = new int[9], e = new int[0], c = new int[0], sp = new int[5]; public int[] own = new int[0], poles = { 0 }, furn = new int[0]; public HorseS[] mh = new HorseS[0]; public PetS[] pt = new PetS[0]; public FishS[] fi = new FishS[0]; public string[] lk = new string[0]; public int[] ln = new int[0]; public string[] fr = new string[0]; public HouseS[] hs = new HouseS[0];
+        public int v = 1, m = 40, z, hd, lamp = 1, bait, pole, home = -1, horse, luck; public string name = ""; public string[] k = new string[0]; public int[] n = new int[0]; public int cf, cl; public int mk; /* 1: the mask is hidden */ public int[] jw, je, jc; /* necklaces, rings and earrings, only in the save: Jewel.Apart */ public int[] w = new int[12], e = new int[0], c = new int[0], sp = new int[5]; public int[] own = new int[0], poles = { 0 }, furn = new int[0]; public HorseS[] mh = new HorseS[0]; public PetS[] pt = new PetS[0]; public FishS[] fi = new FishS[0]; public string[] lk = new string[0]; public int[] ln = new int[0]; public string[] fr = new string[0]; public HouseS[] hs = new HouseS[0];
     }
     public class Got { public string s, pic; public int code, rare; public float t; }
 
@@ -26,14 +26,14 @@ namespace SpireTest
         public static string Class { get { return Id; } } public static int HeroLevel { get { return Game.I != null && Game.I.hero != null ? Game.I.hero.level : 1; } }
         public static BagS Me { get { if (me == null || at != Id) Load(); return me; } }
         static string Key(string id) { return Who.P + "spire.unity." + id + ".bag"; }
-        static BagS Read(string id) { MD.Load(); BagS b = null; var s = PlayerPrefs.GetString(Key(id), ""); if (s != "" && !In.Robot) try { b = JsonUtility.FromJson<BagS>(s); } catch (Exception) { } return b ?? Fresh(id); }
-        static void Load() { at = Id; me = Read(at); if (me.w == null || me.w.Length != 9) me.w = Fresh(at).w; if (me.sp == null || me.sp.Length != 5) me.sp = new int[5]; if (me.hs == null) me.hs = new HouseS[0]; if (me.home >= 0 && me.home < 3 && me.hs.Length == 0) { me.hs = new[] { new HouseS { d = Home.Lots[me.home].room } }; me.home = -1; } }
+        static BagS Read(string id) { MD.Load(); BagS b = null; var s = PlayerPrefs.GetString(Key(id), ""); if (s != "" && !In.Robot) try { b = JsonUtility.FromJson<BagS>(s); } catch (Exception) { } if (b != null) Jewel.Together(b); return b ?? Fresh(id); }
+        static void Load() { at = Id; me = Read(at); if (me.w == null || me.w.Length != 12) me.w = Fresh(at).w; if (me.sp == null || me.sp.Length != 5) me.sp = new int[5]; if (me.hs == null) me.hs = new HouseS[0]; if (me.home >= 0 && me.home < 3 && me.hs.Length == 0) { me.hs = new[] { new HouseS { d = Home.Lots[me.home].room } }; me.home = -1; } }
         // a new hero: the outfit of the class, an ash weapon, forty marks and something to eat
         public static BagS Fresh(string id) { var b = new BagS(); for (int s = 0; s < 6; s++) if (Gear.Has(id, 0, s)) b.w[s] = Gear.Code(s, 0); b.w[7] = Gear.Code(7, 1); b.w[8] = Gear.Code(8, 1); b.k = new[] { "bread", "tonic" }; b.n = new[] { 3, 1 }; return b; }
         public static BagS Other(string id) { return id == at && me != null ? me : Read(id); }
-        public static void Save() { if (me == null || In.Robot || Who.Between || Menus.Showing || !Heroes.Has(at)) return; PlayerPrefs.SetString(Key(at), JsonUtility.ToJson(me)); PlayerPrefs.Save(); }
+        public static void Save() { if (me == null || In.Robot || Who.Between || Menus.Showing || !Heroes.Has(at)) return; int[] w, e, c; Jewel.Apart(me, out w, out e, out c); string s; try { s = JsonUtility.ToJson(me); } finally { me.w = w; me.e = e; me.c = c; me.jw = me.je = me.jc = null; } PlayerPrefs.SetString(Key(at), s); PlayerPrefs.Save(); }
         // for the photos: a bag that is never saved
-        public static void Bench(BagS b, string id) { me = b; at = id; bench = null; } public static void Forget() { me = null; at = ""; until.Clear(); }
+        public static void Bench(BagS b, string id) { Jewel.Together(b); me = b; at = id; bench = null; } public static void Forget() { me = null; at = ""; until.Clear(); }
 
         // ---- goods ----
         public static int Count(string k) { var b = Me; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
@@ -74,7 +74,7 @@ namespace SpireTest
         // what gear, points and draughts are worth: "armour" points; "health", "energy", "stamina" and "damage" as factors (1.1 is a tenth more); "taken" is what is left of a blow; "food", "walk" as factors; "room" places
         public static float Bonus(string stat)
         {
-            var p = Me.sp; switch (stat) { case "armour": return Sum(0); case "health": return 1 + .01f * p[0]; case "energy": return 1 + .01f * p[1]; case "stamina": return 1 + .01f * p[2]; case "taken": return (Left("salve") > 0 ? .8f : 1) / (1 + .0065f * Sum(0)) / (1 + .005f * p[3]); case "damage": return (1 + .005f * p[4]) * (1 + Sum(4) / 100) * (Left("ember") > 0 ? 1.15f : 1); case "food": return 1 + Sum(1) / 100; case "walk": return 1 + Sum(2) / 100; case "room": return Sum(3); }
+            var p = Me.sp; switch (stat) { case "armour": return Sum(0); case "health": return 1 + .01f * p[0]; case "energy": return 1 + .01f * p[1]; case "stamina": return 1 + .01f * p[2]; case "taken": return (Left("salve") > 0 ? .8f : 1) / (1 + .0065f * Sum(0)) / (1 + .005f * p[3]); case "damage": return (1 + .005f * p[4]) * (1 + Sum(4) / 100) * (Left("ember") > 0 ? 1.15f : 1); case "food": return 1 + Sum(1) / 100; case "walk": return 1 + Sum(2) / 100; case "room": return Sum(3); case "speed": { float o = 0; foreach (int c in Me.w) o += Jewel.Speed(c); return 1 + o / 100; } case "flat": { float o = 0; foreach (int c in Me.w) o += Jewel.Flat(c); return o; } }
             return 1;
         }
 
@@ -92,8 +92,12 @@ namespace SpireTest
         public static void WearSet(int set, int dye, bool make) { var b = Me; var id = Id; for (int s = 0; s < 6; s++) { if (!Gear.Has(id, set, s)) continue; int c = Gear.Code(s, set, dye), o = b.w[s]; if (!Gear.Same(o, c)) { int i = Array.FindIndex(b.e, v => Gear.Same(v, c)), j = Array.FindIndex(b.c, v => Gear.Same(v, c)); if (i >= 0) b.e = Cut(b.e, i); else if (j >= 0) b.c = Cut(b.c, j); else if (!make) continue; if (o != 0) { if (!Full) b.e = Add(b.e, o); else b.c = Add(b.c, o); } } b.w[s] = c; } Save(); }
 
         // ---- what a lord of the Spire leaves behind: marks, and now and then a piece of his armour or a weapon. Called by the game when a lord falls ----
-        /// what a lord may leave besides marks: a third of the time a piece of armour, else now and then a weapon, more often one for this class
-        public static List<int> Roll(int floor) { var l = new List<int>(); int r = floor < 5 ? 0 : floor < 8 ? 1 : 2; if (UnityEngine.Random.value < .35f) l.Add(Gear.Code(UnityEngine.Random.Range(0, 6), 29 + r)); else if (UnityEngine.Random.value < .15f) { int k = Array.IndexOf(new[] { "blade", "shield", "archer", "wizard", "warlock", "necro", "dance", "healer", "brawl" }, Id == "cleric" ? "shield" : Id == "druid" ? "healer" : Id); if (k >= 0) l.Add(Gear.Code(7, 32 + k * 3 + r)); } return l; }
+        /// what a lord may leave besides marks: a third of the time a piece of armour, else now and then a weapon for this class. And, apart from that, a necklace, a ring or earrings
+        public static List<int> Roll(int floor)
+        {
+            var l = new List<int>(); int r = floor < 5 ? 0 : floor < 8 ? 1 : 2; if (UnityEngine.Random.value < .35f) l.Add(Gear.Code(UnityEngine.Random.Range(0, 6), 29 + r)); else if (UnityEngine.Random.value < .15f) { int c = Gear.Spire(Id, r); if (c != 0) l.Add(c); }
+            int j = Jewel.Roll(floor); if (j != 0) l.Add(j); return l;
+        }
 
         // ---- horses, pets, houses, fish ----
         public static bool BuyHorse(int coat, string n) { if (Me.mh.Length >= 4) { Menus.Say("Four horses are the most"); return false; } if (!Pay(MD.F.horses[coat].b)) return false; Me.mh = Add(Me.mh, new HorseS { coat = coat, n = n }); Save(); return true; }

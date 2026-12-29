@@ -18,7 +18,7 @@ namespace SpireTest
             foreach (var q in new[] { new KeyValuePair<string, float>("master", Master), new KeyValuePair<string, float>("hud", Hud), new KeyValuePair<string, float>("solid", Solid), new KeyValuePair<string, float>("words", Words), new KeyValuePair<string, float>("fov", Fov), new KeyValuePair<string, float>("shake", Shake), new KeyValuePair<string, float>("see", See), new KeyValuePair<string, float>("shadow", Shadow), new KeyValuePair<string, float>("limit", Limit), new KeyValuePair<string, float>("sens", Cam.Sens) }) PlayerPrefs.SetFloat("spire.set." + q.Key, q.Value); Gfx.Write((k, v) => PlayerPrefs.SetFloat("spire.set." + k, v));
             foreach (var q in new[] { new KeyValuePair<string, bool>("mute", Mute), new KeyValuePair<string, bool>("fps", Fps), new KeyValuePair<string, bool>("names", Names), new KeyValuePair<string, bool>("numbers", Numbers), new KeyValuePair<string, bool>("hints", Hints), new KeyValuePair<string, bool>("round", Round), new KeyValuePair<string, bool>("invert", Invert) }) PlayerPrefs.SetInt("spire.set." + q.Key, q.Value ? 1 : 0); PlayerPrefs.Save();
         }
-        public static void Back() { Master = 80; Hud = Solid = Words = Fov = Shake = See = 100; Mute = Invert = false; Fps = Names = Numbers = Hints = Round = true; Shadow = 2; Limit = 0; Cam.Sens = 1; Gfx.Take(2); Gfx.Sync = 1; Gfx.Glow = 100; Lean.Back(); Apply(); }
+        public static void Back() { Master = 80; Hud = Solid = Words = Fov = Shake = See = 100; Mute = Invert = false; Fps = Names = Numbers = Hints = Round = true; Shadow = 2; Limit = 0; Cam.Sens = 1; Gfx.Take(2); Gfx.Sync = 1; Gfx.Glow = 100; Lean.Back(); Dlss.Mode = 0; Apply(); }
     }
 
     public static partial class Menus
@@ -141,8 +141,8 @@ namespace SpireTest
             }
             if (tab == 2)
             {
-                int g = Gfx.Grade; if (Pick_(x, ref y, ww, "Quality", "Sets everything below at once", ref g, new[] { "Low", "Medium", "High", "Ultra", "Custom" })) { Gfx.Take(g); ch = true; } bool my = false; my |= Range(x, ref y, ww, "Render scale", Gfx.Sharp < 99 ? "Drawn smaller and scaled back up: much faster" : "Full resolution", ref Gfx.Sharp, 50, 100, 5, "%");
-                my |= Pick_(x, ref y, ww, "Anti-aliasing", "Smooths jagged edges", ref Gfx.Edges, new[] { "Off", "2x", "4x" }); my |= Pick_(x, ref y, ww, "Shadows", "The heaviest setting for the graphics card", ref Set.Shadow, new[] { "Off", "Hard", "Soft" }); if (Set.Shadow > 0) my |= Range(x, ref y, ww, "Shadow distance", "How far out things cast a shadow", ref Gfx.Far, 25, 120, 5, " m"); my |= Range(x, ref y, ww, "Level of detail", "How far trees and fields stay detailed", ref Gfx.Trees, 50, 200, 25, "%"); my |= Range(x, ref y, ww, "Grass distance", "How far out grass and flowers grow", ref Gfx.Grass, 10, 74, 4, " m"); if (my) { Gfx.Grade = 4; ch = true; }
+                int g = Gfx.Grade; if (Pick_(x, ref y, ww, "Quality", "Sets everything below at once", ref g, new[] { "Low", "Medium", "High", "Ultra", "Custom" })) { Gfx.Take(g); ch = true; } bool my = false; my |= Range(x, ref y, ww, "Render scale", Dlss.On ? "DLSS decides this now, see Performance" : Gfx.Sharp < 99 ? "Drawn smaller and scaled back up: much faster" : "Full resolution", ref Gfx.Sharp, 50, 100, 5, "%");
+                my |= Pick_(x, ref y, ww, "Anti-aliasing", Dlss.On ? "DLSS does this now, see Performance" : "Smooths jagged edges", ref Gfx.Edges, new[] { "Off", "2x", "4x" }); my |= Pick_(x, ref y, ww, "Shadows", "The heaviest setting for the graphics card", ref Set.Shadow, new[] { "Off", "Hard", "Soft" }); if (Set.Shadow > 0) my |= Range(x, ref y, ww, "Shadow distance", "How far out things cast a shadow", ref Gfx.Far, 25, 120, 5, " m"); my |= Range(x, ref y, ww, "Level of detail", "How far trees and fields stay detailed", ref Gfx.Trees, 50, 200, 25, "%"); my |= Range(x, ref y, ww, "Grass distance", "How far out grass and flowers grow", ref Gfx.Grass, 10, 74, 4, " m"); if (my) { Gfx.Grade = 4; ch = true; }
             }
             if (tab == 7)
             {
@@ -151,6 +151,7 @@ namespace SpireTest
             }
             if (tab == 8)
             {
+                if (Dlss.Can) ch |= Pick_(x, ref y, ww, "DLSS upscaling", Dlss.Mode == 0 ? "The graphics card works a smaller picture up to full size" : Dlss.Mode == 1 ? "Full size, with the smoothest edges. Costs a little" : "Drawn smaller, worked up to full size. The faster, the softer", ref Dlss.Mode, Dlss.Names); else Later(x, ref y, ww, "DLSS upscaling", "Needs a GeForce RTX graphics card");
                 int q = Lean.Rate == 0 ? 0 : Lean.Rate == 30 ? 1 : Lean.Rate == 60 ? 2 : Lean.Rate == 90 ? 3 : 4; if (Pick_(x, ref y, ww, "Keep the frame rate at", Lean.Says, ref q, new[] { "Off", "30", "60", "90", "120" })) { Lean.Rate = new[] { 0, 30, 60, 90, 120 }[q]; ch = true; }
                 ch |= Toggle(x, ref y, ww, "Ease distant people", "Far away they move in fewer steps, without swinging cloth", ref Lean.On); if (Lean.On) { ch |= Range(x, ref y, ww, "Players in full detail", "The nearest ones. Fewer is faster in a crowd", ref Lean.Many, 4, 40, 2, ""); ch |= Range(x, ref y, ww, "Player distance", "How far off other players are shown", ref Lean.See, 40, 200, 10, " m"); }
                 ch |= Toggle(x, ref y, ww, "Rest in the background", "Works less while you are in another window", ref Lean.Rest);
