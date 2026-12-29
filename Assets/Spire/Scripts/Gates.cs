@@ -1,9 +1,8 @@
 // The two portals beside the great gate and the mirror where one changes looks. Sculpted models in the game's own paint, with the same strokes as the city (Resources/SpireGates, made by gates/ex.py and style.py),
-// in each arch a whirl that is deep, and in the golden frame a mirror that really shows what stands before it. The older pieces of the town model that stood there are taken out.
+// in each arch a whirl that is deep, and in the golden frame a mirror of painted silver (no real reflection). The older pieces of the town model that stood there are taken out.
 using System;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SpireTest
 {
@@ -24,11 +23,12 @@ namespace SpireTest
             for (int i = 0; i < 3; i++)
             {
                 X[i] = Vector3.Cross(Vector3.up, -Front[i]).normalized; var g = new GameObject("Gate " + Names[i]); g.transform.SetParent(city, false); g.transform.localPosition = At[i]; g.transform.localRotation = Quaternion.LookRotation(-Front[i], Vector3.up); Model(g.transform, i);
-                if (i < 2) { var w = new GameObject("Whirl"); w.transform.SetParent(g.transform, false); w.transform.localPosition = new Vector3(0, mid[i], .02f); w.AddComponent<MeshFilter>().sharedMesh = Disc(wide[i], wide[i], 48); var r = w.AddComponent<MeshRenderer>(); var m = new Material(Mats.Get("SpirePortal", i)) { name = "Whirl " + Names[i] }; m.SetFloat("_Kind", i); m.SetFloat("_R", wide[i]); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; w.AddComponent<GateGone>().mesh = w.GetComponent<MeshFilter>().sharedMesh; }
-                else { var w = new GameObject("Glass"); w.transform.SetParent(g.transform, false); w.transform.localPosition = new Vector3(0, 2.52f, .03f); w.AddComponent<MeshFilter>().sharedMesh = Disc(.74f, 1.53f, 48); var r = w.AddComponent<MeshRenderer>(); r.shadowCastingMode = ShadowCastingMode.Off; r.sharedMaterial = new Material(Mats.Get("SpireGlass", 0)) { name = "Glass" }; w.AddComponent<GateGone>().mesh = w.GetComponent<MeshFilter>().sharedMesh; w.AddComponent<Glass>(); }
+                if (i < 2) { var w = new GameObject("Whirl"); w.transform.SetParent(g.transform, false); w.transform.localPosition = new Vector3(0, mid[i], .02f); w.AddComponent<MeshFilter>().sharedMesh = Disc(wide[i], wide[i], 48); var r = w.AddComponent<MeshRenderer>(); var m = new Material(Mats.Get("SpirePortal", i)) { name = "Whirl " + Names[i] }; m.SetFloat("_Kind", i); m.SetFloat("_R", wide[i]); Ways(m, i); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; w.AddComponent<GateGone>().mesh = w.GetComponent<MeshFilter>().sharedMesh; }
+                else { var w = new GameObject("Glass"); w.transform.SetParent(g.transform, false); w.transform.localPosition = new Vector3(0, 2.50f, .03f); w.AddComponent<MeshFilter>().sharedMesh = Disc(.82f, 1.68f, 48); var r = w.AddComponent<MeshRenderer>(); r.shadowCastingMode = ShadowCastingMode.Off; r.sharedMaterial = new Material(Mats.Get("SpireGlass", 0)) { name = "Glass" }; Ways(r.sharedMaterial, i); w.AddComponent<GateGone>().mesh = w.GetComponent<MeshFilter>().sharedMesh; }
             }
             Ready = true;
         }
+        static void Ways(Material m, int i) { m.SetVector("_Front", Front[i].normalized); m.SetVector("_Side", X[i]); }
         static void Model(Transform up, int k)
         {
             string n = Names[k]; var t = Resources.Load<TextAsset>("SpireGates/" + n); var d = t.bytes; Resources.UnloadAsset(t); int o = 4; mid[k] = BitConverter.ToSingle(d, o); wide[k] = BitConverter.ToSingle(d, o + 4); int c = BitConverter.ToInt32(d, o + 8); o += 12;
@@ -75,27 +75,4 @@ namespace SpireTest
         }
     }
     public class GateGone : MonoBehaviour { public Mesh mesh; void OnDestroy() { if (mesh) Destroy(mesh); } }
-    // The mirror. What it shows is seen from the eye's own reflection, through the frame as through a window: an eye behind the glass whose view begins at the glass, so nothing behind it is in the way and nothing is turned
-    // inside out. It only works while somebody is near and the glass can be seen, and rests every second picture further off or when the computer is busy.
-    public class Glass : MonoBehaviour
-    {
-        const float A = .74f, B = 1.53f, Far = 17; Camera eye; RenderTexture pic; Material mat; Renderer r; readonly Plane[] planes = new Plane[6]; float show; bool drawn; int turn; public static bool Off;
-        static readonly int Way = Shader.PropertyToID("_Way"), Show = Shader.PropertyToID("_Show");
-        void Start()
-        {
-            r = GetComponent<Renderer>(); mat = r.sharedMaterial; pic = new RenderTexture(640, 1312, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Mirror", antiAliasing = 2, useMipMap = false, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; mat.SetTexture("_Pic", pic); mat.SetFloat(Show, 0);
-            eye = new GameObject("Eye behind the glass").AddComponent<Camera>(); eye.transform.SetParent(transform, false); eye.enabled = false; eye.targetTexture = pic; eye.clearFlags = CameraClearFlags.Skybox; eye.allowHDR = false; eye.allowMSAA = true; eye.depth = -20; eye.useOcclusionCulling = false; eye.cullingMask = ~(1 << 31);
-            var d = eye.GetUniversalAdditionalCameraData(); d.renderPostProcessing = false; d.renderShadows = false; d.requiresColorOption = CameraOverrideOption.Off; d.requiresDepthOption = CameraOverrideOption.Off; d.antialiasing = AntialiasingMode.None;
-        }
-        void LateUpdate()
-        {
-            var C = Cam.C; if (!C || !eye) return; Vector3 n = -transform.forward, m = transform.position, e = C.transform.position; float d = Vector3.Dot(e - m, n), q = (e - m).magnitude; bool on = !Off && d > .05f && q < Far && !Inside.On && !Cave.On; if (on) { GeometryUtility.CalculateFrustumPlanes(C, planes); on = GeometryUtility.TestPlanesAABB(planes, r.bounds); }
-            float want = on && (drawn || show > 0) ? Mathf.Clamp01((Far - q) / 3) : 0; show = on ? Mathf.MoveTowards(show, want, Time.unscaledDeltaTime * 4) : 0; mat.SetFloat(Show, show);
-            turn++; int rest = Lean.Level > 2 ? 3 : q > 9 || Lean.Level > 0 ? 2 : 1; bool go = on && (turn % rest == 0 || !drawn); eye.enabled = go; if (!on) drawn = false; if (!go) return; drawn = true;
-            var p = e - n * (2 * d); eye.transform.SetPositionAndRotation(p, Quaternion.LookRotation(n, Vector3.up)); var c = eye.transform.InverseTransformPoint(m); float near = Mathf.Max(d, .02f), far = near + 90; eye.nearClipPlane = near; eye.farClipPlane = far;
-            var P = Matrix4x4.Frustum(c.x - A, c.x + A, c.y - B, c.y + B, near, far); eye.projectionMatrix = P; mat.SetMatrix(Way, P * eye.worldToCameraMatrix);
-        }
-        void OnDisable() { if (eye) eye.enabled = false; drawn = false; show = 0; }
-        void OnDestroy() { if (pic) { pic.Release(); Destroy(pic); } }
-    }
 }

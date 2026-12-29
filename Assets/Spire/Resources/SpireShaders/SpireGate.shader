@@ -73,6 +73,7 @@ Shader "Spire/Gate"
             half4 frag(V i) : SV_Target
             {
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w), b = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv).rgb; int L = (int)(SAMPLE_TEXTURE2D(_Surf, sampler_Surf, i.uv).r * 255.0 / 20.0 + .5);
+                if (L == 7) b = b * 1.22 + float3(.03, .02, 0);
                 // 0 cloth, 1 plain, 2 steel, 5 stone, 7 engraved gold, 12 what glows
                 float3 form = n, fine = n; float metal = L == 2 || L == 7 ? 1 : 0, rough = L == 5 ? .80 : L == 7 ? .34 : L == 2 ? .26 : L == 0 ? .88 : .62, g = L == 12 ? 1 : 0;
                 if (_SpireMapOn > .5 && (L == 0 || L == 5 || L == 7))

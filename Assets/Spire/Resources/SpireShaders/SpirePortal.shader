@@ -29,7 +29,7 @@ Shader "Spire/Portal"
                         lerp(lerp(Hash(i + float3(0,0,1)), Hash(i + float3(1,0,1)), f.x), lerp(Hash(i + float3(0,1,1)), Hash(i + float3(1,1,1)), f.x), f.y), f.z);
         }
         CBUFFER_START(UnityPerMaterial)
-            float _Kind, _R;
+            float4 _Front, _Side; float _Kind, _R;
         CBUFFER_END
         struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float2 uv : TEXCOORD1; };
@@ -56,7 +56,7 @@ Shader "Spire/Portal"
             float Star(float2 u, float k) { float c = max(smoothstep(.075, .0, abs(u.x)) * smoothstep(1, .1, abs(u.y)), smoothstep(.075, .0, abs(u.y)) * smoothstep(1, .1, abs(u.x))); return k > .72 ? max(c, smoothstep(.26, .12, length(u))) : smoothstep(.34, .22, length(u)); }
             half4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
             {
-                float3 v = normalize(i.w - GetCameraPositionWS()), o = TransformWorldToObjectDir(v); if (o.z < 0) o.z = -o.z; float2 slant = o.xy / max(o.z, .28); float T = _Time.y * .9, dir = _Kind < .5 ? 1 : -1; float2 p = i.uv; float3 r;
+                float3 v = normalize(i.w - GetCameraPositionWS()), o = float3(dot(v, _Side.xyz), v.y, -dot(v, _Front.xyz)); if (o.z < 0) o.z = -o.z; float2 slant = o.xy / max(o.z, .28); float T = _Time.y * .9, dir = _Kind < .5 ? 1 : -1; float2 p = i.uv; float3 r;
                 // the colours of the water and the city on the one side, of cloth and fire on the other: shade, body, light, cream
                 float3 c0 = _Kind < .5 ? float3(.27, .30, .62) : float3(.36, .13, .32), c1 = _Kind < .5 ? float3(.13, .46, .62) : float3(.66, .17, .28), c2 = _Kind < .5 ? float3(.22, .70, .70) : float3(.93, .40, .26), c3 = _Kind < .5 ? float3(.56, .92, .83) : float3(1, .70, .34), c4 = _Kind < .5 ? float3(.93, 1, .95) : float3(1, .95, .76);
                 float2 flip = float2(1, dir); float s = length(p); float2 q1 = (p + slant * .95 / _R) * flip, q2 = (p + slant * .58 / _R) * flip, q3 = (p + slant * .26 / _R) * flip, q4 = (p + slant * .08 / _R) * flip; float e1 = length(q1), e2 = length(q2), e3 = length(q3), e4 = length(q4);
@@ -97,7 +97,7 @@ Shader "Spire/Portal"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            half4 frag(V i) : SV_Target { return half4(normalize(TransformObjectToWorldNormal(float3(0, 0, -1))), 0); }
+            half4 frag(V i) : SV_Target { return half4(_Front.xyz, 0); }
             ENDHLSL
         }
     }
