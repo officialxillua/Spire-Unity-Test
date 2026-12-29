@@ -62,6 +62,7 @@ Shader "Spire/Land"
             float4 q = SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, b.zy) * k.x + SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, b.xz) * k.y + SAMPLE_TEXTURE2D(_SpireRock, sampler_SpireRock, b.xy) * k.z; return float4(lerp(s.rg, q.rg, .45), s.b * .62 + q.b * .38, s.a);
         }
         float4 Tex(float2 u, float l) { return SAMPLE_TEXTURE2D_ARRAY(_SpireMap, sampler_SpireMap, u, l); }
+        #include "SpireHue.hlsl"
         ENDHLSL
         Pass
         {
@@ -91,11 +92,18 @@ Shader "Spire/Land"
                 float way = (1 - smoothstep(2.35, 2.75, road)) * (1 - rock), worn = (1 - smoothstep(2.7, 4.3, road)) * (1 - rock); bool built = c.a < .02;
                 b = lerp(b, b * float3(1.02, .93, .82), worn * .6); if (way > 0) { float rut = smoothstep(.45, 0, abs(road - 1.25)); b = lerp(b, lerp(float3(.80, .68, .52), max(b, float3(.70, .58, .44)), .45) * (1 - rut * .10), way * .85); }
                 float lawn = saturate(green * (1 - rock) * (1 - way));
-                float tone = 0; float3 bump = 0;
+                float tone = 0, rr_ = 0; float3 bump = 0;
                 if (_SpireMapOn > .5)
                 {
                     float quiet = lerp(1, lerp(.45, .85, rock), saturate((dist - 30) / 120)); float3 w = pow(abs(n), 5); w /= w.x + w.y + w.z; float4 g = Tex(p / 5, 8), g2 = Tex(p / 17.3 + .3, 8), d = Tex(p / 4.6, 11), s = Rock(i.w, w);
                     float k = lerp(lerp((d.b * 2 - 1) * .34, ((g.b + g2.b) - 1) * .55, lawn), (s.b * 2 - 1) * 1.05, rock); tone = k * quiet; float2 q = lerp(lerp(d.rg, g.rg, lawn), s.rg, rock) * 2 - 1; bump = float3(q.x, 0, q.y) * lerp(.10, .55, rock) * quiet;
+                    // the painted colour: pebbles on the roads, blades on the lawns, moss and cracks on the rock
+                    if (_SpireHueOn > .5)
+                    {
+                        float4 hr = (HueAt(i.w.zy / 11, 13) * w.x + HueAt(p / 11, 13) * w.y + HueAt(i.w.xy / 11, 13) * w.z) * .7 + (HueAt(i.w.zy / 37 + .37, 13) * w.x + HueAt(p / 37 + .37, 13) * w.y + HueAt(i.w.xy / 37 + .37, 13) * w.z) * .3;
+                        float4 h = lerp(lerp(lerp(HueAt(p / 4.6, 11), HueAt(p / 3.2, 14), way), HueAt(p / 5, 8) * .65 + HueAt(p / 17.3 + .3, 8) * .35, lawn), hr, rock);
+                        b *= lerp(1, h.rgb * 2, quiet); tone = 0; rr_ = (h.a - .5) * .6; float2 e = HueAt(p / 3.2, 15).rg * 2 - 1; bump = lerp(bump, float3(e.x, 0, e.y) * .30 * quiet, way);
+                    }
                 }
                 b *= 1 + tone; b *= lerp(float3(1, 1, 1), tone < 0 ? float3(.95, .95, 1.09) : float3(1.06, 1.02, .93), saturate(abs(tone) * 2)); n = normalize(n + bump);
                 float s0 = Noise(i.w * float3(.55, .8, .55)) * .6 + n2 * .4 - .5; b *= 1 + s0 * .14;
@@ -117,7 +125,7 @@ Shader "Spire/Land"
                 float k = smoothstep(.02, .16, dl) * att * cl; float3 dark = b * _SpireShade.rgb * 1.12, r = lerp(dark, b * float3(1.13, 1.07, .97) * lerp(.95, 1.04, saturate(dl)), k); r = lerp(r, r * float3(.74, .70, .90), (1 - smoothstep(.45, .95, ao)) * .7);
                 r += b * _SpireRim.rgb * pow(1 - saturate(dot(n, v)), 4) * .22;
                 #if defined(_SPIRE_PBR)
-                { float3 fine = normalize(n + bump * (1 + rock)); float rough = lerp(lerp(.80, .96, lawn), .74, rock) * (1 - .5 * _SpireWet.x); r = Pbr(r, b, n, fine, v, l.direction, l.color * att * cl, PbrSky(reflect(-v, fine), rough, _SpireAir.rgb, b * .5), ao, rough, 0, 1 - .5 * lawn); }
+                { float3 fine = normalize(n + bump * (1 + rock)); float rough = (lerp(lerp(.80, .96, lawn), .74, rock) + rr_) * (1 - .5 * _SpireWet.x); r = Pbr(r, b, n, fine, v, l.direction, l.color * att * cl, PbrSky(reflect(-v, fine), rough, _SpireAir.rgb, b * .5), ao, rough, 0, 1 - .5 * lawn); }
                 #endif
                 r = Snow(r, n, i.w, l.direction, att); r *= (1 - .16 * _SpireWet.x) * (1 + _SpireDay.rgb); float3 lamp = 0; for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); q *= q; lamp += _SpireLampC[j].rgb * q * .8; } lamp /= 1 + max(lamp.r, max(lamp.g, lamp.b)) * .85; r += (b * .8 + .05) * lamp;
                 float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55); r = lerp(r, air, (1 - exp(-max(dist - 14, 0) * _SpireAir.a)) * .78); return half4(ToScreen(max(r, 0)), 1);

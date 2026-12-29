@@ -83,12 +83,24 @@ namespace SpireTest
         static Texture2DArray maps;
         public static void Maps()
         {
-            if (maps) { Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); return; } for (int i = 0; i < 12; i++)
+            if (maps) { Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); Hues(); return; } for (int i = 0; i < 12; i++)
             {
                 var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (!d) { Shader.SetGlobalFloat("_SpireMapOn", 0); return; } var t = Kept.Pic("map" + i, d.bytes, true);
                 if (!maps) maps = new Texture2DArray(t.width, t.height, 12, t.format, true, true) { name = "Spire maps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, maps, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
             }
-            Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1);
+            Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); Hues();
+        }
+
+        // the painted colours that lie over the maps (SpireHue.hlsl says which is which); without them the world wears its plain colours as before
+        static Texture2DArray hues;
+        static void Hues()
+        {
+            if (!hues) for (int i = 0; i < 16; i++)
+            {
+                var d = Resources.Load<TextAsset>("SpireMaps/hue" + i); if (!d) { Shader.SetGlobalFloat("_SpireHueOn", 0); hues = null; return; } var t = Kept.Pic("hue" + i, d.bytes, true);
+                if (!hues) hues = new Texture2DArray(t.width, t.height, 16, t.format, true, true) { name = "Spire colours", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, hues, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
+            }
+            Shader.SetGlobalTexture("_SpireHue", hues); Shader.SetGlobalFloat("_SpireHueOn", 1);
         }
 
         // the great tower has a stack of its own: hewn walls, floor slabs, carved stone, iron

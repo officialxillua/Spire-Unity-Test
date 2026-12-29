@@ -92,6 +92,7 @@ Shader "Spire/Paint"
         }
         // what a piece of land or house is made of, by its colour and by how it lies: 5 stone, 6 wood, 8 grass, 9 roof, 10 plaster, 11 paving, 12 brick, 0 cloth
         // Every limit lies a hair beside the round number, because many colours of the city hit the round number exactly (225,208,171 has sat .24)
+        #include "SpireHue.hlsl"
         float Kind(float3 b, float sat, float up, float y)
         {
             float hi = max(b.r, max(b.g, b.b)); bool green = b.g > b.r * 1.04005 && b.g > b.b * 1.12005, warm = b.r > b.g * 1.12005 && b.g > b.b * 1.02005, brown = warm && sat > .44005 && b.r < b.g * 2.29995 && hi < .82;
@@ -151,12 +152,12 @@ Shader "Spire/Paint"
                     float3 e = round(i.c.rgb * 255) / 255 * Own(_Tint.rgb); float hi = max(e.r, max(e.g, e.b)), lo = min(e.r, min(e.g, e.b)), sat = (hi - lo) / max(hi, .02); float3 bump; float4 q;
                     if (_World > .5)
                     {
-float L = i.uv.z > 19 ? round(i.uv.z) - 20 : Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7 : L == 6 ? 2.2 : L == 8 ? 5.0 : L == 9 ? 2.6 : L == 10 ? 5.2 : L == 11 ? 4.2 : 1.6, deep = L == 5 ? .42 : L == 9 ? .5 : L == 8 ? .22 : .3, full = L == 5 ? .56 : L == 9 ? .78 : L == 8 ? .52 : L == 6 ? .62 : L == 11 ? .46 : L == 12 ? .62 : L == 10 ? .30 : .26;
+float L = i.uv.z > 19 ? round(i.uv.z) - 20 : Kind(e, sat, i.rn.y, i.w.y); float rr_ = 0; if (_SpireHueOn > .5 && L == 6 && i.uv.z <= 19 && _SpireCloud.w > 0 && i.w.y > 3.2 && i.rn.y > .22 && i.rn.y < .96 && hi > .5 && e.r > e.g * 1.7) L = 9; float size = L == 5 ? 4.0 : L == 12 ? 1.7 : L == 6 ? 2.2 : L == 8 ? 5.0 : L == 9 ? 2.6 : L == 10 ? 5.2 : L == 11 ? 4.2 : 1.6, deep = L == 5 ? .42 : L == 9 ? .5 : L == 8 ? .22 : .3, full = L == 5 ? .56 : L == 9 ? .78 : L == 8 ? .52 : L == 6 ? .62 : L == 11 ? .46 : L == 12 ? .62 : L == 10 ? .30 : .26;
                         if (L == 9) q = Tiles(i.r, i.rn, n, i.w, L, size, deep, bump); else q = Map(i.r, i.rn, n, i.w, L > 11.5 ? 5 : L, size, deep, bump);
                         // dark strokes lean to lilac, light ones to the sun; far away the strokes grow quiet
-                        float t = (q.b * 2 - 1) * lerp(1, .55, saturate((distance(GetCameraPositionWS(), i.w) - 25) / 60)); tone = 1 + t * full; b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .94, 1.10) : float3(1.06, 1.02, .93), saturate(abs(t) * 1.2)); fine = normalize(n + bump); n = normalize(n + bump * (L == 5 || L == 9 ? .32 : .16));
+                        float t = (q.b * 2 - 1) * lerp(1, .55, saturate((distance(GetCameraPositionWS(), i.w) - 25) / 60)); if (_SpireHueOn > .5 && L > 2.5 && L != 4) b *= Hue(i.r, i.rn, i.w, L, size, rr_); else { tone = 1 + t * full; b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .94, 1.10) : float3(1.06, 1.02, .93), saturate(abs(t) * 1.2)); } fine = normalize(n + bump); n = normalize(n + bump * (L == 5 || L == 9 ? .32 : .16));
                     #if defined(_SPIRE_PBR)
-                        rough = (L == 5 ? .80 : L == 6 ? .66 : L == 8 ? .95 : L == 9 ? .58 : L == 10 ? .88 : L == 11 ? .68 : L == 12 ? .76 : L == 3 ? .46 : L == 7 ? .34 : .85) - (q.a - .35) * .45; metal = L == 7 ? 1 : L == 3 ? .7 : 0; rough *= 1 - .55 * _SpireWet.x * saturate(i.rn.y + .2);
+                        rough = (L == 5 ? .80 : L == 6 ? .66 : L == 8 ? .95 : L == 9 ? .58 : L == 10 ? .88 : L == 11 ? .68 : L == 12 ? .76 : L == 3 ? .46 : L == 7 ? .34 : .85) - (q.a - .35) * .45 + rr_; metal = L == 7 ? 1 : L == 3 ? .7 : 0; rough *= 1 - .55 * _SpireWet.x * saturate(i.rn.y + .2);
                         { float3 more; bool grain = L == 6 || L == 8 || L == 3 || L == 7; Map(i.r, i.rn, form, i.w, grain ? L : 4, grain ? size * .37 : .9, L == 8 ? .15 : L == 6 ? .14 : .26, more); fine = normalize(fine + bump * .8 + more * saturate(1.4 - distance(GetCameraPositionWS(), i.w) / 16) * (L == 1 ? 0 : 1)); }
                     #endif
                     }
