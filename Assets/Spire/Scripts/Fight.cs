@@ -129,7 +129,7 @@ namespace SpireTest
             }
             if (petT > 0)
             {
-                petT -= dt; petCool -= dt; var p = P.pos + new Vector3(Mathf.Cos(T * 1.6f) * 1.1f, 2.1f + Mathf.Sin(T * 3) * .12f, Mathf.Sin(T * 1.6f) * 1.1f); Fx.Dot(p, .55f, Fx.Hex, .8f); Fx.Dot(p, .25f, Fx.White, .9f); foreach (int s in new[] { -1, 1 }) Fx.Strip(p, p + new Vector3(s * .6f, .3f + .1f * Mathf.Sin(T * 12), 0), .16f, .02f, Fx.Hex, .8f, .1f);
+                petT -= dt; petCool -= dt; var p = P.pos + new Vector3(Mathf.Cos(T * 1.6f) * 1.1f, 2.1f + Mathf.Sin(T * 3) * .12f, Mathf.Sin(T * 1.6f) * 1.1f); if (!WarlockLook.Draws("xk2", P, null)) { Fx.Dot(p, .55f, Fx.Hex, .8f); Fx.Dot(p, .25f, Fx.White, .9f); foreach (int s in new[] { -1, 1 }) Fx.Strip(p, p + new Vector3(s * .6f, .3f + .1f * Mathf.Sin(T * 12), 0), .16f, .02f, Fx.Hex, .8f, .1f); }
                 if (petCool <= 0) { var f = Near(p, 14, 0, 4); if (f != null) { petCool = 1.3f; P.Shoot(new Shot { p = p, a = Mathf.Atan2(f.pos.x - p.x, f.pos.z - p.z), sp = 16, home = true, turn = 8, dmg = 13, c = Fx.Hex, tg = f, life = 1.6f }); Sfx.Play("cast", .4f); } }
             }
         }

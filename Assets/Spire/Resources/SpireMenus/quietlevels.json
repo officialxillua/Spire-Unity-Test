@@ -1,0 +1,6229 @@
+{
+ "_": "The quiet levels of the tower: people, things, talks and quests. Written by Billy, read by QuietLevel.cs. on: for players. In the editor the menu Spire > Quiet levels switches them on.",
+ "on": false,
+ "quests": [
+  {
+   "no": 0,
+   "id": "gate",
+   "q": {
+    "n": "The wrong side of the door",
+    "t": "Somebody hung the great gate the wrong way round.",
+    "g": "Odger Finn",
+    "x": 250,
+    "m": 120,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Odger Finn has been a carpenter for forty years, and he cannot sleep because of this gate. Go over it as he would: hinge, bolts, the worn stone, the rubbed paint. Four arches, four things to look at.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the hinge",
+        "e": "lv",
+        "w": [
+         "1.hinge"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Look at the bolts",
+        "e": "lv",
+        "w": [
+         "1.bolts"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Look at the worn stone",
+        "e": "lv",
+        "w": [
+         "1.stone"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Look at the paint",
+        "e": "lv",
+        "w": [
+         "1.paint"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "You have seen everything Odger has seen. Now he wants to hear it from somebody else, because he thinks he is going mad.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Tell Odger what the gate is for",
+        "e": "lv",
+        "w": [
+         "1.why"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "It was never made to keep people out. It was made to stand open for those who come home. So turn it round. Three chains hold it, and each has a note of its own. Listen before you pull. If one comes off too early, all of them snap back.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Free the chains in the right order",
+        "e": "lv",
+        "w": [
+         "1.chains"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The chains are off. The old wheel stands where the middle one was. When the gate moves it will groan like a ship, and everything in the tower that sleeps lightly will come to see what the noise is.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Turn the gate, and hold out",
+        "e": "lv",
+        "w": [
+         "1.turned"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The gate stands as it was meant to. One thing is missing: a light, for those who come down. Odger has a lamp, and two hooks. Where it hangs is up to you.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Odger about the lamp",
+        "e": "lv",
+        "w": [
+         "1.lamp"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Where the climbers see it",
+        "t": "It lights the way out, for everybody.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Where the Gatekeeper sees it",
+        "t": "It has been in the dark for twenty-five years.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 1,
+   "id": "step",
+   "q": {
+    "n": "The three on the step",
+    "t": "Three people want to know if they should go up.",
+    "g": "Fenna Reed",
+    "x": 175,
+    "m": 80,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Edda, Corvin and Halm have been sitting on the step for weeks, and each of them asks everybody the same thing: should I go up? Fenna would like an answer, too. They have stopped buying tea. Listen to each of them, and to what they say about the others.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Listen to Edda",
+        "e": "lv",
+        "w": [
+         "1.edda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Listen to Corvin",
+        "e": "lv",
+        "w": [
+         "1.corvin"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Listen to Halm",
+        "e": "lv",
+        "w": [
+         "1.halm"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "None of them has asked whether they are strong enough. Send up whom you like, and send home whom you like. You may meet them again.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Tell Edda",
+        "e": "lv",
+        "w": [
+         "1.edda2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Tell Corvin",
+        "e": "lv",
+        "w": [
+         "1.corvin2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Tell Halm",
+        "e": "lv",
+        "w": [
+         "1.halm2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 2,
+   "id": "flags",
+   "q": {
+    "n": "Flag talk",
+    "t": "The old guard could speak with flags. Somebody may still be listening.",
+    "g": "The old poles",
+    "x": 175,
+    "m": 80,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Three poles stand at the edge, with ropes that still run. Half of the old signs are carved into a bench, the other half is paint on the wood. Ask the north whether anybody is there: this gate, a question, and please answer.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Read the bench",
+        "e": "lv",
+        "w": [
+         "1.bench"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Raise the right three flags",
+        "e": "lv",
+        "w": [
+         "1.flags"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 3,
+   "id": "cushion",
+   "q": {
+    "n": "A cushion for the Gatekeeper",
+    "t": "Twenty-five years of standing, and nobody has thought of its knees.",
+    "g": "Fenna Reed",
+    "x": 125,
+    "m": 55,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "stew 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "The Gatekeeper is off duty for an hour, and it will not sit down, because there is nothing to sit on. Fenna has sewn a cushion. She does not want to be thanked, and she does not want it to know. Go up to it very slowly (Caps Lock). Walking is loud here. Running is louder.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Put the cushion down unheard",
+        "e": "lv",
+        "w": [
+         "1.cushion"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 4,
+   "id": "bye",
+   "q": {
+    "n": "The longest goodbye",
+    "t": "Two people are saying goodbye. It takes a while.",
+    "g": "Lise",
+    "x": 175,
+    "m": 80,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Lise and Anders stand under the arch and are saying goodbye. The tower does not care. Keep a ring of four metres round them free until they are finished. It will only take a minute. Lead them away: they are after you, not after her.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Keep the ring free for a minute",
+        "e": "lv",
+        "w": [
+         "1.bye"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 5,
+   "id": "lost",
+   "q": {
+    "n": "Lost property",
+    "t": "Twenty-five years of lost things, and no names.",
+    "g": "The shelf behind the gate",
+    "x": 150,
+    "m": 70,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "The Gatekeeper keeps what people leave behind: a glove with six fingers, a left boot with a tide mark, half a spoon. Look at the things, listen to the people, and bring each one home.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bring back the glove",
+        "e": "lv",
+        "w": [
+         "1.glove"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Bring back the boot",
+        "e": "lv",
+        "w": [
+         "1.boot"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Bring back the half spoon",
+        "e": "lv",
+        "w": [
+         "1.spoon"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 1
+  },
+  {
+   "no": 7,
+   "id": "visit",
+   "q": {
+    "n": "Visiting hours",
+    "t": "A ward full of patients, and nobody has been sent home for twenty-five years.",
+    "g": "Master Quill",
+    "x": 700,
+    "m": 320,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Master Quill used to write the charts, before his fingers froze to the pen. Somebody has to do the round. Go to the five who are awake, take the temperature, look at the tongue, and ask each of them one good question.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Examine Lord Ambrose",
+        "e": "lv",
+        "w": [
+         "6.ambrose"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Examine Lady Perpetua",
+        "e": "lv",
+        "w": [
+         "6.perpetua"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Examine Sir Tilman",
+        "e": "lv",
+        "w": [
+         "6.tilman"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Examine Dame Odile",
+        "e": "lv",
+        "w": [
+         "6.odile"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Examine Master Quill",
+        "e": "lv",
+        "w": [
+         "6.quill"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Five charts, five names, twenty-five years. Lay them next to each other on the slate table, and read them as one reads a letter.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Read the charts side by side",
+        "e": "lv",
+        "w": [
+         "6.charts"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "All of them have been well for twenty-four years. So who has the fever? She keeps the ward cold because she is burning, and she keeps walking so that nobody can take her pulse. Walk with her. Stay close by her side until you have counted it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Take her pulse while she walks",
+        "e": "lv",
+        "w": [
+         "6.pulse"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A hundred and forty, and warm as an oven. Somebody has to tell the doctor. You can do it in front of everybody. Or you let the court do it, who have waited a very long time to write a chart.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Tell Ysmera",
+        "e": "lv",
+        "w": [
+         "6.told"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Tell her in front of the court",
+        "t": "It is quicker.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Let the court write her a chart",
+        "t": "It makes her laugh.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 8,
+   "id": "ice",
+   "q": {
+    "n": "Once over the ice",
+    "t": "Every slab carries you once, and never twice.",
+    "g": "The floor",
+    "x": 400,
+    "m": 180,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Slabs of ice lie in the middle of the hall. Each one carries you once and then goes dark. Begin at the white one, go over all of them, never slantwise, and end at the lamp. Think first, then walk.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Cross every slab exactly once",
+        "e": "lv",
+        "w": [
+         "6.ice"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 9,
+   "id": "quarrel",
+   "q": {
+    "n": "The frozen quarrel",
+    "t": "Two lords froze in the middle of a quarrel. The words are still there.",
+    "g": "Berrin and Caspar",
+    "x": 400,
+    "m": 180,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Berrin and Caspar stand there with their mouths open, and their quarrel hangs between them as ice. Break off words until what is left can be said. Then thaw them and listen.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Find the word that was meant",
+        "e": "lv",
+        "w": [
+         "6.quarrel"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 10,
+   "id": "bells",
+   "q": {
+    "n": "Night round",
+    "t": "Five beds, five little bells, one of you.",
+    "g": "Sir Tilman",
+    "x": 400,
+    "m": 180,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Whoever does the night round answers the bells. Soup, blanket, window, a joke, window again. Go to whoever is ringing.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Answer the bells",
+        "e": "lv",
+        "w": [
+         "6.bell"
+        ],
+        "n": 8,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Eight bells, and nobody needed anything. The soup is standing there untouched. Ask Sir Tilman what the bells are for. He has rung most of them.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Ask Sir Tilman",
+        "e": "lv",
+        "w": [
+         "6.why"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "They ring to find out whether anybody comes. So tell them when you will come, and then come. Go from bed to bed round the hall. Not too early, not too late: some six or seven seconds from one to the next.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Be on time, five times",
+        "e": "lv",
+        "w": [
+         "6.round"
+        ],
+        "n": 5,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 11,
+   "id": "stones",
+   "q": {
+    "n": "The court plays at stones",
+    "t": "A heavy stone, a ring on the ice, and a great deal of advice.",
+    "g": "Dame Odile",
+    "x": 400,
+    "m": 180,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Get behind the stone and push it (E) towards the ring at the far end. A walking push is short, a running push is long. Stay beside it while it slides, and you sweep: then it goes further. Two of them have to stop in the ring.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Stop two stones in the ring",
+        "e": "lv",
+        "w": [
+         "6.stone"
+        ],
+        "n": 2,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 12,
+   "id": "snow",
+   "q": {
+    "n": "A likeness in snow",
+    "t": "They want to give her a statue. No two of them agree.",
+    "g": "Lady Perpetua",
+    "x": 400,
+    "m": 180,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "It is meant to be a surprise. Ask the four of them what the doctor looks like. They have all looked at her every day for twenty-five years.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Ask Lady Perpetua",
+        "e": "lv",
+        "w": [
+         "6.likep"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Ask Lord Ambrose",
+        "e": "lv",
+        "w": [
+         "6.likea"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Ask Sir Tilman",
+        "e": "lv",
+        "w": [
+         "6.liket"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Ask Dame Odile",
+        "e": "lv",
+        "w": [
+         "6.likeo"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A crown, no crown. Stern, laughing. Tall, not so tall. Behind the beds stands a heap of snow with everything on it that they said. Go over it, and remember what each of them told you.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Finish the statue",
+        "e": "lv",
+        "w": [
+         "6.snow"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 13,
+   "id": "tenth",
+   "q": {
+    "n": "The tenth bed",
+    "t": "Nine beds have a name.",
+    "g": "Nobody",
+    "x": 300,
+    "m": 120,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "In the tenth bed, behind the last curtain, nobody has ever slept. And yet there was a page under the pillow, in the doctor's writing. It is not your secret. Decide what happens to it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Put it back, or give it to her",
+        "e": "lv",
+        "w": [
+         "6.page"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 6
+  },
+  {
+   "no": 14,
+   "id": "web",
+   "q": {
+    "n": "What the web is for",
+    "t": "The longest thread of the nest goes out through the wall. Nobody asks where to.",
+    "g": "Pip",
+    "x": 600,
+    "m": 280,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Pip is an apprentice, and has far too many legs and ideas. The longest thread is worn through in three places. Go to each peg and tie it by walking round it: the Hug, once round with the clock. The Goodbye, once round against it. The Second Thought, once round with the clock, and then all the way back.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Tie the three knots",
+        "e": "lv",
+        "w": [
+         "7.knots"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The thread is tight again, and it hums. It goes out through a hole in the wall of the Spire, behind the big knot. Pip hops up and down and points with four legs at once.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look out through the hole",
+        "e": "lv",
+        "w": [
+         "7.net"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Under the Spire hangs a net as wide as a field. In it lie hats, a shoe, half a banner, and the print of somebody your size. Each time you fell in the Spire, somebody carried you out. Queen Silkfang was given one great order, long ago, and has never been told how it went. Tell her.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Queen Silkfang",
+        "e": "lv",
+        "w": [
+         "7.order"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Give her a new order",
+        "t": "It makes her happy.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Tell her that it is finished",
+        "t": "She sits down.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 15,
+   "id": "knot",
+   "q": {
+    "n": "The knot nobody opens",
+    "t": "A knot with nine loops. You may not cut it. Everybody pulls.",
+    "g": "Thimble",
+    "x": 300,
+    "m": 140,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "The masterpiece of the nest. Thimble says that the harder one pulls, the better it gets. So do the opposite. Where a loop bulges there is a light: go there, and walk from it into the middle, so that the rope goes slack. Do not go too far out. That is pulling.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Open the nine loops",
+        "e": "lv",
+        "w": [
+         "7.loop"
+        ],
+        "n": 9,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 16,
+   "id": "knife",
+   "q": {
+    "n": "He could reach the knife",
+    "t": "He sells buttons. He has hung in the web for six years, in good health.",
+    "g": "Joost",
+    "x": 300,
+    "m": 140,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Joost begs you to cut him free, loudly, and everybody in the nest has heard it before. He is well fed. He has a cushion. Hear what he has to say, and then have a look round.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Listen to Joost",
+        "e": "lv",
+        "w": [
+         "7.joost"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       },
+       {
+        "l": "Look at what hangs beside him",
+        "e": "lv",
+        "w": [
+         "7.blade"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The knife hangs beside his hand. He could always have reached it. He would only like somebody else to have done it, so that he need not explain why he stayed. Do you play along?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Decide about Joost",
+        "e": "lv",
+        "w": [
+         "7.free"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Cut him free, very loudly",
+        "t": "He will tell it for years.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Say that you have seen the knife",
+        "t": "He goes red.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 17,
+   "id": "vows",
+   "q": {
+    "n": "Woven vows",
+    "t": "Two old spinners are getting married. The vows are not spoken.",
+    "g": "Selvage and Bobbin",
+    "x": 300,
+    "m": 140,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "They are woven, and somebody has to do it who is not related to everybody. Selvage shows you the pattern once, for as long as a candle end burns. Then take the threads from the four spools in the same order. Do your best. That is all they ask.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Weave the six threads",
+        "e": "lv",
+        "w": [
+         "7.vow"
+        ],
+        "n": 6,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 18,
+   "id": "lull",
+   "q": {
+    "n": "Lullaby in bells",
+    "t": "Do not be quiet. They would wake up.",
+    "g": "Hush",
+    "x": 300,
+    "m": 140,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "The little ones sleep because something hums. When it is quiet, they wake. Three bobbins have rolled in between them. Ring a bell, go in while it rings, and take a bobbin. Something has to be ringing the whole time, only never close to where you are.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Fetch the bobbins",
+        "e": "lv",
+        "w": [
+         "7.bobbin"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 19,
+   "id": "post",
+   "q": {
+    "n": "The swinging post",
+    "t": "In the nest, letters are delivered by letting go at the right moment.",
+    "g": "Tuck",
+    "x": 300,
+    "m": 140,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Three letters, three baskets: one near, one further off, one at the far end. The post swings by itself. Stand beside it and let go (E). Early and low goes near. Fast and on the way up goes far. A letter that misses comes back on its thread.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Hit the three baskets in turn",
+        "e": "lv",
+        "w": [
+         "7.letter"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "One letter is left over. The address is written so small that Tuck took it for a crumb. It is yours.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Read your letter",
+        "e": "lv",
+        "w": [
+         "7.mine"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 7
+  },
+  {
+   "no": 20,
+   "id": "halves",
+   "q": {
+    "n": "The other halves",
+    "t": "They have lain in the net for a long time.",
+    "g": "Nobody",
+    "x": 200,
+    "m": 80,
+    "lv": 0,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "The rest of a spoon, a right boot, and one finger of a glove, neatly knitted. Perhaps you have met the other halves. Somebody down at the gate would be pleased, and Tuck knows a way that goes down.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Send them down with the post",
+        "e": "lv",
+        "w": [
+         "7.halves"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "level": 7
+  }
+ ],
+ "levels": [
+  {
+   "n": 1,
+   "people": [
+    {
+     "id": "odger",
+     "n": "Odger Finn",
+     "fem": false,
+     "x": 6.6,
+     "z": 8.2,
+     "trade": "smith",
+     "when": "",
+     "starts": [
+      {
+       "when": "p:gate=0",
+       "go": "od2"
+      },
+      {
+       "when": "p:gate=1",
+       "go": "od3"
+      },
+      {
+       "when": "p:gate=2",
+       "go": "od4"
+      },
+      {
+       "when": "p:gate=3",
+       "go": "od8"
+      },
+      {
+       "when": "p:gate=4",
+       "go": "od5"
+      },
+      {
+       "when": "dec:gate",
+       "go": "od5"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "gl_od"
+      },
+      {
+       "when": "mem:hold_boot",
+       "go": "no_od"
+      },
+      {
+       "when": "mem:hold_spoon",
+       "go": "no_od"
+      },
+      {
+       "when": "new:gate",
+       "go": "od1"
+      },
+      {
+       "when": "done:gate",
+       "go": "od6"
+      },
+      {
+       "when": "",
+       "go": "od7"
+      }
+     ]
+    },
+    {
+     "id": "fenna",
+     "n": "Fenna Reed",
+     "fem": true,
+     "x": -3.2,
+     "z": -11.6,
+     "trade": "bakery",
+     "when": "",
+     "starts": [
+      {
+       "when": "mem:hold_spoon",
+       "go": "sp_fe"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "no_fe"
+      },
+      {
+       "when": "mem:hold_boot",
+       "go": "no_fe"
+      },
+      {
+       "when": "new:step",
+       "go": "fe1"
+      },
+      {
+       "when": "p:step=0",
+       "go": "fe3"
+      },
+      {
+       "when": "p:step=1",
+       "go": "fe4"
+      },
+      {
+       "when": "new:cushion done:step",
+       "go": "fe2"
+      },
+      {
+       "when": "p:cushion=0",
+       "go": "fe5"
+      },
+      {
+       "when": "done:cushion !mem:seencushion",
+       "go": "fe6"
+      },
+      {
+       "when": "",
+       "go": "fe8"
+      }
+     ]
+    },
+    {
+     "id": "edda",
+     "n": "Edda",
+     "fem": true,
+     "x": 1.6,
+     "z": -12.2,
+     "trade": "",
+     "when": "!mem:edda_gone",
+     "starts": [
+      {
+       "when": "p:step=0",
+       "go": "ed1"
+      },
+      {
+       "when": "p:step=1 !mem:edda",
+       "go": "ed2"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "no_ed"
+      },
+      {
+       "when": "mem:hold_boot",
+       "go": "no_ed"
+      },
+      {
+       "when": "mem:hold_spoon",
+       "go": "no_ed"
+      },
+      {
+       "when": "",
+       "go": "ed0"
+      }
+     ]
+    },
+    {
+     "id": "corvin",
+     "n": "Corvin",
+     "fem": false,
+     "x": 3.8,
+     "z": -11.4,
+     "trade": "",
+     "when": "!mem:corvin_gone",
+     "starts": [
+      {
+       "when": "p:step=0",
+       "go": "co1"
+      },
+      {
+       "when": "p:step=1 !mem:corvin",
+       "go": "co2"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "no_co"
+      },
+      {
+       "when": "mem:hold_boot",
+       "go": "no_co"
+      },
+      {
+       "when": "mem:hold_spoon",
+       "go": "no_co"
+      },
+      {
+       "when": "",
+       "go": "co0"
+      }
+     ]
+    },
+    {
+     "id": "halm",
+     "n": "Halm",
+     "fem": false,
+     "x": -5.8,
+     "z": -10.4,
+     "trade": "",
+     "when": "!mem:halm_gone",
+     "starts": [
+      {
+       "when": "p:step=0",
+       "go": "ha1"
+      },
+      {
+       "when": "p:step=1 !mem:halm",
+       "go": "ha2"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "no_ha"
+      },
+      {
+       "when": "mem:hold_boot",
+       "go": "no_ha"
+      },
+      {
+       "when": "mem:hold_spoon",
+       "go": "no_ha"
+      },
+      {
+       "when": "",
+       "go": "ha0"
+      }
+     ]
+    },
+    {
+     "id": "lise",
+     "n": "Lise",
+     "fem": true,
+     "x": -0.6,
+     "z": 1,
+     "trade": "",
+     "when": "!p:gate=3",
+     "starts": [
+      {
+       "when": "new:bye",
+       "go": "li1"
+      },
+      {
+       "when": "p:bye=0",
+       "go": "li2"
+      },
+      {
+       "when": "",
+       "go": "li3"
+      }
+     ]
+    },
+    {
+     "id": "anders",
+     "n": "Anders",
+     "fem": false,
+     "x": 0.6,
+     "z": 1,
+     "trade": "",
+     "when": "!p:gate=3",
+     "starts": [
+      {
+       "when": "mem:hold_boot",
+       "go": "bo_an"
+      },
+      {
+       "when": "mem:hold_glove",
+       "go": "no_an"
+      },
+      {
+       "when": "mem:hold_spoon",
+       "go": "no_an"
+      },
+      {
+       "when": "done:bye",
+       "go": "an2"
+      },
+      {
+       "when": "",
+       "go": "an1"
+      }
+     ]
+    }
+   ],
+   "things": [
+    {
+     "id": "hinge",
+     "say": "Look at the hinge",
+     "x": 8.0,
+     "z": 10.24,
+     "r": 1.9,
+     "when": "p:gate=0 !mem:s_hinge",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_hinge"
+      }
+     ]
+    },
+    {
+     "id": "bolts",
+     "say": "Look at the bolts",
+     "x": -8.0,
+     "z": 10.24,
+     "r": 1.9,
+     "when": "p:gate=0 !mem:s_bolts",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_bolts"
+      }
+     ]
+    },
+    {
+     "id": "stone",
+     "say": "Look at the worn stone",
+     "x": 8.0,
+     "z": -10.24,
+     "r": 1.9,
+     "when": "p:gate=0 !mem:s_stone",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_stone"
+      }
+     ]
+    },
+    {
+     "id": "paint",
+     "say": "Look at the paint",
+     "x": -8.0,
+     "z": -10.24,
+     "r": 1.9,
+     "when": "p:gate=0 !mem:s_paint",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_paint"
+      }
+     ]
+    },
+    {
+     "id": "chain_mid",
+     "say": "Listen to the chain",
+     "x": 0.0,
+     "z": 13.0,
+     "r": 1.9,
+     "when": "p:gate=2 !mem:off_chain_mid",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_chain_mid"
+      }
+     ]
+    },
+    {
+     "id": "chain_low",
+     "say": "Listen to the chain",
+     "x": 13.0,
+     "z": 0.0,
+     "r": 1.9,
+     "when": "p:gate=2 !mem:off_chain_low",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_chain_low"
+      }
+     ]
+    },
+    {
+     "id": "chain_high",
+     "say": "Listen to the chain",
+     "x": -13.0,
+     "z": -0.0,
+     "r": 1.9,
+     "when": "p:gate=2 !mem:off_chain_high",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_chain_high"
+      }
+     ]
+    },
+    {
+     "id": "wheel",
+     "say": "Turn the gate",
+     "x": 0,
+     "z": 13,
+     "r": 1.9,
+     "when": "p:gate=3",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_wheel"
+      }
+     ]
+    },
+    {
+     "id": "bench",
+     "say": "Read the old bench",
+     "x": 11.26,
+     "z": -6.5,
+     "r": 1.9,
+     "when": "!new:flags !done:flags",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_bench"
+      }
+     ]
+    },
+    {
+     "id": "pole1",
+     "say": "Look at the pole",
+     "x": 10.69,
+     "z": 6.68,
+     "r": 1.5,
+     "when": "!done:flags",
+     "look": "",
+     "starts": [
+      {
+       "when": "new:flags",
+       "go": "t_poles"
+      },
+      {
+       "when": "",
+       "go": "t_pole1"
+      }
+     ]
+    },
+    {
+     "id": "pole2",
+     "say": "Look at the pole",
+     "x": 11.84,
+     "z": 4.31,
+     "r": 1.5,
+     "when": "!done:flags",
+     "look": "",
+     "starts": [
+      {
+       "when": "new:flags",
+       "go": "t_poles"
+      },
+      {
+       "when": "",
+       "go": "t_pole2"
+      }
+     ]
+    },
+    {
+     "id": "pole3",
+     "say": "Look at the pole",
+     "x": 12.41,
+     "z": 2.19,
+     "r": 1.5,
+     "when": "!done:flags",
+     "look": "",
+     "starts": [
+      {
+       "when": "new:flags",
+       "go": "t_poles"
+      },
+      {
+       "when": "",
+       "go": "t_pole3"
+      }
+     ]
+    },
+    {
+     "id": "shelf",
+     "say": "Look at the shelf",
+     "x": -1.4,
+     "z": -13.33,
+     "r": 1.9,
+     "when": "",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "new:lost",
+       "go": "t_shelf0"
+      },
+      {
+       "when": "p:lost=0",
+       "go": "t_shelf"
+      },
+      {
+       "when": "",
+       "go": "t_shelf2"
+      }
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "id": "od1",
+     "who": "Odger Finn",
+     "t": "Do not laugh. This gate is hung the wrong way round. I have told forty people. Thirty-nine laughed, and one bought me a drink.",
+     "o": [
+      {
+       "t": "I am not laughing. What is wrong with it?",
+       "go": "od1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Good luck with that.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od1b",
+     "who": "Odger Finn",
+     "t": "I will not say. If I say it, you will only see what I see. Go to the four arches. Look at the hinge, the bolts, the stone and the paint. Then come and tell me that I am mad.",
+     "o": [
+      {
+       "t": "I will have a look.",
+       "go": "",
+       "when": "",
+       "act": "take:gate"
+      }
+     ]
+    },
+    {
+     "id": "od2",
+     "who": "Odger Finn",
+     "t": "Hinge, bolts, stone, paint. One on each arch. Take your time. The gate has.",
+     "o": [
+      {
+       "t": "On my way.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od3",
+     "who": "Odger Finn",
+     "t": "Well? You have looked at all of it. What is this gate for?",
+     "o": [
+      {
+       "t": "It keeps people out of the tower.",
+       "go": "od3x",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "It keeps something in.",
+       "go": "od3y",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "It stands open for those who come home.",
+       "go": "od3z",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od3x",
+     "who": "Odger Finn",
+     "t": "Then why are the bolts on the inside? Nobody locks himself out. Think again, at your own pace.",
+     "o": [
+      {
+       "t": "Let me think again.",
+       "go": "od3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od3y",
+     "who": "Odger Finn",
+     "t": "I thought so for a year. But the paint is rubbed off by shoulders, on the way out. Whatever leaned there was tired, not dangerous.",
+     "o": [
+      {
+       "t": "Let me think again.",
+       "go": "od3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od3z",
+     "who": "Odger Finn",
+     "t": "Say that again. No, do not, I heard you. Coming home. The hinge, the bolts, all of it. Somebody turned the whole thing round and forgot to turn it back. Three chains hold it. They hum. My ears are no good any more.",
+     "o": [
+      {
+       "t": "I will listen to them.",
+       "go": "",
+       "when": "",
+       "act": "do:1.why"
+      }
+     ]
+    },
+    {
+     "id": "od4",
+     "who": "Odger Finn",
+     "t": "Pull them in the wrong order and they all go back. My master used to say: begin where the ground is, end where the birds are.",
+     "o": [
+      {
+       "t": "That helps.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od8",
+     "who": "Odger Finn",
+     "t": "There is the wheel. I would turn it myself, but it will be loud, and I have seen what comes when it is loud. I shall stand here and be useful with advice.",
+     "o": [
+      {
+       "t": "Very kind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od5",
+     "who": "Odger Finn",
+     "t": "Look at it. No, look at it! And here is the lamp. Two hooks. One faces the steps, and one faces the old fellow with the hammer. I cannot decide such a thing. I am a carpenter.",
+     "o": [
+      {
+       "t": "Where the climbers see it.",
+       "go": "od5b",
+       "when": "",
+       "act": "do:1.lamp choose:gate:0 mem:lampout"
+      },
+      {
+       "t": "Where the Gatekeeper sees it.",
+       "go": "od5c",
+       "when": "",
+       "act": "do:1.lamp choose:gate:1 mem:lampin"
+      }
+     ]
+    },
+    {
+     "id": "od5b",
+     "who": "Odger Finn",
+     "t": "So that they know there is a way back. Yes. I shall sleep tonight. I shall sleep like a plank.",
+     "o": [
+      {
+       "t": "Good night, Odger.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od5c",
+     "who": "Odger Finn",
+     "t": "It turned its head. Did you see? It has not done that in all the time that I have been telling people about hinges.",
+     "o": [
+      {
+       "t": "I saw it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od6",
+     "who": "Odger Finn",
+     "t": "Forty people. I am thinking of going round and telling them.",
+     "o": [
+      {
+       "t": "You should.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od7",
+     "who": "Odger Finn",
+     "t": "Measure twice, hang once. Somebody up here did it the other way round.",
+     "o": [
+      {
+       "t": "I see.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "gl_od",
+     "who": "Odger Finn",
+     "t": "Six fingers! That is my aunt's work. She never learned to stop. I have eleven more at home, and not one of them fits. I looked for this one for a week.",
+     "o": [
+      {
+       "t": "Here you are.",
+       "go": "",
+       "when": "",
+       "act": "do:1.glove un:hold_glove"
+      }
+     ]
+    },
+    {
+     "id": "no_od",
+     "who": "Odger Finn",
+     "t": "Not mine. I know every single thing that I have ever lost. It is a short list, and all of it is gloves.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe1",
+     "who": "Fenna Reed",
+     "t": "Tea? It is hot, and it is nearly tea. Those three over there have been sitting here for weeks. Edda, Corvin, Halm. They ask everybody if they should go up. Nobody has ever really listened, so nobody has ever really answered.",
+     "o": [
+      {
+       "t": "I will listen to them.",
+       "go": "",
+       "when": "",
+       "act": "take:step"
+      },
+      {
+       "t": "Not today.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe2",
+     "who": "Fenna Reed",
+     "t": "You are good at quiet things, I think. I have made something. It is only a cushion. It has been standing for twenty-five years, on stone, and its knees... It must not know that it was me.",
+     "o": [
+      {
+       "t": "I will take it.",
+       "go": "",
+       "when": "",
+       "act": "take:cushion"
+      },
+      {
+       "t": "Why not take it yourself?",
+       "go": "fe2b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe2b",
+     "who": "Fenna Reed",
+     "t": "I sit on the lowest step. That is as near as I go.",
+     "o": [
+      {
+       "t": "Give me the cushion.",
+       "go": "",
+       "when": "",
+       "act": "take:cushion"
+      },
+      {
+       "t": "Another time.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe3",
+     "who": "Fenna Reed",
+     "t": "Do not only listen to what they say. Listen to what they do not ask.",
+     "o": [
+      {
+       "t": "I will.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe4",
+     "who": "Fenna Reed",
+     "t": "So. Up, or home? I would not want to have to say it. I once had to say it to somebody, and I got it wrong.",
+     "o": [
+      {
+       "t": "To whom?",
+       "go": "fe4b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "I will tell them.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe4b",
+     "who": "Fenna Reed",
+     "t": "To myself. Your tea is getting cold.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe5",
+     "who": "Fenna Reed",
+     "t": "Slowly. As slowly as you can. And do not run, whatever you do. It hears running. It has heard a lot of people run.",
+     "o": [
+      {
+       "t": "Quietly, then.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe6",
+     "who": "Fenna Reed",
+     "t": "It is back. The cushion. It lay here this morning, on MY step. Plumped up. It must have been awake the whole time.",
+     "o": [
+      {
+       "t": "It knew that it was you.",
+       "go": "fe6b",
+       "when": "",
+       "act": "mem:seencushion"
+      }
+     ]
+    },
+    {
+     "id": "fe6b",
+     "who": "Fenna Reed",
+     "t": "It cannot know that. It has never once looked over here. Has it?",
+     "o": [
+      {
+       "t": "Now and then.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe8",
+     "who": "Fenna Reed",
+     "t": "Two cups are for the people. The third one is not for sale.",
+     "o": [
+      {
+       "t": "Whose is it?",
+       "go": "fe8b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Then one of the two.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "fe8b",
+     "who": "Fenna Reed",
+     "t": "It is cold by the time I have made up my mind. Every evening. It is a good cup, though.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sp_fe",
+     "who": "Fenna Reed",
+     "t": "My spoon! Half my spoon. I have been stirring with the other half ever since. You get used to it. You only stir half of the cup.",
+     "o": [
+      {
+       "t": "Here is the rest.",
+       "go": "",
+       "when": "",
+       "act": "do:1.spoon un:hold_spoon"
+      }
+     ]
+    },
+    {
+     "id": "no_fe",
+     "who": "Fenna Reed",
+     "t": "No, dear, that is not mine. I only ever lose things that belong in a cup.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ed0",
+     "who": "Edda",
+     "t": "I am only looking. One can look, from here.",
+     "o": [
+      {
+       "t": "Of course.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ed1",
+     "who": "Edda",
+     "t": "Should I go up? I have the boots. I have practised, two years, every evening. Corvin says I would be good. Corvin is always so sure, have you noticed?",
+     "o": [
+      {
+       "t": "Do you want to go?",
+       "go": "ed1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "What about Halm?",
+       "go": "ed1c",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ed1b",
+     "who": "Edda",
+     "t": "If I go, somebody will sit down here. It is a good place, one sees who comes down. My sister went up in the spring. I would like to see it, when she comes down.",
+     "o": [
+      {
+       "t": "I understand.",
+       "go": "",
+       "when": "",
+       "act": "do:1.edda"
+      }
+     ]
+    },
+    {
+     "id": "ed1c",
+     "who": "Edda",
+     "t": "Halm shares his bread with everybody, and then he says he was not hungry. Someone should ask him what he wants. And if I went, who would sit here? My sister went up in the spring.",
+     "o": [
+      {
+       "t": "I understand.",
+       "go": "",
+       "when": "",
+       "act": "do:1.edda"
+      }
+     ]
+    },
+    {
+     "id": "ed2",
+     "who": "Edda",
+     "t": "You have thought about it. I can see it. Say it quickly.",
+     "o": [
+      {
+       "t": "Go up. Ask for her on every level.",
+       "go": "ed2u",
+       "when": "",
+       "act": "do:1.edda2 mem:edda mem:edda_up"
+      },
+      {
+       "t": "Go home. She will know where to find you.",
+       "go": "ed2h",
+       "when": "",
+       "act": "do:1.edda2 mem:edda mem:edda_home"
+      }
+     ]
+    },
+    {
+     "id": "ed2u",
+     "who": "Edda",
+     "t": "On every level. I had never thought of asking. I only thought of waiting. Will you tell Fenna that the place is free?",
+     "o": [
+      {
+       "t": "I will.",
+       "go": "",
+       "when": "",
+       "act": "mem:edda_gone"
+      }
+     ]
+    },
+    {
+     "id": "ed2h",
+     "who": "Edda",
+     "t": "She would look at home first. Of course she would. I have been sitting in the wrong place since the spring.",
+     "o": [
+      {
+       "t": "Safe journey.",
+       "go": "",
+       "when": "",
+       "act": "mem:edda_gone"
+      }
+     ]
+    },
+    {
+     "id": "co0",
+     "who": "Corvin",
+     "t": "I shall go up any day now. I am letting others go first. It is only polite.",
+     "o": [
+      {
+       "t": "Very polite.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "co1",
+     "who": "Corvin",
+     "t": "Should I go up? Do not answer. I know what you will say. I am the best one here. Ask Edda. I said to her: you would be good. Somebody has to say that to people.",
+     "o": [
+      {
+       "t": "And who says it to you?",
+       "go": "co1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Are you afraid?",
+       "go": "co1c",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "co1b",
+     "who": "Corvin",
+     "t": "What? Nobody has to. Halm did, once. He was only being kind. If I went up and came down again after one level, everybody on this step would know.",
+     "o": [
+      {
+       "t": "I see.",
+       "go": "",
+       "when": "",
+       "act": "do:1.corvin"
+      }
+     ]
+    },
+    {
+     "id": "co1c",
+     "who": "Corvin",
+     "t": "Of the tower? No. Of coming down again after one level, with all of them sitting here. That is different. That is not even in the tower.",
+     "o": [
+      {
+       "t": "I see.",
+       "go": "",
+       "when": "",
+       "act": "do:1.corvin"
+      }
+     ]
+    },
+    {
+     "id": "co2",
+     "who": "Corvin",
+     "t": "Well? Not that I am waiting.",
+     "o": [
+      {
+       "t": "Go up. I went down after one level, the first time.",
+       "go": "co2u",
+       "when": "",
+       "act": "do:1.corvin2 mem:corvin mem:corvin_up"
+      },
+      {
+       "t": "Go home. Tell them there what you told Edda.",
+       "go": "co2h",
+       "when": "",
+       "act": "do:1.corvin2 mem:corvin mem:corvin_home"
+      }
+     ]
+    },
+    {
+     "id": "co2u",
+     "who": "Corvin",
+     "t": "You? After one? And you just... came back again? Hm. Would you mind telling the others that as well? Louder?",
+     "o": [
+      {
+       "t": "Go on, then.",
+       "go": "",
+       "when": "",
+       "act": "mem:corvin_gone"
+      }
+     ]
+    },
+    {
+     "id": "co2h",
+     "who": "Corvin",
+     "t": "What did I tell Edda? That she would be good. There is a school at home. They never have anybody who says that. Hm.",
+     "o": [
+      {
+       "t": "Safe journey.",
+       "go": "",
+       "when": "",
+       "act": "mem:corvin_gone"
+      }
+     ]
+    },
+    {
+     "id": "ha0",
+     "who": "Halm",
+     "t": "Bread? I am not hungry, really.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ha1",
+     "who": "Halm",
+     "t": "Should I go up? The others ask it as well, so I ask it too. They would think it odd otherwise. Edda cries sometimes, at night. Corvin talks in his sleep. Somebody has to be awake.",
+     "o": [
+      {
+       "t": "And what about you?",
+       "go": "ha1b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ha1b",
+     "who": "Halm",
+     "t": "Me? I came to bring my brother his lunch. That was three weeks ago. He was up and down again on the first day. But then there were those two. If I go, who looks after the step?",
+     "o": [
+      {
+       "t": "I understand.",
+       "go": "",
+       "when": "",
+       "act": "do:1.halm"
+      }
+     ]
+    },
+    {
+     "id": "ha2",
+     "who": "Halm",
+     "t": "You look as if you wanted to say something. Bread first.",
+     "o": [
+      {
+       "t": "Go up. People up there get hungry, too.",
+       "go": "ha2u",
+       "when": "",
+       "act": "do:1.halm2 mem:halm mem:halm_up"
+      },
+      {
+       "t": "Go home. Your brother has had no lunch for three weeks.",
+       "go": "ha2h",
+       "when": "",
+       "act": "do:1.halm2 mem:halm mem:halm_home"
+      }
+     ]
+    },
+    {
+     "id": "ha2u",
+     "who": "Halm",
+     "t": "I had not thought of that. Do you think they have a kitchen? I shall take the big basket.",
+     "o": [
+      {
+       "t": "Take the big basket.",
+       "go": "",
+       "when": "",
+       "act": "mem:halm_gone"
+      }
+     ]
+    },
+    {
+     "id": "ha2h",
+     "who": "Halm",
+     "t": "Oh dear. The lunch. Fenna, would you... yes. She says she will. She will look after the step.",
+     "o": [
+      {
+       "t": "Safe journey.",
+       "go": "",
+       "when": "",
+       "act": "mem:halm_gone"
+      }
+     ]
+    },
+    {
+     "id": "no_ed",
+     "who": "Edda",
+     "t": "That? No. Mine are all still here. I counted them this morning.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "no_co",
+     "who": "Corvin",
+     "t": "Lost? I do not lose things. Things are put somewhere else.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "no_ha",
+     "who": "Halm",
+     "t": "Not mine, but I could look after it, if nobody wants it.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "no_an",
+     "who": "Anders",
+     "t": "Not mine. I would remember. I think I would remember.",
+     "o": [
+      {
+       "t": "Never mind.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo_an",
+     "who": "Anders",
+     "t": "My boot! From Pikeholt, the harbour comes up to here, you see the mark. I have been walking in a circle to the left for a year, and Lise says that is how we met.",
+     "o": [
+      {
+       "t": "Then put it on.",
+       "go": "",
+       "when": "",
+       "act": "do:1.boot un:hold_boot"
+      }
+     ]
+    },
+    {
+     "id": "li1",
+     "who": "Lise",
+     "t": "Could you... we only need a minute. We are saying goodbye, and there are things coming out of the wall. If you could keep a little room round us? Four metres. Five would be lovely.",
+     "o": [
+      {
+       "t": "Take your minute.",
+       "go": "",
+       "when": "",
+       "act": "take:bye run:bye"
+      },
+      {
+       "t": "I would hurry up.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "li2",
+     "who": "Lise",
+     "t": "We had not quite finished.",
+     "o": [
+      {
+       "t": "Once more, then.",
+       "go": "",
+       "when": "",
+       "act": "run:bye"
+      },
+      {
+       "t": "In a moment.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "li3",
+     "who": "Lise",
+     "t": "He thought that I was going up. I thought that he was. We both came to be brave about it. We have been laughing ever since.",
+     "o": [
+      {
+       "t": "Then go home together.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "an1",
+     "who": "Anders",
+     "t": "Not now, please. I am trying to remember what one says.",
+     "o": [
+      {
+       "t": "Of course.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "an2",
+     "who": "Anders",
+     "t": "I had a whole speech. She has kept it. She says it is a good speech, for somebody who is staying.",
+     "o": [
+      {
+       "t": "It was long enough.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_hinge",
+     "who": "",
+     "t": "The hinge turns easily one way: outward, towards the steps. The other way it has never turned at all. There is not a scratch.",
+     "o": [
+      {
+       "t": "Go on.",
+       "go": "",
+       "when": "",
+       "act": "do:1.hinge mem:s_hinge"
+      }
+     ]
+    },
+    {
+     "id": "t_bolts",
+     "who": "",
+     "t": "Three great bolts, and all of them are on the inside, where only somebody coming down can reach them.",
+     "o": [
+      {
+       "t": "Go on.",
+       "go": "",
+       "when": "",
+       "act": "do:1.bolts mem:s_bolts"
+      }
+     ]
+    },
+    {
+     "id": "t_stone",
+     "who": "",
+     "t": "A hollow, as deep as a hand, worn by feet. On the way up people hop over the sill. On the way down they drag their feet. This was made by dragging.",
+     "o": [
+      {
+       "t": "Go on.",
+       "go": "",
+       "when": "",
+       "act": "do:1.stone mem:s_stone"
+      }
+     ]
+    },
+    {
+     "id": "t_paint",
+     "who": "",
+     "t": "The red paint is rubbed off in one place, at the height of a shoulder. Somebody leaned here. A great many somebodies, all of them tired.",
+     "o": [
+      {
+       "t": "Go on.",
+       "go": "",
+       "when": "",
+       "act": "do:1.paint mem:s_paint"
+      }
+     ]
+    },
+    {
+     "id": "t_chain_mid",
+     "who": "",
+     "t": "You lay your ear against it. It hums at about the height at which people talk.",
+     "o": [
+      {
+       "t": "Pull it free.",
+       "go": "",
+       "when": "",
+       "act": "run:chain_mid"
+      },
+      {
+       "t": "Leave it for now.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_chain_low",
+     "who": "",
+     "t": "You lay your ear against it. It hums so low that you feel it more in your knees than in your ear.",
+     "o": [
+      {
+       "t": "Pull it free.",
+       "go": "",
+       "when": "",
+       "act": "run:chain_low"
+      },
+      {
+       "t": "Leave it for now.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_chain_high",
+     "who": "",
+     "t": "You lay your ear against it. It sings, thin and high, like a wire in the wind.",
+     "o": [
+      {
+       "t": "Pull it free.",
+       "go": "",
+       "when": "",
+       "act": "run:chain_high"
+      },
+      {
+       "t": "Leave it for now.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wheel",
+     "who": "",
+     "t": "The wheel is cold, and it wants to move. Once you begin, everybody will hear it.",
+     "o": [
+      {
+       "t": "Turn it.",
+       "go": "",
+       "when": "",
+       "act": "run:turn"
+      },
+      {
+       "t": "Not yet.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_bench",
+     "who": "",
+     "t": "Carved with a knife, by somebody with a lot of time: BLUE FIRST: THIS IS THE GATE. RED FIRST: RUN. WHITE IN THE MIDDLE: I AM ASKING. RED IN THE MIDDLE: I AM TELLING. The rest is worn away.",
+     "o": [
+      {
+       "t": "Remember it.",
+       "go": "",
+       "when": "",
+       "act": "do:1.bench"
+      }
+     ]
+    },
+    {
+     "id": "t_pole1",
+     "who": "",
+     "t": "The first pole. In the grain there is a little blue, and a little red.",
+     "o": [
+      {
+       "t": "Raise blue.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:1:blue"
+      },
+      {
+       "t": "Raise white.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:1:white"
+      },
+      {
+       "t": "Raise red.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:1:red"
+      },
+      {
+       "t": "Raise yellow.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:1:yellow"
+      }
+     ]
+    },
+    {
+     "id": "t_pole2",
+     "who": "",
+     "t": "The second pole. Traces of white, traces of red.",
+     "o": [
+      {
+       "t": "Raise blue.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:2:blue"
+      },
+      {
+       "t": "Raise white.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:2:white"
+      },
+      {
+       "t": "Raise red.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:2:red"
+      },
+      {
+       "t": "Raise yellow.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:2:yellow"
+      }
+     ]
+    },
+    {
+     "id": "t_pole3",
+     "who": "",
+     "t": "The third pole. Most of the paint here is yellow. Under it somebody has carved a small open hand, as if it were waiting for something.",
+     "o": [
+      {
+       "t": "Raise blue.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:3:blue"
+      },
+      {
+       "t": "Raise white.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:3:white"
+      },
+      {
+       "t": "Raise red.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:3:red"
+      },
+      {
+       "t": "Raise yellow.",
+       "go": "",
+       "when": "",
+       "act": "run:flag:3:yellow"
+      }
+     ]
+    },
+    {
+     "id": "t_poles",
+     "who": "",
+     "t": "Three poles, three ropes, and a box with four flags: blue, white, red and yellow. The old guard spoke with these. Far in the north, on a clear day, one can see the tower of Windgrave Watch.",
+     "o": [
+      {
+       "t": "Try to say something.",
+       "go": "",
+       "when": "",
+       "act": "take:flags"
+      },
+      {
+       "t": "Leave it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_shelf0",
+     "who": "",
+     "t": "A long shelf behind the arch, very tidy. Twenty-five years of things that people have left behind. The labels only say how often somebody has come back to ask.",
+     "o": [
+      {
+       "t": "Take them back to their people.",
+       "go": "t_shelf",
+       "when": "",
+       "act": "take:lost"
+      },
+      {
+       "t": "Another time.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_shelf",
+     "who": "",
+     "t": "Right at the front lie the ones that somebody has asked for most often.",
+     "o": [
+      {
+       "t": "Take the glove with six fingers.",
+       "go": "",
+       "when": "!mem:hold_glove !mem:hold_boot !mem:hold_spoon !mem:g_glove",
+       "act": "mem:hold_glove mem:g_glove"
+      },
+      {
+       "t": "Take the left boot with the tide mark.",
+       "go": "",
+       "when": "!mem:hold_glove !mem:hold_boot !mem:hold_spoon !mem:g_boot",
+       "act": "mem:hold_boot mem:g_boot"
+      },
+      {
+       "t": "Take half a spoon.",
+       "go": "",
+       "when": "!mem:hold_glove !mem:hold_boot !mem:hold_spoon !mem:g_spoon",
+       "act": "mem:hold_spoon mem:g_spoon"
+      },
+      {
+       "t": "Put back what I am carrying.",
+       "go": "t_shelf",
+       "when": "mem:hold_glove",
+       "act": "un:hold_glove un:g_glove"
+      },
+      {
+       "t": "Put back what I am carrying.",
+       "go": "t_shelf",
+       "when": "mem:hold_boot",
+       "act": "un:hold_boot un:g_boot"
+      },
+      {
+       "t": "Put back what I am carrying.",
+       "go": "t_shelf",
+       "when": "mem:hold_spoon",
+       "act": "un:hold_spoon un:g_spoon"
+      },
+      {
+       "t": "Leave it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_shelf2",
+     "who": "",
+     "t": "Three gaps, wiped clean. Beside them lies a single button. The label says: 9,112. Somebody comes and asks for it every day. The writing is the Gatekeeper's own.",
+     "o": [
+      {
+       "t": "Leave the button where it is.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "people": [
+    {
+     "id": "ambrose",
+     "n": "Lord Ambrose",
+     "fem": false,
+     "x": -10.05,
+     "z": -2.69,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "p:visit=0 !mem:x_ambrose",
+       "go": "am1"
+      },
+      {
+       "when": "p:snow=0 !mem:l_ambrose",
+       "go": "am5"
+      },
+      {
+       "when": "p:snow=1",
+       "go": "am5b"
+      },
+      {
+       "when": "done:visit",
+       "go": "am9"
+      },
+      {
+       "when": "",
+       "go": "am0"
+      }
+     ]
+    },
+    {
+     "id": "perpetua",
+     "n": "Lady Perpetua",
+     "fem": true,
+     "x": -7.35,
+     "z": 7.35,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "p:visit=0 !mem:x_perpetua",
+       "go": "pe1"
+      },
+      {
+       "when": "p:snow=0 !mem:l_perpetua",
+       "go": "pe5"
+      },
+      {
+       "when": "p:snow=1",
+       "go": "pe6"
+      },
+      {
+       "when": "new:snow !p:visit=0",
+       "go": "pe4"
+      },
+      {
+       "when": "done:snow",
+       "go": "pe7"
+      },
+      {
+       "when": "done:visit",
+       "go": "pe9"
+      },
+      {
+       "when": "",
+       "go": "pe0"
+      }
+     ]
+    },
+    {
+     "id": "quill",
+     "n": "Master Quill",
+     "fem": false,
+     "x": -2.69,
+     "z": 10.05,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:visit",
+       "go": "qu1"
+      },
+      {
+       "when": "p:visit=0 !mem:x_quill",
+       "go": "qu2"
+      },
+      {
+       "when": "p:visit=0",
+       "go": "qu3"
+      },
+      {
+       "when": "p:visit=1",
+       "go": "qu4"
+      },
+      {
+       "when": "p:visit=2",
+       "go": "qu5"
+      },
+      {
+       "when": "p:visit=3",
+       "go": "qu6"
+      },
+      {
+       "when": "dec:visit",
+       "go": "qu6"
+      },
+      {
+       "when": "",
+       "go": "qu9"
+      }
+     ]
+    },
+    {
+     "id": "tilman",
+     "n": "Sir Tilman",
+     "fem": false,
+     "x": 7.35,
+     "z": 7.35,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "p:visit=0 !mem:x_tilman",
+       "go": "ti1"
+      },
+      {
+       "when": "p:snow=0 !mem:l_tilman",
+       "go": "ti5"
+      },
+      {
+       "when": "p:snow=1 !on:bells",
+       "go": "ti5b"
+      },
+      {
+       "when": "p:bells=1",
+       "go": "ti7"
+      },
+      {
+       "when": "p:bells=0",
+       "go": "ti6"
+      },
+      {
+       "when": "p:bells=2",
+       "go": "ti8"
+      },
+      {
+       "when": "new:bells !p:visit=0",
+       "go": "ti4"
+      },
+      {
+       "when": "done:bells",
+       "go": "ti9"
+      },
+      {
+       "when": "",
+       "go": "ti0"
+      }
+     ]
+    },
+    {
+     "id": "odile",
+     "n": "Dame Odile",
+     "fem": true,
+     "x": 10.05,
+     "z": -2.69,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "p:visit=0 !mem:x_odile",
+       "go": "od1"
+      },
+      {
+       "when": "p:snow=0 !mem:l_odile",
+       "go": "od5"
+      },
+      {
+       "when": "p:snow=1 !on:stones",
+       "go": "od5b"
+      },
+      {
+       "when": "new:stones !p:visit=0",
+       "go": "od4"
+      },
+      {
+       "when": "p:stones=0",
+       "go": "od6"
+      },
+      {
+       "when": "done:stones",
+       "go": "od7"
+      },
+      {
+       "when": "",
+       "go": "od0"
+      }
+     ]
+    },
+    {
+     "id": "halm6",
+     "n": "Halm",
+     "fem": false,
+     "x": 10.05,
+     "z": 2.69,
+     "trade": "",
+     "when": "mem:halm_up",
+     "starts": [
+      {
+       "when": "done:visit",
+       "go": "ha9"
+      },
+      {
+       "when": "",
+       "go": "ha0"
+      }
+     ]
+    },
+    {
+     "id": "berrin",
+     "n": "Lord Berrin",
+     "fem": false,
+     "x": -3.4,
+     "z": -4.6,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "done:quarrel",
+       "go": "be1"
+      },
+      {
+       "when": "",
+       "go": "t_quarrel"
+      }
+     ]
+    },
+    {
+     "id": "caspar",
+     "n": "Lord Caspar",
+     "fem": false,
+     "x": -5.2,
+     "z": -4.2,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "done:quarrel",
+       "go": "ca1"
+      },
+      {
+       "when": "",
+       "go": "t_quarrel"
+      }
+     ]
+    }
+   ],
+   "things": [
+    {
+     "id": "charts",
+     "say": "Lay the charts side by side",
+     "x": -8.2,
+     "z": -8.2,
+     "r": 1.9,
+     "when": "p:visit=1",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_ch1"
+      }
+     ]
+    },
+    {
+     "id": "slabs",
+     "say": "Look at the floor",
+     "x": 0,
+     "z": -6.6,
+     "r": 1.9,
+     "when": "!done:ice",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "new:ice",
+       "go": "t_ice0"
+      },
+      {
+       "when": "p:ice=0",
+       "go": "t_ice1"
+      }
+     ]
+    },
+    {
+     "id": "heap",
+     "say": "Look at the statue",
+     "x": 4.38,
+     "z": -4.38,
+     "r": 1.9,
+     "when": "!new:snow !p:snow=0",
+     "look": "snow",
+     "starts": [
+      {
+       "when": "p:snow=1",
+       "go": "t_snow"
+      },
+      {
+       "when": "",
+       "go": "t_snow9"
+      }
+     ]
+    },
+    {
+     "id": "tenth",
+     "say": "Look behind the curtain",
+     "x": 8.34,
+     "z": -8.34,
+     "r": 1.9,
+     "when": "",
+     "look": "",
+     "starts": [
+      {
+       "when": "new:tenth",
+       "go": "t_ten"
+      },
+      {
+       "when": "p:tenth=0",
+       "go": "t_ten2"
+      },
+      {
+       "when": "",
+       "go": "t_ten3"
+      }
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "id": "am1",
+     "who": "Lord Ambrose",
+     "t": "You may approach. I am the Lord of the Third Pillow. I am gravely ill, and I am rather good at it.",
+     "o": [
+      {
+       "t": "Take the temperature.",
+       "go": "am2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "am2",
+     "who": "",
+     "t": "The thermometer says that he is quite well. You shake it. It says so again.",
+     "o": [
+      {
+       "t": "And now the tongue.",
+       "go": "am3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "am3",
+     "who": "Lord Ambrose",
+     "t": "Aaah. Lately it has been a very serious tongue. What else does one ask?",
+     "o": [
+      {
+       "t": "Where does it hurt?",
+       "go": "amn0",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "When were you last ill?",
+       "go": "amx",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Would you like another pillow?",
+       "go": "amn2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "amn0",
+     "who": "Lord Ambrose",
+     "t": "Everywhere. Except when nobody is asking.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "am3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "amx",
+     "who": "Lord Ambrose",
+     "t": "Oh. Now that is a question. There was... no. Before the... no. Twenty-four years ago I had a cough.",
+     "o": [
+      {
+       "t": "Write it down.",
+       "go": "",
+       "when": "",
+       "act": "do:6.ambrose mem:x_ambrose"
+      }
+     ]
+    },
+    {
+     "id": "amn2",
+     "who": "Lord Ambrose",
+     "t": "I am the Lord of the THIRD Pillow. A fourth would be a scandal.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "am3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe1",
+     "who": "Lady Perpetua",
+     "t": "Lady of the Draught. There is one, from the window. I have been looking after it for years.",
+     "o": [
+      {
+       "t": "Take the temperature.",
+       "go": "pe2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe2",
+     "who": "",
+     "t": "Thirty-six and a half. She looks at it over your shoulder and says that it was better in her day.",
+     "o": [
+      {
+       "t": "And now the tongue.",
+       "go": "pe3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe3",
+     "who": "Lady Perpetua",
+     "t": "Aaah. The doctor says I have a remarkable tongue. She says it to everybody. What would you like to know?",
+     "o": [
+      {
+       "t": "Is it cold in here?",
+       "go": "pex",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "What do you do all day?",
+       "go": "pen1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pex",
+     "who": "Lady Perpetua",
+     "t": "Of course it is cold. It is good for us. She said so, and then she wiped her forehead.",
+     "o": [
+      {
+       "t": "Write it down.",
+       "go": "",
+       "when": "",
+       "act": "do:6.perpetua mem:x_perpetua"
+      }
+     ]
+    },
+    {
+     "id": "pen1",
+     "who": "Lady Perpetua",
+     "t": "Lie, darling. It is harder than it looks.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "pe3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti1",
+     "who": "Sir Tilman",
+     "t": "Keeper of the Blanket! Hands off the blanket.",
+     "o": [
+      {
+       "t": "Take the temperature.",
+       "go": "ti2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti2",
+     "who": "",
+     "t": "Perfectly normal. He seems a little hurt about that.",
+     "o": [
+      {
+       "t": "And now the tongue.",
+       "go": "ti3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti3",
+     "who": "Sir Tilman",
+     "t": "Aaah. Will that be all? One gets so few visits. I mean, one gets so few GOOD visits.",
+     "o": [
+      {
+       "t": "Why do you not go home?",
+       "go": "tix",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Do you sleep well?",
+       "go": "tin1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tix",
+     "who": "Sir Tilman",
+     "t": "Home? And who would ring for her at night? If nobody rang, she would sit there all by herself. Well. She would walk.",
+     "o": [
+      {
+       "t": "Write it down.",
+       "go": "",
+       "when": "",
+       "act": "do:6.tilman mem:x_tilman"
+      }
+     ]
+    },
+    {
+     "id": "tin1",
+     "who": "Sir Tilman",
+     "t": "Like a stone. A stone that rings a bell now and then.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "ti3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od1",
+     "who": "Dame Odile",
+     "t": "Dame of the Second Helping. If it is about the soup, that was the draught.",
+     "o": [
+      {
+       "t": "Take the temperature.",
+       "go": "od2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od2",
+     "who": "",
+     "t": "Nothing at all. She has the best health that you have ever measured.",
+     "o": [
+      {
+       "t": "And now the tongue.",
+       "go": "od3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od3",
+     "who": "Dame Odile",
+     "t": "Aaah. When I was young, a tongue was looked at with more feeling. Well?",
+     "o": [
+      {
+       "t": "What do you eat?",
+       "go": "odn0",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "When did you last see her sit?",
+       "go": "odx",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "odn0",
+     "who": "Dame Odile",
+     "t": "Two of everything. One is for the doctor, but she never sits down to it.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "od3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "odx",
+     "who": "Dame Odile",
+     "t": "Sit? The doctor? ... Do you know, that is the one thing I have never seen. In twenty-five years.",
+     "o": [
+      {
+       "t": "Write it down.",
+       "go": "",
+       "when": "",
+       "act": "do:6.odile mem:x_odile"
+      }
+     ]
+    },
+    {
+     "id": "qu1",
+     "who": "Master Quill",
+     "t": "You there, with the warm hands. I am the Reader of Thermometers, and I cannot let go of my pen. It is frozen on. The round has not been done today. Or this year. Would you?",
+     "o": [
+      {
+       "t": "Give me the thermometer.",
+       "go": "",
+       "when": "",
+       "act": "take:visit"
+      },
+      {
+       "t": "I am only passing through.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qv1",
+     "who": "Master Quill",
+     "t": "Me? I only write the charts. Very well. Be thorough.",
+     "o": [
+      {
+       "t": "Take the temperature.",
+       "go": "qv2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qv2",
+     "who": "",
+     "t": "He is well. He reads it himself, twice, and says: \"Hm.\"",
+     "o": [
+      {
+       "t": "And now the tongue.",
+       "go": "qv3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qv3",
+     "who": "Master Quill",
+     "t": "Aaah. You may ask me one thing. I know all the answers here, I wrote them down.",
+     "o": [
+      {
+       "t": "Who wrote the charts before you?",
+       "go": "qvx",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Can I have the pen?",
+       "go": "qvn1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qvx",
+     "who": "Master Quill",
+     "t": "Nobody. I began on the first day, and she told me what to write. Every day the same three words. I never thought about it. One does not think, one writes.",
+     "o": [
+      {
+       "t": "Write it down.",
+       "go": "",
+       "when": "",
+       "act": "do:6.quill mem:x_quill"
+      }
+     ]
+    },
+    {
+     "id": "qvn1",
+     "who": "Master Quill",
+     "t": "I should like nothing better.",
+     "o": [
+      {
+       "t": "Ask something better.",
+       "go": "qv3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu2",
+     "who": "Master Quill",
+     "t": "You have not looked at my tongue yet. One should be fair.",
+     "o": [
+      {
+       "t": "Then sit still.",
+       "go": "qv1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu3",
+     "who": "Master Quill",
+     "t": "There are five of us awake. The others have been asleep since the good soup.",
+     "o": [
+      {
+       "t": "I will go round.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu4",
+     "who": "Master Quill",
+     "t": "The slates are on the table, behind the last bed on the left. Lay them side by side. I have never dared.",
+     "o": [
+      {
+       "t": "I will.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu5",
+     "who": "Master Quill",
+     "t": "She is over there. She is always over there, and a moment later she is somewhere else. You will have to keep up.",
+     "o": [
+      {
+       "t": "I will keep up.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu6",
+     "who": "Master Quill",
+     "t": "A chart. For HER. I still have one clean slate. I have been keeping it. I never knew what for.",
+     "o": [
+      {
+       "t": "Shall we tell her together?",
+       "go": "yt2",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "I will tell her myself.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu9",
+     "who": "Master Quill",
+     "t": "My fingers have thawed. I have written my first letter in years. It was mostly the word \"Hello\".",
+     "o": [
+      {
+       "t": "To whom?",
+       "go": "qu9b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "qu9b",
+     "who": "Master Quill",
+     "t": "I am still thinking about that part.",
+     "o": [
+      {
+       "t": "Take your time.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "am0",
+     "who": "Lord Ambrose",
+     "t": "Shh. I am convalescing.",
+     "o": [
+      {
+       "t": "Get well soon.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "am9",
+     "who": "Lord Ambrose",
+     "t": "I have been outside. It is dreadful. There is weather. I am going again tomorrow.",
+     "o": [
+      {
+       "t": "Take a pillow.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe0",
+     "who": "Lady Perpetua",
+     "t": "The draught and I are not receiving today.",
+     "o": [
+      {
+       "t": "Of course.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe9",
+     "who": "Lady Perpetua",
+     "t": "She sat down yesterday. For four minutes. I counted. Nobody breathed.",
+     "o": [
+      {
+       "t": "Four whole minutes.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti0",
+     "who": "Sir Tilman",
+     "t": "One of us has to stay awake. It is usually my bell.",
+     "o": [
+      {
+       "t": "Good night, Sir Tilman.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od0",
+     "who": "Dame Odile",
+     "t": "Have you eaten? You look like somebody who has only eaten once.",
+     "o": [
+      {
+       "t": "I am fine.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ha0",
+     "who": "Halm",
+     "t": "They do have a kitchen! But nobody has cooked since the good soup. I have made bread. They all say that they are not hungry, and then they eat it. I know that trick. I invented it.",
+     "o": [
+      {
+       "t": "Good to see you, Halm.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ha9",
+     "who": "Halm",
+     "t": "The doctor ate two slices. Sitting down! I did not say anything. One must not frighten them.",
+     "o": [
+      {
+       "t": "Well done.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "be1",
+     "who": "Lord Berrin",
+     "t": "He has asked me to supper. I said that I would think about it. I have thought about it. It took one second.",
+     "o": [
+      {
+       "t": "Go to supper.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ca1",
+     "who": "Lord Caspar",
+     "t": "What? No, I am not crying. That is meltwater.",
+     "o": [
+      {
+       "t": "Of course.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ch1",
+     "who": "",
+     "t": "Five slates. Five names, five titles, five neat columns of figures, one for each year. What strikes you first?",
+     "o": [
+      {
+       "t": "They all have the same fever.",
+       "go": "t_chx",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "They are all in the same words.",
+       "go": "t_ch2",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "The figures get worse every year.",
+       "go": "t_chy",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_chx",
+     "who": "",
+     "t": "You read the figures again. There is no fever. There has been no fever on any of them since the first winter.",
+     "o": [
+      {
+       "t": "Look again.",
+       "go": "t_ch1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_chy",
+     "who": "",
+     "t": "You follow the column with your finger. The figures do not get worse. They do not get anything. They have been perfect for twenty-four years.",
+     "o": [
+      {
+       "t": "Look again.",
+       "go": "t_ch1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ch2",
+     "who": "",
+     "t": "\"Must stay cold.\" Every day, on every slate. Not \"must stay warm\", as one writes for the sick. Cold. And at the edge of each slate the ice has melted, where somebody held it. Who needs it cold?",
+     "o": [
+      {
+       "t": "The patients.",
+       "go": "t_chz",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Whoever held the slates.",
+       "go": "t_ch3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_chz",
+     "who": "",
+     "t": "They have blankets, three pillows and a draught that they complain about. No. Nobody in these beds wants it cold.",
+     "o": [
+      {
+       "t": "Think again.",
+       "go": "t_ch2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ch3",
+     "who": "",
+     "t": "Five handprints, melted into the edge. All of them the same narrow hand. The doctor is burning up, and she has never told anybody.",
+     "o": [
+      {
+       "t": "Take her pulse.",
+       "go": "",
+       "when": "",
+       "act": "do:6.charts"
+      }
+     ]
+    },
+    {
+     "id": "ys0",
+     "who": "Ysmera",
+     "t": "Not now. I have a round to do. I always have a round to do. Is somebody ringing?",
+     "o": [
+      {
+       "t": "Nobody is ringing.",
+       "go": "ys0b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Go on, then.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ys0b",
+     "who": "Ysmera",
+     "t": "Then somebody will.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ys9",
+     "who": "Ysmera",
+     "t": "I am sitting. Look. Is this how it is done? What does one do with the hands?",
+     "o": [
+      {
+       "t": "Nothing.",
+       "go": "ys9b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ys9b",
+     "who": "Ysmera",
+     "t": "Nothing. Hm. That will take practice.",
+     "o": [
+      {
+       "t": "You have time.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "yt1",
+     "who": "Ysmera",
+     "t": "You have walked with me for quite a while. You were counting. I saw your lips move.",
+     "o": [
+      {
+       "t": "You are the one who is ill. You have been, all along.",
+       "go": "yt1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Would you wait a moment? The court has something for you.",
+       "go": "yt2",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "It can wait.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "yt1b",
+     "who": "Ysmera",
+     "t": "Everybody has stopped talking. So. Yes. Since the first winter. If I had said so, who would have done the round? And they looked so pleased when somebody came...",
+     "o": [
+      {
+       "t": "They still will be. Sit down.",
+       "go": "yt1c",
+       "when": "",
+       "act": "do:6.told choose:visit:0 mem:thaw"
+      }
+     ]
+    },
+    {
+     "id": "yt1c",
+     "who": "Ysmera",
+     "t": "Only for a minute. ... It is a very good chair. Did you know that? Twenty-five years, and nobody told me it was such a good chair.",
+     "o": [
+      {
+       "t": "Now you know.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "yt2",
+     "who": "Master Quill",
+     "t": "Hrm. Patient: Ysmera. Temperature: far too much. Tongue: refuses. Must stay... SEATED. Signed by all of us. Sir Tilman has drawn a small bell.",
+     "o": [
+      {
+       "t": "Give it to her.",
+       "go": "yt3",
+       "when": "",
+       "act": "do:6.told choose:visit:1 mem:thaw mem:chart"
+      }
+     ]
+    },
+    {
+     "id": "yt3",
+     "who": "Ysmera",
+     "t": "Who... \"Tongue: refuses\"? Ha! Haha! That is not how one writes a chart, you terrible people. It is perfectly correct. Whose blanket is this? Tilman! That is YOUR blanket!",
+     "o": [
+      {
+       "t": "Sit down, doctor.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ice0",
+     "who": "",
+     "t": "Twelve slabs of ice. One is worn white, that is where it begins. Beside another stands a lamp. Whoever goes this way goes it every day, and never the same step twice.",
+     "o": [
+      {
+       "t": "Try to follow.",
+       "go": "",
+       "when": "",
+       "act": "take:ice run:ice"
+      },
+      {
+       "t": "Leave it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ice1",
+     "who": "",
+     "t": "The slabs are light again. They have forgotten you.",
+     "o": [
+      {
+       "t": "Begin again.",
+       "go": "",
+       "when": "",
+       "act": "run:ice"
+      },
+      {
+       "t": "Not now.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_quarrel",
+     "who": "",
+     "t": "Two lords, nose to nose, frozen in the middle of a word. The words hang between them, each one as long as an arm, and as sharp as you would expect.",
+     "o": [
+      {
+       "t": "Look at the words.",
+       "go": "t_words",
+       "when": "new:quarrel",
+       "act": "take:quarrel"
+      },
+      {
+       "t": "Look at the words.",
+       "go": "t_words",
+       "when": "on:quarrel",
+       "act": ""
+      },
+      {
+       "t": "Leave them.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_words",
+     "who": "",
+     "t": "Knock one off, or thaw what is left.",
+     "o": [],
+     "words": [
+      "GO!",
+      "YOU",
+      "NEVER",
+      "ASKED",
+      "ME",
+      "TO",
+      "STAY"
+     ],
+     "keep": "STAY",
+     "empty": "t_wnone",
+     "no": "t_wno",
+     "wrong": [
+      {
+       "when": "GO!",
+       "go": "t_wgo"
+      },
+      {
+       "when": "YOU STAY",
+       "go": "t_wys"
+      }
+     ],
+     "act": "do:6.quarrel",
+     "go": "t_wyes"
+    },
+    {
+     "id": "t_wyes",
+     "who": "Lord Berrin",
+     "t": "... stay. That is what I... what did you think I was saying? What have I been saying?",
+     "o": [
+      {
+       "t": "For twenty-five years? The rest.",
+       "go": "t_wyes2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wyes2",
+     "who": "Lord Caspar",
+     "t": "I only heard the first word. I was already at the door. ... It is draughty at the door.",
+     "o": [
+      {
+       "t": "Then come back in.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wgo",
+     "who": "",
+     "t": "They thaw, nod, and walk off in two directions. After ten steps both of them stop, come back, and freeze again, crosser than before. That was the word that did it the first time.",
+     "o": [
+      {
+       "t": "Try again.",
+       "go": "t_words",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wys",
+     "who": "",
+     "t": "\"You stay.\" Said like that, it is an order. Lord Caspar has had enough orders. He freezes again, with his chin up. One word too many.",
+     "o": [
+      {
+       "t": "Try again.",
+       "go": "t_words",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wnone",
+     "who": "",
+     "t": "You take away every single word. They thaw, open their mouths, and there is nothing there. They look at each other, quite frightened, and freeze again. They need one of them.",
+     "o": [
+      {
+       "t": "Try again.",
+       "go": "t_words",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_wno",
+     "who": "",
+     "t": "They thaw for a moment. It almost makes sense, and it is still a quarrel. They freeze again.",
+     "o": [
+      {
+       "t": "Try again.",
+       "go": "t_words",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti4",
+     "who": "Sir Tilman",
+     "t": "Tonight you do the round. The doctor should have one night off. She will not take it, but we could offer it. Can you hear a bell? That is Ambrose. That is also Ambrose.",
+     "o": [
+      {
+       "t": "I will do it.",
+       "go": "",
+       "when": "",
+       "act": "take:bells run:bells"
+      },
+      {
+       "t": "Not tonight.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti6",
+     "who": "Sir Tilman",
+     "t": "It is not my bell. This time.",
+     "o": [
+      {
+       "t": "I am going.",
+       "go": "",
+       "when": "",
+       "act": "run:bells"
+      }
+     ]
+    },
+    {
+     "id": "ti7",
+     "who": "Sir Tilman",
+     "t": "What the bells are for? For soup. For the window. ... You did not even bring the soup, and I said thank you.",
+     "o": [
+      {
+       "t": "You want to know if anybody comes.",
+       "go": "ti7b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "You are bored.",
+       "go": "ti7x",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti7x",
+     "who": "Sir Tilman",
+     "t": "I am never bored, I have a blanket. Try again. It is easier in the dark.",
+     "o": [
+      {
+       "t": "Let me think.",
+       "go": "ti7",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti7b",
+     "who": "Sir Tilman",
+     "t": "Well. One lies there. It is dark, and one thinks: is there still somebody? So one rings. If one knew WHEN somebody was coming, one would not have to ask.",
+     "o": [
+      {
+       "t": "Then I will tell you all when.",
+       "go": "",
+       "when": "",
+       "act": "do:6.why run:round"
+      }
+     ]
+    },
+    {
+     "id": "ti8",
+     "who": "Sir Tilman",
+     "t": "You said six or seven seconds. I shall count. I count very fairly.",
+     "o": [
+      {
+       "t": "I will be on time.",
+       "go": "",
+       "when": "",
+       "act": "run:round"
+      }
+     ]
+    },
+    {
+     "id": "ti9",
+     "who": "Sir Tilman",
+     "t": "Quiet until morning. I lay awake and listened to it. Lovely.",
+     "o": [
+      {
+       "t": "Sleep well.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od4",
+     "who": "Dame Odile",
+     "t": "You have shoulders! We play at stones, and we are one short. We have been one short for eleven years. You push, we give advice.",
+     "o": [
+      {
+       "t": "Show me the stone.",
+       "go": "",
+       "when": "",
+       "act": "take:stones run:stones"
+      },
+      {
+       "t": "No advice today, thank you.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od6",
+     "who": "Dame Odile",
+     "t": "Elbows! Knees! Not THAT knee!",
+     "o": [
+      {
+       "t": "Another stone.",
+       "go": "",
+       "when": "",
+       "act": "run:stones"
+      }
+     ]
+    },
+    {
+     "id": "od7",
+     "who": "Dame Odile",
+     "t": "Did you see it? The last one put out four feet, looked at both teams, and walked over to us. It was asleep in there. It says that you sweep very gently.",
+     "o": [
+      {
+       "t": "Where is it now?",
+       "go": "od7b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od7b",
+     "who": "Dame Odile",
+     "t": "Under my bed. It gets the second helping.",
+     "o": [
+      {
+       "t": "Good.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe4",
+     "who": "Lady Perpetua",
+     "t": "We are going to give her a statue. It is a secret, so everybody knows. Only we cannot agree. Would you ask them all what she looks like, and then decide?",
+     "o": [
+      {
+       "t": "I will ask.",
+       "go": "",
+       "when": "",
+       "act": "take:snow"
+      },
+      {
+       "t": "Another time.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe5",
+     "who": "Lady Perpetua",
+     "t": "With a crown, naturally. We gave her one. And tall! As tall as the door. And good hands. She once held mine through a whole night.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": "do:6.likep mem:l_perpetua"
+      }
+     ]
+    },
+    {
+     "id": "am5",
+     "who": "Lord Ambrose",
+     "t": "A crown? She used it as a soup bowl. She has a stern look, that is the main thing. And the hands. Careful ones, with a cut on the thumb.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": "do:6.likea mem:l_ambrose"
+      }
+     ]
+    },
+    {
+     "id": "ti5",
+     "who": "Sir Tilman",
+     "t": "Stern? She laughs! Once. In the ninth year. Not so very tall, either. But the hands, you know. They tuck one in.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": "do:6.liket mem:l_tilman"
+      }
+     ]
+    },
+    {
+     "id": "od5",
+     "who": "Dame Odile",
+     "t": "A long coat. No, that was the curtain. I will tell you what I remember: two hands and a spoon.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": "do:6.likeo mem:l_odile"
+      }
+     ]
+    },
+    {
+     "id": "am5b",
+     "who": "Lord Ambrose",
+     "t": "A crown? She used it as a soup bowl. She has a stern look, that is the main thing. And the hands. Careful ones, with a cut on the thumb.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "ti5b",
+     "who": "Sir Tilman",
+     "t": "Stern? She laughs! Once. In the ninth year. Not so very tall, either. But the hands, you know. They tuck one in.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "od5b",
+     "who": "Dame Odile",
+     "t": "A long coat. No, that was the curtain. I will tell you what I remember: two hands and a spoon.",
+     "o": [
+      {
+       "t": "Thank you.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe6",
+     "who": "Lady Perpetua",
+     "t": "The heap of snow stands behind the last bed on the right. Everything is on it. It has two crowns. It looks awful.",
+     "o": [
+      {
+       "t": "I will see to it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pe7",
+     "who": "Lady Perpetua",
+     "t": "She stood in front of it for a long time. Then she put her own hands next to them, and said that the thumb was right.",
+     "o": [
+      {
+       "t": "It is a good likeness.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_snow",
+     "who": "",
+     "t": "Everything they said, in snow. You go over it piece by piece. Whatever even one of the four did not agree with has to go. Do you remember what they told you?",
+     "o": [
+      {
+       "t": "Begin at the top.",
+       "go": "t_sn0",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Ask them again first.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sn0",
+     "who": "",
+     "t": "The crown. \"Naturally!\" says Lady Perpetua. Was there anybody who said something else?",
+     "o": [
+      {
+       "t": "Knock it off.",
+       "go": "t_sn1",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "It stays.",
+       "go": "t_sx0",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sx0",
+     "who": "",
+     "t": "\"A soup bowl!\" shouts Lord Ambrose. He did say so.",
+     "o": [
+      {
+       "t": "Look at it again.",
+       "go": "t_sn0",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sn1",
+     "who": "",
+     "t": "The stern look. Lord Ambrose is very proud of it.",
+     "o": [
+      {
+       "t": "It stays.",
+       "go": "t_sx1",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Knock it off.",
+       "go": "t_sn2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sx1",
+     "who": "",
+     "t": "\"She LAUGHS!\" shouts Sir Tilman, so loudly that some of it falls off by itself. He did say so.",
+     "o": [
+      {
+       "t": "Look at it again.",
+       "go": "t_sn1",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sn2",
+     "who": "",
+     "t": "She is as tall as the door. It took them a ladder.",
+     "o": [
+      {
+       "t": "Knock it off.",
+       "go": "t_sn3",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "It stays.",
+       "go": "t_sx2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sx2",
+     "who": "",
+     "t": "\"Not so very tall,\" says Sir Tilman, and folds his arms. He did say so.",
+     "o": [
+      {
+       "t": "Look at it again.",
+       "go": "t_sn2",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sn3",
+     "who": "",
+     "t": "The long coat. It has very fine folds.",
+     "o": [
+      {
+       "t": "It stays.",
+       "go": "t_sx3",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Knock it off.",
+       "go": "t_sn4",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sx3",
+     "who": "",
+     "t": "\"That was the curtain,\" says Dame Odile. She did say so.",
+     "o": [
+      {
+       "t": "Look at it again.",
+       "go": "t_sn3",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_sn4",
+     "who": "",
+     "t": "Two hands, a little too large, with a cut on the thumb.",
+     "o": [
+      {
+       "t": "Knock them off as well.",
+       "go": "t_snownone",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Leave them. Nobody said a word against them.",
+       "go": "t_snowyes",
+       "when": "",
+       "act": "do:6.snow"
+      }
+     ]
+    },
+    {
+     "id": "t_snowyes",
+     "who": "",
+     "t": "Two hands, and nothing else. Nobody shouts. After a while Dame Odile says: \"Yes.\"",
+     "o": [
+      {
+       "t": "Leave it like this.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_snownone",
+     "who": "",
+     "t": "All four of them shout at once, and it is the first time in twenty-five years that they shout the same thing. Not the hands.",
+     "o": [
+      {
+       "t": "Look at them again.",
+       "go": "t_sn4",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_snow9",
+     "who": "",
+     "t": "Two hands, in snow. Somebody has put a spoon in one of them.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ten",
+     "who": "",
+     "t": "An empty bed, made up fresh. There is something under the pillow. A page, folded small, in a doctor's writing: \"Came at night. No fever. Only afraid. I left the back door open. I would do it again.\"",
+     "o": [
+      {
+       "t": "Take the page.",
+       "go": "t_ten2",
+       "when": "",
+       "act": "take:tenth"
+      },
+      {
+       "t": "Put it back. I have seen nothing.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ten2",
+     "who": "",
+     "t": "It has been read often. The folds are nearly worn through.",
+     "o": [
+      {
+       "t": "Lay it back under the pillow.",
+       "go": "t_ten3",
+       "when": "",
+       "act": "do:6.page mem:page_back"
+      },
+      {
+       "t": "Give it to Ysmera.",
+       "go": "t_ten4",
+       "when": "",
+       "act": "do:6.page mem:page_given"
+      }
+     ]
+    },
+    {
+     "id": "t_ten3",
+     "who": "",
+     "t": "The bed is made up fresh. It is made up fresh every day.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ten4",
+     "who": "Ysmera",
+     "t": "Where did you... Thank you. I had wondered if I only dreamed that. No. Do not ask me who. I did not ask, either.",
+     "o": [
+      {
+       "t": "I will not.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "people": [
+    {
+     "id": "pip",
+     "n": "Pip",
+     "fem": false,
+     "x": -2,
+     "z": -11.2,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:web",
+       "go": "pi1"
+      },
+      {
+       "when": "p:web=0",
+       "go": "pi2"
+      },
+      {
+       "when": "p:web=1",
+       "go": "pi3"
+      },
+      {
+       "when": "p:web=2",
+       "go": "pi4"
+      },
+      {
+       "when": "done:web",
+       "go": "pi5"
+      },
+      {
+       "when": "",
+       "go": "pi2"
+      }
+     ],
+     "foe": "skirm"
+    },
+    {
+     "id": "thimble",
+     "n": "Thimble",
+     "fem": false,
+     "x": -8.6,
+     "z": 8.2,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:knot",
+       "go": "th1"
+      },
+      {
+       "when": "p:knot=0",
+       "go": "th2"
+      },
+      {
+       "when": "done:knot",
+       "go": "th3"
+      },
+      {
+       "when": "",
+       "go": "th3"
+      }
+     ],
+     "foe": "skirm"
+    },
+    {
+     "id": "joost",
+     "n": "Joost",
+     "fem": false,
+     "x": -9.4,
+     "z": -8.2,
+     "trade": "general",
+     "when": "!mem:joost_gone",
+     "starts": [
+      {
+       "when": "new:knife",
+       "go": "jo1"
+      },
+      {
+       "when": "p:knife=0 !mem:heard_joost",
+       "go": "jo1b"
+      },
+      {
+       "when": "p:knife=0",
+       "go": "jo2"
+      },
+      {
+       "when": "p:knife=1",
+       "go": "jo3"
+      },
+      {
+       "when": "dec:knife",
+       "go": "jo3"
+      },
+      {
+       "when": "",
+       "go": "jo4"
+      }
+     ]
+    },
+    {
+     "id": "selvage",
+     "n": "Selvage",
+     "fem": false,
+     "x": 10.6,
+     "z": -7.4,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:vows",
+       "go": "se1"
+      },
+      {
+       "when": "p:vows=0",
+       "go": "se2"
+      },
+      {
+       "when": "done:vows",
+       "go": "se3"
+      },
+      {
+       "when": "",
+       "go": "se3"
+      }
+     ],
+     "foe": "skirm"
+    },
+    {
+     "id": "bobbin",
+     "n": "Bobbin",
+     "fem": false,
+     "x": 8.2,
+     "z": -9.9,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "done:vows mem:vow_right",
+       "go": "bo2"
+      },
+      {
+       "when": "done:vows",
+       "go": "bo3"
+      },
+      {
+       "when": "",
+       "go": "bo1"
+      }
+     ],
+     "foe": "skirm"
+    },
+    {
+     "id": "hush",
+     "n": "Hush",
+     "fem": false,
+     "x": 10.7,
+     "z": 6.8,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:lull",
+       "go": "hu1"
+      },
+      {
+       "when": "p:lull=0",
+       "go": "hu2"
+      },
+      {
+       "when": "done:lull",
+       "go": "hu3"
+      },
+      {
+       "when": "",
+       "go": "hu3"
+      }
+     ],
+     "foe": "skirm"
+    },
+    {
+     "id": "tuck",
+     "n": "Tuck",
+     "fem": false,
+     "x": -11.6,
+     "z": -3.9,
+     "trade": "",
+     "when": "",
+     "starts": [
+      {
+       "when": "new:post",
+       "go": "tu1"
+      },
+      {
+       "when": "p:post=0",
+       "go": "tu2"
+      },
+      {
+       "when": "p:halves=0 done:post",
+       "go": "tu5"
+      },
+      {
+       "when": "p:halves=0",
+       "go": "tu6"
+      },
+      {
+       "when": "p:post=1",
+       "go": "tu3"
+      },
+      {
+       "when": "done:post",
+       "go": "tu4"
+      },
+      {
+       "when": "",
+       "go": "tu4"
+      }
+     ],
+     "foe": "skirm"
+    }
+   ],
+   "things": [
+    {
+     "id": "hole",
+     "say": "Look out through the hole",
+     "x": -13,
+     "z": 3.4,
+     "r": 1.9,
+     "when": "!new:web !p:web=0",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "p:web=1",
+       "go": "t_net"
+      },
+      {
+       "when": "",
+       "go": "t_net9"
+      }
+     ]
+    },
+    {
+     "id": "masterpiece",
+     "say": "Take the loose end of the rope",
+     "x": -4.5,
+     "z": 5,
+     "r": 2.2,
+     "when": "p:knot=0",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_mp"
+      }
+     ]
+    },
+    {
+     "id": "blade",
+     "say": "Look at what glitters there",
+     "x": -10.8,
+     "z": -6.9,
+     "r": 1.9,
+     "when": "p:knife=0 mem:heard_joost !mem:saw_blade",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "",
+       "go": "t_blade"
+      }
+     ]
+    },
+    {
+     "id": "ledge",
+     "say": "Look at the crumb on the ledge",
+     "x": -12.4,
+     "z": -0.6,
+     "r": 1.9,
+     "when": "p:post=1",
+     "look": "glint",
+     "starts": [
+      {
+       "when": "mem:halm_up",
+       "go": "t_le1"
+      },
+      {
+       "when": "done:visit",
+       "go": "t_le2"
+      },
+      {
+       "when": "done:step",
+       "go": "t_le3"
+      },
+      {
+       "when": "done:gate",
+       "go": "t_le4"
+      },
+      {
+       "when": "",
+       "go": "t_le5"
+      }
+     ]
+    },
+    {
+     "id": "halves",
+     "say": "Look at what hangs in the net",
+     "x": -11.2,
+     "z": 6.6,
+     "r": 1.9,
+     "when": "done:web !done:halves",
+     "look": "",
+     "starts": [
+      {
+       "when": "new:halves",
+       "go": "t_ha1"
+      },
+      {
+       "when": "",
+       "go": "t_ha2"
+      }
+     ]
+    }
+   ],
+   "nodes": [
+    {
+     "id": "pi1",
+     "who": "Pip",
+     "t": "Are you going down or up? Nobody ever goes ALONG. I know where the longest thread goes! I am not allowed to go, because of my legs. They are the wrong size. All of them. Would you?",
+     "o": [
+      {
+       "t": "Show me the thread.",
+       "go": "pi1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "Another day.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pi1b",
+     "who": "Pip",
+     "t": "It is worn through at three pegs. One ties it by walking round. The Hug goes with the clock. The Goodbye goes the other way. The Second Thought goes round, and then changes its mind. If you walk off, it runs back, that is all.",
+     "o": [
+      {
+       "t": "I will tie them.",
+       "go": "",
+       "when": "",
+       "act": "take:web"
+      }
+     ]
+    },
+    {
+     "id": "pi2",
+     "who": "Pip",
+     "t": "The Hug: once round, with the clock. The Goodbye: once round, against it. The Second Thought: round with the clock, and all the way back. The peg tells you which one it is, if you stand by it.",
+     "o": [
+      {
+       "t": "Thank you, Pip.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pi3",
+     "who": "Pip",
+     "t": "It hums! Do you hear? Now look, look through the hole! It is behind the big knot. I will hold your coat. With three hands.",
+     "o": [
+      {
+       "t": "I am going.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pi4",
+     "who": "Pip",
+     "t": "You have seen it. She never talks about it. She thinks nobody has noticed. Will you tell her? I would, but I would cry, and I have so many eyes.",
+     "o": [
+      {
+       "t": "I will tell her.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "pi5",
+     "who": "Pip",
+     "t": "Now we take turns on the net. I had my first one yesterday! He was very heavy and said a bad word. I pushed him up. Like THIS.",
+     "o": [
+      {
+       "t": "Well pushed.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_net",
+     "who": "",
+     "t": "Wind, and a very long way down. And there, under the Spire, hangs a net as wide as a field. In it lie hats, a shoe, half a banner. In the middle is the print of somebody your size. There are a great many of those. You remember falling. You never remembered this.",
+     "o": [
+      {
+       "t": "So that is who it was.",
+       "go": "",
+       "when": "",
+       "act": "do:7.net"
+      }
+     ]
+    },
+    {
+     "id": "t_net9",
+     "who": "",
+     "t": "The net sways a little. Somewhere below, three very small voices are arguing about whose turn it is.",
+     "o": [
+      {
+       "t": "Wave.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf0",
+     "who": "Queen Silkfang",
+     "t": "Mind the bobbins. Mind the other bobbins. Everything here is wound for an order. It has to be long enough. One never knows how long is long enough.",
+     "o": [
+      {
+       "t": "What is it for?",
+       "go": "sf0b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "I will be careful.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf0b",
+     "who": "Queen Silkfang",
+     "t": "One does not ask a rope what it is for. One makes it hold.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf1",
+     "who": "Queen Silkfang",
+     "t": "Somebody ordered it. \"So that nobody who falls is lost.\" Those were the words. It was never collected, and nobody has ever said whether it holds. So I make more. One has to be sure.",
+     "o": [
+      {
+       "t": "It holds. It has held me, more than once.",
+       "go": "sf1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "I will come back.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf1b",
+     "who": "Queen Silkfang",
+     "t": "...\nYou are not just saying that. No. You have the marks of it on your sleeve. That is my weave. Four over, one under. It holds.",
+     "o": [
+      {
+       "t": "We need another one. For a bridge.",
+       "go": "sf2",
+       "when": "",
+       "act": "do:7.order choose:web:0 mem:neworder"
+      },
+      {
+       "t": "Then it is finished. You may stop.",
+       "go": "sf3",
+       "when": "",
+       "act": "do:7.order choose:web:1 mem:rested"
+      }
+     ]
+    },
+    {
+     "id": "sf2",
+     "who": "Queen Silkfang",
+     "t": "A BRIDGE. How long? No, do not tell me. I shall make it longer. Pip! Thimble! Everybody! We have an ORDER!",
+     "o": [
+      {
+       "t": "They are cheering.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf3",
+     "who": "Queen Silkfang",
+     "t": "Stop. ... The hum has stopped. Is that what it sounds like in here? I had forgotten that the nest creaks. I shall sit down. Wake me if somebody falls.",
+     "o": [
+      {
+       "t": "Sleep well.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf8",
+     "who": "Queen Silkfang",
+     "t": "Four hundred metres, and it is only a small bridge. Is that not wonderful?",
+     "o": [
+      {
+       "t": "Wonderful.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "sf9",
+     "who": "",
+     "t": "She is asleep, with all her legs folded. One of them is still winding, very slowly.",
+     "o": [
+      {
+       "t": "Go away quietly.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "th1",
+     "who": "Thimble",
+     "t": "Do not touch it. Everybody touches it. That is the Masterpiece: nine loops, and in twenty years no apprentice has opened one. We have pulled at it with thirty legs. It only gets better.",
+     "o": [
+      {
+       "t": "What if one does not pull?",
+       "go": "th1b",
+       "when": "",
+       "act": ""
+      },
+      {
+       "t": "I will not touch it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "th1b",
+     "who": "Thimble",
+     "t": "Not pull? Then what does one do with a rope? ... You mean, give it MORE? That is the silliest thing that I have ever heard. Show me.",
+     "o": [
+      {
+       "t": "Watch.",
+       "go": "",
+       "when": "",
+       "act": "take:knot run:knot"
+      }
+     ]
+    },
+    {
+     "id": "th2",
+     "who": "Thimble",
+     "t": "Where it bulges, there is a light. You go in from there. If you go too far out, you are pulling, like all of us.",
+     "o": [
+      {
+       "t": "I will take the rope.",
+       "go": "",
+       "when": "",
+       "act": "run:knot"
+      },
+      {
+       "t": "Not now.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "th3",
+     "who": "Thimble",
+     "t": "It is open. It is just a rope. It is a lovely rope! I have tied it up again, so that the others have something to do. I tell them all to pull harder.",
+     "o": [
+      {
+       "t": "That is not kind.",
+       "go": "th3b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "th3b",
+     "who": "Thimble",
+     "t": "It is what she told me. When they have pulled long enough, they will think of it themselves.",
+     "o": [
+      {
+       "t": "I see.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_mp",
+     "who": "",
+     "t": "The rope is smooth from all the pulling.",
+     "o": [
+      {
+       "t": "Take it.",
+       "go": "",
+       "when": "",
+       "act": "run:knot"
+      },
+      {
+       "t": "Leave it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "jo1",
+     "who": "Joost",
+     "t": "HELP! Oh, thank goodness, a person! HELP! I have been hanging here for six years! Cut me loose, I beg you! Buttons! I sell buttons! I have a family! No, I have no family. But I have buttons!",
+     "o": [
+      {
+       "t": "Six years? Tell me everything.",
+       "go": "jo1b",
+       "when": "",
+       "act": "take:knife"
+      },
+      {
+       "t": "Hold on a little longer.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "jo1b",
+     "who": "Joost",
+     "t": "They caught me on a Tuesday. It is dreadful. There is soup at noon, and in the evening they sing. Nobody here has ever told me that I talk too much. Dreadful! And the little ones bring me their buttons to sew on, day after day after day ...",
+     "o": [
+      {
+       "t": "How awful for you.",
+       "go": "",
+       "when": "",
+       "act": "do:7.joost mem:heard_joost"
+      }
+     ]
+    },
+    {
+     "id": "jo2",
+     "who": "Joost",
+     "t": "Do not look over there. To my right. There is nothing there.",
+     "o": [
+      {
+       "t": "I see.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_blade",
+     "who": "",
+     "t": "A bread knife, clean and sharp. It hangs on a hook, just as high as his hand. The hook is quite worn. Somebody takes it down now and then, for the bread, and hangs it back.",
+     "o": [
+      {
+       "t": "Say nothing, for the moment.",
+       "go": "",
+       "when": "",
+       "act": "do:7.blade mem:saw_blade"
+      }
+     ]
+    },
+    {
+     "id": "jo3",
+     "who": "Joost",
+     "t": "So? You have looked, have you not? You have that sort of face.",
+     "o": [
+      {
+       "t": "\"HOLD STILL! I AM CUTTING YOU FREE!\"",
+       "go": "jo3a",
+       "when": "",
+       "act": "do:7.free choose:knife:0 mem:joost_played"
+      },
+      {
+       "t": "You can reach the knife, Joost.",
+       "go": "jo3b",
+       "when": "",
+       "act": "do:7.free choose:knife:1 mem:joost_told"
+      }
+     ]
+    },
+    {
+     "id": "jo3a",
+     "who": "Joost",
+     "t": "FREE! AT LAST! ... Thank you. You did that very well. Everybody heard it. I shall go home, and tell them how terrible it was, and in spring I shall be caught again. By accident.",
+     "o": [
+      {
+       "t": "Be careful out there.",
+       "go": "",
+       "when": "",
+       "act": "mem:joost_gone"
+      }
+     ]
+    },
+    {
+     "id": "jo3b",
+     "who": "Joost",
+     "t": "Yes. Well. One cannot write home: \"I am staying, they like my buttons.\" ... Can one? One could, actually. Six years, and I never thought of simply writing it.",
+     "o": [
+      {
+       "t": "Write it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "jo4",
+     "who": "Joost",
+     "t": "I have hung up a sign. BUTTONS. I am not caught any more. I am open from nine to five.",
+     "o": [
+      {
+       "t": "Three buttons, please.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "se1",
+     "who": "Selvage",
+     "t": "We are getting married, Bobbin and I. After sixty years one is fairly sure. Our vows are woven, and everybody here is related to one of us, so they would all cheat. You would not know how.",
+     "o": [
+      {
+       "t": "I will weave them.",
+       "go": "",
+       "when": "",
+       "act": "take:vows run:weave"
+      },
+      {
+       "t": "I am all thumbs.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "se2",
+     "who": "Selvage",
+     "t": "Shall I hold up the pattern once more? The candle is short, but we have a whole box of them.",
+     "o": [
+      {
+       "t": "Yes, please. From the start.",
+       "go": "",
+       "when": "",
+       "act": "run:weave"
+      },
+      {
+       "t": "Give me a moment.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "se3",
+     "who": "Selvage",
+     "t": "They read it out loud, thread by thread, the way one does. My sister cried. She cries at every hem, but still.",
+     "o": [
+      {
+       "t": "I wish you both the best.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo1",
+     "who": "Bobbin",
+     "t": "I am not nervous. I have only tied my legs together.",
+     "o": [
+      {
+       "t": "Which ones?",
+       "go": "bo1b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo1b",
+     "who": "Bobbin",
+     "t": "Do not make me count.",
+     "o": [
+      {
+       "t": "Good luck.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo2",
+     "who": "Bobbin",
+     "t": "Not one thread wrong. It was very correct. Aunt Heddle said that it was \"smooth\". She meant it kindly. I think that she missed something to cry at.",
+     "o": [
+      {
+       "t": "Next time, then.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo3",
+     "who": "Bobbin",
+     "t": "There is one place where it goes somewhere else. When they read it out, it said: \"And if I lose the thread, I will go back for it.\" Nobody has ever vowed that before. EVERYBODY cried.",
+     "o": [
+      {
+       "t": "That was a mistake.",
+       "go": "bo3b",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "bo3b",
+     "who": "Bobbin",
+     "t": "No. That was the best part.",
+     "o": [
+      {
+       "t": "Then it stays in.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "hu1",
+     "who": "Hush",
+     "t": "SPEAK UP! Do not whisper, for goodness' sake, or they will wake! They only sleep while something hums. And now three bobbins have rolled in between them, and I cannot ring and fetch at once.",
+     "o": [
+      {
+       "t": "I WILL DO IT!",
+       "go": "",
+       "when": "",
+       "act": "take:lull run:lull"
+      },
+      {
+       "t": "MAYBE LATER!",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "hu2",
+     "who": "Hush",
+     "t": "Ring one bell, go in from the other side! It must never be quiet, and it must never ring right beside them and you! IF THEY WAKE, NOBODY SLEEPS!",
+     "o": [
+      {
+       "t": "ONCE MORE!",
+       "go": "",
+       "when": "",
+       "act": "run:lull"
+      },
+      {
+       "t": "IN A MOMENT!",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "hu3",
+     "who": "Hush",
+     "t": "They are still asleep. You have a gift. Most people try to be considerate.",
+     "o": [
+      {
+       "t": "SLEEP WELL!",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu1",
+     "who": "Tuck",
+     "t": "Post! You are the first one today who is not a fly. I have three letters for down the line, and a bad shoulder. Two bad shoulders. Six, if one is exact. Do you know how to let go?",
+     "o": [
+      {
+       "t": "I can learn.",
+       "go": "",
+       "when": "",
+       "act": "take:post run:post"
+      },
+      {
+       "t": "I always hold on.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu2",
+     "who": "Tuck",
+     "t": "Near, further, far, in that order. Everybody lets go too late. It is not only a problem of the post.",
+     "o": [
+      {
+       "t": "One more try.",
+       "go": "",
+       "when": "",
+       "act": "run:post"
+      },
+      {
+       "t": "I will think about it.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu3",
+     "who": "Tuck",
+     "t": "There is one more. I thought it was a crumb. It lies on the ledge there, beside the post.",
+     "o": [
+      {
+       "t": "I will have a look.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu4",
+     "who": "Tuck",
+     "t": "Three letters went to levels that nobody has written to for years. Imagine the faces. If they have faces.",
+     "o": [
+      {
+       "t": "I hope they write back.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu5",
+     "who": "Tuck",
+     "t": "Half a spoon, a boot, a FINGER? Well. The post does not ask. Down to the gate, that is the short swing.",
+     "o": [
+      {
+       "t": "Let go.",
+       "go": "tu5b",
+       "when": "",
+       "act": "do:7.halves"
+      }
+     ]
+    },
+    {
+     "id": "tu5b",
+     "who": "",
+     "t": "Three small parcels swing out into the dark, one behind the other. After a long while, far below, somebody shouts: \"My SPOON!\"",
+     "o": [
+      {
+       "t": "That was quick.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "tu6",
+     "who": "Tuck",
+     "t": "That can go down, but only after the letters. One has to keep some order in a post.",
+     "o": [
+      {
+       "t": "Of course.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_le1",
+     "who": "",
+     "t": "\"Dear friend from the step, they do have a kitchen. I have been here for a while now, and everybody eats. Nobody says that they are not hungry any more, and I have stopped saying it, too. Come by. I will keep a roll warm. Halm.\"",
+     "o": [
+      {
+       "t": "Fold it up again.",
+       "go": "",
+       "when": "",
+       "act": "do:7.mine"
+      }
+     ]
+    },
+    {
+     "id": "t_le2",
+     "who": "",
+     "t": "\"Hello. I do not know what one writes in a letter. The doctor says that one writes how one is. I am well. That is all, but I wanted somebody to know it. How are you? Quill. PS: She is sitting down.\"",
+     "o": [
+      {
+       "t": "Fold it up again.",
+       "go": "",
+       "when": "",
+       "act": "do:7.mine"
+      }
+     ]
+    },
+    {
+     "id": "t_le3",
+     "who": "",
+     "t": "\"There is more room on the step now. Sometimes somebody sits down there and asks if they should go up. I say: tell me about it first. I learned that from somebody. Tea is on me. Fenna Reed.\"",
+     "o": [
+      {
+       "t": "Fold it up again.",
+       "go": "",
+       "when": "",
+       "act": "do:7.mine"
+      }
+     ]
+    },
+    {
+     "id": "t_le4",
+     "who": "",
+     "t": "\"I have told all forty of them. Thirty-nine have said sorry, and one has bought me another drink. The gate turns like butter. Come and see it. Come down through it, I mean. That is what it is for. Odger Finn.\"",
+     "o": [
+      {
+       "t": "Fold it up again.",
+       "go": "",
+       "when": "",
+       "act": "do:7.mine"
+      }
+     ]
+    },
+    {
+     "id": "t_le5",
+     "who": "",
+     "t": "\"To whoever has just let go: well done. It gets easier. The one who had this post before Tuck.\"",
+     "o": [
+      {
+       "t": "Fold it up again.",
+       "go": "",
+       "when": "",
+       "act": "do:7.mine"
+      }
+     ]
+    },
+    {
+     "id": "t_ha1",
+     "who": "",
+     "t": "Close to the wall, where one can just reach it, three things hang in the net: the rest of a spoon, a right boot with a tide mark, and one knitted finger. Somebody has tied them there carefully, so that they do not fall any further.",
+     "o": [
+      {
+       "t": "Take them along.",
+       "go": "",
+       "when": "",
+       "act": "take:halves"
+      },
+      {
+       "t": "Leave them.",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    },
+    {
+     "id": "t_ha2",
+     "who": "",
+     "t": "Three loops of thread, empty. They are the right size for a spoon, a boot and a finger.",
+     "o": [
+      {
+       "t": "...",
+       "go": "",
+       "when": "",
+       "act": ""
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

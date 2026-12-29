@@ -10,13 +10,13 @@ namespace SpireTest
     {
         class Fiend
         {
-            public FiendBody body; public int kind = -1; public bool uncle, guest, leaping; public float dart, brag, guard, hurtAt = -9; public Vector3 p, from; public float a, t, life, hp, max, cool, wind = -1, sore, fed, D = 1, look, leapAt, leapFor, high, y; public int bites; public Foe tg; public Action land; public Cast cx;
+            public FiendBody body; public int kind = -1; public bool uncle, guest, leaping; public float dart, brag, guard, hurtAt = -9, rise; public Vector3 p, from; public float a, t, life, hp, max, cool, wind = -1, sore, fed, D = 1, look, leapAt, leapFor, high, y, still, skill, brace, slideT, pitted; public Vector3 slide, pit; public int bites, rage; public Foe tg; public Action land; public Cast cx;
         }
         static readonly List<Fiend> fiends = new List<Fiend>(); static Foe sic; static float sicUntil, hideUntil; static bool hideX; static float backAt; static Buff hideB;
         static int Pack_ { get { int n = 0; foreach (var f in fiends) if (!f.uncle) n++; return n; } }
         static Fiend Uncle { get { foreach (var f in fiends) if (f.uncle) return f; return null; } }
 
-        static void Gone(Fiend w) { Fx.Burst(w.p + Vector3.up * .4f * (w.uncle ? 3 : 1), w.uncle ? 36 : 9, Fx.Hex, w.uncle ? 6 : 3, -2); w.body.Destroy(); fiends.Remove(w); }
+        static void Gone(Fiend w) { Fx.Burst(w.p + Vector3.up * .4f * (w.uncle ? 3 : 1), w.uncle ? 36 : 9, Fx.Hex, w.uncle ? 6 : 3, -2); if (called) w.body.Leave(); else w.body.Destroy(); fiends.Remove(w); }
         static void Leap(Fiend w, Foe f, Vector3 to, float s, float high, Action land) { w.leaping = true; w.from = w.p; w.p = w.from; w.tg = f; goalOf[w] = to; w.leapAt = Fight.T; w.leapFor = Mathf.Max(.12f, s); w.high = high; w.land = land; w.wind = -1; }
         static readonly Dictionary<Fiend, Vector3> goalOf = new Dictionary<Fiend, Vector3>();
         // in the open, animals and goblins who mean no harm are left alone, unless one points at them
@@ -24,6 +24,7 @@ namespace SpireTest
 
         static bool Fiendcaller(Hero p, string m)
         {
+            if (OwnCast(p, m)) return true; // each pet does something of its own (WarlockPets3.cs)
             switch (m)
             {
                 // Party piece
@@ -106,41 +107,45 @@ namespace SpireTest
             }
             return true;
         }
-        static float Fury(Fiend w) { return w.D * (w.fed > Fight.T ? 1.4f : 1); }
+        static float Fury(Fiend w) { return PetsOwn && !w.uncle ? OwnFury(w) : w.D * (w.fed > Fight.T ? 1.4f : 1); }
 
         // ---- every tick ----
         static void Fiends(float dt)
         {
-            float T = Fight.T; if (sic != null && (!sic.Hittable || T > sicUntil)) sic = null; if (goalOf.Count > fiends.Count + 8) goalOf.Clear();
-            Hide(T); int n = Pack_, i = 0; for (int q = fiends.Count - 1; q >= 0; q--) { if (q >= fiends.Count) continue; var w = fiends[q]; w.t += dt; w.cool -= dt * (w.fed > T ? 1.4f : 1); w.sore -= dt; if (w.t > w.life || w.hp <= 0) { if (w.hp <= 0 && !w.uncle) Worn(w); Gone(w); continue; } if (w.leaping) { Fly(w, T, dt); continue; } Struck(w); if (w.uncle) Eat(w, T, dt); else Bite(w, i++, n, T, dt); }
+            float T = Fight.T; if (PetsOwn) OwnBeat(T, dt); if (sic != null && (!sic.Hittable || T > sicUntil)) sic = null; if (goalOf.Count > fiends.Count + 8) goalOf.Clear();
+            Hide(T); int n = Pack_, i = 0; for (int q = fiends.Count - 1; q >= 0; q--) { if (q >= fiends.Count) continue; var w = fiends[q]; w.t += dt; w.cool -= dt * (w.uncle ? UncleQuick * (w.fed > T ? 1.4f : 1) : PetsOwn ? OwnQuick(w) : w.fed > T ? 1.4f : 1); w.sore -= dt; if (Waits(w, T, dt)) continue; if (w.t > w.life || w.hp <= 0) { if (w.hp <= 0 && !w.uncle) Worn(w); Gone(w); continue; } if (w.leaping) { Fly(w, T, dt); continue; } Struck(w); if (w.uncle) Eat(w, T, dt); else Bite(w, i++, n, T, dt); }
         }
         // blows meant for the hero that go into thick hides, and what comes back for them
         static void Hide(float T)
         {
             float lost = lastHp - me.hp; if (T >= hideUntil) { var o = Main; float a = Shield(o); if (a <= 0) return; Hold(ref hideB, "hide", 1, 1 - a); if (lost > .5f && !me.peace) { o.hp -= lost * a / (1 - a); o.hurtAt = T; o.body.Hurt(); } return; }
-            bool any = fiends.Count > 0; Hold(ref hideB, "hide", 1, any ? .6f : .8f); if (lost > .5f && any) { float s = lost * .667f / fiends.Count; foreach (var w in fiends) { w.hp -= s; w.hurtAt = T; w.body.Hurt(); } }
+            bool any = fiends.Count > 0; float part = HidePart; Hold(ref hideB, "hide", 1, any ? 1 - part : .8f); if (lost > .5f && any) { HideStruck(lost); float s = Mathf.Min(lost * part / (1 - part), PetsOwn && part > .8f ? 12 : 60) / fiends.Count; foreach (var w in fiends) { w.hp -= s; w.hurtAt = T; w.body.Hurt(); } }
             if (hideX && lost > .5f && T > backAt) { backAt = T + .4f; Foe b = null; float bd = 4; foreach (var f in Fight.Foes) if (f.Hittable) { float d = Far(f.pos, me.pos) - f.r - (f.st == "swing" ? 2 : 0); if (d < bd) { bd = d; b = f; } } if (b != null) { Fx.Flash(b.Chest, .8f, Fx.Hex); Nip(b, 14); } }
-            for (int k = 0; k < 5; k++) { float g = T * 1.6f + k * 1.257f; var o = me.pos + Dir(g, .75f) + Vector3.up * (1 + .15f * Mathf.Sin(g * 2)); Fx.Strip(o - Vector3.up * .14f, o + Vector3.up * .14f, .10f, .02f, Fx.Hex, .7f, .5f); }
+            if (!WarlockLook.New("wl1_7")) for (int k = 0; k < 5; k++) { float g = T * 1.6f + k * 1.257f; var o = me.pos + Dir(g, .75f) + Vector3.up * (1 + .15f * Mathf.Sin(g * 2)); Fx.Strip(o - Vector3.up * .14f, o + Vector3.up * .14f, .10f, .02f, Fx.Hex, .7f, .5f); }
         }
+        /// for the light of Thick hide (WarlockLook.cs): does it hold, how long still, and where the pet is that takes its part
+        public static bool HideOn { get { return Fight.T < hideUntil; } } public static float HideLeft { get { return Mathf.Max(0, hideUntil - Fight.T); } } public static Vector3? PetAt { get { var w = Main; return w != null ? w.body.Place + Vector3.up * .5f : (Vector3?)null; } }
         // an enemy's blow also meets the fiends that stand in it
         static void Struck(Fiend w)
         {
-            if (w.sore > 0) return; foreach (var f in Fight.Foes) { if (f.st != "swing" || f.atk == null || f.atk.orb > 0) continue; var d = w.p - f.pos; d.y = 0; float D = d.magnitude; if (D - (w.uncle ? .9f : .3f * Pets[w.kind].size) > f.atk.R * f.reach || D > .3f && Mathf.Abs(Mathf.DeltaAngle(Yaw(d) * Mathf.Rad2Deg, f.a * Mathf.Rad2Deg)) * Mathf.Deg2Rad > f.atk.arc / 2 + .15f) continue; w.hp -= f.atk.dmg * Mathf.Min(2, f.power); w.sore = .6f; w.hurtAt = Fight.T; w.body.Hurt(); Fx.Bits(w.p + Vector3.up * .5f, 5, Fx.Hex, 2); return; }
+            if (w.sore > 0) return; foreach (var f in Fight.Foes) { if (PetsOwn && IsHeld(f) && !(f is Animal)) continue; if (f.st != "swing" || f.atk == null || f.atk.orb > 0) continue; var d = w.p - f.pos; d.y = 0; float D = d.magnitude; if (D - (w.uncle ? .9f : .3f * Pets[w.kind].size) > f.atk.R * f.reach || D > .3f && Mathf.Abs(Mathf.DeltaAngle(Yaw(d) * Mathf.Rad2Deg, f.a * Mathf.Rad2Deg)) * Mathf.Deg2Rad > f.atk.arc / 2 + .15f) continue; w.hp -= f.atk.dmg * Mathf.Min(2, f.power) * (T_brace(w) ? .4f : PetsOwn && (w.kind == 1 || w.kind == 4) ? .5f : 1); w.sore = .6f; w.hurtAt = Fight.T; w.body.Hurt(); Fx.Bits(w.p + Vector3.up * .5f, 5, Fx.Hex, 2); return; }
         }
+        static bool T_brace(Fiend w) { return Fight.T < w.brace; }
         static void Fly(Fiend w, float T, float dt)
         {
             float k = Mathf.Clamp01((T - w.leapAt) / w.leapFor); Vector3 to; if (w.tg != null && w.tg.Hittable) goalOf[w] = to = w.tg.pos; else if (!goalOf.TryGetValue(w, out to)) to = w.p; var q = Vector3.Lerp(w.from, to, k); var d = to - w.from; if (d.sqrMagnitude > .01f) w.a = Yaw(d); w.p = On(q); w.y = w.high * 4 * k * (1 - k); w.body.Set(w.p + Vector3.up * w.y, w.a, 0, k > .3f ? 1 : .3f, k * 200 - 60, 1, dt); Fx.Strip(w.p + Vector3.up * (w.y + .4f), w.p + Vector3.up * (w.y + .4f) - Dir(w.a, .9f), .14f, .02f, Fx.Hex, .7f, 0);
-            if (k < 1) return; w.leaping = false; w.y = 0; w.cool = .4f; if (w.tg != null) w.p = On(me.Inside(w.p - Dir(w.a, w.tg.r + .55f))); goalOf.Remove(w); var l = w.land; w.land = null; if (l != null) l();
+            if (k < 1) return; w.leaping = false; w.y = 0; w.cool = .4f; if (w.tg != null) w.p = On(me.Inside(w.p - Dir(w.a, w.tg.r + .55f + Arm_(w)))); goalOf.Remove(w); var l = w.land; w.land = null; if (l != null) l();
         }
         static void Bite(Fiend w, int i, int n, float T, float dt)
         {
-            var K = Pets[w.kind]; Nature(w, T, dt); if (w.leaping) return; float quick = w.fed > T ? 1.4f : 1, big = .30f * K.size; w.look -= dt; if (w.look <= 0 && w.wind < 0 || w.tg != null && !w.tg.Hittable) { w.look = .3f; w.tg = Choose(w); }
+            var K = Pets[w.kind]; Nature(w, T, dt); if (w.leaping) return; float quick = PetsOwn ? OwnQuick(w) : w.fed > T ? 1.4f : 1, big = .30f * K.size; w.look -= dt; if (w.look <= 0 && w.wind < 0 || w.tg != null && !w.tg.Hittable) { w.look = .3f; w.tg = Choose(w); }
             // never lost behind a wall or a hill: far from its master it is simply there again
             float away = Far(w.p, me.pos); if (away > 20) { Fx.Burst(w.p + Vector3.up * .4f, 8, Fx.Hex, 3); w.p = On(me.Inside(me.pos - me.Fwd * 1.8f)); w.tg = null; Fx.Burst(w.p + Vector3.up * .4f, 8, Fx.Hex, 3); }
-            bool on = w.tg != null; var goal = on ? w.tg.pos : me.pos + Dir(me.a + Mathf.PI + (i - (n - 1) / 2f) * .9f + .5f, 1.5f + big); var h = goal - w.p; h.y = 0; float D = h.magnitude, stop = on ? w.tg.r + .25f + big : .35f, v = 0;
+            if (PetsOwn && Ranged(w, i, n, T, dt)) return; if (PetsOwn && T < w.still) { Spread(w, i, big, dt); Game.I.Keep(ref w.p); w.p = On(w.p); w.body.Set(w.p, w.a, 0, 0, 0, 1, dt); return; }
+            bool on = w.tg != null; var goal = on ? w.tg.pos : PetsOwn && T < w.pitted ? w.pit : me.pos + Dir(me.a + Place_(w, i, n), 1.5f + big); var h = goal - w.p; h.y = 0; float D = h.magnitude, stop = on ? w.tg.r + .25f + big + Arm_(w) : .35f, v = 0;
             if (w.wind >= 0)
             {
-                w.wind += dt * quick; if (on && D > .05f) w.a = Yaw(h); if (w.wind >= K.wind) { w.wind = -1; w.cool = K.every; w.body.Snap(); if (on && D < w.tg.r + 1.05f + big) { Nip(w.tg, K.bite * Fury(w) * (w.tg is Duelist ? .3f : 1)); if (!(w.tg is Duelist)) Fx.Flash(w.tg.Chest, .2f + .1f * K.size, Fx.Hex); } }
+                w.wind += dt * quick; if (on && D > .05f) w.a = Yaw(h); if (w.wind >= K.wind) { w.wind = -1; w.cool = K.every; w.body.Show(w.kind == 1 ? "snap" : "nip"); if (on && D < w.tg.r + 1.05f + big + Arm_(w)) { Nip(w.tg, K.bite * Fury(w) * (w.tg is Duelist ? .3f : 1)); w.rage = 0; if (!(w.tg is Duelist)) Fx.Flash(w.tg.Chest, .2f + .1f * K.size, Fx.Hex); } }
             }
             // a target that walks is bitten as well: it is enough to be nearly there
             else if (on && w.cool <= 0 && D < stop + .4f) w.wind = 0;
@@ -163,12 +168,12 @@ namespace SpireTest
             {
                 w.wind += dt; if (w.wind >= .5f)
                 {
-                    w.wind = -1; w.cool = 1.7f; w.body.Snap(); w.bites++; bool hard = w.bites % 3 == 0; var q = w.p + Dir(w.a, 1.5f); Sfx.Play("whoosh", .7f, .6f, w.p); foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable || Far(f.pos, q) - f.r > 1.7f) continue; float dm = 18 * Fury(w); if (!f.boss && !(f is Duelist) && f.hp < f.max * .12f) { dm *= 3; Fx.Burst(f.Chest, 20, Fx.Hex, 3, -4); Sfx.Play("gulp", .8f); } if (hard) { var u = f; Fight.In(plain, () => me.Strike(u, dm, w.a, 4, 2.4f, true)); } else Nip(f, dm); }
+                    w.wind = -1; w.cool = 1.7f; w.body.Snap(); w.bites++; bool hard = w.bites % 3 == 0; var q = w.p + Dir(w.a, 1.5f); Sfx.Play("whoosh", .7f, .6f, w.p); foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable || Far(f.pos, q) - f.r > 1.7f) continue; float dm = 18 * Fury(w); if (!f.boss && !(f is Duelist) && f.hp < f.max * UncleEats) { dm *= 3; Fx.Burst(f.Chest, 20, Fx.Hex, 3, -4); Sfx.Play("gulp", .8f); } if (hard) { var u = f; Fight.In(plain, () => me.Strike(u, dm, w.a, 4, 2.4f, true)); } else Nip(f, dm); }
                 }
             }
             else if (w.cool <= 0 && b != null && Far(b.pos, w.p) - b.r < 2.6f) { w.wind = 0; Sfx.Play("warn", .25f, 1, w.p); }
             // he holds them on himself: up to three who are near him forget the hero
-            Lure(w, 3, 5.5f, dt);
+            OwnUncle(w, T, dt); Lure(w, 3, 5.5f, dt);
             // lords do not forget anybody: of their blows he takes a third, as long as he stands close by
             bool lord = false; foreach (var f in Fight.Foes) if (f.Hittable && (f.boss || f is Duelist) && Far(f.pos, w.p) < 5) lord = true; if (lord && Far(w.p, me.pos) < 5) { Hold(ref uncleB, "uncle", 1, .7f); float lost = lastHp - me.hp; if (lost > .5f) { w.hp -= lost * .43f; w.body.Hurt(); } }
             Game.I.Keep(ref w.p); w.p = On(w.p); w.body.Set(w.p - Vector3.up * Mathf.Max(0, 1.6f - w.t * 5), w.a, v, w.wind >= 0 ? Mathf.Clamp01(w.wind / .35f) : .12f + .06f * Mathf.Sin(T * 2), 0, 1, dt); float c = w.hp / w.max; Fx.Ring(w.p + Vector3.up * .06f, 1.25f, 1.33f, Fx.Hex, .7f, .7f, true, w.a - Mathf.PI * c, Mathf.PI * 2 * c);

@@ -8,13 +8,13 @@ using UnityEngine.Networking;
 
 namespace SpireTest
 {
-    public class CrewSay { public string id, name, job, now; public bool working; }
+    public class CrewSay { public string id, name, job, now; public bool working; public long finished; }
 
     public static class CrewNews
     {
         public const string Address = "https://axtbylhdlmqqomasiidq.supabase.co/storage/v1/object/public/photos/agents.json";
         public const int Most = 12, NameLong = 24, NowLong = 120, Big = 64 * 1024; public const float Every = 180; public const long Old = 12L * 3600 * 1000;
-        [Serializable] class AgentD { public string id = "", name = "", job = "", state = "", now = ""; } [Serializable] class FileD { public long at = 0; public AgentD[] agents = null; }
+        [Serializable] class AgentD { public string id = "", name = "", job = "", state = "", now = ""; public long finished = 0; } [Serializable] class FileD { public long at = 0; public AgentD[] agents = null; }
 
         // ---- reading ----
         /// null when it is no such file. Whether it is too old is asked later (Fresh), because an answer that is kept grows old too
@@ -24,7 +24,7 @@ namespace SpireTest
             var o = new List<CrewSay>(); foreach (var a in f.agents)
             {
                 if (a == null) continue; string id = Id(a.id); if (id == "" || o.Exists(q => q.id == id)) continue; string n = Plain(a.name, NameLong); if (n == "") n = Plain(id, NameLong);
-                o.Add(new CrewSay { id = id, name = n, job = Plain(a.job, 40), now = Plain(a.now, NowLong), working = a.state == "working" }); if (o.Count == Most) break;
+                o.Add(new CrewSay { id = id, name = n, job = Plain(a.job, 40), now = Plain(a.now, NowLong), working = a.state == "working", finished = a.finished }); if (o.Count == Most) break;
             }
             at = f.at; return o;
         }
@@ -47,10 +47,18 @@ namespace SpireTest
             return (o.Length > most ? o.ToString(0, most) : o.ToString()).Trim();
         }
 
+        // ---- who has finished something ----
+        public const long Short = 30L * 60 * 1000; static readonly Dictionary<string, long> seen = new Dictionary<string, long>();
+        /// true once for each new moment, when it is not older than half an hour. Remembered as long as the game runs
+        public static bool Finished(string id, long ms, long now)
+        {
+            if (ms <= 0 || now <= 0 || ms > now + Short) return false; long was; if (seen.TryGetValue(id, out was) && ms <= was) return false; if (seen.Count > 200) seen.Clear(); seen[id] = ms; return ms >= now - Short;
+        }
+
         // ---- fetching ----
         static UnityWebRequest ask; static float next; static List<CrewSay> kept; static long keptAt;
         public static int Turn { get; private set; } // goes up with every new answer
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { Drop(); next = 0; kept = null; keptAt = 0; Turn = 0; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { Drop(); next = 0; kept = null; keptAt = 0; Turn = 0; seen.Clear(); }
         /// the last good answer, or null when there is none or it has grown too old: then everybody rests
         public static List<CrewSay> Now { get { return kept != null && Fresh(keptAt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) ? kept : null; } }
         /// every picture while the hero is in the city, and only then

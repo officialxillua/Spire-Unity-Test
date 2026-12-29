@@ -1,0 +1,57 @@
+{
+ "ranks": [ {"n":"New hand","l":1}, {"n":"Steady hand","l":5}, {"n":"Known hand","l":10}, {"n":"Sure hand","l":16}, {"n":"Old hand","l":24}, {"n":"Lantern hand","l":34} ],
+ "lifes": [
+  {"k":"gath","nodes":["moonwort","wood"],"zone":0.11,"seconds":1.15,"hint":"Hold E, and let go in the gold",
+   "how":"Hold E on moonwort or fallen wood and let go while the light is in the gold. A clean pick teaches twice as much and brings one more. A short press works as it always did.",
+   "perks":[
+    {"l":5,"what":"wide","v":0.03,"t":"The gold is wider"},
+    {"l":10,"what":"back","v":0.67,"t":"What you pick clean grows back a third sooner"},
+    {"l":16,"what":"more","v":0.2,"t":"One time in five there is one more"},
+    {"l":24,"what":"day","v":1,"t":"You find nightdew by day as often as by night"},
+    {"l":34,"what":"sure","v":1,"t":"A clean pick always brings a find"} ]}
+ ],
+ "goods": [
+  {"k":"nightdew","n":"Nightdew","t":"A cold drop that sits in the moonwort and does not run. More of it by night.","pic":"moonwort","tint":"#8fa4ff","v":3,"r":1},
+  {"k":"treehoney","n":"Tree honey","t":"Resin that ran down a fallen branch and set. It smells of summer.","pic":"groveheart","tint":"#ffd08a","v":3,"r":1},
+  {"k":"greycap","n":"Grey cap","t":"A small mushroom from under old wood. Alone it only tastes of floor.","pic":"iron","tint":"#d8c6b8","v":2,"r":0},
+  {"k":"steplight","n":"Step-light","t":"Tastes of nothing and of going.","pic":"elixir","tint":"#c9ffd0","v":4,"r":0,"e":"walk","a":0.10,"s":300},
+  {"k":"secondbreath","n":"Second breath","t":"Somebody else's lungs, for a while.","pic":"elixir","tint":"#a9e4ff","v":7,"r":0,"e":"dodge","a":5,"s":300},
+  {"k":"cupanswer","n":"Answer in a cup","t":"For those who like to be hit at, but not hit.","pic":"tonic","tint":"#ffe08a","v":13,"r":1,"e":"parry","a":5,"s":300},
+  {"k":"pickerseye","n":"Picker's eye","t":"Everything green stands a little nearer.","pic":"elixir","tint":"#7dff9a","v":10,"r":1,"e":"eye","a":0.35,"s":600},
+  {"k":"deepwell","n":"Deep well","t":"Drop a stone in it and wait.","pic":"tonic","tint":"#7fb4ff","v":14,"r":1,"e":"energy","a":0.07,"s":300},
+  {"k":"redthread","n":"Red thread","t":"It ties what falls to who stands.","pic":"tonic","tint":"#ff8f96","v":24,"r":2,"e":"kill","a":4,"s":300},
+  {"k":"longwind","n":"Long wind","t":"The road gets shorter if you do not mention it.","pic":"elixir","tint":"#e8ffb0","v":13,"r":1,"e":"stamina","a":0.12,"s":300},
+  {"k":"warmstone","n":"Warm stone","t":"Heavy in the belly, like a wall one has eaten.","pic":"salve","tint":"#ffc79a","v":20,"r":2,"e":"taken","a":0.07,"s":300},
+  {"k":"brightedge","n":"Bright edge","t":"The hand knows where it is going before you do.","pic":"ember","tint":"#fff0a0","v":32,"r":2,"e":"damage","a":0.07,"s":300},
+  {"k":"wolfhour","n":"Wolf hour","t":"Brewed in the dark, and it can tell.","pic":"ember","tint":"#a99cff","v":28,"r":2,"e":"night","a":0.10,"s":300},
+  {"k":"lastlantern","n":"Last lantern","t":"It burns only when everything else has gone out.","pic":"ember","tint":"#ffb14e","v":60,"r":3,"e":"lamp","a":30,"s":600},
+  {"k":"mosswater","n":"Moss water","t":"Older than the roads. It thinks slowly, and well.","pic":"elixir","tint":"#6fd6a0","v":95,"r":3,"e":"energy","a":0.12,"s":600}
+ ],
+ "finds": [
+  {"life":"gath","from":"moonwort","k":"nightdew","p":0.10,"clean":0.40,"night":1},
+  {"life":"gath","from":"wood","k":"greycap","p":0.10,"clean":0.40,"night":0},
+  {"life":"gath","from":"wood","k":"treehoney","p":0.05,"clean":0.25,"night":0}
+ ],
+ "crafts": [
+  {"k":"still","n":"Stillkeeper","sign":"flask","teacher":"Herbwife Oda","places":["alchemist","potions"],"b":30,"again":60,"feed":"gath",
+   "t":"Herbs, a kettle, and patience. A Stillkeeper makes brews that no counter sells. One is at work in you at a time.",
+   "gift":"A brew lasts half as long again in the one who knows how to make it.","lasts":1.5,
+   "say":"Hold the mouse button or Space to stoke, let go to cool. Keep the light in the gold.","stir":5.0,"cask":"The cask by Oda's door"}
+ ],
+ "recipes": [
+  {"o":"steplight","c":"still","lv":1,"i":["moonwort 2","feather 1"],"f":1,"src":"start"},
+  {"o":"tonic","c":"still","lv":1,"i":["moonwort 2"],"f":2,"src":"start"},
+  {"o":"secondbreath","c":"still","lv":4,"i":["moonwort 2","bristle 2","greycap 1"],"f":1,"src":"teach","b":25},
+  {"o":"cupanswer","c":"still","lv":8,"i":["moonwort 2","tusk 1","nightdew 1"],"f":2,"src":"teach","b":50},
+  {"o":"pickerseye","c":"still","lv":12,"i":["moonwort 2","greycap 1","nightdew 1"],"f":2,"src":"do","ev":"gather","w":["moonwort"],"n":25,"hint":"Pick 25 moonwort"},
+  {"o":"elixir","c":"still","lv":15,"i":["moonwort 3","nightdew 1","claw 1"],"f":3,"src":"teach","b":80},
+  {"o":"longwind","c":"still","lv":18,"i":["moonwort 2","treehoney 1","game 2"],"f":2,"src":"teach","b":100},
+  {"o":"deepwell","c":"still","lv":21,"i":["moonwort 2","nightdew 2","greycap 1"],"f":3,"src":"teach","b":120},
+  {"o":"redthread","c":"still","lv":25,"i":["moonwort 2","claw 2","treehoney 1"],"f":4,"src":"do","ev":"kill","w":["Grey wolf","Lynx"],"n":15,"hint":"Beat 15 wolves or lynxes"},
+  {"o":"warmstone","c":"still","lv":29,"i":["moonwort 2","iron 2","bristle 2","treehoney 2"],"f":4,"src":"teach","b":180},
+  {"o":"brightedge","c":"still","lv":33,"i":["moonwort 3","tusk 2","nightdew 2","treehoney 1"],"f":6,"src":"teach","b":260},
+  {"o":"wolfhour","c":"still","lv":37,"i":["moonwort 3","wolfpelt 1","nightdew 2"],"f":5,"src":"do","ev":"night","w":["moonwort"],"n":20,"hint":"Pick 20 moonwort by night"},
+  {"o":"lastlantern","c":"still","lv":42,"i":["elixir 1","antler 1","treehoney 3","nightdew 3"],"f":8,"src":"do","ev":"kill","w":["lord"],"n":3,"hint":"Beat three lords of the Spire","slow":10},
+  {"o":"mosswater","c":"still","lv":47,"i":["moonwort 5","greatantler 1","nightdew 4","greycap 3"],"f":12,"src":"do","ev":"kill","w":["Grandfather Moss"],"n":1,"hint":"Beat Grandfather Moss","slow":20}
+ ]
+}

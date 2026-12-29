@@ -86,7 +86,7 @@ namespace SpireTest
             if (Game.I == null || Game.I.hero == null) return; var e = Event.current; if (e.type == EventType.KeyDown && typing != null) { Type(e); return; }
             if (MapView.Open) { MapView.Draw(P.pos, P.a); if (e.type != EventType.Repaint) return; Mx.Begin(); Tabs(28, true); Mx.End(); return; }
             if (e.type != EventType.Repaint) return; Mx.Begin(); Mx.TextSize = Set.Text;
-            bool full = win != Win.None && win != Win.Emotes; if (!full && Hud.Now != Panel.Test && !Dev.NoText) Playing_(); Hud.Extra(full);
+            bool full = win != Win.None && win != Win.Emotes; if (!full && Hud.Now != Panel.Test && !Dev.NoText) Playing_(); Hud.Extra(full); if (!full) QuietLevel.Draw();
             float a = Mathf.Clamp01(age * 6); Mx.A = a; switch (win)
             {
                 case Win.Book: Book(); break; case Win.Shop: Shop(); break; case Win.Bank: Bank(); break; case Win.Clothes: Clothes(); break; case Win.Stable: Stable(); break; case Win.House: House(); break; case Win.Talk: Talk(); break; case Win.Cards: Cards(); break; case Win.Roulette: Roulette(); break; case Win.Cabinet: Cabinet(); break; case Win.DayWheel: DayWheel(); break;

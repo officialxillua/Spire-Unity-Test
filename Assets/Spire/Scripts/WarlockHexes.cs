@@ -12,7 +12,7 @@ namespace SpireTest
         class Tie { public Foe f; public int k; public float until, D = 1, next, pop; } static readonly List<Tie> ties = new List<Tie>();
         class Web { public readonly List<Foe> f = new List<Foe>(); public readonly List<float> hp = new List<float>(); public float until, share; } static Web web;
         class Coin { public Vector3 from, p; public Foe to, last; public float t, l; public int left; public Cast cx; public bool home; } static readonly List<Coin> coins = new List<Coin>();
-        static float loanUntil; static Buff loanB, weakB; static readonly HashSet<Orb> knownOrbs = new HashSet<Orb>();
+        static readonly List<Foe> lenders = new List<Foe>(); static float loanUntil; static Buff loanB, weakB; static readonly HashSet<Orb> knownOrbs = new HashSet<Orb>();
 
         static Tie Of(Foe f) { foreach (var q in ties) if (q.f == f) return q; return null; }
         static int Count(Foe f) { var q = Of(f); return q != null ? q.k : 0; }
@@ -111,7 +111,7 @@ namespace SpireTest
         {
             float T = Fight.T; Shared(T); Coins(T, dt); ties.RemoveAll(q => !q.f.Alive || q.k <= 0 || T > q.until);
             for (int i = 0; i < ties.Count; i++) { var q = ties[i]; if (T >= q.next) { q.next = T + 1; Nip(q.f, KnotHurt * q.k * q.D); if (i >= ties.Count || ties[i] != q) break; } if (q.f.Hittable) Loops(q, T); }
-            Weak(T); if (T < loanUntil) { int n = 0; foreach (var q in ties) if (q.f.Hittable && Far(q.f.pos, me.pos) < 12) n += q.k; n = Mathf.Min(10, n); Hold(ref loanB, "loan", 1 + .04f * n, 1); for (int i = 0; i < n; i++) { float g = T * 2.6f + i * 6.283f / n; Fx.Dot(me.pos + Dir(g, .7f) + Vector3.up * (1 + .3f * Mathf.Sin(g * 3)), .09f, Fx.Hex, 1); } }
+            Weak(T); if (T < loanUntil) { int n = 0; lenders.Clear(); foreach (var q in ties) if (q.f.Hittable && Far(q.f.pos, me.pos) < 12) { n += q.k; lenders.Add(q.f); } n = Mathf.Min(10, n); Hold(ref loanB, "loan", 1 + .04f * n, 1); if (WarlockLook.New("wl2_7")) WarlockLook.Loan(me, n, lenders); else for (int i = 0; i < n; i++) { float g = T * 2.6f + i * 6.283f / n; Fx.Dot(me.pos + Dir(g, .7f) + Vector3.up * (1 + .3f * Mathf.Sin(g * 3)), .09f, Fx.Hex, 1); } }
         }
         // A knot takes 7% from the force of a blow, and a quarter more while their strength is borrowed. There is no place in the game that asks an enemy how strong its blow is,
         // so the hero is asked instead: while somebody is about to strike him, he is as hard as that one's knots make him. If two strike at once, the one with the fewer knots counts

@@ -1,0 +1,15 @@
+{ "looks": [
+  {"on": false, "move": "xk0", "name": "Soul siphon", "text": "A living cord from the enemy to your chest; small wisps carry the health over."},
+  {"on": false, "move": "xT8", "name": "Blood mirror", "text": "A shell of glass that flares where it is hit, cracks, and breaks or fades."},
+  {"on": false, "move": "wl1_7", "name": "Thick hide", "text": "Scales close round you and rattle when struck; a part of the blow is seen going into the pet."},
+  {"on": false, "move": "xT5", "name": "Life tether", "text": "A slow, beating cord from chest to chest that thins when it is stretched."},
+  {"on": false, "move": "xT3", "name": "Creeping plague", "text": "Veins climb the enemy, boils burst with every beat, and it is seen jumping over."},
+  {"on": false, "move": "xk2", "name": "Summon fiend", "text": "A small creature with wings instead of a dot."},
+  {"on": false, "move": "wl2_7", "name": "Borrowed strength", "text": "The knots of the others wind round your arms, and threads bring their strength."},
+  {"on": false, "move": "xT6", "name": "Maw", "text": "Two jaws come out of the ground and shut like a trap."},
+  {"on": false, "move": "xT4", "name": "Shadow step", "text": "A pool of shadow where you were and where you are, and three claws."},
+  {"on": false, "move": "xT9", "name": "Rift", "text": "A torn, uneven crack with dark arms that hold on to enemies."},
+  {"on": false, "move": "x3", "name": "Rising claws", "text": "Curved claws that close, instead of straight spikes."},
+  {"on": false, "move": "xk1", "name": "Hex circle", "text": "A star of seven points is scratched into the ground first, then it turns and draws inwards."},
+  {"on": false, "move": "xT7", "name": "Dread howl", "text": "A face over you for a moment, three waves, and fear over the heads of those who were hit."}
+] }

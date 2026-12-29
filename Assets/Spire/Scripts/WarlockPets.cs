@@ -1,4 +1,4 @@
-// The Warlock's three pets, one at his side at a time, in whichever tree he is: Stout (tank), Nettle (damage), Scruff (a bit of both). By Abel.
+// The Warlock's three pets, one at his side at a time, in whichever tree he is: Whelp (the first one, small and quick), Nettle (damage), Grudge (a bit of both; a demon with an axe, WarlockBodies3.cs, by Terry. He took the place of Scruff, whose body is still in WarlockBodies.cs). By Abel.
 // Keys 7, 8 and 9 call them. The key of the one that is out: a tap calls it to heel, another lets it go again; held for half a second it sends the pet away.
 // It goes for what its master goes for (the enemy locked on, or the one he strikes), and only then for whoever is near. Worn out it rests a while and comes back by itself.
 // In every tree they are a help and no more; the abilities of Fiendcaller are what makes them dangerous. Each has a switch of its own in SpireData/abelpets.json.
@@ -14,22 +14,25 @@ namespace SpireTest
         /// share: how much of a blow meant for the hero it takes while it is near him. hold: how many enemies it keeps on itself
         public static readonly PetKind[] Pets =
         {
-            new PetKind { id = "wlpet_0", name = "Stout", role = "Tank", hp = 190, bite = 4, every = 1.25f, wind = .35f, speed = 5.6f, size = 1.75f, hold = 3, share = .20f },
+            new PetKind { id = "wlpet_0", name = "Whelp", role = "Damage", hp = 85, bite = 6, every = .80f, wind = .26f, speed = 7.2f, size = 1.1f },
             new PetKind { id = "wlpet_1", name = "Nettle", role = "Damage", hp = 60, bite = 7, every = .72f, wind = .24f, speed = 7.6f, size = 1.25f },
-            new PetKind { id = "wlpet_2", name = "Scruff", role = "Both", hp = 105, bite = 5.5f, every = .85f, wind = .30f, speed = 6.4f, size = 1.45f, hold = 1, share = .10f }
+            new PetKind { id = "wlpet_2", name = "Grudge", role = "Both", hp = 140, bite = 10, every = 1.3f, wind = .56f, speed = 6, size = 1.75f, hold = 1, share = .12f },
+            // Jimmy's two (WarlockPets2.cs, WarlockBodies2.cs)
+            new PetKind { id = "wlpet_3", name = "Cairn", role = "Tank", hp = 230, bite = 8, every = 1.9f, wind = .55f, speed = 5.2f, size = 2, hold = 3, share = .22f },
+            new PetKind { id = "wlpet_4", name = "Hush", role = "Damage", hp = 55, bite = 6, every = 1.1f, wind = .48f, speed = 7, size = 1.3f }
         };
-        const float Rest = 12; static readonly float[] health = { 1, 1, 1 }, restTill = new float[3]; static int wish = -1; static bool wishRead; static string wishOf = ""; static float changeAt; static bool heel;
+        const float Rest = 12; static readonly float[] health = { 1, 1, 1, 1, 1 }, restTill = new float[5]; static int wish = -1; static bool wishRead; static string wishOf = ""; static float changeAt; static bool heel;
         static string WishKey { get { return Who.P + "spire.warlock.pet"; } }
         /// may this pet be called? Switched on in abelpets.json; in the Unity editor always, to try it
         public static bool PetOk(int k)
         {
 #if UNITY_EDITOR
-            return k >= 0 && k < 3;
+            return k >= 0 && k < Pets.Length;
 #else
-            return k >= 0 && k < 3 && Chosen.Contains(Pets[k].id);
+            return k >= 0 && k < Pets.Length && Chosen.Contains(Pets[k].id);
 #endif
         }
-        static bool AnyPet { get { return PetOk(0) || PetOk(1) || PetOk(2); } }
+        static bool AnyPet { get { for (int k = 0; k < Pets.Length; k++) if (PetOk(k)) return true; return false; } }
         static Fiend Main { get { foreach (var f in fiends) if (!f.uncle && !f.guest) return f; return null; } }
         /// which one is out, -1 none; whether it has been called to heel; how well each of them is, 0 to 1; how long it still rests
         public static int PetOut { get { var w = Main; return w != null ? w.kind : -1; } } public static bool PetHeels { get { return heel; } } public static float PetHealth(int k) { var w = Main; return w != null && w.kind == k ? Mathf.Clamp01(w.hp / w.max) : health[k]; } public static float PetRests(int k) { return Mathf.Max(0, restTill[k] - Fight.T); }
@@ -37,50 +40,53 @@ namespace SpireTest
         /// this one comes, and the other goes. -1: whoever is out goes
         public static void Call(int k)
         {
-            if (k >= 0 && (!PetOk(k) || k == wish && Main != null) || Fight.T < changeAt) return; changeAt = Fight.T + 1; heel = false; wish = k; if (k >= 0 && PetRests(k) > 0) Hud.Note(Pets[k].name + " needs a rest, " + Mathf.CeilToInt(PetRests(k)) + " s", 1.4f); PlayerPrefs.SetInt(WishKey, wish + 1); var w = Main; if (w != null) { Mind(w); Gone(w); } Tend();
+            if (k >= 0 && (!PetOk(k) || k == wish && Main != null) || Fight.T < changeAt) return; changeAt = Fight.T + 1; heel = false; wish = k; if (k >= 0 && PetRests(k) > 0) Hud.Note(Pets[k].name + " needs a rest, " + Mathf.CeilToInt(PetRests(k)) + " s", 1.4f); PlayerPrefs.SetInt(WishKey, wish + 1); var w = Main; called = true; if (w != null) { Mind(w); Gone(w); } Tend(); called = false;
         }
         /// come back to me, or go on
         public static void Heel(bool on) { var w = Main; if (w == null) return; heel = on; if (on) { w.tg = null; w.wind = -1; w.brag = 0; } Sfx.Play("whoosh", .4f, on ? 1.3f : 1.6f); Hud.Note(on ? Pets[w.kind].name + ", heel" : Pets[w.kind].name + ", go", 1); }
         static void Mind(Fiend w) { if (w != null && !w.guest && !w.uncle) health[w.kind] = Mathf.Clamp(w.hp / w.max, .05f, 1); }
         // where a pet can be: not on horseback, in a boat, in a house, or between two rounds
-        static bool Room(Hero p) { return p != null && p.c.id == Cls && !p.down && !Duel.Hold && Game.Now != Mode.Pick && !Steed.Riding && !Afloat.On && !SpireTest.Inside.On && !Inn.In && !Menus.Showing; }
+        static bool Room(Hero p) { return p != null && p.c.id == Cls && CanBe(p); }
+        /// the same for every companion, the Enchantress's fox too (LittleFox.cs)
+        public static bool CanBe(Hero p) { return p != null && !p.down && !Duel.Hold && Game.Now != Mode.Pick && !Steed.Riding && !Afloat.On && !SpireTest.Inside.On && !Inn.In && !Menus.Showing; }
         /// once a picture: whoever is wanted and can be here is here
         static void Tend()
         {
-            var p = Fight.P; if (p == null || p.c.id != Cls) return; if (wishOf != Who.P) { wishOf = Who.P; wishRead = false; } if (!wishRead) { wishRead = true; wish = PlayerPrefs.GetInt(WishKey, 0) - 1; } if (Duel.Hold) for (int i = 0; i < 3; i++) { health[i] = 1; restTill[i] = 0; } var w = Main;
+            var p = Fight.P; if (p == null || p.c.id != Cls) return; if (wishOf != Who.P) { wishOf = Who.P; wishRead = false; } if (!wishRead) { wishRead = true; wish = PlayerPrefs.GetInt(WishKey, 0) - 1; } if (Duel.Hold) for (int i = 0; i < Pets.Length; i++) { health[i] = 1; restTill[i] = 0; } var w = Main;
             if (!Room(p)) { if (w != null) { Mind(w); Gone(w); } return; } if (w != null || !PetOk(wish) || PetRests(wish) > 0) return; Come(wish, p.pos - p.Fwd * 1.6f + new Vector3(p.Fwd.z, 0, -p.Fwd.x) * .9f, 0, 1);
         }
         // life 0: it stays. Otherwise a guest, who goes again
         static Fiend Come(int k, Vector3 at, float life, float D)
         {
-            if (!Awake()) return null; var K = Pets[k]; at = On(me.Inside(at)); var w = new Fiend { kind = k, guest = life > 0, body = new FiendBody(k), p = at, a = me.a, life = life > 0 ? life : 1e9f, max = K.hp, hp = K.hp * (life > 0 ? 1 : health[k]), cool = .4f, D = D, dart = Fight.T + 2 }; fiends.Add(w); Fx.Dust(at, 7, 3); Fx.Burst(at + Vector3.up * .3f, 14, Fx.Hex, 4, 6); Sfx.Play("roar", .35f, k == 0 ? 1.05f : k == 1 ? 1.8f : 1.4f, at); return w;
+            if (!Awake()) return null; var K = Pets[k]; at = On(me.Inside(at)); var w = new Fiend { kind = k, guest = life > 0, body = BodyOf(k), p = at, a = me.a, life = life > 0 ? life : 1e9f, max = HpOf(k), hp = HpOf(k) * (life > 0 ? 1 : health[k]), cool = .4f, D = D, dart = Fight.T + 2 }; fiends.Add(w); Fx.Dust(at, 7, 3); Fx.Burst(at + Vector3.up * .3f, 14, Fx.Hex, 4, 6); Sfx.Play("roar", .35f, k == 0 ? 1.6f : k == 1 ? 1.8f : 1.4f, at); return w;
         }
         static void Worn(Fiend w) { if (w.guest) return; health[w.kind] = .6f; restTill[w.kind] = Fight.T + Rest; Hud.Note(Pets[w.kind].name + " needs a rest", 1.4f); }
-        static void PetsAnew() { for (int i = 0; i < 3; i++) { health[i] = 1; restTill[i] = 0; } wish = -1; wishRead = heel = false; changeAt = 0; down = -1; }
+        static void PetsAnew() { for (int i = 0; i < Pets.Length; i++) { health[i] = 1; restTill[i] = 0; } wish = -1; wishRead = heel = false; changeAt = 0; down = -1; }
 
         // ---- what a pet does by itself, besides biting ----
         static void Nature(Fiend w, float T, float dt)
         {
-            var K = Pets[w.kind]; if (T > w.hurtAt + 4) w.hp = Mathf.Min(w.max, w.hp + w.max * .04f * dt); int hold = T < w.brag ? 5 : heel && !w.guest ? 0 : K.hold; if (hold > 0) Lure(w, hold, T < w.brag ? 6 : 3.6f, dt);
+            var K = Pets[w.kind]; if (T > w.hurtAt + 4) w.hp = Mathf.Min(w.max, w.hp + w.max * .04f * dt); if (PetsOwn) { OwnNature(w, T, dt); return; } int hold = T < w.brag ? 5 : heel && !w.guest ? 0 : K.hold; if (hold > 0) Lure(w, hold, T < w.brag ? 6 : 3.6f, dt);
             // Nettle darts at whoever is a little way off
             if (w.kind == 1 && w.wind < 0 && T > w.dart && w.tg != null && w.tg.Hittable) { float D = Far(w.tg.pos, w.p); if (D > 2.6f && D < 9) { w.dart = T + 6; var f = w.tg; Leap(w, f, f.pos, .24f, .9f, () => { w.body.Snap(); Nip(f, 10 * Fury(w) * (f is Duelist ? .3f : 1)); }); } }
         }
         // up to a few enemies near it forget the hero, come to it and hit it instead. Lords, and people, do not fall for that
         static void Lure(Fiend w, int most, float reach, float dt)
         {
-            int held = 0; foreach (var f in Fight.Foes) { if (held >= most || !f.Hittable || f.passive || f.boss || f is Duelist || f.st != "move" || Wild.On && !f.Hunting || Far(f.pos, w.p) > reach + f.r) continue; held++; f.cool = Mathf.Max(f.cool, .3f); if (Rooted(f)) continue; var d = w.p - f.pos; d.y = 0; float m = d.magnitude; if (m > f.r + 1.1f) f.pos += d / m * 2.6f * dt; }
+            int held = 0; foreach (var f in Fight.Foes) { if (held >= most || !f.Hittable || f.passive || f.boss || f is Duelist || f.st != "move" || Wild.On && !f.Hunting || Far(f.pos, w.p) > reach + f.r) continue; held++; if (PetsOwn && IsHeld(f)) continue; f.cool = Mathf.Max(f.cool, .3f); if (Rooted(f)) continue; var d = w.p - f.pos; d.y = 0; float m = d.magnitude; if (m > f.r + 1.1f) f.pos += d / m * 2.6f * dt; }
             if (held > 0 && w.sore <= 0) { w.sore = 1.1f; w.hurtAt = Fight.T; w.hp -= 2.6f * held; w.body.Hurt(); }
         }
         // how much of a blow goes into the pet at his side (Thick hide asks for more, see Hide)
-        static float Shield(Fiend w) { return w == null || Far(w.p, me.pos) > 6 ? 0 : Fight.T < w.guard ? .30f : Pets[w.kind].share; }
+        static float Shield(Fiend w) { return w == null || !w.body.Ready || Far(w.p, me.pos) > 6 ? 0 : Fight.T < w.guard ? .30f : Pets[w.kind].share; }
 
         // ---- Fiendcaller's first ability: what each of them does best ----
         static void Trick(Hero p, float part, Cast x)
         {
-            var w = Main; if (w == null || w.leaping || p.down) return; float T = Fight.T;
-            if (w.kind == 0) { w.brag = T + 5; w.body.Snap(); Sfx.Play("roar", .8f, .8f, w.p); Boom(.5f); Fx.Shock(w.p, 3.6f * p.mR, Fx.Hex); Fx.Dust(w.p, 14, 6); p.Around(w.p, 3.6f, 18 * part, 4, 1.5f, true); }
+            var w = Main; if (w == null || w.leaping || p.down || !w.body.Ready) return; if (PetsOwn && w.kind != 0) { Fight.In(x, () => OwnTrick(p, part)); return; } float T = Fight.T; if (w.kind > 2) { Trick2(p, w, part, x); return; }
+            // Whelp jumps at one enemy and does not let go: four quick bites, the last one the hardest
+            if (w.kind == 0) { var f = Target(p, 16) ?? At_(w.p, 9 * p.mR); if (f == null) return; Leap(w, f, f.pos, .20f, 1.1f, () => { for (int i = 0; i < 4; i++) { int j = i; L(.13f * j, () => { if (!fiends.Contains(w) || !f.Hittable) return; w.body.Show(j < 3 ? "nip" : "chomp", j < 3 ? 2 : 1); Fight.In(x, () => p.Strike(f, (j < 3 ? 11 : 20) * part, w.a, 2, 0, j == 3)); if (j == 3) Fx.Burst(f.pos + Vector3.up * .8f, 12, Fx.Hex, 5); }); } }); }
             else if (w.kind == 1) { var F = new List<Foe>(); foreach (var f in Fight.Foes) if (Fair(f) && Far(f.pos, w.p) - f.r < 9 * p.mR) F.Add(f); F.Sort((a, b) => (Far(a.pos, w.p) + (a == p.target ? -9 : 0)).CompareTo(Far(b.pos, w.p) + (b == p.target ? -9 : 0))); if (F.Count > 0) Dart(p, w, F, 0, part, x); }
-            else { var f = Target(p, 16) ?? At_(w.p, 9 * p.mR); if (f == null) { w.guard = T + 4; return; } Leap(w, f, f.pos, .34f, 2.2f, () => { w.guard = Fight.T + 4; w.body.Snap(); Fight.In(x, () => { p.Around(w.p, 2.5f, 28 * part, 5, 3, true); Fx.Shock(w.p, 2.8f * p.mR, Fx.Hex, .35f); }); }); }
+            else { var f = Target(p, 16) ?? At_(w.p, 9 * p.mR); if (f == null) { w.guard = T + 4; w.body.Do("guard"); return; } Leap(w, f, f.pos, .42f, 1.7f, () => { w.guard = Fight.T + 4; w.body.Snap(); Fight.In(x, () => { p.Around(w.p, 2.5f, 28 * part, 5, 3, true); Fx.Shock(w.p, 2.8f * p.mR, Fx.Hex, .35f); }); Roar(w); }); }
         }
         // three cuts: from one to the next, or again and again through the same one
         static void Dart(Hero p, Fiend w, List<Foe> F, int i, float part, Cast x) { if (i >= 3 || !fiends.Contains(w)) return; Foe f = null; for (int j = 0; j < F.Count && f == null; j++) { var q = F[(i + j) % F.Count]; if (q.Hittable) f = q; } if (f == null) return; Leap(w, f, f.pos, .15f, .7f, () => { w.body.Snap(); Fight.In(x, () => { p.Strike(f, 18 * part, w.a, 2, 0, i == 2); Fx.Sweep(f.pos + Vector3.up * .8f, w.a, 1.6f, 2.6f, i % 2 > 0 ? .7f : -.7f, Fx.Hex, .25f); }); Dart(p, w, F, i + 1, part, x); }); }
@@ -88,7 +94,7 @@ namespace SpireTest
         // ---- the words that changed when the whelps went and the pets came. otherways.json still has the old ones ----
         static readonly Dictionary<string, string[]> Words = new Dictionary<string, string[]>
         {
-            { "wl1_0", new[] { "Party piece", "Your pet does what it does best. Stout stamps and keeps everybody near him busy for 5 seconds. Nettle darts through three enemies. Scruff jumps on one, and takes more for you for 4 seconds.", "Encore", "It does it once more, at half strength.", "Big stage", "Reaches 30% further.", "Milk teeth", "30% more damage." } },
+            { "wl1_0", new[] { "Party piece", "Your pet does what it does best. Whelp jumps at one enemy and bites it four times. Nettle darts through three enemies. Grudge leaps on one with his axe, roars, and takes more for you for 4 seconds.", "Encore", "It does it once more, at half strength.", "Big stage", "Reaches 30% further.", "Milk teeth", "30% more damage." } },
             { "wl1_1", new[] { "Sic them", "Point at an enemy. Your bolt marks it for 5 seconds, your pet leaps at it, and everything hurts it 20% more.", null, null, null, null, null, null } },
             { "wl1_2", new[] { "Bad breath", "Breathe out what a warlock keeps inside. Your pet does the same if an enemy is near it.", null, null, null, null, null, null } },
             { "wl1_3", new[] { "Swap skins", "Change places with your pet. The air bursts where you were and where you are. With no pet about you simply slip forward.", null, null, null, null, null, null } },
@@ -102,23 +108,23 @@ namespace SpireTest
 
         // ---- keys and a small sign for each, left of the class move ----
 #if ENABLE_INPUT_SYSTEM
-        static bool PetKey(int k, bool held) { var b = UnityEngine.InputSystem.Keyboard.current; if (b == null) return false; var q = k == 0 ? b.digit7Key : k == 1 ? b.digit8Key : b.digit9Key; return held ? q.isPressed : q.wasPressedThisFrame; }
+        static bool PetKey(int k, bool held) { var b = UnityEngine.InputSystem.Keyboard.current; if (b == null) return false; var q = k == 0 ? b.digit7Key : k == 1 ? b.digit8Key : k == 2 ? b.digit9Key : k == 3 ? b.digit0Key : k == 4 ? b.minusKey : b.equalsKey; return held ? q.isPressed : q.wasPressedThisFrame; }
 #else
-        static bool PetKey(int k, bool held) { var q = k == 0 ? KeyCode.Alpha7 : k == 1 ? KeyCode.Alpha8 : KeyCode.Alpha9; return held ? Input.GetKey(q) : Input.GetKeyDown(q); }
+        static bool PetKey(int k, bool held) { var q = k == 0 ? KeyCode.Alpha7 : k == 1 ? KeyCode.Alpha8 : k == 2 ? KeyCode.Alpha9 : k == 3 ? KeyCode.Alpha0 : k == 4 ? KeyCode.Minus : KeyCode.Equals; return held ? Input.GetKey(q) : Input.GetKeyDown(q); }
 #endif
         static int down = -1; static float downAt;
         static void PetHand()
         {
             var p = Fight.P; if (p == null || p.c.id != Cls || !AnyPet || In.Robot) return; bool free = !Hud.Open && !In.Chat && !NetPlay.Typing && Room(p); if (!free) down = -1;
-            else { for (int k = 0; k < 3; k++) if (PetOk(k) && PetKey(k, false)) { if (PetOut == k) { down = k; downAt = Time.unscaledTime; } else Call(k); } if (down >= 0) { if (Time.unscaledTime > downAt + .5f) { Call(-1); down = -1; } else if (!PetKey(down, true)) { Heel(!heel); down = -1; } } }
-            Tend();
+            else { TryMoves(); for (int k = 0; k < Pets.Length; k++) if (PetOk(k) && PetKey(k, false)) { if (PetOut == k) { down = k; downAt = Time.unscaledTime; } else Call(k); } if (down >= 0) { if (Time.unscaledTime > downAt + .5f) { Call(-1); down = -1; } else if (!PetKey(down, true)) { Heel(!heel); down = -1; } } }
+            Tend(); OwnWords();
         }
-        static readonly Color[] Coat = { new Color(.55f, .52f, .85f), new Color(.95f, .32f, .50f), new Color(.82f, .36f, .68f) };
+        static readonly Color[] Coat = { new Color(.55f, .52f, .85f), new Color(.95f, .32f, .50f), new Color(.82f, .36f, .68f), new Color(.60f, .65f, .86f), new Color(.56f, .72f, .98f) };
         static void PetSigns()
         {
-            var p = Fight.P; if (p == null || p.c.id != Cls || !AnyPet || In.Robot || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText || p.peace && !p.drawn && PetOut < 0) return; Mx.Begin(); float s = 42, x = Mx.W / 2 - 530 - 3 * (s + 10), y = Mx.H - 88; int n = 0; for (int k = 0; k < 3; k++)
+            var p = Fight.P; if (p == null || p.c.id != Cls || !AnyPet || In.Robot || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText || p.peace && !p.drawn && PetOut < 0) return; Mx.Begin(); float s = 42, x = Mx.W / 2 - 530 - 3 * (s + 10), y = Mx.H - 88; int n = 0; for (int k = 0; k < Pets.Length; k++)
             {
-                if (!PetOk(k)) continue; float X = x + n++ * (s + 10); bool here = PetOut == k; float r = PetRests(k); if (here) Mx.Img("glow", X - 16, y - 16, s + 32, s + 32, Mx.Of(Coat[k], heel ? .35f : .8f)); Mx.Img("disc", X, y, s, s, here ? Color.white : new Color(.7f, .75f, .82f, .9f)); Mx.Sign(here && heel ? "down" : "paw", X + 9, y + 9, s - 18, r > 0 ? new Color(.45f, .48f, .55f, .8f) : Mx.Lit(Coat[k])); if (r > 0) Mx.Ring(X, y - 1, s, s, Mathf.CeilToInt(r).ToString(), 18, Color.white, TextAnchor.MiddleCenter); Mx.Bar(X + 2, y + s + 5, s - 4, 5, r > 0 ? 1 - r / Rest : PetHealth(k), r > 0 ? Mx.Faint : here ? Mx.Mint : Mx.Soft); Mx.KeyCap(X - 5, y - 8, (7 + k).ToString(), 20);
+                if (!PetOk(k)) continue; float X = x + n % 3 * (s + 10), Y = y; y -= n++ / 3 * (s + 28); bool here = PetOut == k; float r = PetRests(k); if (here) Mx.Img("glow", X - 16, y - 16, s + 32, s + 32, Mx.Of(Coat[k], heel ? .35f : .8f)); Mx.Img("disc", X, y, s, s, here ? Color.white : new Color(.7f, .75f, .82f, .9f)); Mx.Sign(here && heel ? "down" : "paw", X + 9, y + 9, s - 18, r > 0 ? new Color(.45f, .48f, .55f, .8f) : Mx.Lit(Coat[k])); if (r > 0) Mx.Ring(X, y - 1, s, s, Mathf.CeilToInt(r).ToString(), 18, Color.white, TextAnchor.MiddleCenter); Mx.Bar(X + 2, y + s + 5, s - 4, 5, r > 0 ? 1 - r / Rest : PetHealth(k), r > 0 ? Mx.Faint : here ? Mx.Mint : Mx.Soft); Mx.KeyCap(X - 5, y - 8, KeyName(k), 20); y = Y;
             }
             Mx.Click = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity;
         }

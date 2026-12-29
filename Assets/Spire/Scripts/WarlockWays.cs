@@ -25,9 +25,9 @@ namespace SpireTest
         static ModD M(float R = 1, float D = 1, float T = 1, float L = 1, float num = 0, float x = 0, float b = 0, float s = 0, float H = 0, float i = 0, float v = 0, float h = 0) { return new ModD { R = R, D = D, T = T, L = L, num = num, x = x, b = b, s = s, H = H, i = i, v = v, h = h }; }
         static readonly Dictionary<string, ModD[]> Mods = new Dictionary<string, ModD[]>
         {
-            { "wl1_0", new[] { M(num: 1), M(L: 1.5f), M(D: 1.3f) } }, { "wl1_1", new[] { M(D: 1.3f), M(L: 2), M(T: .65f) } }, { "wl1_2", new[] { M(b: 5), M(R: 1.3f), M(s: .35f) } },
+            { "wl1_0", new[] { M(x: 1), M(R: 1.3f), M(D: 1.3f) } }, { "wl1_1", new[] { M(D: 1.3f), M(L: 2), M(T: .65f) } }, { "wl1_2", new[] { M(b: 5), M(R: 1.3f), M(s: .35f) } },
             { "wl1_3", new[] { M(D: 1.35f), M(i: .5f), M(R: 1.35f) } }, { "wl1_4", new[] { M(L: 1.5f), M(x: 1), M(T: .7f) } }, { "wl1_5", new[] { M(R: 1.35f), M(D: 1.4f), M(x: 1) } },
-            { "wl1_6", new[] { M(num: 1), M(R: 1.3f), M(D: 1.25f) } }, { "wl1_7", new[] { M(L: 1.5f), M(h: 12), M(x: 1) } }, { "wl1_8", new[] { M(R: 1.3f), M(D: 1.25f), M(x: 1) } },
+            { "wl1_6", new[] { M(L: 1.5f), M(R: 1.3f), M(D: 1.25f) } }, { "wl1_7", new[] { M(L: 1.5f), M(h: 12), M(x: 1) } }, { "wl1_8", new[] { M(R: 1.3f), M(D: 1.25f), M(x: 1) } },
             { "wl1_9", new[] { M(R: 1.25f), M(L: 1.4f), M(x: 1) } }, { "wl1_10", new[] { M(L: 1.4f), M(D: 1.3f), M(x: 1) } },
             { "wl2_0", new[] { M(num: 1), M(D: 1.3f), M(R: 1.35f) } }, { "wl2_1", new[] { M(x: 1), M(R: 1.4f), M(L: 1.5f) } }, { "wl2_2", new[] { M(D: 1.25f), M(s: .4f), M(x: 1) } },
             { "wl2_3", new[] { M(x: 1), M(D: 1.6f), M(T: .7f) } }, { "wl2_4", new[] { M(R: 1.4f), M(D: 1.6f), M(x: 1) } }, { "wl2_5", new[] { M(num: 4), M(D: 1.25f), M(H: .15f) } },
@@ -72,6 +72,9 @@ namespace SpireTest
         /// true when the move belongs to one of the two ways; its events are then in the list
         public static bool Events(Hero p, string m, Ev into)
         {
+            if (LittleFox.Events(p, m, into)) return true; // the Enchantress's fox comes in by the same door
+            if (PaladinCall.Events(p, m, into)) return true; // and the Paladin's one more
+            WarlockLook.Events(p, m, into); // light only, for the abilities that have a new look
             if (m == null || m.Length < 5 || m[0] != 'w' || m[1] != 'l' || !Allowed(m)) return false; P = p; E = into; Wake(p); return m[2] == '1' ? Fiendcaller(p, m) : m[2] == '2' && Hexer(p, m);
         }
 
@@ -103,7 +106,7 @@ namespace SpireTest
         {
             if (q.d <= 0 || Fight.T < q.at || !q.f.Hittable || q.f.height > .1f) return; float d = q.d; q.d = 0; q.at = Fight.T + (q.f is Duelist ? 1.6f : q.f is Animal ? .9f : .12f); Quiet(q.f, d, Yaw(q.f.pos - me.pos), plain);
         }
-        static void Quiet(Foe f, float dmg, float yaw, Cast x) { float s = Fight.stop, t = Fight.trauma; var p = me; Fight.In(x, () => p.Strike(f, dmg, yaw, 0, 0, false)); if (f.Alive) { Fight.stop = s; Fight.trauma = t; } }
+        static void Quiet(Foe f, float dmg, float yaw, Cast x) { float s = Fight.stop, t = Fight.trauma; var p = me; if (PetsOwn) WarlockLook.Small(); Fight.In(x, () => p.Strike(f, dmg, yaw, 0, 0, false)); if (f.Alive) { Fight.stop = s; Fight.trauma = t; } }
 
         // ---- a change in the hero that lasts as long as it is said anew ----
         static void Hold(ref Buff b, string key, float D, float G) { if (b == null || !me.buffs.Contains(b)) { b = new Buff { key = key }; me.buffs.Add(b); } b.D = D; b.G = G; b.until = Fight.T + .2f; }
@@ -125,24 +128,25 @@ namespace SpireTest
         }
         static bool Busy { get { return fiends.Count > 0 || Fight.T < hideUntil || ties.Count > 0 || coins.Count > 0 || web != null || Fight.T < loanUntil || purses.Count > 0 || me.move != null; } }
         /// everything gone at once: a new fight, a new hero, the end of a round
-        public static void Wipe() { Mind(Main); foreach (var f in fiends) f.body.Destroy(); fiends.Clear(); ties.Clear(); coins.Clear(); purses.Clear(); knownOrbs.Clear(); web = null; hideUntil = loanUntil = sicUntil = 0; sic = null; hideX = false; hideB = loanB = weakB = null; heart = null; }
+        public static void Wipe() { Mind(Main); OwnWipe(); foreach (var f in fiends) f.body.Destroy(); fiends.Clear(); ties.Clear(); coins.Clear(); purses.Clear(); knownOrbs.Clear(); web = null; hideUntil = loanUntil = sicUntil = 0; sic = null; hideX = false; hideB = loanB = weakB = null; heart = null; }
 
         class Keeper : MonoBehaviour
         {
             static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); }
-            [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { made.Clear(); worn.Clear(); chosen = null; lab = false; Wipe(); PetsAnew(); if (Application.isBatchMode) return;
+            [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { made.Clear(); saidFor = -9; worn.Clear(); chosen = null; lab = false; WarlockLook.Reset(); Wipe(); PetsAnew(); if (Application.isBatchMode) return;
 #if UNITY_EDITOR
                 Begin(); DevTree.Add(Cls, Skills_, "abelskills,abelpets", Lab, Picked);
 #else
-                if (Chosen.Count > 0) Begin();
+                if (Chosen.Count > 0 || WarlockLook.Any) Begin();
 #endif
             }
             void LateUpdate()
             {
+                WarlockLook.Keep();
                 if ((fiends.Count > 0 || ties.Count > 0 || coins.Count > 0) && (heart == null || Fight.P != me || !Fight.Zones.Contains(heart))) Wipe(); var P = Fight.P; if (P == null) return; Known(); PetHand();
             }
             void OnGUI() { if (Event.current.type == EventType.Repaint) PetSigns(); }
-            void OnDestroy() { Wipe(); }
+            void OnDestroy() { WarlockLook.Reset(); Wipe(); }
         }
 
 #if UNITY_EDITOR

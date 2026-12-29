@@ -129,7 +129,7 @@ namespace SpireTest
         {
             var f = man; if (f == null || !root) return; var J = f.J; var at = f.at; var rot = f.rot; float S = f.size; int n = J.Length; var back = Quaternion.Inverse(root.rotation); clock += dt; f.over = Mathf.Max(0, Up); Roll(dt); float k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; free += ((Free ? 1 : 0) - free) * k; steps += ((Free || Steps ? 1 : 0) - steps) * k; if (free < .004f) free = 0; if (steps < .004f) steps = 0; if (free > .996f) free = 1; if (steps > .996f) steps = 1;
             // the recorded steps, if they have a say
-            bool walks = steps > 0 || Free || Steps; if (walks) { if (nr == null || nr.Length != n) nr = new Quaternion[n]; float yaw = root.eulerAngles.y * Mathf.Deg2Rad; Lean.Steps.Begin(); f.walk.Follow(root.position - new Vector3(0, Up, 0), yaw, Up, UpV, Side, dt); Lean.Steps.End(); if (dt > 0 || !drawn) { System.Array.Copy(rot, nr, n); nHip = at[hips]; nHip.y -= Up / S; } }
+            bool walks = steps > 0 || Free || Steps; if (walks) { if (nr == null || nr.Length != n) nr = new Quaternion[n]; float yaw = root.eulerAngles.y * Mathf.Deg2Rad; Lean.Steps.Begin(); f.walk.Tall = armed && cls == "warlock" && !Fighter.Old ? 1 : 0; f.walk.Follow(root.position - new Vector3(0, Up, 0), yaw, Up, UpV, Side, dt); Lean.Steps.End(); if (dt > 0 || !drawn) { System.Array.Copy(rot, nr, n); nHip = at[hips]; nHip.y -= Up / S; } }
             System.Func<int, Quaternion> T = i => back * b[i].rotation; System.Func<Vector3, Vector3> I = p => root.InverseTransformPoint(p) / S; Quaternion R0 = T(0), R1 = T(1), R2 = T(2); Vector3 H = I(b[0].position) + R0 * hipAt;
             rot[hips] = walks ? Quaternion.Slerp(R0, nr[hips], steps) : R0; at[hips] = walks ? Vector3.Lerp(H, nHip, steps) : H; rot[spine] = Quaternion.Slerp(R0, R1, .30f); rot[chest] = Quaternion.Slerp(R0, R1, .65f); rot[upper] = R1; rot[neck] = Quaternion.Slerp(R1, R2, .5f); rot[head] = R2; if (free > 0) for (int e = 0; e < 5; e++) { int i = e == 0 ? spine : e == 1 ? chest : e == 2 ? upper : e == 3 ? neck : head; rot[i] = Quaternion.Slerp(rot[i], nr[i], free); }
             f.Chain(spine); f.Chain(chest); f.Chain(upper); f.Chain(neck); f.Chain(head);
@@ -144,7 +144,7 @@ namespace SpireTest
                 if (free > 0) { int q = cla[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = arm[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = fore[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = hand[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); } f.Chain(arm[i]); f.Chain(fore[i]); f.Chain(hand[i]); b[w].position = root.TransformPoint((at[hand[i]] + rot[hand[i]] * palm[i]) * S); f.walk.Hold(1 - i, armed && arms.Count > 0 ? i == 0 || !freeLeft ? 1 : .85f : Air ? .5f : .38f, dt);
             }
             for (int i = 1; i < n; i++) if (f.walk.IsFinger(i)) { rot[i] = rot[f.body.up[i]] * f.walk.Bend(i); f.Chain(i); }
-            Rolled(dt); Strike(dt); if (tome != null) Hang(dt); Shape();
+            Rolled(dt); Strike(dt); if (tome != null) Hang(dt); Shape(); if (tome != null) Read(dt);
             if (tome != null) Leaf(dt);
             // hair keeps its own place in the world while the body moves on
             if (f.hair != null) { var v = atWas - root.position; if (!drawn || v.magnitude > 1.2f) f.hair.fresh = true; else f.hair.Carry(back * rootWas, back * v / S); } drawn = true; atWas = root.position; rootWas = root.rotation; f.Pose(dt, clock); Free = Steps = Side = false; Up = UpV = 0; Blow = null;
@@ -182,13 +182,19 @@ namespace SpireTest
             for (int i = n; i < looks.Count; i++) { arms.Add(looks[i]); looks[i].enabled = Seen(looks[i]); if (lit) looks[i].SetPropertyBlock(block); }
         }
         public void Rearm(int weapon, int other) { if (plain == null || weapon == blade && other == off) return; blade = weapon; off = other; WearArms(plain); }
-        void Leaf(float dt) { var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
+        // drawn, the book lies open in the hand and is read from (PeopleBook.cs); without that switch Leaf does as before
+        Reading read; void Read(float dt)
+        {
+            if (belt == null) return; if (read == null || read.f != man || read.of != belt) { read = new Reading(man) { of = belt }; var v = man.Places; var w = man.wear; for (int i = 0; i < v.Length; i += 5) if (w == null || !w.d.hid[i]) read.Near(v[i], man.body.W[i]); if (w != null) for (int i = 0; i < w.d.nw; i++) read.Near(w.at[i], w.d.W[w.d.rep[i]]); } var d = root.position - atWas; d.y = 0; bool casts = fighter != null && fighter.Strikes, rolls = man.walk.Rolling || asked.HasValue;
+            read.Step(new Reading.Doing { armed = armed, casts = casts, ready = fighter != null && fighter.Stands, spell = casts ? fighter.Doing : null, t = casts ? fighter.T : 0, hit = casts ? fighter.Hit : 0, length = casts ? fighter.Long : 0, tuck = rolls, hurt = Busy && !casts && !rolls, guard = cur[10] < -1 && cur[14] < -1 && cur[26] > 1 && !Busy, air = Air, speed = drawn && dt > 0 && !casts ? d.magnitude / dt : 0 }, belt.Hip, belt.HipTurn, belt.On, tome, dt);
+        }
+        void Leaf(float dt) { if (read != null && read.Weight > 0) { tome.Put(read.at, read.rot, man.size); return; } var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
         // put away, the book of the Warlock hangs at the hip (PeopleBelt.cs): it is never out of sight, as other weapons are
         Belt belt; bool Seen(Renderer r) { return armed || tome != null && man != null && r == tome.skin; }
         void Hang(float dt)
         {
-            var f = man; int h = hand[1]; if (belt == null) { belt = new Belt(f); var v = f.Places; var w = f.wear; for (int i = 0; i < v.Length; i += 3) if (w == null || !w.d.hid[i]) belt.Near(v[i], f.body.W[i].boneIndex0); if (w != null) for (int i = 0; i < w.d.nw; i += 3) belt.Near(w.at[i], w.d.W[w.d.rep[i]].boneIndex0); belt.Fitted(); }
-            var d = root.position - atWas; d.y = 0; bool idle = !armed && drawn && !Air && Up <= .02f && !f.walk.Rolling && d.magnitude < .35f * dt && (Free || !Busy && Eased()); Vector3 p; Quaternion q; tome.Grip(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")]); tome.Held(f.at[h], f.rot[h], out p, out q); belt.Step(armed, idle, p, q, dt); if (fighter != null && struck <= 0) fighter.Seen();
+            var f = man; int h = hand[1]; if (belt == null) { belt = new Belt(f); var v = f.Places; var w = f.wear; for (int i = 0; i < v.Length; i += 3) if (w == null || !w.d.hid[i]) belt.Near(v[i], f.body.W[i]); if (w != null) for (int i = 0; i < w.d.nw; i++) belt.Near(w.at[i], w.d.W[w.d.rep[i]]); belt.Fitted(); }
+            var d = root.position - atWas; d.y = 0; bool idle = !armed && drawn && !Air && Up <= .02f && !f.walk.Rolling && d.magnitude < 2.2f * dt && (Free || !Busy && Eased()); Vector3 p; Quaternion q; tome.Grip(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")]); tome.Held(f.at[h], f.rot[h], out p, out q); belt.Step(armed, idle, p, q, dt); if (fighter != null && struck <= 0) fighter.Seen();
         }
         // does the pose only say that somebody stands at ease? Other players' figures know it no other way
         bool Eased() { if (way == null || !way.ok) return false; var e = way.Ease(clock); for (int i = 10; i < 26; i++) if (Mathf.Abs(cur[i] - e[i]) > .42f) return false; return true; }

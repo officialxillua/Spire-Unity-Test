@@ -56,7 +56,7 @@ namespace SpireTest
         }
         public static float Left(string k) { float t; return until.TryGetValue(k, out t) ? Mathf.Max(0, t - Time.time) : 0; }
         public static string Quick { get { foreach (var k in new[] { "tonic", "elixir", "stew", "roast", "pie", "troutdish", "grilled", "venison", "meat", "bread", "game" }) if (Count(k) > 0) return k; return null; } }
-        public static void Tick(float dt) { for (int i = eating.Count - 1; i >= 0; i--) { var e = eating[i]; Game.I.hero.HealQuiet(e.x * Mathf.Min(dt, e.y)); e.y -= dt; if (e.y <= 0) eating.RemoveAt(i); else eating[i] = e; } }
+        public static void Tick(float dt) { Crafts.Tick(dt); for (int i = eating.Count - 1; i >= 0; i--) { var e = eating[i]; Game.I.hero.HealQuiet(e.x * Mathf.Min(dt, e.y)); e.y -= dt; if (e.y <= 0) eating.RemoveAt(i); else eating[i] = e; } }
 
         // ---- gear ----
         public static bool CanWear(int c) { return Gear.Fits(Id, c) && HeroLevel >= Gear.Level(Id, c); }
@@ -72,7 +72,8 @@ namespace SpireTest
         public static int Free { get { int n = StatPerLevel * HeroLevel; foreach (int v in Me.sp) n -= v; return Mathf.Max(0, n); } }
         public static void Spend(int i, int n) { n = Mathf.Min(n, Mathf.Min(Free, StatMost - Me.sp[i])); if (n < 1) return; Me.sp[i] += n; Save(); } public static void Back() { Me.sp = new int[5]; Save(); }
         // what gear, points and draughts are worth: "armour" points; "health", "energy", "stamina" and "damage" as factors (1.1 is a tenth more); "taken" is what is left of a blow; "food", "walk" as factors; "room" places
-        public static float Bonus(string stat)
+        public static float Bonus(string stat) { return Bonus_(stat) * Crafts.Of(stat); }
+        static float Bonus_(string stat)
         {
             var p = Me.sp; switch (stat) { case "armour": return Sum(0); case "health": return 1 + .01f * p[0]; case "energy": return 1 + .01f * p[1]; case "stamina": return 1 + .01f * p[2]; case "taken": return (Left("salve") > 0 ? .8f : 1) / (1 + .0065f * Sum(0)) / (1 + .005f * p[3]); case "damage": return (1 + .005f * p[4]) * (1 + Sum(4) / 100) * (Left("ember") > 0 ? 1.15f : 1); case "food": return 1 + Sum(1) / 100; case "walk": return 1 + Sum(2) / 100; case "room": return Sum(3); }
             return 1;

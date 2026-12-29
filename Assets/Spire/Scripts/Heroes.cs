@@ -73,7 +73,7 @@ namespace SpireTest
         {
             if (In.Robot) { if (Bench != null) Bench.RemoveAll(h => h.cls == cls); return; } Strip(cls, true); PlayerPrefs.Save(); Touch(); if (Bag.Class == cls) { Bag.Forget(); Quests.Forget(); }
         }
-        static void Strip(string cls, bool looks) { foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "bag", "bag.before", "quests" }) PlayerPrefs.DeleteKey(K(cls, k)); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
+        static void Strip(string cls, bool looks) { Crafts.Forget(); foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "bag", "bag.before", "quests", "craft", "rest" }) PlayerPrefs.DeleteKey(K(cls, k)); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
         /// nobody goes into the world without a hero
         public static bool Barred { get { return !In.Robot && !Free && !Menus.Showing && Game.I != null && Of(DB.Classes[Game.I.classI].id) == null; } }
     }

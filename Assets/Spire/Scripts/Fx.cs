@@ -84,13 +84,13 @@ namespace SpireTest
         }
         static float Noise(float x) { return Mathf.PerlinNoise(x, 3.3f + Mathf.Floor(Fight.T * 16) * 1.7f) * 2 - 1; }
         class Shine { public Vector3 p; public float r, t, l; public Color c; } class Ghost { public Mesh m; public Matrix4x4 at; public float t, l; public Color c; }
-        static Batch add, over; static readonly List<Spark> sparks = new List<Spark>(); static readonly List<Glyph> glyphs = new List<Glyph>(); static readonly List<Shine> shines = new List<Shine>(); static readonly List<Ghost> ghosts = new List<Ghost>(); static Vector3 right = Vector3.right, up = Vector3.up, look = Vector3.forward, eye; static readonly Vector4[] LP = new Vector4[8], LC = new Vector4[8]; static MaterialPropertyBlock gb;
+        static Batch add, over, floorAdd, floorOver; static readonly List<Spark> sparks = new List<Spark>(); static readonly List<Glyph> glyphs = new List<Glyph>(); static readonly List<Shine> shines = new List<Shine>(); static readonly List<Ghost> ghosts = new List<Ghost>(); static Vector3 right = Vector3.right, up = Vector3.up, look = Vector3.forward, eye; static readonly Vector4[] LP = new Vector4[8], LC = new Vector4[8]; static MaterialPropertyBlock gb;
         public static readonly List<Trail> Trails = new List<Trail>();
         public static readonly Color White = new Color(1, .97f, .88f), Gold = new Color(1, .72f, .3f), Teal = new Color(.35f, 1, .88f), Fire = new Color(1, .45f, .2f), Ice = new Color(.55f, .85f, 1), Hex = new Color(.95f, .3f, .7f), Soul = new Color(.45f, 1, .6f), Leaf = new Color(.6f, .95f, .4f), Silk = new Color(1, .5f, .6f), Bone = new Color(.95f, .9f, .75f), Void = new Color(.6f, .4f, 1);
         // every class cuts in its own colour
         public static Color Of(string cls) { switch (cls) { case "blade": return new Color(.30f, .66f, 1); case "shield": return new Color(1, .70f, .22f); case "archer": return new Color(.30f, .85f, .55f); case "wizard": return new Color(.62f, .50f, 1); case "warlock": return new Color(.92f, .26f, .72f); case "necro": return new Color(.20f, .95f, .50f); case "dance": return new Color(1, .30f, .44f); case "healer": return new Color(.55f, .95f, .72f); case "brawl": return new Color(1, .55f, .16f); case "ironfist": return new Color(1, .40f, .16f); case "cleric": return new Color(.56f, .76f, 1); default: return new Color(.68f, .88f, .32f); } }
 
-        public static void Init() { Flow.Init(); sparks.Clear(); glyphs.Clear(); shines.Clear(); Trails.Clear(); foreach (var g in ghosts) if (g.m) UnityEngine.Object.Destroy(g.m); ghosts.Clear(); if (add != null && add.go) return; solid = new Body("fx bodies", Mats.Get("SpireSolid")); over = new Batch("fx over", Mats.Over); add = new Batch("fx add", Mats.Add); }
+        public static void Init() { Flow.Init(); sparks.Clear(); glyphs.Clear(); shines.Clear(); Trails.Clear(); foreach (var g in ghosts) if (g.m) UnityEngine.Object.Destroy(g.m); ghosts.Clear(); if (add != null && add.go) return; solid = new Body("fx bodies", Mats.Get("SpireSolid")); over = new Batch("fx over", Mats.Over); add = new Batch("fx add", Mats.Add); floorOver = new Batch("fx floor over", OnFloor(Mats.Over, 2900)); floorAdd = new Batch("fx floor add", OnFloor(Mats.Add, 2901)); }
         public static void Clear() { Flow.Clear(); sparks.Clear(); glyphs.Clear(); shines.Clear(); foreach (var t in Trails) t.Clear(); }
         public static int Count { get { return sparks.Count + glyphs.Count; } }
 
@@ -101,7 +101,22 @@ namespace SpireTest
         public static void Strip(Vector3 a, Vector3 b, float wa, float wb, Color c, float aa, float ab, bool lit = true) { var s = Side(a, b); Color x = c, y = c; x.a = aa; y.a = ab; (lit ? add : over).Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, x, y, lit ? 6 : 1); }
         // a streak that covers what is behind it
         public static void Needle(Vector3 a, Vector3 b, float wa, float wb, Color c, float al) { var s = Side(a, b); c.a = al; over.Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, c, c, 6); }
-        public static void Flat(Vector3 a, Vector3 b, float w, Color c, float aa, float ab, bool lit = true) { var d = (b - a).normalized; var s = new Vector3(d.z, 0, -d.x); Color x = c, y = c; x.a = aa; y.a = ab; (lit ? add : over).Quad(a - s * w, a + s * w, b + s * w, b - s * w, x, y, 1); }
+        // ---- what lies on the ground ----
+        // the same paint, drawn a hand's breadth nearer to the eye, so that paving, edges and grass do not cut through it
+        static Material OnFloor(Material m, int queue) { var q = new Material(m); q.SetFloat("_Near", .30f); q.renderQueue = queue; return q; }
+        // heights of the ground, remembered: a ring asks for hundreds of them in every picture
+        struct Spotted { public int x, z, day; public float y; } static readonly Spotted[] known = new Spotted[8192]; static int day = 1; static bool wasWild, wasCave; const float Cell = .5f;
+        static float Known(int x, int z) { int k = (x * 73856093 ^ z * 19349663) & 8191; var q = known[k]; if (q.day == day && q.x == x && q.z == z) return q.y; q.x = x; q.z = z; q.day = day; q.y = Wild.Y(x * Cell, z * Cell); known[k] = q; return q.y; }
+        static float Under(float x, float z) { float u = x / Cell, v = z / Cell; int i = Mathf.FloorToInt(u), j = Mathf.FloorToInt(v); u -= i; v -= j; return Mathf.Lerp(Mathf.Lerp(Known(i, j), Known(i + 1, j), u), Mathf.Lerp(Known(i, j + 1), Known(i + 1, j + 1), u), v); }
+        // how far a mark lies above the ground under its middle; NaN: it does not lie on the ground at all (in the air, on water, on another storey)
+        static float Lie(Vector3 at) { if (wasWild != Wild.On || wasCave != Cave.On) { wasWild = Wild.On; wasCave = Cave.On; day++; } if (Afloat.On) return float.NaN; float h = at.y - Wild.Y(at.x, at.z); return h > -.25f && h < .55f ? Mathf.Max(h, .04f) : float.NaN; }
+        // a corner of a mark, laid on the ground. Where the ground breaks off it stays at the height of its middle
+        static Vector3 Lay(Vector3 p, float lie, float mid) { if (float.IsNaN(lie)) return p; float y = Under(p.x, p.z) + lie; if (y > mid + 1.6f || y < mid - 1.6f) return p; p.y = y; return p; }
+        public static void Flat(Vector3 a, Vector3 b, float w, Color c, float aa, float ab, bool lit = true)
+        {
+            var d = (b - a).normalized; var s = new Vector3(d.z, 0, -d.x) * w; float lie = Lie(a); var q = float.IsNaN(lie) ? (lit ? add : over) : lit ? floorAdd : floorOver; float l = (b - a).magnitude; Color x = c, y = c; x.a = aa; y.a = ab; if (float.IsNaN(lie)) { q.Quad(a - s, a + s, b + s, b - s, x, y, 1); return; }
+            int n = Mathf.Clamp(Mathf.CeilToInt(l / .8f), 1, 24); float mid = a.y; Vector3 p0 = Lay(a - s, lie, mid), p1 = Lay(a + s, lie, mid); for (int i = 1; i <= n; i++) { var m = Vector3.Lerp(a, b, (float)i / n); m.y = mid; Vector3 q0 = Lay(m - s, lie, mid), q1 = Lay(m + s, lie, mid); mid = (q0.y + q1.y) * .5f; q.Quad(p0, p1, q1, q0, Color.Lerp(x, y, (i - 1f) / n), Color.Lerp(x, y, (float)i / n), 1); p0 = q0; p1 = q1; }
+        }
         public static void Cut(Vector3 a0, Vector3 b0, Vector3 a1, Vector3 b1, float y0, float y1, Color c, float k0, float k1, float seed) { Color x = c, y = c; x.a = Mathf.Clamp01(k0 * 1.15f); y.a = Mathf.Clamp01(k1 * 1.15f); over.Quad(a0, b0, b1, a1, x, y, 2, seed, y0, y1); x.a *= .16f; y.a *= .16f; add.Quad(a0, b0, b1, a1, x, y, 1); }
         // a piece of an element between two places of its way: water 0, fire 1, wind 2, lightning 3, ghost fire 4
         public static void Paint(int e, Vector3 a0, Vector3 b0, Vector3 a1, Vector3 b1, float y0, float y1, Color c, float k0, float k1, float seed)
@@ -138,13 +153,19 @@ namespace SpireTest
         // a ring on the ground (or a piece of one), from r0 to r1
         public static void Ring(Vector3 at, float r0, float r1, Color c, float in_, float out_, bool lit = true, float from = 0, float arc = Mathf.PI * 2)
         {
-            r0 = Mathf.Max(0, r0); int n = Mathf.Clamp((int)(arc * Mathf.Sqrt(r1) * 6), 6, 72); Color a = c, b = c; a.a = in_; b.a = out_; var q = lit ? add : over; float g0 = from; Vector3 u = new Vector3(Mathf.Sin(from), 0, Mathf.Cos(from));
-            for (int i = 0; i < n; i++) { float h = from + arc * (i + 1) / n; var v = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h)); q.Quad(at + u * r0, at + v * r0, at + v * r1, at + u * r1, a, b, 1); u = v; }
+            r0 = Mathf.Max(0, r0); int n = Mathf.Clamp((int)(arc * Mathf.Sqrt(r1) * 6), 6, 72); Color a = c, b = c; a.a = in_; b.a = out_; float lie = Lie(at); var q = float.IsNaN(lie) ? (lit ? add : over) : lit ? floorAdd : floorOver; Vector3 u = new Vector3(Mathf.Sin(from), 0, Mathf.Cos(from));
+            int m = float.IsNaN(lie) ? 1 : Mathf.Clamp(Mathf.CeilToInt((r1 - r0) / .8f), 1, 8);
+            for (int i = 0; i < n; i++)
+            {
+                float h = from + arc * (i + 1) / n; var v = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h)); Vector3 p0 = Lay(at + u * r0, lie, at.y), p1 = Lay(at + v * r0, lie, at.y);
+                for (int j = 1; j <= m; j++) { float k0 = (j - 1f) / m, k1 = (float)j / m, w = Mathf.Lerp(r0, r1, k1); Vector3 q0 = Lay(at + u * w, lie, at.y), q1 = Lay(at + v * w, lie, at.y); q.Quad(p0, p1, q1, q0, Color.Lerp(a, b, k0), Color.Lerp(a, b, k1), 1); p0 = q0; p1 = q1; }
+                u = v;
+            }
         }
         // a ring whose inside is torn: what a heavy blow drives over the ground
         public static void Torn(Vector3 at, float r0, float r1, Color c, float life, float seed, float lift = 0)
         {
-            int e = ElementOf(c), n = Mathf.Clamp((int)(Mathf.Sqrt(r1) * 24), 20, 60); r0 = Mathf.Max(r0, r1 - 1.5f); Vector3 u = Vector3.forward; float m = 0; for (int i = 0; i < n; i++) { float h = -Mathf.PI * 2 * (i + 1) / n; var v = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h)); float m1 = m + Mathf.PI * 2 * r1 / n; Paint(e, at + u * r0, at + u * r1 + Vector3.up * lift, at + v * r0, at + v * r1 + Vector3.up * lift, m, m1, c, life, life, seed); u = v; m = m1; }
+            int e = ElementOf(c), n = Mathf.Clamp((int)(Mathf.Sqrt(r1) * 24), 20, 60); r0 = Mathf.Max(r0, r1 - 1.5f); float lie = Lie(at); Vector3 u = Vector3.forward; float m = 0; for (int i = 0; i < n; i++) { float h = -Mathf.PI * 2 * (i + 1) / n; var v = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h)); float m1 = m + Mathf.PI * 2 * r1 / n; Paint(e, Lay(at + u * r0, lie, at.y), Lay(at + u * r1, lie, at.y) + Vector3.up * lift, Lay(at + v * r0, lie, at.y), Lay(at + v * r1, lie, at.y) + Vector3.up * lift, m, m1, c, life, life, seed); u = v; m = m1; }
         }
         // a blade's sweep standing in the air: tail to head
         public static void Arc(Vector3 at, float yaw, float r, float arc, float tilt, Color c, float a, float lead, float seed = 3, float thick = .46f)
@@ -159,7 +180,7 @@ namespace SpireTest
         static float Out(float k) { return 1 - Mathf.Pow(1 - k, 3); }
         public static void Shock(Vector3 at, float r, Color c, float l = .45f)
         {
-            at.y = Mathf.Max(at.y, .08f); float seed = UnityEngine.Random.value * 50; Light(at + Vector3.up * .8f, r * 1.5f, c, l); Add(l * 1.15f, k => { float e = Out(k), R = r * e; Torn(at, R * .45f, R, c, 1 - k * k, seed, .22f * r * .3f * (1 - k)); Ring(at, 0, R * .8f, c, 0, (1 - k) * .16f); });
+            if (!Wild.On && !Cave.On) at.y = Mathf.Max(at.y, .08f); float seed = UnityEngine.Random.value * 50; Light(at + Vector3.up * .8f, r * 1.5f, c, l); Add(l * 1.15f, k => { float e = Out(k), R = r * e; Torn(at, R * .45f, R, c, 1 - k * k, seed, .22f * r * .3f * (1 - k)); Ring(at, 0, R * .8f, c, 0, (1 - k) * .16f); });
             { int e = ElementOf(c); Flow.Ring(e, at, r * .30f, r * 2.6f, r * 1.1f, (int)(r * r * 42 + 120), c, 1.15f); Flow.Ring(e, at, r * .12f, r * .9f, r * 2.4f, (int)(r * 60), c, 1.3f, 1.2f); Flow.Blast(at, r * 1.6f, 34 * Mathf.Sqrt(r), r > 3 ? 10 : 0); if (r > 2.4f) { var G = Game.Now == Mode.Spire ? Fight.FloorCol : new Color(.8f, .72f, .6f); Flow.Stones(at, r * .3f, r * 1.7f, (int)(r * 16), Color.Lerp(new Color(.55f, .50f, .52f), G, .25f)); Flow.Smoke(at, r * .35f, r * 1.1f, (int)(r * 14), new Color(.96f, .92f, .88f)); } }
             if (r > 3) { for (int i = 0; i < 12; i++) { float a = UnityEngine.Random.value * 6.28f, w = UnityEngine.Random.Range(.7f, 1f) * r * 2.4f; sparks.Add(new Spark { p = at + new Vector3(Mathf.Sin(a), .1f, Mathf.Cos(a)) * r * .25f, v = new Vector3(Mathf.Sin(a) * w, UnityEngine.Random.Range(1f, 5f), Mathf.Cos(a) * w), g = 13, l = .55f, s = .085f, c = c, add = true, drag = 2.4f, kind = 6 }); } Dust(at, 7, r * 1.3f); }
         }
@@ -179,7 +200,7 @@ namespace SpireTest
         // the mark of a hit: a cross of needles along the blow, streaks thrown on, a thin ring for a heavy one
         public static void Hit(Vector3 at, float yaw, bool big, Color c)
         {
-            float an = UnityEngine.Random.Range(-.6f, .6f), S = big ? 1.55f : .95f; Light(at, big ? 6 : 3.4f, c, big ? .28f : .16f, big ? 2 : 1.2f); Vector3 f = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)); int n = big ? 9 : 4, el = ElementOf(c); float seed = UnityEngine.Random.value * 40; Flow.Puff(el, at, f * (big ? 7f : 4.5f) + Vector3.up * (big ? 1.6f : .8f), .12f, big ? 6.5f : 3.4f, big ? 420 : 130, c, big ? 1.2f : 1); Flow.Puff(el == 3 ? 1 : el, at, f * 6, .05f, 8, big ? 60 : 22, White, .8f, .8f); if (big) Flow.Blast(at, 2.4f, 40, 0, .12f, f * 30); for (int i = 0; i < (big ? 12 : 6); i++) Crumb(el, at, (f + UnityEngine.Random.insideUnitSphere * .9f + Vector3.up * .4f) * UnityEngine.Random.Range(2.5f, big ? 8f : 5f), c); Add(big ? .42f : .28f, k => { var E = eye - at; Splash(at + E.normalized * Mathf.Min(.5f, E.magnitude * .3f), S * 1.15f, c, el, 1 - k, seed); });
+            if (WarlockLook.Soft(at, big)) return; float an = UnityEngine.Random.Range(-.6f, .6f), S = big ? 1.55f : .95f; Light(at, big ? 6 : 3.4f, c, big ? .28f : .16f, big ? 2 : 1.2f); Vector3 f = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)); int n = big ? 9 : 4, el = ElementOf(c); float seed = UnityEngine.Random.value * 40; Flow.Puff(el, at, f * (big ? 7f : 4.5f) + Vector3.up * (big ? 1.6f : .8f), .12f, big ? 6.5f : 3.4f, big ? 420 : 130, c, big ? 1.2f : 1); Flow.Puff(el == 3 ? 1 : el, at, f * 6, .05f, 8, big ? 60 : 22, White, .8f, .8f); if (big) Flow.Blast(at, 2.4f, 40, 0, .12f, f * 30); for (int i = 0; i < (big ? 12 : 6); i++) Crumb(el, at, (f + UnityEngine.Random.insideUnitSphere * .9f + Vector3.up * .4f) * UnityEngine.Random.Range(2.5f, big ? 8f : 5f), c); Add(big ? .42f : .28f, k => { var E = eye - at; Splash(at + E.normalized * Mathf.Min(.5f, E.magnitude * .3f), S * 1.15f, c, el, 1 - k, seed); });
             Add(big ? .26f : .17f, k => { var E = eye - at; var p = at + E.normalized * Mathf.Min(.45f, E.magnitude * .3f); float th = Mathf.Pow(1 - k, 1.1f), z = S * (k < .15f ? .75f + k * 2.6f : 1.12f - k * .1f); for (int j = 0; j < 4; j++) { float g = an + j * Mathf.PI / 2, l = z * (j % 2 == 0 ? .85f : .35f); var d = right * Mathf.Cos(g) + up * Mathf.Sin(g); Needle(p, p + d * l, .13f * S * th, .004f, c, 1); } Dot(p, z * .7f, c, .55f * th); if (big) { float R = S * (.4f + 1.05f * Out(k)); int m = 26; for (int j = 0; j < m; j++) { float g = j * 6.283f / m, h = (j + 1) * 6.283f / m; Vector3 u = right * Mathf.Cos(g) + up * Mathf.Sin(g), v = right * Mathf.Cos(h) + up * Mathf.Sin(h); var q = c; q.a = th; over.Quad(p + u * (R - .05f * S * th), p + u * R, p + v * R, p + v * (R - .05f * S * th), q, q, 1); } } });
             for (int i = 0; i < n && sparks.Count < 1600; i++) { var d = (f + UnityEngine.Random.insideUnitSphere * .85f + Vector3.up * .2f).normalized; sparks.Add(new Spark { p = at, v = d * UnityEngine.Random.Range(6f, big ? 19f : 12f), g = 10, l = UnityEngine.Random.Range(.16f, .42f), s = big ? .085f : .06f, c = i % 3 == 0 ? White : c, add = true, drag = 4.5f, kind = 6 }); }
         }
@@ -213,7 +234,7 @@ namespace SpireTest
                 else if (s.kind == 7) { float g = s.t * 3 + s.turn; Vector3 r = (right * Mathf.Cos(g) + up * Mathf.Sin(g)) * s.s, u = (up * Mathf.Cos(g) - right * Mathf.Sin(g)) * s.s * (.35f + .65f * Mathf.Abs(Mathf.Sin(g * 1.3f))); var c = s.c; c.a = Mathf.Clamp01(k * 4) * Mathf.Clamp01(s.t * 2); over.Quad(s.p - r - u, s.p + r - u, s.p + r + u, s.p - r + u, c, c, 7); }
                 else Dot(s.p, s.s * (1 + s.grow * (1 - k)), s.c, (s.add ? 1 : s.c.a) * k, s.add);
             }
-            solid.Flush(); over.Flush(); add.Flush(); Flow.Draw(); int n = 0; for (int i = shines.Count - 1; i >= 0 && n < 8; i--, n++) { var s = shines[i]; float k = 1 - s.t / s.l; LP[n] = new Vector4(s.p.x, s.p.y, s.p.z, s.r); LC[n] = s.c * k; } n = Weather.Lamps(LP, LC, n); n = Cave.Lamps(LP, LC, n); Shader.SetGlobalVectorArray("_SpireLampP", LP); Shader.SetGlobalVectorArray("_SpireLampC", LC); Shader.SetGlobalFloat("_SpireLampN", n);
+            solid.Flush(); floorOver.Flush(); floorAdd.Flush(); over.Flush(); add.Flush(); Flow.Draw(); int n = 0; for (int i = shines.Count - 1; i >= 0 && n < 8; i--, n++) { var s = shines[i]; float k = 1 - s.t / s.l; LP[n] = new Vector4(s.p.x, s.p.y, s.p.z, s.r); LC[n] = s.c * k; } n = Weather.Lamps(LP, LC, n); n = Cave.Lamps(LP, LC, n); Shader.SetGlobalVectorArray("_SpireLampP", LP); Shader.SetGlobalVectorArray("_SpireLampC", LC); Shader.SetGlobalFloat("_SpireLampN", n);
             if (ghosts.Count > 0) { if (gb == null) gb = new MaterialPropertyBlock(); var mat = Mats.Get("SpireGhost"); foreach (var g in ghosts) { var c = g.c; c.a = Mathf.Pow(1 - g.t / g.l, 1.4f) * .8f; gb.SetColor("_Color", c); Graphics.DrawMesh(g.m, g.at, mat, 0, null, 0, gb, false, false); } }
         }
     }

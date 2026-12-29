@@ -1,0 +1,3 @@
+{ "abilities": [
+  { "on": false, "move": "sk_call", "tree": "Lightkeeper", "name": "Here I stand", "text": "A pillar of light: up to five enemies strike at it instead of you, then it bursts." }
+] }
