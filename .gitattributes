@@ -169,3 +169,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# These are binary, not YAML: line-ending changes break them
+Assets/Spire/Meshes/*.asset  -text -eol -diff -merge -unity-yaml
