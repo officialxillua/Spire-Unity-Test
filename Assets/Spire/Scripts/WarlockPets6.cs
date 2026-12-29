@@ -57,9 +57,9 @@ namespace SpireTest
         {
             float k = OwnFury(w) * (f is Duelist ? .48f : 1); Face(w, f.pos); w.bites++; bool fed = w.fed > T;
             // many before her: a line of fire
-            if (!fed && w.bites % 4 == 0 && InLine(w.p, w.a, 9, .8f).Count > 1) { w.cool = 2.0f; w.still = T + .8f; float s = w.body.Do("wave", 1.25f); L(s, () => { if (Alive(w)) FireLine(w, w.a, 9, e => { Nip(e, 5.5f * OwnFury(w) * (e is Duelist ? .3f : 1)); Scorch(e, 2, 2); }); }); return; }
-            if (fed || w.bites % 3 == 0) { w.cool = fed ? 1.2f : 1.75f; w.still = T + .75f; w.body.Do("triple", 1.2f); for (int i = 0; i < 3; i++) L(CinderBody.Three[i] / 1.2f, () => { if (Alive(w)) Fireball(w, f, .85f, () => { Nip(f, (fed ? 5.4f : 4.3f) * k); Scorch(f, 2, 2); }); }); return; }
-            w.cool = 1.3f; w.still = T + .42f; L(w.body.Do("throw", 1.15f), () => { if (Alive(w)) Fireball(w, f, 1, () => { Nip(f, 7.4f * k); Scorch(f, 2, 2); }); });
+            if (!fed && w.bites % 4 == 0 && InLine(w.p, w.a, 9, .8f).Count > 1) { w.cool = 2.0f * Slower; w.still = T + .8f; float s = w.body.Do("wave", 1.25f); L(s, () => { if (Alive(w)) FireLine(w, w.a, 9, e => { Nip(e, 5.5f * OwnFury(w) * (e is Duelist ? .3f : 1)); Scorch(e, 2, 2); }); }); return; }
+            if (fed || w.bites % 3 == 0) { w.cool = (fed ? 1.2f : 1.75f) * Slower; w.still = T + .75f; w.body.Do("triple", 1.2f); for (int i = 0; i < 3; i++) L(CinderBody.Three[i] / 1.2f, () => { if (Alive(w)) Fireball(w, f, .85f, () => { Nip(f, (fed ? 5.4f : 4.3f) * k); Scorch(f, 2, 2); }); }); return; }
+            w.cool = 1.3f * Slower; w.still = T + .42f; L(w.body.Do("throw", 1.15f), () => { if (Alive(w)) Fireball(w, f, 1, () => { Nip(f, 7.4f * k); Scorch(f, 2, 2); }); });
         }
         static void FireLine(Fiend w, float yaw, float l, Action<Foe> hit) { var a = w.p; var x = Fight.cx; Trail_(a + Dir(yaw, .7f), a + Dir(yaw, l), .55f, .30f, .95f); foreach (var e in InLine(a, yaw, l, .75f)) { var u = e; L(Mathf.Clamp(Far(u.pos, a) / l, 0, 1) * .30f, () => { if (u.Hittable) Fight.In(x, () => hit(u)); }); } }
         /// somebody is too near. First a step back over her own fire; is that not ready, she strikes the ground
@@ -118,7 +118,7 @@ namespace SpireTest
         static readonly Dictionary<string, string> CinderSays = new Dictionary<string, string>
         {
             { "wl1_0", "Cinder throws three big balls of fire. Each bursts and sets everybody near it alight." }, { "wl1_1", "Cinder points at it: it burns as long as the mark lasts, and then the fire bursts." }, { "wl1_2", "Cinder sends a line of fire along the ground, 10 m through everybody." }, { "wl1_3", "Where you stood, Cinder strikes the ground: a burst, and the floor burns for 3 seconds." },
-            { "wl1_4", "For 8 seconds Cinder always throws three balls instead of one." }, { "wl1_5", "They land at your feet, and Cinder sends a wave of fire over them." }, { "wl1_6", "Whelp comes for 8 seconds, and the floor burns there for 3." }, { "wl1_7", "Cinder takes 25% of every blow meant for you, and a ring of fire goes with you: whoever comes in burns." },
+            { "wl1_4", "For 8 seconds Cinder always throws three balls instead of one." }, { "wl1_5", "They land at your feet, and Cinder sends a wave of fire over them." }, { "wl1_6", "Hush comes for 8 seconds, and the floor burns there for 3." }, { "wl1_7", "Cinder takes 25% of every blow meant for you, and a ring of fire goes with you: whoever comes in burns." },
             { "wl1_8", "Cinder calls her fire home. Whoever burns stops burning and bursts instead, and she is beside you." }, { "wl1_9", "Cinder fills it with fire. Whoever was in it burns on for 3 seconds." }, { "wl1_10", "Cinder gives him her fire: every 3 seconds he breathes it over those before him." }
         };
     }

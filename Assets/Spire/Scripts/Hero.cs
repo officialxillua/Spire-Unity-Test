@@ -10,7 +10,7 @@ namespace SpireTest
         // Gear and stat points are not in this test yet, so a level counts for more than in the game (there: .03 and .035)
         public const float DamagePerLevel = .06f, ArmourPerLevel = .06f;
         public ClassD c; public bool female; public Rig rig; public Vector3 pos, velocity, push; public float a, height, vy, hp = 100, energy = 100, stamina = 100, speed; public bool down; public bool peace = true, drawn; public static bool Stroll;
-        public int level = 1, xp; public readonly int[] own = new int[11]; public readonly int[] slots = new int[10]; public readonly float[] ready = new float[11]; public float classReady;
+        public int level = 1, xp; public readonly int[] own = new int[31]; public readonly int[] slots = new int[10]; public readonly float[] ready = new float[31]; public float classReady;
         // own[i]: -1 not learned, otherwise the upgrades taken, one bit each
         public MoveD move; public float t; Cast cast; List<KeyValuePair<float, Action>> events = new List<KeyValuePair<float, Action>>(); int hitI; string moveName = ""; float[] from; public Foe target; bool startedAir;
         public float dash, dashA, inv, parry, guard, parryWait, hurt, slowUntil, slowBy, rest, chainT; public int chain, airN; public bool winded, blocking, perfect; public float blockT, hint;
@@ -26,11 +26,13 @@ namespace SpireTest
         public void Fresh(Vector3 at, float yaw) { pos = at; a = yaw; hp = 100; energy = c.res == "drunk" ? 40 : 100; stamina = 100; down = winded = blocking = false; hurt = dash = inv = guard = parry = parryWait = height = vy = speed = 0; velocity = push = Vector3.zero; move = null; cast = null; buffered = null; bufT = chainT = 0; chain = comboN = 0; buffs.Clear(); ward = shield = shieldT = counterT = evadeT = regenT = rebirthT = awake = slowUntil = 0; bark = faith = 0; Array.Clear(ready, 0, ready.Length); classReady = 0; peace = false; rig.Armed(true); rig.Still(); }
         public Vector3 Front(float d) { return pos + Fwd * d; }
         public Vector3 Chest { get { return pos + Vector3.up * (1.1f + height); } }
+        /// what is written of own: as many places as every saved hero has. Behind them lies only what is tried out
+        public string OwnText { get { var a = new string[11]; for (int i = 0; i < 11; i++) a[i] = own[i].ToString(); return string.Join(",", a); } }
         public int Points { get { int n = level - 1; for (int i = 0; i < own.Length && i < c.skills.Length; i++) if (own[i] >= 0) { if (i > 2) n -= 2; for (int b = 0; b < 3; b++) if ((own[i] >> b & 1) == 1) n--; } return n; } }
 
         public Hero(ClassD c, bool female, Vector3 at, float yaw)
         {
-            this.c = c; this.female = female; pos = at; a = yaw; for (int i = 0; i < 11; i++) own[i] = i < 3 ? 0 : -1; for (int i = 0; i < 10; i++) slots[i] = i < 3 ? i : -1; if (c.res == "drunk") energy = 40;
+            this.c = c; this.female = female; pos = at; a = yaw; for (int i = 0; i < own.Length; i++) own[i] = i < 3 ? 0 : -1; for (int i = 0; i < 10; i++) slots[i] = i < 3 ? i : -1; if (c.res == "drunk") energy = 40;
             rig = new Rig("hero", 1, 1, c.stance); Color k; ColorUtility.TryParseHtmlString(c.color, out k); col = Fx.Of(c.id); element = Fx.ElementOf(c.id); Fx.Trails.Clear(); foreach (var q in cut) { q.c = col; q.element = element; Fx.Trails.Add(q); }
             rig.Who = () => PeopleStage.Of(c.id, female); rig.Outfit = Suit.Mine(c.id); if (!rig.WearHero(c.id, female, Looks.Of(c.id, female))) rig.WearPlain(k, new Color(.85f, .65f, .52f)); way = rig.way != null && rig.way.ok ? rig.way : null; if (way != null) for (int i = 0; i < 29; i++) rig.cur[i] = way.ready[i]; rig.WearArms(Geo.Body("arm_" + c.id)); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") rig.freeLeft = true;
         }
@@ -78,7 +80,7 @@ namespace SpireTest
         {
             int n = 0; foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable) continue; var d = f.pos - pos; d.y = 0; float D = d.magnitude; if (D - f.r < R * mR && Mathf.Abs(f.height - height) < (f.boss ? 3.1f : 2.1f) && (Mathf.Abs(Mathf.DeltaAngle(Yaw(d) * Mathf.Rad2Deg, a * Mathf.Rad2Deg)) * Mathf.Deg2Rad < arc / 2 || D < f.r + .5f)) { if (!Strike(f, dmg, D < .2f ? a : Yaw(d), kb, lift, big)) continue; n++; if (stun > 0 && f.hp > 0 && f.height < .1f) f.Stun(stun); if (height > .3f) { vy = 2.8f; if (!f.boss) f.pos = Vector3.Lerp(f.pos, new Vector3(Front(1.5f).x, f.pos.y, Front(1.5f).z), .4f); } } } return n;
         }
-        public void Shoot(Shot s) { if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height); s.cx = Fight.cx; s.life *= 1; Fight.Shots.Add(s); }
+        public void Shoot(Shot s) { if (s.p == Vector3.zero && In.Aim && s.tg == null && Fight.Lock == null) s.home = false; if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height); s.cx = Fight.cx; s.life *= 1; Fight.Shots.Add(s); }
         public Zone Ground(Vector3 at, float r, float life, float tick, Color col, Action<Zone> fn, Action<Zone> end = null, float pull = 0) { at.y = Wild.Y(at.x, at.z); var z = new Zone { p = at, r = r * mR, life = life * mL, tick = tick, c = col, fn = fn, end = end, pull = pull, cx = Fight.cx }; Fight.Zones.Add(z); return z; }
         public void Each(Vector3 at, float r, Action<Foe> fn) { foreach (var f in Fight.Foes.ToArray()) if (f.Hittable) { var d = f.pos - at; d.y = 0; if (d.magnitude - f.r < r) fn(f); } }
         // where one is looking: the enemy under the crosshair, or the ground there
@@ -89,13 +91,13 @@ namespace SpireTest
             if (foe != null) return foe.pos; float s = d.y < -.02f ? Mathf.Min(30, (pos.y + .1f - o.y) / d.y) : 30; var g = o + d * s; g.y = pos.y; var w = g - pos; if (w.magnitude > max) g = pos + w.normalized * max; g.y = Wild.Y(g.x, g.z); return g;
         }
         public Vector3 Aim() { Foe f; return Aim(out f); }
-        public Foe Mark(float R = 14, float arc = 1.2f) { Foe f; Aim(out f); return f ?? Fight.Near(pos, R, a, arc); }
+        public Foe Mark(float R = 14, float arc = 1.2f) { Foe f; Aim(out f); return f ?? (In.Aim ? null : Fight.Near(pos, R, a, arc)); }
 
         // ---- beginning a move ----
         public void Begin(string name, Cast x = null, bool toTarget = true)
         {
             move = DB.Moves[name]; moveName = name; t = 0; hitI = 0; cast = x; from = (float[])rig.cur.Clone(); guard = 0; startedAir = height > .3f; var d = MoveDir(); float yaw = d.magnitude > .2f && c.far == 0 ? Yaw(d) : Cam.Yaw; if (startedAir && c.far == 0) yaw = d.magnitude > .2f ? Yaw(d) : a;
-            target = null; if (toTarget) { target = Fight.Lock != null && Fight.Lock.Hittable ? Fight.Lock : null; if (target == null && (In.Aim || c.far > 0)) { Foe f; var g = Aim(out f); target = f; if (f == null && In.Aim) yaw = Yaw(g - pos); } if (target == null) target = Fight.Near(pos, c.rng, yaw, c.far > 0 ? 1 : 1.25f) ?? Fight.Near(pos, 3, a, 4); if (target != null) yaw = Yaw(target.pos - pos); }
+            target = null; if (toTarget) { target = Fight.Lock != null && Fight.Lock.Hittable ? Fight.Lock : null; if (target == null && (In.Aim || c.far > 0)) { Foe f; var g = Aim(out f); target = f; if (f == null && In.Aim) yaw = Yaw(g - pos); } /* with the right button one aims oneself: only who stands under the crosshair, or whom Q holds, never the nearest one */ if (target == null && !In.Aim) target = Fight.Near(pos, c.rng, yaw, c.far > 0 ? 1 : 1.25f) ?? Fight.Near(pos, 3, a, 4); if (target != null) yaw = Yaw(target.pos - pos); }
             a = yaw; if (move.inv > 0) inv = Mathf.Max(inv, move.inv + (x != null ? x.i : 0)); Cast o = Fight.cx; Fight.cx = x; events = Skills.Events(this, name); Fight.cx = o;
             if (x != null) { if (x.v > 0) AddBuff("quick", x.v, 1, 1.3f, 1, 1, 0, 0, 0, false); if (x.h > 0) Heal(x.h); if (x.i > 0) inv = Mathf.Max(inv, x.i); }
             if (x == null || move.hits.Length > 0) Sfx.Play("whoosh", .7f);
@@ -127,7 +129,7 @@ namespace SpireTest
             if (k == "launch") { if (height > .3f) { Begin("SL"); vy = 5; return true; } if (c.res != "drunk" && !Spend(c.res == "mana" ? 10 : 12)) return true; if (c.id == "dance" && chainT > 0 && chain > 0) { Begin("nC" + Mathf.Min(3, chain)); chain = 0; return true; } Begin(c.launch); return true; }
             if (k == "skill")
             {
-                int s = slots[skill]; if (s < 0) { Hud.Note("Nothing on that key yet. L opens your talents", 1.4f); return true; } if (ready[s] > Fight.T) return true; if (height > .3f) return false; var x = CastOf(s); float cost = x.s.cost * x.C * (c.res == "drunk" ? .55f : 1); if (!Spend(cost)) return true; ready[s] = Fight.T + x.s.cd * x.T; Begin(x.s.move, x); if (moveName == "S2") { vy = 9; height = .01f; } return true;
+                int s = Boxes.Skill(this, skill); if (s < 0) { Hud.Note("Nothing on that key yet. L opens your talents", 1.4f); return true; } if (ready[s] > Fight.T) return true; if (height > .3f) return false; var x = CastOf(s); float cost = x.s.cost * x.C * (c.res == "drunk" ? .55f : 1); if (!Spend(cost)) return true; ready[s] = Fight.T + x.s.cd * x.T; Begin(x.s.move, x); if (moveName == "S2") { vy = 9; height = .01f; } return true;
             }
             return true;
         }
@@ -174,7 +176,8 @@ namespace SpireTest
             {
                 if (Angler.On) { } else { if (In.Down(Act.Dodge)) Press("dodge"); if (In.Down(Act.Jump)) Press("jump"); if (In.Down(Act.Parry)) Press("parry"); if (In.Down(Act.Launch)) Press("launch"); if (In.Down(Act.ClassMove)) Press("class"); if (In.FireDown) Press("hit"); else if (In.Fire && bufT <= 0 && move != null && t > move.c - .05f) Press("hit");
                 }
-                if (!Angler.On) for (int i = 0; i < 10; i++) if (In.Down(Act.S1 + i)) Press("skill", i);
+                if (!Angler.On && !WarlockWays.Choosing) for (int i = 0; i < 10; i++) if (In.Down(Act.S1 + i)) Press("skill", i);
+                if (!Angler.On && !WarlockWays.Choosing) for (int i = 0; i < Boxes.N; i++) if (Boxes.Down(i) && !Boxes.Pet(this, i)) Press("skill", 10 + i);
                 if (MKeys.Down(MKey.Next1) && Fight.Lock != null)
                 {
                     // on to the next one clockwise

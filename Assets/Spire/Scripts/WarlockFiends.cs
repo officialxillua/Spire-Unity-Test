@@ -9,7 +9,7 @@ namespace SpireTest
     public static partial class WarlockWays
     {
         class Fiend
-        {
+        { public Vector3 spot, was; public float stuckAt, strollAt, gaze; public bool follows; /* where it stands of its own will, see FreePlace */
             public FiendBody body; public int kind = -1; public bool uncle, guest, leaping; public float dart, brag, guard, hurtAt = -9, rise; public Vector3 p, from; public float a, t, life, hp, max, cool, wind = -1, sore, fed, D = 1, look, leapAt, leapFor, high, y, still, skill, brace, slideT, pitted; public Vector3 slide, pit; public int bites, rage; public Foe tg; public Action land; public Cast cx;
         }
         static readonly List<Fiend> fiends = new List<Fiend>(); static Foe sic; static float sicUntil, hideUntil; static bool hideX; static float backAt; static Buff hideB;
@@ -28,7 +28,7 @@ namespace SpireTest
             switch (m)
             {
                 // Party piece
-                case "wl1_0": At(.4f, () => { var x = Fight.cx; if (Main == null) { if (PetOk(wish)) { Back(p, Pets[wish].name + " needs a rest"); return; } int k = PetOk(2) ? 2 : PetOk(0) ? 0 : PetOk(1) ? 1 : -1; if (k < 0) { Back(p, "You have no pet"); return; } changeAt = 0; Call(k); if (Main == null) { Back(p, "No pet can come now"); return; } } heel = false; Fx.Shock(p.pos, 1.6f, Fx.Hex, .3f); Trick(p, 1, x); if (p.X) L(1.1f, () => Trick(p, .5f, x)); }); break;
+                case "wl1_0": At(.4f, () => { var x = Fight.cx; if (Main == null) { if (PetOk(wish)) { Back(p, Pets[wish].name + " needs a rest"); return; } int k = PetOk(2) ? 2 : PetOk(1) ? 1 : -1; if (k < 0) { Back(p, "You have no pet"); return; } changeAt = 0; Call(k); if (Main == null) { Back(p, "No pet can come now"); return; } } heel = false; Fx.Shock(p.pos, 1.6f, Fx.Hex, .3f); Trick(p, 1, x); if (p.X) L(1.1f, () => Trick(p, .5f, x)); }); break;
                 // Sic them
                 case "wl1_1":
                     At(.26f, () =>
@@ -72,7 +72,7 @@ namespace SpireTest
                 // All of them
                 case "wl1_6":
                     {
-                        var at = p.Aim(); At(.06f, () => Warn(at, 2.6f * p.mR, .36f)); At(.42f, () => { Fx.Shock(at, 3.2f * p.mR, Fx.Hex); Fx.Dust(at, 14, 6); Boom(.6f); p.Around(at, 2.6f, 30, 2, 4.6f, true); foreach (var g in fiends.FindAll(w => w.guest)) Gone(g); int here = PetOut, i = 0; for (int k = 0; k < 3; k++) if (k != here && PetOk(k)) Come(k, at + Dir(p.a + 1.2f + i++ * 2.1f, 1), 8 * p.mL, Dm); });
+                        var at = p.Aim(); At(.06f, () => Warn(at, 2.6f * p.mR, .36f)); At(.42f, () => { Fx.Shock(at, 3.2f * p.mR, Fx.Hex); Fx.Dust(at, 14, 6); Boom(.6f); p.Around(at, 2.6f, 30, 2, 4.6f, true); foreach (var g in fiends.FindAll(w => w.guest)) Gone(g); int here = PetOut, i = 0; for (int k = 1; k < 3; k++) if (k != here && PetOk(k)) Come(k, at + Dir(p.a + 1.2f + i++ * 2.1f, 1), 8 * p.mL, Dm); });
                     }
                     break;
                 // Thick hide
@@ -142,14 +142,15 @@ namespace SpireTest
             // never lost behind a wall or a hill: far from its master it is simply there again
             float away = Far(w.p, me.pos); if (away > 20) { Fx.Burst(w.p + Vector3.up * .4f, 8, Fx.Hex, 3); w.p = On(me.Inside(me.pos - me.Fwd * 1.8f)); w.tg = null; Fx.Burst(w.p + Vector3.up * .4f, 8, Fx.Hex, 3); }
             if (PetsOwn && Ranged(w, i, n, T, dt)) return; if (PetsOwn && T < w.still) { Spread(w, i, big, dt); Game.I.Keep(ref w.p); w.p = On(w.p); w.body.Set(w.p, w.a, 0, 0, 0, 1, dt); return; }
-            bool on = w.tg != null; var goal = on ? w.tg.pos : PetsOwn && T < w.pitted ? w.pit : me.pos + Dir(me.a + Place_(w, i, n), 1.5f + big); var h = goal - w.p; h.y = 0; float D = h.magnitude, stop = on ? w.tg.r + .25f + big + Arm_(w) : .35f, v = 0;
+            bool on = w.tg != null; bool pit = PetsOwn && T < w.pitted, free = !on && !pit && !w.guest, strolls = false; if (on) w.follows = true; var goal = on ? w.tg.pos : pit ? w.pit : free ? FreePlace(w, big, T, out strolls) : me.pos + Dir(me.a + Place_(w, i, n), 1.5f + big); var h = goal - w.p; h.y = 0; float D = h.magnitude, stop = on ? w.tg.r + .25f + big + Arm_(w) : .35f, v = 0;
             if (w.wind >= 0)
             {
-                w.wind += dt * quick; if (on && D > .05f) w.a = Yaw(h); if (w.wind >= K.wind) { w.wind = -1; w.cool = K.every; w.body.Show(w.kind == 1 ? "snap" : "nip"); if (on && D < w.tg.r + 1.05f + big + Arm_(w)) { Nip(w.tg, K.bite * Fury(w) * (w.tg is Duelist ? .3f : 1)); w.rage = 0; if (!(w.tg is Duelist)) Fx.Flash(w.tg.Chest, .2f + .1f * K.size, Fx.Hex); } }
+                w.wind += dt * quick; if (on && D > .05f) w.a = Yaw(h); if (w.wind >= K.wind) { w.wind = -1; w.cool = K.every * Slower + K.wind * (Slower - 1); w.body.Show(w.kind == 1 ? "snap" : "nip"); if (on && D < w.tg.r + 1.05f + big + Arm_(w)) { Nip(w.tg, K.bite * Fury(w) * (w.tg is Duelist ? .3f : 1)); w.rage = 0; if (!(w.tg is Duelist)) Fx.Flash(w.tg.Chest, .2f + .1f * K.size, Fx.Hex); } }
             }
             // a target that walks is bitten as well: it is enough to be nearly there
             else if (on && w.cool <= 0 && D < stop + .4f) w.wind = 0;
-            else if (D > stop) { v = Mathf.Min(on ? K.speed * quick : D > 2 ? Mathf.Max(K.speed * quick, me.speed) * Mathf.Min(2, 1 + (D - 2) * .22f) : Mathf.Max(3.2f, me.speed), (D - stop) / Mathf.Max(dt, .001f)); w.p += h / D * v * dt; w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, Yaw(h) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-12 * dt)); }
+            else if (D > stop) { v = Mathf.Min(on ? K.speed * quick : strolls ? 1.7f : D > 2 ? Mathf.Max(K.speed * quick, me.speed) * Mathf.Min(2, 1 + (D - 2) * .22f) : Mathf.Max(3.2f, me.speed), (D - stop) / Mathf.Max(dt, .001f)); w.p += h / D * v * dt; w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, Yaw(h) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-12 * dt)); }
+            else if (free) Gaze(w, dt);
             foreach (var o in fiends) if (o != w && !o.leaping) { var d = w.p - o.p; d.y = 0; float m = d.magnitude, r = big + (o.uncle ? 1.1f : .32f * Pets[o.kind].size); if (m < r) w.p += (m > .01f ? d / m : Dir(i * 2.1f, 1)) * (r - m) * Mathf.Min(1, 8 * dt); }
             Game.I.Keep(ref w.p); w.p = On(w.p); w.body.Set(w.p - Vector3.up * Mathf.Max(0, .5f - w.t * 2.6f) * K.size, w.a, v, w.wind >= 0 ? Mathf.Clamp01(w.wind / (K.wind * .75f)) : 0, 0, 1, dt); if (w.life - w.t < 2 && Mathf.Repeat(T * 5, 1) < .5f) Fx.Dot(w.p + Vector3.up * .45f * K.size, .3f * K.size, Fx.Hex, .35f); if (w.fed > T && R(0, 1) < dt * 5) Fx.Bits(w.p + Vector3.up * .5f, 1, Fx.Hex, .8f, -2);
         }

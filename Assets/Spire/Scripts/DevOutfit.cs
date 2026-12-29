@@ -21,7 +21,7 @@ namespace SpireTest
             Title(X, ref y, "Outfits of the " + P.c.name); int q = Row(X, ref y, ww, S.sets, DevOutfit.Set, 2); if (q >= 0) DevOutfit.Wear(P.c.id, q, 0);
             var D = new string[MD.F.dyeNames.Length + 1]; D[0] = "As made"; for (int i = 1; i < D.Length; i++) D[i] = MD.F.dyeNames[i - 1];
             Title(X, ref y, mine ? "Dye: choose an outfit first" : "Dye"); q = Row(X, ref y, ww, D, mine ? -1 : DevOutfit.Dye, 4); if (q >= 0 && !mine) DevOutfit.Wear(P.c.id, DevOutfit.Set, q);
-            Title(X, ref y, "Body"); q = Row(X, ref y, ww, new[] { "Male", "Female" }, P.female ? 1 : 0, 2); if (q >= 0 && q == 1 != P.female) Game.Next = () => Game.I.Become(Game.I.classI, q == 1);
+            Title(X, ref y, "Body"); q = Row(X, ref y, ww, new[] { "Male", "Female" }, P.female ? 1 : 0, 2); if (q >= 0 && q == 1 != P.female) { bool fem = q == 1; Game.Next = () => Game.I.Become(Game.I.classI, fem); }
             y += 8; if (Btn(X, y, ww, 40, mine ? "You wear your own outfit" : "Back to my own outfit", false, !mine, 18)) DevOutfit.Wear("", -1, 0); y += 48;
             Text(X, y, ww, 60, "Only you see it. Nothing is bought or kept. Another class: page Hero.", 16, Dim, TextAnchor.UpperLeft, false, true);
         }

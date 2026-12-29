@@ -119,8 +119,9 @@ namespace SpireTest
             const Allocator A = Allocator.Persistent; var P = u.Places(n, 1 / 16000f); rest = new NativeArray<Vector3>(P, A); nor = new NativeArray<Vector3>(u.Ways(n), A); tris = u.Tris(nt); var t = new ushort[nt]; for (int i = 0; i < nt; i++) t[i] = (ushort)tris[i]; tri = new NativeArray<ushort>(t, A); W = u.Weights(n); var crease = u.Bytes(n);
             // the shader paints face, underwear and muscles by where a point lies on the resting body, counted with the figure's left as +x
             uv = new Vector4[n]; for (int i = 0; i < n; i++) uv[i] = new Vector4(-P[i].x, P[i].y, P[i].z, crease[i] / 255f);
-            var V = new List<Vector3>(480000); var I = new List<ushort>(480000); morphs = new Morph[nm]; start = new NativeArray<int>(nm + 1, A);
+            var V = new List<Vector3>(480000); var I = new List<ushort>(480000); int all = fem ? nm + 1 : nm; morphs = new Morph[all]; start = new NativeArray<int>(all + 1, A);
             for (int m = 0; m < nm; m++) { var q = morphs[m] = new Morph { id = u.S(), s = u.F() }; int c = u.I(), k = 0; foreach (var s in u.Shorts(c)) { k += (ushort)s; I.Add((ushort)k); } V.AddRange(u.Places(c, 1)); q.joints = u.Places(nb, 1); start[m + 1] = V.Count; }
+            if (fem) { PeopleChest.Learn(P, tris); for (int i = 0; i < n; i++) { Vector3 d; if (PeopleChest.Shift(P[i], out d)) { I.Add((ushort)i); V.Add(d); } } morphs[nm] = new Morph { id = PeopleChest.Id, s = 1, joints = new Vector3[nb] }; start[nm + 1] = V.Count; }
             for (int e = u.I(); e > 0; e--) { var name = u.S(); extra[name] = u.Bytes(n); }
             mv = new NativeArray<Vector3>(V.ToArray(), A); mi = new NativeArray<ushort>(I.ToArray(), A); low = new NativeArray<Vector3>(n, A); new Facing { P = rest, tri = tri, o = low }.Run();
         }
@@ -215,7 +216,7 @@ namespace SpireTest
             switch (m) { case "weight": return w * .45f; case "leglen": return w * .35f; case "lips": case "nosesize": case "jaw": return w * .6f; case "chest": case "hips": case "butt": return fem ? w * .5f : w; case "torso": case "armlen": case "belly": return w * .5f; } return w;
         }
         static float Less(bool fem, string m, float v) { if (v > 0 && m == "eyesize") return fem ? .12f : .3f; if (v > 0 && m == "eyewidth") return .5f; /* eyes grow only a little beyond the standard ones, never huge */ float b = Base(fem, m); return b * v > 0 ? Mathf.Max(.3f, 1 - Mathf.Abs(b) / 130) : 1; }
-        public static float Morph(PersonLook l, string m) { float v = l[m]; return Curve(l.female, m, Base(l.female, m) / 100) + Curve(l.female, m, v / 100 * Less(l.female, m, v)); }
+        public static float Morph(PersonLook l, string m) { if (m == PeopleChest.Id) return PeopleChest.Of(l); float v = l[m]; return Curve(l.female, m, Base(l.female, m) / 100) + Curve(l.female, m, v / 100 * Less(l.female, m, v)); }
         public static float BrowY(PersonLook l) { float v = l["browheight"]; return (Base(l.female, "browheight") + v * Less(l.female, "browheight", v)) / 100 * .007f; }
         public static float Tall(int v) { return v / 100f * (v < 0 ? .055f : .085f); }
         // what stands beside a slider

@@ -72,7 +72,7 @@ Shader "Spire/Person"
             float fb = smoothstep(-.05, .02, p.z), s = smoothstep(0, .165, ax), lf = lerp(.972, 1.092, pow(max(s, 1e-5), .85)), lb = lerp(.955, 1.075, smoothstep(.045, .185, ax)), yt = 1.150 + .010 * (1 - fb) - .008 * fb * (1 - s); e = min(yt - p.y, (p.y - lerp(lb, lf, fb)) * .8); seam = min(abs(p.y - yt + .013), abs(ax - .062 - .55 * max(1.1 - p.y, -.1)) + (1 - fb) * 9);
             if (p.y > 1.23)
             {
-                float2 q = float2((ax - .078) / .090, (p.y - 1.372) / .082); float cup = min((1 - length(q)) * .084, (1.410 + ax * .36 - p.y) * .9); cup = p.z > -.015 ? cup : -1; float bd = min(p.y - 1.284, 1.322 + .034 * exp(-ax * ax / .0012) * step(0, p.z) - p.y), st = min(.0068 - abs(ax - .101), p.y - 1.31); st = ax > .13 || p.y > 1.62 ? -1 : st; e = max(max(cup, bd), st); if (ax > .24) e = -1;
+                float2 q = float2((ax - .078) / .090, (p.y - 1.372) / .082); float cup = min((1 - length(q)) * .084, (1.410 + ax * .36 - p.y) * .9); cup = min(cup, (1.318 + .150 * smoothstep(-.085, .050, p.z) - p.y) * .55); /* at the side it runs down into the band of the back */ float bd = min(p.y - 1.284, 1.322 + .034 * exp(-ax * ax / .0012) * step(0, p.z) - p.y), st = min(.0068 - abs(ax - .101), p.y - 1.31); st = ax > .13 || p.y > 1.62 ? -1 : st; e = max(max(cup, bd), st); if (ax > .24) e = -1;
                 seam = cup > .004 && ax > .030 ? abs(p.y - 1.352 - .55 * (ax - .02) - 1.2 * (ax - .08) * (ax - .08) * 3) : abs(p.y - 1.294) + (bd > 0 && cup < 0 ? 0 : 9);
             }
             return e;

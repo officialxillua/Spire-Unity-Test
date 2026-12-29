@@ -13,8 +13,8 @@ namespace SpireTest
     {
         const int Whelp_ = 0, Nettle_ = 1, Grudge_ = 2, Cairn_ = 3, Hush_ = 4; const string OwnId = "wlpets_own";
 #if UNITY_EDITOR
-        static bool? ownNow; public static bool PetsOwn { get { if (ownNow == null) ownNow = PlayerPrefs.GetInt("spire.dev.petsown", 1) == 1; return ownNow.Value; } }
-        public static void PetsOwnTurn() { bool v = !PetsOwn; ownNow = v; PlayerPrefs.SetInt("spire.dev.petsown", v ? 1 : 0); PlayerPrefs.Save(); foreach (var w in fiends) { w.still = 0; w.wind = -1; } Free(null); }
+        static bool? ownNow; public static bool PetsOwn { get { if (ownNow == null) ownNow = PlayerPrefs.GetInt("spire.dev.petsown2", 1) == 1; return ownNow.Value; } }
+        public static void PetsOwnTurn() { bool v = !PetsOwn; ownNow = v; PlayerPrefs.SetInt("spire.dev.petsown2", v ? 1 : 0); PlayerPrefs.Save(); foreach (var w in fiends) { w.still = 0; w.wind = -1; } Free(null); }
 #else
         public static bool PetsOwn { get { return Chosen.Contains(OwnId); } }
 #endif
@@ -97,7 +97,7 @@ namespace SpireTest
         // Nettle and Hush: never nearer than they must, and always with a free way to whoever they mean. True: this picture is done
         static bool Ranged(Fiend w, int i, int n, float T, float dt)
         {
-            if (w.kind != Nettle_ && w.kind != Hush_) return false; bool on = w.tg != null; float big = .30f * Pets[w.kind].size, quick = OwnQuick(w), v = 0; var home = me.pos + Dir(me.a + Place_(w, i, n) + (w.guest ? 1.4f * (i + 1) : 0), 1.7f + big); var goal = home; float stop = .35f; bool shoots = T < w.still;
+            if (w.kind != Nettle_ && w.kind != Hush_) return false; bool on = w.tg != null; float big = .30f * Pets[w.kind].size, quick = OwnQuick(w), v = 0; bool free = !on && !w.guest, strolls = false; if (on) w.follows = true; var home = free ? FreePlace(w, big, T, out strolls) : me.pos + Dir(me.a + Place_(w, i, n) + (w.guest ? 1.4f * (i + 1) : 0), 1.7f + big); var goal = home; float stop = .35f; bool shoots = T < w.still;
             if (on)
             {
                 var d = w.tg.pos - w.p; d.y = 0; float D = d.magnitude - w.tg.r, want = (w.kind == Nettle_ ? 6 : 8) + (w.tg.boss ? 1.5f : 0); if (D > want + 1) { goal = w.tg.pos; stop = want + w.tg.r; } else goal = w.p; if (!shoots) w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, Yaw(d) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-12 * dt));
@@ -113,11 +113,12 @@ namespace SpireTest
                 else if (!shoots && w.cool <= 0 && D < want + 4)
                 {
                     var f = w.tg; Face(w, f.pos); float k = OwnFury(w) * (f is Duelist ? .3f : 1);
-                    if (Burns(w)) CinderShoots(w, f, T); else if (w.kind == Nettle_) { w.cool = 1.55f / quick; w.still = T + .35f; w.body.Show("thorns"); int m = w.fed > T ? 4 : 3; for (int j = 0; j < m; j++) L(.07f * j, () => { if (Alive(w)) Spine(w, f, 3.1f * k, true); }); Sfx.Play("arrow", .25f, 1.6f, w.p); }
-                    else { float s = w.body.Do("shot", quick); w.cool = 2 / quick; w.still = T + .8f / quick; bool two = w.fed > T; L(Mathf.Max(.1f, s), () => { if (!Alive(w)) return; Light_(w, f, 11.5f * k, true, .2f, two ? 1 : 0); Sfx.Play("cast", .3f, 1.3f, w.p); }); }
+                    if (Burns(w)) CinderShoots(w, f, T); else if (w.kind == Nettle_) { w.cool = 1.55f * Slower / quick; w.still = T + .35f; w.body.Show("thorns"); int m = w.fed > T ? 4 : 3; for (int j = 0; j < m; j++) L(.07f * j, () => { if (Alive(w)) Spine(w, f, 3.1f * k, true); }); Sfx.Play("arrow", .25f, 1.6f, w.p); }
+                    else { float s = w.body.Do("shot", quick); w.cool = 2 * Slower / quick; w.still = T + .8f / quick; bool two = w.fed > T; L(Mathf.Max(.1f, s), () => { if (!Alive(w)) return; Light_(w, f, 11.5f * k, true, .2f, two ? 1 : 0); Sfx.Play("cast", .3f, 1.3f, w.p); }); }
                 }
             }
-            var h = goal - w.p; h.y = 0; float L_ = h.magnitude; if (!shoots && L_ > stop) { float sp = Pets[w.kind].speed; v = Mathf.Min(on ? sp : L_ > 2 ? Mathf.Max(sp, me.speed) * Mathf.Min(2, 1 + (L_ - 2) * .22f) : Mathf.Max(3.2f, me.speed), (L_ - stop) / Mathf.Max(dt, .001f)); w.p += h / L_ * v * dt; w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, Yaw(h) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-12 * dt)); }
+            var h = goal - w.p; h.y = 0; float L_ = h.magnitude; if (!shoots && L_ > stop) { float sp = Pets[w.kind].speed; v = Mathf.Min(on ? sp : strolls ? 1.7f : L_ > 2 ? Mathf.Max(sp, me.speed) * Mathf.Min(2, 1 + (L_ - 2) * .22f) : Mathf.Max(3.2f, me.speed), (L_ - stop) / Mathf.Max(dt, .001f)); w.p += h / L_ * v * dt; w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, Yaw(h) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-12 * dt)); }
+            else if (free && !shoots) Gaze(w, dt);
             Spread(w, i, big, dt); Game.I.Keep(ref w.p); w.p = On(w.p); w.body.Set(w.p, w.a, v, 0, 0, 1, dt); if (w.life - w.t < 2 && Mathf.Repeat(T * 5, 1) < .5f) Fx.Dot(w.p + Vector3.up * .45f * Pets[w.kind].size, .3f, Fx.Hex, .35f); return true;
         }
         static void Spread(Fiend w, int i, float big, float dt) { foreach (var o in fiends) if (o != w && !o.leaping) { var d = w.p - o.p; d.y = 0; float m = d.magnitude, r = big + (o.uncle ? 1.1f : .32f * Pets[o.kind].size); if (m < r) w.p += (m > .01f ? d / m : Dir(i * 2.1f, 1)) * (r - m) * Mathf.Min(1, 8 * dt); } }
@@ -165,7 +166,7 @@ namespace SpireTest
                     {
                         var at = p.Aim(); At(.06f, () => Warn(at, 2.6f * p.mR, .36f)); At(.42f, () =>
                         {
-                            Fx.Shock(at, 3.2f * p.mR, Fx.Hex); Fx.Dust(at, 14, 6); Boom(.6f); p.Around(at, 2.6f, 30, 2, 4.6f, true); foreach (var g in fiends.FindAll(w => w.guest)) Gone(g); int i = 0; if (Burns(W())) Floor_(p, On(at), 3.2f, 3 / Mathf.Max(1, p.mL), 3.5f, 1, true); foreach (int k in Burns(Main) ? new[] { Whelp_ } : Kin(K)) { int c = PetOk(k) ? k : K; Come(c, at + Dir(p.a + 1.2f + i++ * 2.6f, 1.2f), 8 * p.mL, Dm); }
+                            Fx.Shock(at, 3.2f * p.mR, Fx.Hex); Fx.Dust(at, 14, 6); Boom(.6f); p.Around(at, 2.6f, 30, 2, 4.6f, true); foreach (var g in fiends.FindAll(w => w.guest)) Gone(g); int i = 0; if (Burns(W())) Floor_(p, On(at), 3.2f, 3 / Mathf.Max(1, p.mL), 3.5f, 1, true); foreach (int k in Burns(Main) ? new[] { Hush_ } : Kin(K)) { int c = PetOk(k) ? k : K; Come(c, at + Dir(p.a + 1.2f + i++ * 2.6f, 1.2f), 8 * p.mL, Dm); }
                             var u = W(); if (u != null && K == Grudge_) Act(u, "taunt", 1.3f, () => TauntAll(u, u.p, 4, 2.5f, 1));
                         });
                     }
@@ -173,7 +174,7 @@ namespace SpireTest
                 case "wl1_7":
                     At(.2f, () =>
                     {
-                        hideUntil = Fight.T + 6 * p.mL; hideX = p.X; hideKind = K; veilUntil = K == Hush_ ? hideUntil : 0; Fx.Shock(p.pos, 2, Fx.Hex, .35f); Sfx.Play("metal", .6f, .7f); Hud.Note("Thick hide", 1); var w = W(); if (w == null) return;
+                        hideUntil = Fight.T + 6 * p.mL; hideX = p.X; hideKind = K; veilUntil = K == Hush_ ? hideUntil : 0; Fx.Shock(p.pos, 2, Fx.Hex, .35f); Sfx.Play("metal", .6f, .7f); Hud.Note(CalledWith("wl1_7", K) ?? "Thick hide", 1); var w = W(); if (w == null) return;
                         if (K == Whelp_) { p.AddBuff("whelp", 6 * p.mL, 1, 1.25f, 1, 1, 0, 0, 0, false); w.body.Show("glee"); } else if (Burns(w)) CinderHide(p, w, 6 * p.mL); else if (K == Nettle_) w.body.Show("bristle"); else if (K == Hush_) Act(w, "hush", 1.4f, () => { }); else if (K == Grudge_) { Act(w, "guard", 1.3f, () => { }); w.still = Fight.T + .8f; L(.8f, () => w.body.Stop()); } else { w.brace = hideUntil; Act(w, "brace", 1.2f, () => TauntAll(w, w.p, 3.5f, 3, 3)); w.still = Fight.T + 1.2f; L(1.2f, () => w.body.Stop()); }
                     }); return true;
                 case "wl1_8": { var at = p.Aim(); At(.3f, () => { var w = W(); if (w == null) { Back(p, "No pet to call home"); return; } var f = Target(p, 18); if (f != null) at = f.pos; heel = false; Sfx.Play("roar", .5f, 1.5f); if (p.X) { w.hp = w.max; Fx.Burst(w.p + Vector3.up * .6f, 8, Fx.Hex, 2, -3); } OwnHome(p, w, f, On(at)); foreach (var g in fiends.FindAll(q => q.guest && !q.leaping)) { var u = g; Leap_(u, f, at, .36f, 2.2f, () => { u.body.Snap(); p.Around(u.p, 2.2f, 22, 5, 1); Fx.Shock(u.p, 2.4f * p.mR, Fx.Hex, .3f); }); } }); } return true;
@@ -191,7 +192,7 @@ namespace SpireTest
         }
         static void Burst_(Hero p, Vector3 q, float d) { Fx.Shock(q, 2.7f * p.mR, Fx.Hex, .35f); Fx.Burst(q + Vector3.up, 14, Fx.Hex, 6); p.Around(q, 2.6f, d, 6, 1.5f, true); }
         // All of them: who comes to whom
-        static int[] Kin(int k) { return k == Whelp_ ? new[] { Whelp_, Whelp_ } : k == Nettle_ ? new[] { Hush_, Whelp_ } : k == Grudge_ ? new[] { Nettle_, Whelp_ } : k == Cairn_ ? new[] { Grudge_ } : new[] { Hush_, Hush_ }; }
+        static int[] Kin(int k) { return k == Nettle_ ? new[] { Hush_, Grudge_ } : k == Grudge_ ? new[] { Nettle_, Hush_ } : k == Cairn_ ? new[] { Grudge_ } : new[] { Hush_, Hush_ }; }
 
         // Party piece
         static void OwnTrick(Hero p, float part)
@@ -314,7 +315,7 @@ namespace SpireTest
             { "wl1_3", "Both places burst, Whelp bites once more, and you run faster for 2 seconds.", "Your place bursts, and hers for you grows thorns for 3 seconds.", "Where you stood, Grudge splits the ground.", "Where you stood, Cairn stamps: they are dazed and go for him for 4 seconds.", "Where you stood, a picture of you stays. They strike at it for 2 seconds, then it bursts." },
             { "wl1_4", "For 8 seconds Whelp bites 60% faster.", "For 8 seconds Nettle shoots four thorns instead of three, a little faster.", "For 8 seconds Grudge hits 60% harder.", "For 8 seconds blows do Cairn only half the harm.", "For 8 seconds Hush's light jumps on to a second enemy." },
             { "wl1_5", "They land at your feet, and Whelp bites one after the other.", "They land at your feet full of thorns, and burn for 3 seconds.", "They land before Grudge, who sweeps his axe through them.", "They land before Cairn. They are not dazed, they go for him.", "They land in one heap 4 m before you, dazed longer and slowed." },
-            { "wl1_6", "Two more whelps come for 8 seconds, each with teeth of its own.", "Hush and Whelp come for 8 seconds.", "Nettle and Whelp come for 8 seconds, and Grudge calls one enemy to him.", "Grudge comes for 8 seconds: two who can stand in the way.", "Two shades of Hush come for 8 seconds and shoot from three sides." },
+            { "wl1_6", "Two more whelps come for 8 seconds, each with teeth of its own.", "Hush and Grudge come for 8 seconds.", "Nettle and Hush come for 8 seconds, and Grudge calls one enemy to him.", "Grudge comes for 8 seconds: two who can stand in the way.", "Two shades of Hush come for 8 seconds and shoot from three sides." },
             { "wl1_7", "Whelp takes 25% of every blow meant for you, and you run 25% faster.", "Nettle takes 30%, and whoever strikes you gets three thorns.", "Grudge takes 40%, and every blow makes his next one half as hard again, three times at most.", "Cairn takes half, braces himself, and calls three enemies to him.", "Hush swallows nearly all of the first blow, and 20% of every other one." },
             { "wl1_8", "Whelp leaps at your enemy and lands with a burst.", "Nettle stays, but her thorns come back to her through everybody in between.", "Grudge leaps on your enemy, and then before you: two blows.", "Cairn flies apart, and the pieces go through your enemies to your side. Those near you go for him.", "Hush is beside you at once. She takes from everybody round your enemy and gives it to you as health." },
             { "wl1_9", "Whelp runs round it and drives them in.", "Nettle lines it with thorns, and every snap hurts more.", "Grudge leaps in with the last bite.", "Cairn stands in it and calls everybody within 8 m.", "Hush makes it pull twice as hard and slows them by half." },
@@ -335,6 +336,7 @@ namespace SpireTest
         {
             int k = !PetsOwn ? -2 : PetOut >= 0 ? PetOut : wish >= 0 && PetRests(wish) > 0 ? wish : -1; SkillD[] S; bool cin = k == Nettle_ && CinderOn; int key = CinderOn && k >= 0 ? k + 50 : k; if (key == saidFor || !made.TryGetValue(1, out S) || S == null) return; saidFor = key; var W = Ways.Of(Cls, 1); foreach (var s in S)
             {
+                { var o = W != null ? Array.Find(W.skills, q => q.move == s.move) : null; if (o != null) s.name = o.name; string[] w; if (Words.TryGetValue(s.move, out w) && w[0] != null) s.name = w[0]; if (k > 0) s.name = CalledWith(s.move, k) ?? s.name; }
                 if (k == -2) { if (W != null) { var o = Array.Find(W.skills, q => q.move == s.move); if (o != null) s.desc = o.desc; } Reword(s); Whole(s, W); continue; } string a; if (!Before_.TryGetValue(s.move, out a)) continue; string b = null; if (k < 0) Alone.TryGetValue(s.move, out b); else if (cin) CinderSays.TryGetValue(s.move, out b); else for (int i = 0; i < Says.GetLength(0); i++) if (Says[i, 0] == s.move) b = Says[i, k + 1]; if (CinderOn && b != null) b = b.Replace("Nettle", "Cinder"); s.desc = a + " " + b;
                 if (s.mods.Length < 3) continue; if (s.move == "wl1_9") s.mods[2].t = "Whoever is there at the last bite is dazed."; if (s.move == "wl1_4") s.mods[1].t = "You gain 12 health instead of giving any."; if (s.move == "wl1_5") s.mods[2].t = k == Cairn_ ? "They go for him 2 seconds longer." : "They are dazed twice as long."; if (s.move == "wl1_6") s.mods[2].t = "The throw and those who come do 25% more damage.";
             }

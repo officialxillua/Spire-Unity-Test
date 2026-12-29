@@ -2,6 +2,7 @@
 // His axe broke once. The Warlock's light holds the edge to the rest of it, and the same light runs in the cracks of his iron. That is what binds him, and he keeps count.
 // One skin over bones, like the heroes, so that elbows and knees bend round. The shape was sculpted outside and lies in Resources/SpirePets/grudge.bytes; paint and colours are the game's own.
 // Every movement is made: keys on a time line (Clips), the axe leads and the hands go where it is, the feet stay where they are put. Nothing is left to physics but the lag of cloth, hair and tail.
+// Two looks on the same bones and moves: grudge_wild.bytes (bare and horned, all violet, with the body and face of our heroes: that skin is a second block in the file, painted by their own shader, as Cinder's is) and the first one, grudge.bytes. Which one: WarlockWays.GrudgeWild in WarlockGrudge.cs.
 // He faces +z, his right is +x, lengths are metres. 2.33 m to the crown, 2.53 m to the tips of the horns.
 using System;
 using System.Collections.Generic;
@@ -17,20 +18,42 @@ namespace SpireTest
         const float UpA = .37f, LoA = .35f, UpL = .55f, LoL = .54f, Ankle = .11f, Ball = .13f, Ref = .35f, Blade = 1.44f;
 
         // ---- the sculpted shape ----
-        static Vector3[] J; static Mesh mesh; static List<Vector3> P, N; static List<Vector4> T4, U; static List<Color32> C; static BoneWeight[] W; static List<int> I;
-        static bool Load()
+        static Vector3[] J; // the same bones for both looks
+        static readonly DemonShape[] shapes = { new DemonShape("grudge"), new DemonShape("grudge_wild") }; readonly DemonShape shape = shapes[WarlockWays.GrudgeWild ? 1 : 0]; bool Wild { get { return shape == shapes[1]; } }
+        static readonly Color Violet = new Color(.52f, .28f, 1); Color Hue { get { return Wild ? Violet : Fx.Hex; } }
+        class DemonShape
+        {
+        readonly string file; public Mesh mesh; public List<Vector3> P, N; public List<Vector4> T4, U; public List<Color32> C; public BoneWeight[] W; public List<int> I; public Mesh bare; public List<Vector3> P2 = new List<Vector3>(), N2 = new List<Vector3>(); public List<Vector4> T2 = new List<Vector4>(), R2 = new List<Vector4>(); public BoneWeight[] W2; public List<int> I2 = new List<int>(); Vector4 face; Material paint; public DemonShape(string file) { this.file = file; }
+        public bool Load()
         {
             if (mesh) return true; if (P == null)
             {
-                var ta = Resources.Load<TextAsset>("SpirePets/grudge"); if (!ta) { Debug.LogError("Spire: Resources/SpirePets/grudge.bytes is missing"); return false; }
+                var ta = Resources.Load<TextAsset>("SpirePets/" + file); if (!ta) { Debug.LogError("Spire: Resources/SpirePets/" + file + ".bytes is missing"); return false; }
                 var d = ta.bytes; int o = 0; Func<int> Int = () => { o += 4; return BitConverter.ToInt32(d, o - 4); }; Func<float> F = () => { o += 4; return BitConverter.ToSingle(d, o - 4); }; Func<Vector3> V = () => { float x = F(), y = F(), z = F(); return new Vector3(x, y, z); }; if (Int() != 0x31474452) return false; int nv = Int(), ni = Int(), nb = Int(); J = new Vector3[nb]; for (int i = 0; i < nb; i++) J[i] = V();
                 P = new List<Vector3>(nv); N = new List<Vector3>(nv); T4 = new List<Vector4>(nv); U = new List<Vector4>(nv); C = new List<Color32>(nv); W = new BoneWeight[nv]; I = new List<int>(ni);
                 for (int i = 0; i < nv; i++) { P.Add(V()); N.Add(new Vector3((sbyte)d[o], (sbyte)d[o + 1], (sbyte)d[o + 2]).normalized); U.Add(new Vector4(d[o + 3], 0, 0, 0)); var s = new Vector3((sbyte)d[o + 4], (sbyte)d[o + 5], (sbyte)d[o + 6]).normalized; T4.Add(new Vector4(s.x, s.y, s.z, 1)); C.Add(new Color32 { r = d[o + 8], g = d[o + 9], b = d[o + 10], a = d[o + 11] }); W[i] = new BoneWeight { boneIndex0 = d[o + 12], boneIndex1 = d[o + 13], boneIndex2 = d[o + 14], boneIndex3 = d[o + 15], weight0 = d[o + 16] / 255f, weight1 = d[o + 17] / 255f, weight2 = d[o + 18] / 255f, weight3 = d[o + 19] / 255f }; o += 20; }
                 for (int i = 0; i < ni; i++, o += 2) I.Add(BitConverter.ToUInt16(d, o));
+                if (o + 28 <= d.Length && Int() == 0x4e4b5343)
+                {
+                    nv = Int(); ni = Int(); face = new Vector4(F(), F(), F(), F()); W2 = new BoneWeight[nv];
+                    for (int i = 0; i < nv; i++) { P2.Add(V()); var a = V(); R2.Add(new Vector4(a.x, a.y, a.z, F())); N2.Add(new Vector3((sbyte)d[o], (sbyte)d[o + 1], (sbyte)d[o + 2]).normalized); var s = new Vector3((sbyte)d[o + 4], (sbyte)d[o + 5], (sbyte)d[o + 6]).normalized; T2.Add(new Vector4(s.x, s.y, s.z, 1)); o += 8; W2[i] = new BoneWeight { boneIndex0 = d[o], boneIndex1 = d[o + 1], boneIndex2 = d[o + 2], boneIndex3 = d[o + 3], weight0 = d[o + 4] / 255f, weight1 = d[o + 5] / 255f, weight2 = d[o + 6] / 255f, weight3 = d[o + 7] / 255f }; o += 8; }
+                    for (int i = 0; i < ni; i++, o += 2) I2.Add(BitConverter.ToUInt16(d, o));
+                }
             }
-            mesh = Fresh("grudge"); return true;
+            mesh = Fresh(file); if (I2.Count > 0) bare = Bare(file + " skin"); return true;
         }
-        static Mesh Fresh(string name) { var m = new Mesh { name = name }; m.SetVertices(P); m.SetNormals(N); m.SetTangents(T4); m.SetColors(C); m.SetUVs(0, U); m.SetUVs(1, P); m.SetUVs(2, N); m.boneWeights = W; m.SetTriangles(I, 0); var b = new Matrix4x4[J.Length]; for (int i = 0; i < b.Length; i++) b[i] = Matrix4x4.Translate(-J[i]); m.bindposes = b; m.RecalculateBounds(); return m; }
+        public Mesh Bare(string name) { var m = new Mesh { name = name }; m.SetVertices(P2); m.SetNormals(N2); m.SetTangents(T2); m.SetUVs(0, R2); m.boneWeights = W2; m.SetTriangles(I2, 0); var b = new Matrix4x4[J.Length]; for (int i = 0; i < b.Length; i++) b[i] = Matrix4x4.Translate(-J[i]); m.bindposes = b; m.RecalculateBounds(); return m; }
+        // what the creator of people sets for a hero (Figure.Paint), chosen for him. His eyes are light and lie on the face as a shape of their own
+        public Material Paint
+        {
+            get
+            {
+                if (paint) return paint; var m = paint = new Material(Mats.Get("SpirePerson")) { name = "Grudge skin" }; m.SetTexture("_Parts", People.Parts); m.SetVector("_SkinC", People.Ink("#6846b6")); m.SetVector("_EyeC", People.Ink("#c79bff")); m.SetVector("_HairC", People.Ink("#1b1230")); m.SetVector("_Pick", new Vector4(1, 1, 2, 0)); m.SetVector("_Face0", new Vector4(face.x, face.y, face.z, 0)); m.SetFloat("_BrowY", face.w); m.SetFloat("_Musc", 1); m.SetFloat("_Male", 1); m.SetFloat("_Age", .35f);
+                m.SetVector("_MkL", new Vector4(.24f, .13f, .42f, .60f)); return m;
+            }
+        }
+        public Mesh Fresh(string name) { var m = new Mesh { name = name }; m.SetVertices(P); m.SetNormals(N); m.SetTangents(T4); m.SetColors(C); m.SetUVs(0, U); m.SetUVs(1, P); m.SetUVs(2, N); m.boneWeights = W; m.SetTriangles(I, 0); var b = new Matrix4x4[J.Length]; for (int i = 0; i < b.Length; i++) b[i] = Matrix4x4.Translate(-J[i]); m.bindposes = b; m.RecalculateBounds(); return m; }
+        }
 
         // ---- a pose is a row of numbers ----
         // hips: place and turn. belly, chest: turn against the piece below. head: turn as seen from the ground. axe: the place on the haft .35 from its butt, and its turn. rs, ls: where on the haft the hands are. on: the left hand holds it (1) or is free (0) at wrist. feet: place, heel up in degrees, turned out. up: he leaves the ground. held: the axe goes with the chest
@@ -173,13 +196,14 @@ namespace SpireTest
         static Clip ClipOf(string n) { if (clips.Count == 0) for (int i = 0; i < keys.Length; i += 2) clips[keys[i]] = new Clip(keys[i], keys[i + 1], stand); Clip c; clips.TryGetValue(n, out c); return c; }
 
         // ---- who he is just now ----
-        readonly SkinnedMeshRenderer skin; readonly Transform[] b = new Transform[Bones]; readonly Vector3[] p = new Vector3[Bones]; readonly Quaternion[] q = new Quaternion[Bones];
+        readonly SkinnedMeshRenderer skin, skin2; readonly Transform[] b = new Transform[Bones]; readonly Vector3[] p = new Vector3[Bones]; readonly Quaternion[] q = new Quaternion[Bones];
         readonly float[] now = (float[])stand.Clone(), from = new float[Count], way = new float[Count], go_ = new float[Count]; string source = "way"; float mix = 9, mixFor = .15f;
-        int mode; float t, step, amp, run, going, shake, hitAt, turnWas, lean, wound = -1, held, swing, clip0; bool begun, snapped, flew; int next; string blow = "cut"; Mesh torn; float[] when; Vector3 lastRoot; Quaternion lastTurn = Quaternion.identity;
+        int mode; float t, step, amp, run, going, shake, hitAt, turnWas, lean, wound = -1, held, swing, clip0; bool begun, snapped, flew; int next; string blow = "cut"; Mesh torn, torn2; float[] when, when2; Vector3 lastRoot; Quaternion lastTurn = Quaternion.identity;
 
         public DemonBody(bool whole = false)
         {
-            root = new GameObject("Grudge").transform; if (!Load()) return; for (int i = 0; i < Bones; i++) { b[i] = new GameObject("bone" + i).transform; b[i].SetParent(root, false); } var g = new GameObject("skin"); g.transform.SetParent(root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = Mats.Actor; skin.bones = b; skin.rootBone = root; skin.quality = SkinQuality.Bone4; skin.sharedMesh = mesh; skin.localBounds = new Bounds(new Vector3(0, 1.3f, 0), new Vector3(5, 5, 5)); skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; own.Add(skin);
+            root = new GameObject("Grudge").transform; if (!shape.Load()) return; for (int i = 0; i < Bones; i++) { b[i] = new GameObject("bone" + i).transform; b[i].SetParent(root, false); } var g = new GameObject("skin"); g.transform.SetParent(root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = Mats.Actor; skin.bones = b; skin.rootBone = root; skin.quality = SkinQuality.Bone4; skin.sharedMesh = shape.mesh; skin.localBounds = new Bounds(new Vector3(0, 1.3f, 0), new Vector3(5, 5, 5)); skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; own.Add(skin);
+            if (shape.bare) { g = new GameObject("bare skin"); g.transform.SetParent(root, false); skin2 = g.AddComponent<SkinnedMeshRenderer>(); skin2.sharedMaterial = shape.Paint; skin2.bones = b; skin2.rootBone = root; skin2.quality = SkinQuality.Bone4; skin2.sharedMesh = shape.bare; skin2.localBounds = skin.localBounds; skin2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; own.Add(skin2); }
             MakeRows(); if (!whole) { mode = 1; Do("call"); }
         }
         public override bool Ready { get { return mode == 0 && (act == null || act.name != "call"); } }
@@ -190,7 +214,7 @@ namespace SpireTest
         public override void Snap() { snapped = true; } public override void Hurt() { hurt = .14f; shake = 1; hitAt = clock; }
         /// sends him away. Beaten (Do("fall")) he kneels and goes to dust, otherwise he bows and sinks into the circle he came from
         public override void Leave() { if (!root || !skin) { Destroy(); return; } if (mode != 6) Do("leave"); float l = mode == 6 ? Falling : Going; var at = root.position - Vector3.up * lifted; float yaw = turnWas; Last(l, dt => Set(at, yaw, 0, 0, 0, 1, dt)); } float lifted;
-        public override void Destroy() { base.Destroy(); if (torn) UnityEngine.Object.Destroy(torn); torn = null; }
+        public override void Destroy() { base.Destroy(); if (torn) UnityEngine.Object.Destroy(torn); if (torn2) UnityEngine.Object.Destroy(torn2); torn = torn2 = null; }
 
         // ---- standing and going ----
         void Way(float v, float dt, float[] o)
@@ -311,30 +335,32 @@ namespace SpireTest
         readonly List<int> left = new List<int>(); readonly List<Color32> burn = new List<Color32>();
         void Dust_(float k)
         {
+            var P = shape.P; var I = shape.I;
             if (k <= 0 || !skin) return; if (when == null)
             {
-                torn = Fresh("grudge dust"); torn.MarkDynamic(); skin.sharedMesh = torn; when = new float[I.Count / 3]; float hi = .1f; var h = new float[P.Count]; for (int i = 0; i < h.Length; i++) { h[i] = Posed(i).y; hi = Mathf.Max(hi, h[i]); } for (int i = 0; i < when.Length; i++) { var c = P[I[i * 3]]; float n = Mathf.Sin(c.x * 41 + c.z * 23) * Mathf.Sin(c.y * 37 + c.x * 19) * .5f + .5f, m = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1); when[i] = (1 - h[I[i * 3]] / hi) * .70f + .20f * n + .05f * m; }
+                torn = shape.Fresh("grudge dust"); torn.MarkDynamic(); skin.sharedMesh = torn; when = new float[I.Count / 3]; float hi = .1f; var h = new float[P.Count]; for (int i = 0; i < h.Length; i++) { h[i] = Posed(i).y; hi = Mathf.Max(hi, h[i]); } for (int i = 0; i < when.Length; i++) { var c = P[I[i * 3]]; float n = Mathf.Sin(c.x * 41 + c.z * 23) * Mathf.Sin(c.y * 37 + c.x * 19) * .5f + .5f, m = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1); when[i] = (1 - h[I[i * 3]] / hi) * .70f + .20f * n + .05f * m; }
+                if (skin2) { var Q2 = shape.P2; var K2 = shape.I2; torn2 = shape.Bare("grudge skin, dust"); torn2.MarkDynamic(); skin2.sharedMesh = torn2; when2 = new float[K2.Count / 3]; for (int i = 0; i < when2.Length; i++) { int j = K2[i * 3]; var c = Q2[j]; float n = Mathf.Sin(c.x * 41 + c.z * 23) * Mathf.Sin(c.y * 37 + c.x * 19) * .5f + .5f, m = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1); when2[i] = (1 - Posed(c, shape.W2[j]).y / hi) * .70f + .20f * n + .05f * m; } }
             }
-            left.Clear(); burn.Clear(); burn.AddRange(C); var pink = new Color(1, .42f, .78f, 1); Color32 hot = pink; int sparks = 0; for (int i = 0; i < when.Length; i++) { if (when[i] < k) { if (when[i] > k - .022f && i % 61 == 0 && sparks++ < 5) Fx.Burst(World(Posed(I[i * 3])), 1, Fx.Hex, .7f, -1.6f, .9f, .05f); continue; } for (int j = 0; j < 3; j++) { left.Add(I[i * 3 + j]); if (when[i] < k + .035f) burn[I[i * 3 + j]] = hot; } } torn.SetColors(burn); torn.SetTriangles(left, 0);
+            left.Clear(); burn.Clear(); burn.AddRange(shape.C); var pink = Wild ? new Color(.62f, .42f, 1, 1) : new Color(1, .42f, .78f, 1); Color32 hot = pink; int sparks = 0; for (int i = 0; i < when.Length; i++) { if (when[i] < k) { if (when[i] > k - .022f && i % 61 == 0 && sparks++ < 5) Fx.Burst(World(Posed(I[i * 3])), 1, Hue, .7f, -1.6f, .9f, .05f); continue; } for (int j = 0; j < 3; j++) { left.Add(I[i * 3 + j]); if (when[i] < k + .035f) burn[I[i * 3 + j]] = hot; } } torn.SetColors(burn); torn.SetTriangles(left, 0); if (skin2) { left.Clear(); for (int i = 0; i < when2.Length; i++) if (when2[i] >= k) for (int j = 0; j < 3; j++) left.Add(shape.I2[i * 3 + j]); torn2.SetTriangles(left, 0); }
         }
-        Vector3 Posed(int i) { var w = W[i]; var v = P[i]; return (p[w.boneIndex0] + q[w.boneIndex0] * (v - J[w.boneIndex0])) * w.weight0 + (p[w.boneIndex1] + q[w.boneIndex1] * (v - J[w.boneIndex1])) * w.weight1 + (p[w.boneIndex2] + q[w.boneIndex2] * (v - J[w.boneIndex2])) * w.weight2 + (p[w.boneIndex3] + q[w.boneIndex3] * (v - J[w.boneIndex3])) * w.weight3; }
+        Vector3 Posed(int i) { return Posed(shape.P[i], shape.W[i]); } Vector3 Posed(Vector3 v, BoneWeight w) { return (p[w.boneIndex0] + q[w.boneIndex0] * (v - J[w.boneIndex0])) * w.weight0 + (p[w.boneIndex1] + q[w.boneIndex1] * (v - J[w.boneIndex1])) * w.weight1 + (p[w.boneIndex2] + q[w.boneIndex2] * (v - J[w.boneIndex2])) * w.weight2 + (p[w.boneIndex3] + q[w.boneIndex3] * (v - J[w.boneIndex3])) * w.weight3; }
 
         // ---- light and dust, which hurt nobody ----
         void Moment(string n)
         {
-            var c = World(p[Axe] + q[Axe] * new Vector3(0, Blade, .38f)); c.y = root.position.y; if (n == "cleave") { Fx.Dust(c, 12, 4); Fx.Shock(c, 1.3f, Fx.Hex, .32f); Sfx.Play("boom", .35f, 1.2f, c); } else if (n == "leap") { shake = .25f; Fx.Dust(c, 18, 6); Fx.Shock(c, 2.4f, Fx.Hex, .42f); Sfx.Play("boom", .6f, .95f, c); } else if (n == "cut" || n == "sweep") Sfx.Play("whoosh", n == "sweep" ? .7f : .5f, n == "sweep" ? .62f : .85f, c);
-            else if (n == "taunt") { var g = World(p[Axe]); Fx.Dust(g, 8, 3); Fx.Shock(g, 2.6f, Fx.Hex, .55f); Sfx.Play("metal", .5f, .6f, g); } else if (n == "power") { Fx.Flash(Muzzle, .6f, Fx.Hex); Fx.Shock(root.position, 3, Fx.Hex, .6f); } else if (n == "mark") Fx.Flash(Muzzle, .35f, Fx.Hex); else if (n == "fall") Fx.Dust(World(new Vector3(.18f, 0, .05f)), 9, 2.5f); else if (n == "guard") Fx.Flash(Muzzle, .25f, Fx.Hex);
+            var c = World(p[Axe] + q[Axe] * new Vector3(0, Blade, .38f)); c.y = root.position.y; if (n == "cleave") { Fx.Dust(c, 12, 4); Fx.Shock(c, 1.3f, Hue, .32f); Sfx.Play("boom", .35f, 1.2f, c); } else if (n == "leap") { shake = .25f; Fx.Dust(c, 18, 6); Fx.Shock(c, 2.4f, Hue, .42f); Sfx.Play("boom", .6f, .95f, c); } else if (n == "cut" || n == "sweep") Sfx.Play("whoosh", n == "sweep" ? .7f : .5f, n == "sweep" ? .62f : .85f, c);
+            else if (n == "taunt") { var g = World(p[Axe]); Fx.Dust(g, 8, 3); Fx.Shock(g, 2.6f, Hue, .55f); Sfx.Play("metal", .5f, .6f, g); } else if (n == "power") { Fx.Flash(Muzzle, .6f, Hue); Fx.Shock(root.position, 3, Hue, .6f); } else if (n == "mark") Fx.Flash(Muzzle, .35f, Hue); else if (n == "fall") Fx.Dust(World(new Vector3(.18f, 0, .05f)), 9, 2.5f); else if (n == "guard") Fx.Flash(Muzzle, .25f, Hue);
         }
         readonly Vector3[] trail = new Vector3[24]; readonly float[] trailA = new float[24]; int trailN; Vector3 tipWas; bool tipKnown;
         void Shine(Vector3 at, float dt)
         {
-            float gone = mode == 6 ? Mathf.Clamp01((t - 1.15f) / 1.0f) : 0, on = 1 - gone, pulse = .8f + .2f * Mathf.Sin(clock * 2.4f), gl = now[pGlow]; Fx.Dot(World(p[Chest] + q[Chest] * new Vector3(.02f, .235f, .20f)), .13f + .10f * gl, Fx.Hex, (.30f + .25f * gl) * pulse * on); var m = p[Axe] + q[Axe] * new Vector3(0, Blade, .27f); Fx.Dot(World(m), .26f + .20f * gl, Fx.Hex, (.22f + .38f * gl) * pulse * on); if (mode == 0) for (int s = -1; s <= 1; s += 2) Fx.Dot(World(p[Head] + q[Head] * new Vector3(s * .036f, .115f, .108f)), .040f + .02f * gl, Fx.Hex, .35f + .3f * gl);
+            float gone = mode == 6 ? Mathf.Clamp01((t - 1.15f) / 1.0f) : 0, on = 1 - gone, pulse = .8f + .2f * Mathf.Sin(clock * 2.4f), gl = now[pGlow]; Fx.Dot(World(p[Chest] + q[Chest] * new Vector3(.02f, .235f, .20f)), .13f + .10f * gl, Hue, (.30f + .25f * gl) * pulse * on); var m = p[Axe] + q[Axe] * new Vector3(0, Blade, .27f); Fx.Dot(World(m), .26f + .20f * gl, Hue, (.22f + .38f * gl) * pulse * on); if (mode == 0) for (int s = -1; s <= 1; s += 2) Fx.Dot(World(p[Head] + q[Head] * (Wild ? new Vector3(s * .046f, .090f, .088f) : new Vector3(s * .036f, .115f, .108f))), .040f + .02f * gl, Hue, .35f + .3f * gl);
             // the trace of the edge, only where it is fast
-            var tip = World(p[Axe] + q[Axe] * new Vector3(0, Blade + .05f, .40f)); if (dt > 1e-4f) { float sp = tipKnown ? (tip - tipWas).magnitude / dt : 0; tipKnown = true; tipWas = tip; for (int i = trail.Length - 1; i > 0; i--) { trail[i] = trail[i - 1]; trailA[i] = trailA[i - 1] - dt * 5.5f; } trail[0] = tip; trailA[0] = source == "way" || mode == 1 || sp > 90 ? 0 : S(7, 15, sp); trailN = Mathf.Min(trailN + 1, trail.Length); } for (int i = 0; i + 1 < trailN; i++) if (trailA[i + 1] > 0 && trailA[i] > 0) Fx.Strip(trail[i], trail[i + 1], .15f * trailA[i], .15f * trailA[i + 1], Fx.Hex, .34f * trailA[i], .34f * trailA[i + 1]);
+            var tip = World(p[Axe] + q[Axe] * new Vector3(0, Blade + .05f, .40f)); if (dt > 1e-4f) { float sp = tipKnown ? (tip - tipWas).magnitude / dt : 0; tipKnown = true; tipWas = tip; for (int i = trail.Length - 1; i > 0; i--) { trail[i] = trail[i - 1]; trailA[i] = trailA[i - 1] - dt * 5.5f; } trail[0] = tip; trailA[0] = source == "way" || mode == 1 || sp > 90 ? 0 : S(7, 15, sp); trailN = Mathf.Min(trailN + 1, trail.Length); } for (int i = 0; i + 1 < trailN; i++) if (trailA[i + 1] > 0 && trailA[i] > 0) Fx.Strip(trail[i], trail[i + 1], .15f * trailA[i], .15f * trailA[i + 1], Hue, .34f * trailA[i], .34f * trailA[i + 1]);
             // while light gathers in the axe, it comes from all sides
-            if (act != null && act.name == "power" && actT < act.moment) for (int i = 0; i < 6; i++) { float u = Mathf.Repeat(clock * 1.7f + i / 6f, 1), g = i * 2.4f; var o = World(m) + new Vector3(Mathf.Sin(g), .5f * Mathf.Cos(i * 1.7f), Mathf.Cos(g)) * (1.1f * (1 - u)); Fx.Strip(o, Vector3.Lerp(o, World(m), .25f), .004f, .030f, Fx.Hex, 0, .8f * u * gl); }
-            if (act != null && act.name == "guard" && gl > .05f) for (int i = 0; i < 7; i++) { float x = (i - 3) * .17f; Fx.Strip(World(new Vector3(x, .25f + .5f * x * x, .78f - x * x * .5f)), World(new Vector3(x, 1.95f - .5f * x * x, .78f - x * x * .5f)), .085f, .085f, Fx.Hex, .05f * gl, .22f * gl); }
-            float ring = act == null ? 0 : act.name == "call" ? S(0, .15f, actT) * (1 - S(1.0f, 1.45f, actT)) : act.name == "leave" ? S(.15f, .45f, actT) * (1 - S(1.0f, 1.15f, actT)) : 0; if (ring > 0) { var g = at + Vector3.up * .05f; Fx.Ring(g, .86f * ring, .95f * ring, Fx.Hex, .9f * ring, .9f * ring); Fx.Ring(g, 0, .9f * ring, Fx.Hex, .15f * ring, .5f * ring); for (int i = 0; i < 6; i++) { float a = clock * .8f + i * 1.047f; Fx.Ring(g, 1.0f * ring, 1.10f * ring, Fx.Hex, .8f * ring, 0, true, a, .6f); } }
+            if (act != null && act.name == "power" && actT < act.moment) for (int i = 0; i < 6; i++) { float u = Mathf.Repeat(clock * 1.7f + i / 6f, 1), g = i * 2.4f; var o = World(m) + new Vector3(Mathf.Sin(g), .5f * Mathf.Cos(i * 1.7f), Mathf.Cos(g)) * (1.1f * (1 - u)); Fx.Strip(o, Vector3.Lerp(o, World(m), .25f), .004f, .030f, Hue, 0, .8f * u * gl); }
+            if (act != null && act.name == "guard" && gl > .05f) for (int i = 0; i < 7; i++) { float x = (i - 3) * .17f; Fx.Strip(World(new Vector3(x, .25f + .5f * x * x, .78f - x * x * .5f)), World(new Vector3(x, 1.95f - .5f * x * x, .78f - x * x * .5f)), .085f, .085f, Hue, .05f * gl, .22f * gl); }
+            float ring = act == null ? 0 : act.name == "call" ? S(0, .15f, actT) * (1 - S(1.0f, 1.45f, actT)) : act.name == "leave" ? S(.15f, .45f, actT) * (1 - S(1.0f, 1.15f, actT)) : 0; if (ring > 0) { var g = at + Vector3.up * .05f; Fx.Ring(g, .86f * ring, .95f * ring, Hue, .9f * ring, .9f * ring); Fx.Ring(g, 0, .9f * ring, Hue, .15f * ring, .5f * ring); for (int i = 0; i < 6; i++) { float a = clock * .8f + i * 1.047f; Fx.Ring(g, 1.0f * ring, 1.10f * ring, Hue, .8f * ring, 0, true, a, .6f); } }
             Fx.Ring(new Vector3(at.x, at.y + .04f, at.z), 0, .50f, new Color(.12f, .06f, .16f), .45f * on * (now[pUp] < -.1f ? .3f : 1), 0, false);
         }
     }

@@ -11,7 +11,7 @@ namespace SpireTest
         // half a ball: the open side is where the two halves of the mouth meet
         static void Half(Wild.Clay c, bool upper, float w, float h, float d, string a, string b) { var p = new float[14]; for (int i = 0; i < 7; i++) { float g = i / 6f * Mathf.PI / 2; float x = upper ? Mathf.Cos(g) : Mathf.Sin(g), y = upper ? Mathf.Sin(g) : -Mathf.Cos(g); p[i * 2] = x + .0001f; p[i * 2 + 1] = y; } c.Turn(p, 18, Matrix4x4.Scale(new Vector3(w, h, d)), upper ? a : b, upper ? b : a, .02f, 3); }
         static void Teeth(Wild.Clay c, bool upper, float w, float d, int n, float h) { for (int i = 0; i < n; i++) { float g = ((i + .5f) / n - .5f) * 3.0f; c.Turn(new[] { .045f, 0, .032f, h * .55f, .001f, h * (i % 2 > 0 ? 1 : .72f) }, 5, At(Mathf.Sin(g) * w * .88f, 0, Mathf.Cos(g) * d * .88f, upper ? 180 : 0), "#fff3dc", "#fffaf0"); } }
-        // 0 Whelp: the first of them all, round and small, two horns, big eyes. 1 Nettle: narrow, spines down the back, long teeth. 2 Scruff: round, tufts for ears. 3 Gullet: mostly mouth
+        // 0 Whelp (no longer called by the Warlock; kept for the pets in houses, do not take him out): the first of them all, round and small, two horns, big eyes. 1 Nettle: narrow, spines down the back, long teeth. 2 Scruff: round, tufts for ears. 3 Gullet: mostly mouth
         static readonly string[] Dark = { "#5a1c56", "#7a1236", "#5a1c56", "#3b1442" }, Light = { "#c4479e", "#ec4a78", "#c4479e", "#8a2f7c" }; static readonly Vector3[] Size_ = { new Vector3(.30f, .30f, .29f), new Vector3(.22f, .29f, .27f), new Vector3(.30f, .30f, .29f), new Vector3(.30f, .30f, .29f) };
         static void Make(int k)
         {

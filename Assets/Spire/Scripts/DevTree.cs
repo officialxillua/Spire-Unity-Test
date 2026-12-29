@@ -95,7 +95,7 @@ namespace SpireTest
         static string Say(int[] a) { return string.Join(",", Array.ConvertAll(a, v => v.ToString())); }
         static bool Same(int[] a, int[] b) { for (int i = 0; i < b.Length; i++) if (a[i] != b[i]) return false; return true; }
         static void Learn(Hero h) { Array.Copy(h.own, real, 11); Array.Copy(h.slots, slots, 10); }
-        static void Give(Hero h) { if (h.c != plain && plain != null && h.c.id == plain.id) h.c = plain; if (!Same(h.own, real)) Array.Copy(real, h.own, 11); if (!Same(h.slots, slots)) Array.Copy(slots, h.slots, 10); }
+        static void Give(Hero h) { if (h.c != plain && plain != null && h.c.id == plain.id) h.c = plain; if (!Same(h.own, real)) Array.Copy(real, h.own, 11); for (int i = 11; i < h.own.Length; i++) h.own[i] = -1; if (!Same(h.slots, slots)) Array.Copy(slots, h.slots, 10); }
         // what was written of the numbers he only carries is written over again
         static void Mend() { if (home == "") return; string o = Say(real), s = Say(slots); bool bad = false; if (PlayerPrefs.HasKey(home + "own") && PlayerPrefs.GetString(home + "own") != o) { PlayerPrefs.SetString(home + "own", o); bad = true; } if (PlayerPrefs.HasKey(home + "slots") && PlayerPrefs.GetString(home + "slots") != s) { PlayerPrefs.SetString(home + "slots", s); bad = true; } if (bad) PlayerPrefs.Save(); }
         static void Note() { string v = home + "|" + Say(real) + "|" + Say(slots); if (PlayerPrefs.GetString(Copy, "") != v) { PlayerPrefs.SetString(Copy, v); PlayerPrefs.Save(); } }
@@ -106,16 +106,19 @@ namespace SpireTest
             lists.Clear(); all.Clear(); bits.Clear(); pics.Clear(); old.Clear(); cls = home = ""; E = null; build = null; oneRead = false; OneTree.Forget(); plain = mine = null; seen = null; held = Mixing = leaving = false; Whole = 0; text = null; shown = false; readAt = -9;
             var q = PlayerPrefs.GetString(Copy, "").Split('|'); if (q.Length == 3 && q[0] != "") { if (PlayerPrefs.HasKey(q[0] + "own")) PlayerPrefs.SetString(q[0] + "own", q[1]); if (PlayerPrefs.HasKey(q[0] + "slots")) PlayerPrefs.SetString(q[0] + "slots", q[2]); PlayerPrefs.DeleteKey(Copy); PlayerPrefs.Save(); }
         }
+        static int boxed = -1;
         static void Carry(Hero h)
         {
-            var K = Now; if (mine == null || mineDuel != (One && Duel.On))
+            var K = Now; if (mine == null || mineDuel != (One && Duel.On) || boxed != Boxes.Turned)
             {
-                mineDuel = One && Duel.On; var old = h.c.skills; var wait = (float[])h.ready.Clone(); mine = (ClassD)typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(plain, null); mine.skills = (SkillD[])plain.skills.Clone();
+                mineDuel = One && Duel.On; boxed = Boxes.Turned; var old = h.c.skills; var wait = (float[])h.ready.Clone(); mine = (ClassD)typeof(object).GetMethod("MemberwiseClone", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(plain, null); mine.skills = (SkillD[])plain.skills.Clone();
                 // a key keeps what lies on it, and what lies on it keeps its waiting time: nothing gets ready sooner by moving it about
                 for (int i = 0; i < 10; i++) { var s = One ? build.Ranked(K[i], mineDuel) : Skill(K[i]); if (s == null) { h.ready[i] = 0; continue; } int o = Array.FindIndex(old, q => q.move == s.move); h.ready[i] = o >= 0 && o < wait.Length ? wait[o] : 0; mine.skills[i] = s; }
+                // what lies on an added box and on none of the ten keys is carried behind them
+                var more = new List<SkillD>(mine.skills); foreach (var m in Boxes.Moves(h)) { if (more.Count >= h.own.Length || Array.IndexOf(K, m) >= 0) continue; var s = One ? build.Rank(m) > 0 ? build.Ranked(m, mineDuel) : null : Skill(m); if (s == null || more.FindIndex(plain.skills.Length, q => q.move == m) >= 0) continue; int o = Array.FindIndex(old, q => q.move == m); h.ready[more.Count] = o >= 0 && o < wait.Length ? wait[o] : 0; more.Add(s); } mine.skills = more.ToArray();
                 mine.way = One ? "One big tree" : Whole > 0 ? Ways.Of(cls, Whole).n : "A mix"; if (shown) Paint(true);
             }
-            h.c = mine; for (int i = 0; i < 10; i++) { bool on = K[i] != "" && Skill(K[i]) != null; h.slots[i] = on ? i : -1; h.own[i] = on ? Bits(K[i]) : -1; } h.own[10] = -1;
+            h.c = mine; for (int i = 0; i < 10; i++) { bool on = K[i] != "" && Skill(K[i]) != null; h.slots[i] = on ? i : -1; h.own[i] = on ? Bits(K[i]) : -1; } for (int i = 10; i < h.own.Length; i++) h.own[i] = i >= plain.skills.Length && i < mine.skills.Length ? Bits(mine.skills[i].move) : -1;
         }
         /// once after everything else that happens in a picture
         public static void Step()
@@ -172,7 +175,7 @@ namespace SpireTest
     // ---- the page: drawn over the one of OtherWays.cs, in the same measures ----
     public static partial class Menus
     {
-        static bool BookPage { get { return Mine && !Showing && win == Win.Book && page == Pg.Skills && askHead == null && prize == null && !MapView.Open && Game.I != null && P != null && wayOf == P.c.id; } } static bool TreePage { get { return BookPage && DevTree.Has(P.c.id); } }
+        static bool BookPage { get { return Mine && !Showing && win == Win.Book && page == Pg.Skills && !petView && askHead == null && prize == null && !MapView.Open && Game.I != null && P != null && wayOf == P.c.id; } } static bool TreePage { get { return BookPage && DevTree.Has(P.c.id); } }
         /// the first tree is open: there the hero is what he is, and what is changed there counts
         public static bool FirstTree { get { return TreePage && wayTab == 0 && !DevTree.One; } } public static bool OtherTree { get { return TreePage && (wayTab > 0 || DevTree.One); } }
         static bool devClick; static string devSaid = ""; static float devSaidT;
@@ -180,7 +183,7 @@ namespace SpireTest
         static Rect DevPets { get { return new Rect(L + 40, B - 176, R - L - 668, 74); } }
         // is the chosen ability there to be used? If not, the page of OtherWays.cs stays as it is
         static bool DevMade { get { var W = Ways.Of(P.c.id, wayTab); return W != null && waySel >= 0 && waySel < W.skills.Length && DevTree.Skill(W.skills[waySel].move) != null; } }
-        static bool In_(Rect r) { var m = MKeys.Mouse; float x = m.x / Mx.Scale, y = (Screen.height - m.y) / Mx.Scale; return x >= r.x && x <= r.xMax && y >= r.y && y <= r.yMax; }
+        static bool In_(Rect r) { var m = MKeys.Mouse; var o = OnSheet(new Vector2(m.x / Mx.Scale, (Screen.height - m.y) / Mx.Scale)); float x = o.x, y = o.y; return x >= r.x && x <= r.xMax && y >= r.y && y <= r.yMax; }
         // a click on what is drawn here must not reach the page that lies under it. The ability keys on the page put the chosen one there
         public static void DevClaim()
         {
@@ -193,7 +196,7 @@ namespace SpireTest
         static int DevKeys(float x, float y, float s, float gap, string move, out int over) { int hit = -1; over = -1; for (int i = 0; i < 10; i++) { float X = x + i * (s + gap); string k = DevTree.On(i); if (Mx.Slot(X, y, s, -1, k == move)) hit = i; if (Mx.Over(X, y, s, s)) over = i; if (k != "") Mx.Pic(DevTree.Pic(k), X + 4, y + 4, s - 8, s - 8, Color.white, 6); Mx.KeyCap(X + s / 2 - 10, y + s - 6, In.SlotKey[i], 20); } return hit; }
         public static void DevDraw()
         {
-            if (!BookPage || Cam.Watch != null || Game.NoHud || tabAge < .05f) return; Mx.Begin(); Mx.TextSize = Set.Text; Mx.A = Mathf.Clamp01(age * 6) * Mathf.Clamp01(tabAge * 5); Mx.Click = devClick; devClick = false; try { OneSwitch(); LookSwitch(); PetSwitch(); if (DevTree.One) OnePage(); else if (!TreePage) { } else if (wayTab == 0) DevFirst(); else DevOther(); } finally { Mx.Click = devBack = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; }
+            if (!BookPage || Cam.Watch != null || Game.NoHud || tabAge < .05f) return; Mx.Begin(); WinEnter(); Mx.TextSize = Set.Text; Mx.A = Mathf.Clamp01(age * 6) * Mathf.Clamp01(tabAge * 5); Mx.Click = devClick; devClick = false; try { OneSwitch(); LookSwitch(); PetSwitch(); if (DevTree.One) OnePage(); else if (!TreePage) { } else if (wayTab == 0) DevFirst(); else DevOther(); } finally { Mx.Leave(); Mx.Click = devBack = false; Mx.A = 1; CarryDraw(); GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; }
         }
         // on the page of the first tree: a strip, so that its abilities can be mixed in
         static void DevFirst()
@@ -211,7 +214,7 @@ namespace SpireTest
         // an ability that is in no tree yet: its keys, upgrades and switch in one row
         static void DevExtra()
         {
-            var X = DevTree.Extras; if (X.Length == 0) return; var S = X[0]; string m = S.move; var r = DevPets; Mx.Card(r.x, r.y, r.width, r.height, new Color(.09f, .17f, .26f, 1)); Mx.CardRim(r.x, r.y, r.width, r.height, Mx.Of(Mx.Gold, .6f)); Mx.Pic(DevTree.Pic(m), r.x + 10, r.y + 9, 56, 56, Color.white, 9); bool wide = r.width > 1000; float s = wide ? 38 : 31, g = 7, all = 10 * s + 9 * g, x = r.xMax - 224 - all;
+            var X = DevTree.Extras; if (X.Length == 0) return; var S = X[0]; string m = S.move; var r = DevPets; Mx.Card(r.x, r.y, r.width, r.height, new Color(.09f, .17f, .26f, 1)); Mx.CardRim(r.x, r.y, r.width, r.height, Mx.Of(Mx.Gold, .6f)); Mx.Pic(DevTree.Pic(m), r.x + 10, r.y + 9, 56, 56, Color.white, 9); Grab(r.x + 10, r.y + 9, 56, 56, m); bool wide = r.width > 1000; float s = wide ? 38 : 31, g = 7, all = 10 * s + 9 * g, x = r.xMax - 224 - all;
             if (wide) { Mx.Text(r.x + 78, r.y + 8, x - r.x - 92, 28, S.name, 20, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); int at = DevTree.KeyOf(m); Mx.Text(r.x + 78, r.y + 38, x - r.x - 92, 24, at >= 0 ? "on key " + In.SlotKey[at] : "new: put it on a key", 16, at >= 0 ? Mx.Mint : Mx.Soft, TextAnchor.MiddleLeft); }
             int o, hit = DevKeys(x, r.y + 10, s, g, m, out o); if (hit >= 0) DevTree.Put(hit, m); int b = DevTree.Bits(m); float ux = r.xMax - 212; for (int i = 0; i < 3; i++) { float px = ux + i * 36; bool on = (b >> i & 1) == 1, ov = Mx.Over(px, r.y + 10, 28, 28); if (Mx.Hit(px, r.y + 10, 28, 28)) DevTree.Turn(m, i); Mx.Img("pip", px, r.y + 10, 28, 28, on ? Mx.Gold : new Color(.10f, .19f, .29f)); Mx.Img("piprim", px, r.y + 10, 28, 28, on || ov ? Mx.Cream : new Color(1, 1, 1, .35f)); if (ov) { over = S.mods[i].n + ": " + S.mods[i].t; } }
             Mx.Text(ux - 4, r.y + 43, 112, 22, "Upgrades", 14, Mx.Soft, TextAnchor.MiddleCenter); if (over != null) { DevSay(over); over = null; } int inn = DevTree.InGame(m); if (inn >= 0 && Mx.Switch(r.xMax - 92, r.y + 6, inn > 0)) DevTree.Switch(m, inn == 0); if (inn >= 0) Mx.Text(r.xMax - 98, r.y + 45, 90, 22, inn > 0 ? "In the game" : "Not in yet", 13, inn > 0 ? Mx.Mint : Mx.Soft, TextAnchor.MiddleCenter);
@@ -220,9 +223,9 @@ namespace SpireTest
         // the three pets: call one, and its switch
         static void DevPets_()
         {
-            var r = DevPets; Mx.Card(r.x, r.y, r.width, r.height, new Color(.09f, .17f, .26f, 1)); Mx.CardRim(r.x, r.y, r.width, r.height, Mx.Of(Mx.Gold, .6f)); int all = WarlockWays.Pets.Length; float w = (r.width - 28) / all; for (int k = 0; k < all; k++)
+            var r = DevPets; Mx.Card(r.x, r.y, r.width, r.height, new Color(.09f, .17f, .26f, 1)); Mx.CardRim(r.x, r.y, r.width, r.height, Mx.Of(Mx.Gold, .6f)); int all = WarlockWays.Pets.Length; float w = (r.width - 28) / (all - 1); for (int k = 1; k < all; k++)
             {
-                var K = WarlockWays.Pets[k]; float x = r.x + 14 + k * w; bool here = WarlockWays.PetOut == k; int inn = DevTree.InGame(K.id); Mx.Text(x, r.y + 6, w - 92, 28, WarlockWays.KeyName(k) + "  " + K.name, 17, here ? Mx.Mint : Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); if (Mx.Btn(x, r.y + 37, Mathf.Min(76, w - 96), 30, here ? "Away" : "Call", here, true, 14)) WarlockWays.Call(here ? -1 : k); if (inn >= 0 && Mx.Switch(x + w - 88, r.y + 6, inn > 0)) DevTree.Switch(K.id, inn == 0); if (inn >= 0) Mx.Text(x + w - 92, r.y + 45, 86, 22, inn > 0 ? "In the game" : "Not in yet", 13, inn > 0 ? Mx.Mint : Mx.Soft, TextAnchor.MiddleCenter);
+                var K = WarlockWays.Pets[k]; float x = r.x + 14 + (k - 1) * w; bool here = WarlockWays.PetOut == k; int inn = DevTree.InGame(K.id); Mx.Text(x, r.y + 6, w - 92, 28, WarlockWays.KeyName(k) + "  " + K.name, 17, here ? Mx.Mint : Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); if (Mx.Btn(x, r.y + 37, Mathf.Min(76, w - 96), 30, here ? "Away" : "Call", here, true, 14)) WarlockWays.Call(here ? -1 : k); if (inn >= 0 && Mx.Switch(x + w - 88, r.y + 6, inn > 0)) DevTree.Switch(K.id, inn == 0); if (inn >= 0) Mx.Text(x + w - 92, r.y + 45, 86, 22, inn > 0 ? "In the game" : "Not in yet", 13, inn > 0 ? Mx.Mint : Mx.Soft, TextAnchor.MiddleCenter);
             }
         }
         static void DevOther()
@@ -244,7 +247,7 @@ namespace SpireTest
 
         // ================ one big tree: three columns, ranks, rows, points. Drawn over the page that lies under it ================
         static string oneSel = "", oneOf = ""; static bool devBack; static int oneReady = -1;
-        static Rect OneBtn { get { return new Rect(L, H - 62, 236, 42); } }
+        static Rect OneBtn { get { return new Rect(L, B + 10, 236, 42); } }
 #if ENABLE_INPUT_SYSTEM
         static bool RightClick { get { var m = UnityEngine.InputSystem.Mouse.current; return m != null && m.rightButton.wasPressedThisFrame; } }
 #else
@@ -254,7 +257,7 @@ namespace SpireTest
         static Rect LookBtn { get { var r = OneBtn; return new Rect(r.xMax + 10, r.y, 236, r.height); } } static string LookOf { get { if (P.c.id != WarlockWays.Cls) return null; string m = null; if (DevTree.One) m = oneSel; else if (wayTab == 0) { var S = P.c.skills; if (sel >= 0 && sel < S.Length) m = S[sel].move; } else { var W = Ways.Of(P.c.id, wayTab); if (W != null && waySel >= 0 && waySel < W.skills.Length) m = W.skills[waySel].move; } return WarlockLook.Has(m) ? m : null; } }
         static void LookSwitch() { string m = LookOf; if (m == null) return; var r = LookBtn; bool on = WarlockLook.New(m); if (Mx.Btn(r.x, r.y, r.width, r.height, on ? "Dev: its new look" : "Dev: its old look", on, true, 16)) { WarlockLook.Turn(m); DevSay(OneName(m) + (on ? ": the old look again" : ": the new look")); } }
         // what the pets do, each something of its own or as before (WarlockPets3.cs)
-        static Rect PetBtn { get { return new Rect(R - 236, H - 62, 236, 42); } } static bool PetPage { get { if (P.c.id != WarlockWays.Cls) return false; if (!DevTree.One) return wayTab == 1; int c; return DevTree.Tree != null && DevTree.Tree.Node(oneSel, out c) != null && c == 1; } }
+        static Rect PetBtn { get { return new Rect(R - 236, B + 10, 236, 42); } } static bool PetPage { get { if (P.c.id != WarlockWays.Cls) return false; if (!DevTree.One) return wayTab == 1; int c; return DevTree.Tree != null && DevTree.Tree.Node(oneSel, out c) != null && c == 1; } }
         static void PetSwitch() { if (!PetPage) return; var r = PetBtn; bool on = WarlockWays.PetsOwn; if (Mx.Btn(r.x, r.y, r.width, r.height, on ? "Dev: each pet its own way" : "Dev: pets as before", on, true, 16)) { WarlockWays.PetsOwnTurn(); DevSay(on ? "Pets and their abilities as before" : "Every ability does something else for each pet"); } }
         static void OneSwitch() { var r = OneBtn; if (Mx.Btn(r.x, r.y, r.width, r.height, DevTree.One ? "Dev: back to the old page" : "Dev: try the one big tree", !DevTree.One, true, 16)) { DevTree.SwitchOne(!DevTree.One); DevSay(DevTree.One ? "Try what you like. Your saved hero stays as he is" : ""); } }
         // everything on the page is this page's
@@ -295,7 +298,7 @@ namespace SpireTest
                 string m = n.move; int k = b.Rank(m), most = b.Most(m); bool made_ = most > 0, op = b.Why(m) == null || k > 0, on = oneSel == m; var c_ = at(n); float hw = Mathf.Min(iw, 110), q = ns / 2; bool over_ = Mx.Point(c_.x - hw / 2, c_.y - q - 2, hw, ns + 26); q += 4 * Mx.Ease(c_.x, c_.y, on || over_); if (on) Mx.Img("nodeglow", c_.x - q * 1.42f, c_.y - q * 1.42f, q * 2.84f, q * 2.84f, Mx.Gold); Mx.Img("node", c_.x - q - 4, c_.y - q - 4, q * 2 + 8, q * 2 + 8, k > 0 ? Color.white : op ? new Color(.80f, .85f, .92f) : new Color(.47f, .53f, .63f)); float z = q + 6; Mx.Pic(DevTree.Pic(m), c_.x - z / 2, c_.y - z / 2, z, z, k > 0 ? Color.white : op ? new Color(.68f, .74f, .83f, .92f) : new Color(.40f, .45f, .54f, .7f), 8);
                 float bw = made_ ? 36 : 48, bx = c_.x + ns / 2 - 15 - (bw - 36) / 2, by = c_.y + ns / 2 - 17; Mx.Box(bx - 1, by - 1, bw + 2, 22, new Color(.03f, .07f, .12f), 8); Mx.Box(bx, by, bw, 20, !made_ ? new Color(.30f, .16f, .18f) : k >= most ? new Color(.59f, .39f, .12f) : k > 0 ? new Color(.09f, .34f, .30f) : new Color(.12f, .19f, .27f), 7); Mx.Num(bx, by - 1, bw, 20, made_ ? k + "/" + most : "not yet", made_ ? 14 : 12, k > 0 || op ? Mx.Cream : Mx.Faint);
                 if (k > 0) for (int i = 1; i < 4; i++) { int v = b.Rank(m, i), mx = b.Most(m, i); if (mx == 0) continue; float px = c_.x - q - 6, py = c_.y - 35 + i * 15; Mx.Img("pip", px - 7, py - 7, 14, 14, v >= mx ? Mx.Gold : v > 0 ? new Color(.35f, .67f, .59f) : new Color(.10f, .19f, .29f)); Mx.Img("piprim", px - 7, py - 7, 14, 14, v > 0 ? Mx.Cream : new Color(1, 1, 1, .35f)); }
-                Mx.Text(c_.x - iw / 2, c_.y + ns / 2 + 5, iw, 20, OneName(m), 15, on ? Mx.Gold : k > 0 ? Mx.Cream : op ? Mx.Soft : Mx.Faint, TextAnchor.MiddleCenter, k > 0 ? Mx.Bold : null); if (Mx.Hit(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { if (on) OneMore(m, 0); oneSel = m; } if (Back(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { oneSel = m; OneLess(m, 0); }
+                Mx.Text(c_.x - iw / 2, c_.y + ns / 2 + 5, iw, 20, OneName(m), 15, on ? Mx.Gold : k > 0 ? Mx.Cream : op ? Mx.Soft : Mx.Faint, TextAnchor.MiddleCenter, k > 0 ? Mx.Bold : null); if (Floating) Grab(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26, m, on ? () => OneMore(m, 0) : (Action)null); if (Mx.Hit(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { if (on && !Floating) OneMore(m, 0); oneSel = m; } if (Back(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { oneSel = m; OneLess(m, 0); }
             }
             if (shut) { float y = y0 + 2 * rh + 6; Mx.Box(x + 20, y, cw - 40, 82, new Color(.05f, .12f, .19f, .97f), 14); Mx.CardRim(x + 20, y, cw - 40, 82, Mx.Of(Mx.Gold, .7f)); Mx.Img("lock", x + 34, y + 27, 28, 28, Mx.Gold); Mx.Text(x + 74, y + 12, cw - 108, 28, "Still closed", 19, Mx.Gold, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 74, y + 40, cw - 108, 26, "A quest at about level " + OneTree.OpensAt + " opens it", 15, Mx.Soft, TextAnchor.MiddleLeft); }
         }

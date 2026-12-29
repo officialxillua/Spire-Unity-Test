@@ -84,6 +84,7 @@ namespace SpireTest
             x = u.Deltas(n, true); y = u.Deltas(n, true); z = u.Deltas(n, true); N = new Vector3[n]; for (int i = 0; i < n; i++) N[i] = Facing.Unit(new Vector3(x[i], y[i], z[i])); x = u.Deltas(n, false); y = u.Deltas(n, false); var mat = u.Bytes(n); uv = new Vector4[n]; for (int i = 0; i < n; i++) uv[i] = new Vector4(x[i] / 65535f, 1 - y[i] / 65535f, mat[i], 0);
             tri = new int[nt]; for (int c = 0; c < 3; c++) { var s = u.Deltas(nt / 3, false); for (int i = 0; i < s.Length; i++) tri[i * 3 + c] = s[i]; } W = u.Weights(n);
             var bits = u.Bytes((nb + 7) / 8); hid = new bool[nb]; for (int i = 0; i < nb; i++) hid[i] = (bits[i >> 3] >> (i & 7) & 1) != 0; morphs = new Morph[nm]; for (int m = 0; m < nm; m++) { var q = morphs[m] = new Morph { id = u.S(), s = u.F() }; int c = u.I(); q.at = u.Deltas(c, false); x = u.Deltas(c, true); y = u.Deltas(c, true); z = u.Deltas(c, true); q.v = new Vector3[c]; for (int i = 0; i < c; i++) q.v[i] = new Vector3(x[i], y[i], z[i]) * q.s; }
+            if (body.female) morphs = PeopleChest.With(morphs, P);
             low = new Vector3[nw]; Normals(P, low); rep = new int[nw]; for (int i = n - 1; i >= 0; i--) rep[weld[i]] = i;
             var on = new List<int>(body.tris.Length); for (int i = 0; i < body.tris.Length; i += 3) { int a = body.tris[i], b = body.tris[i + 1], c = body.tris[i + 2]; if (hid[a] && hid[b] && hid[c]) continue; on.Add(a); on.Add(b); on.Add(c); } skin = on.ToArray();
             Hood(body); if (Fine(id)) Hem();

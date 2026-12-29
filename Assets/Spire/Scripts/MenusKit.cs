@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SpireTest
 {
-    public static class Mx
+    public static partial class Mx
     {
         public static bool Linear = false; public static float W, H, Scale = 1, A = 1, TextSize = 1; public static Vector2 Mouse; public static bool Click, Held, Dim; static float wheel;
         public static readonly Color Cream = new Color(1, .965f, .88f), Soft = new Color(.80f, .86f, .93f), Faint = new Color(.60f, .70f, .81f), Gold = new Color(1, .84f, .50f), Mint = new Color(.56f, .95f, .84f), Rose = new Color(1, .56f, .52f), Ink = new Color(.20f, .15f, .25f), InkSoft = new Color(.42f, .33f, .36f), InkGold = new Color(.60f, .38f, .10f), InkGood = new Color(.10f, .46f, .36f), InkBad = new Color(.72f, .22f, .20f), Night = new Color(.066f, .145f, .225f), Night2 = new Color(.12f, .25f, .36f);

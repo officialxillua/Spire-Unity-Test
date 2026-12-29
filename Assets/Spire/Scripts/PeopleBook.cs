@@ -73,7 +73,7 @@ namespace SpireTest
 
             // ---- the left arm
             var R = Q * rest; var wrist = c0 - R * inHand; Limb(1, wrist, R, w, level * new Vector3(-.55f, -.85f, -.30f), .55f); var hq = f.rot[hand[1]]; elbow_ = Quaternion.Inverse(U) * (f.at[fore[1]] - f.at[arm[1]]); bent = true; // where the elbow is now, for the next picture
-            Fingers(hq, tome.Turns, dt); var held = f.at[hand[1]] + hq * inHand; var turned = hq * Quaternion.Inverse(rest); at = Vector3.Lerp(held, hip, on);
+            Fingers(hq, tome.Turns, tome.Each * .24f, dt); var held = f.at[hand[1]] + hq * inHand; var turned = hq * Quaternion.Inverse(rest); at = Vector3.Lerp(held, hip, on);
 rot = Way(turned, hipTurn, on);
 
             // ---- the head
@@ -124,15 +124,15 @@ rot = Way(turned, hipTurn, on);
         // All of this is reckoned in the space of the book: x to the reader's right, y out of the pages, z up the page.
         // of the body, woman and man: how far the fingers lean to the right, how far the hand leans back, and where the wrist is
         static readonly float[][] Hand_ = { new[] { .30f, 0, -.002f, -.045f, -.182f }, new[] { .30f, 0, -.002f, -.046f, -.205f } };
-        // the way of each finger over the cover (0 straight up), the half of its thickness; then for the thumb: how far beside the fold, how high over the leather, how it turns about itself
-        static readonly float[] Fan = { .06f, .34f, .62f, .88f }, Thick = { .0125f, .0140f }, Thumb_ = { -.021f, .021f, 0 };
-        float outK, sideK, wish; // the thumb: lifted from the paper, and laid round the left cover of a shut book
+        // the way of each finger over the cover (0 straight up), the half of its thickness; then for the thumb: how far beside the fold, how high over the leather, how it turns about itself, and how far beside the fold the thicker thumb of the man lies
+        static readonly float[] Fan = { .06f, .34f, .62f, .88f }, Thick = { .0125f, .0140f }, Thumb_ = { -.021f, .021f, 0, -.030f, .029f };
+        float outK, sideK, wish, clearK; // the thumb: lifted from the paper, laid round the left cover of a shut book, and drawn off below the lower edge, where no leaf comes
         // the back of the book under a place, how far the covers are open
         static float Back(float x, float e) { return x < .031f ? -.0195f : Mathf.Max(-.0195f, -.0145f + (x - .028f) * Mathf.Tan(Mathf.Min(e, 1.35f))); }
-        void Fingers(Quaternion H, bool busy, float dt)
+        void Fingers(Quaternion H, bool busy, float quick, float dt)
         {
             var J = f.J; bool woman = f.body.female; float e = Mathf.PI / 2 - Arms.Tome.Spread(open), r = Thick[woman ? 0 : 1]; var B = Quaternion.Inverse(rest); int hd = hand[1];
-            { float o = busy || wish < .74f ? 1 : 0, s = wish < .74f && open < .62f ? 1 : 0; outK = dt > 0 ? Mathf.MoveTowards(outK, o, dt / (o > outK ? .07f : .16f)) : o; sideK = dt > 0 ? Mathf.MoveTowards(sideK, s, dt / .12f) : s; if (outK < .5f) sideK = Mathf.Min(sideK, outK * 2); }
+            { float o = busy || wish < .74f ? 1 : 0, s = wish < .74f && open < .62f ? 1 : 0; outK = dt > 0 ? Mathf.MoveTowards(outK, o, dt / (o > outK ? busy ? quick : .07f : .16f)) : o; if (busy || wish < .74f) { float c = busy ? 1 : 0; clearK = dt > 0 && outK > .3f ? Mathf.MoveTowards(clearK, c, dt / .08f) : c; } sideK = dt > 0 ? Mathf.MoveTowards(sideK, s, dt / .12f) : s; if (outK < .5f) sideK = Mathf.Min(sideK, outK * 2); }
             Vector3 q = Vector3.zero, dir = Vector3.zero; foreach (int i in tail[1])
             {
                 int d = digit[i], u = part[i]; if (d == 4) continue; if (u == 0) q = rest * (J[i] - J[hd] - inHand);
@@ -145,11 +145,11 @@ rot = Way(turned, hipTurn, on);
             }
             // the thumb: up in front of the lower edge, over it, and flat along the fold
             {
-                int a = thumb[0], b = thumb[1], c = thumb[2]; Vector3 p0 = rest * (J[a] - J[hd] - inHand); float l0 = (J[b] - J[a]).magnitude, l1 = (J[c] - J[b]).magnitude; float k = Sm(0, 1, outK), s = Sm(0, 1, sideK);
-                Vector3 lay = new Vector3(Thumb_[0], Thumb_[1] + r * .65f, 0); { float x = lay.x - p0.x, y = lay.y - p0.y, l = .965f * (l0 + l1); lay.z = p0.z + Mathf.Sqrt(Mathf.Max(.0004f, l * l - x * x - y * y)); }
-                var off = new Vector3(p0.x - .020f, p0.y + .80f * (l0 + l1), p0.z + .18f * (l0 + l1)); var beside = new Vector3(-.056f, p0.y + .66f * (l0 + l1), p0.z + .40f * (l0 + l1)); var go = Vector3.Lerp(Vector3.Lerp(lay, off, k) + new Vector3(0, .012f * Mathf.Sin(Mathf.PI * k), 0), beside, s);
+                int a = thumb[0], b = thumb[1], c = thumb[2]; Vector3 p0 = rest * (J[a] - J[hd] - inHand); float l0 = (J[b] - J[a]).magnitude, l1 = (J[c] - J[b]).magnitude; float k = Sm(0, 1, outK), s = Sm(0, 1, sideK), clear = Sm(0, 1, clearK);
+                Vector3 lay = new Vector3(Thumb_[woman ? 0 : 3], Thumb_[woman ? 1 : 4] + r * .65f, 0); { float x = lay.x - p0.x, y = lay.y - p0.y, l = .965f * (l0 + l1); lay.z = p0.z + Mathf.Sqrt(Mathf.Max(.0004f, l * l - x * x - y * y)); }
+                var off = new Vector3(p0.x - .020f, p0.y + .80f * (l0 + l1), p0.z + Mathf.Lerp(.18f, -.30f, clear) * (l0 + l1)); var beside = new Vector3(-.056f, p0.y + .66f * (l0 + l1), p0.z + .40f * (l0 + l1)); var go = Vector3.Lerp(Vector3.Lerp(lay, off, k) + new Vector3(0, .012f * Mathf.Sin(Mathf.PI * k), 0), beside, s);
                 var v = go - p0; float D = Mathf.Clamp(v.magnitude, .3f * (l0 + l1), .985f * (l0 + l1)); var n = Nrm(v); float m = Mathf.Clamp((l0 * l0 - l1 * l1 + D * D) / (2 * D), -l0, l0), h = Mathf.Sqrt(Mathf.Max(0, l0 * l0 - m * m)); var pole = new Vector3(-.15f, .75f, -.65f); pole = Nrm(pole - n * Vector3.Dot(pole, n)); var knee = p0 + n * m + pole * h; var end = p0 + n * D;
-                var tip = Nrm(Vector3.Lerp(Vector3.Lerp(new Vector3(.04f, -.04f, 1), new Vector3(-.25f, .75f, .6f), k), new Vector3(.05f, .85f, .5f), s)); float tw = Thumb_[2];
+                var tip = Nrm(Vector3.Lerp(Vector3.Lerp(new Vector3(.04f, -.04f, 1), Vector3.Lerp(new Vector3(-.25f, .75f, .6f), new Vector3(-.15f, .95f, -.15f), clear), k), new Vector3(.05f, .85f, .5f), s)); float tw = Thumb_[2];
                 Thumb(a, H, B * (knee - p0), J[b] - J[a], tw); Thumb(b, H, B * (end - knee), J[c] - J[b], tw); Thumb(c, H, B * tip, J[c] - J[b], tw);
             }
         }

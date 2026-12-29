@@ -22,6 +22,8 @@ namespace SpireTest
         public static readonly CrewSpot[] Bebo = { new CrewSpot(17.3f, 7.0f, 19.8f, 8.2f, CrewAct.Inspect, 8), new CrewSpot(18.2f, 11.4f, 19.6f, 8.6f, CrewAct.Notes, 9), new CrewSpot(20.9f, 4.8f, 19.8f, 8.2f, CrewAct.Inspect, 8), new CrewSpot(10.7f, 3.9f, 11.64f, 4.82f, CrewAct.Notes, 9) };
         public static readonly CrewSpot[] Billy = { new CrewSpot(-13.2f, 18.9f, -14.3f, 20.5f, CrewAct.Board, 15), new CrewSpot(-9.9f, 7.4f, -12.5f, 9.6f, CrewAct.Sweep, 18), new CrewSpot(-5.9f, 10.8f, -5, 13.8f, CrewAct.Read, 20), new CrewSpot(-7.2f, -10.2f, -4.4f, -9.4f, CrewAct.Listen, 14) };
         public static readonly CrewSpot[] Abel = { new CrewSpot(-12.6f, -2.6f, -15, -4.2f, CrewAct.Spark, 18), H(2), new CrewSpot(-12.4f, 2.8f, -15, 3.8f, CrewAct.Juggle, 14) };
+        // he listens to the water, to the street and to the stalls, and writes down what he hears
+        public static readonly CrewSpot[] Gordo = { G(56.5f, CrewAct.Listen), G(303.5f, CrewAct.Notes), G(236.5f, CrewAct.Listen), G(146.5f, CrewAct.Notes) };
         // for helpers nobody has made a look for yet
         public static readonly CrewSpot[] Any = { G(11.5f, CrewAct.Notes), G(168.5f, CrewAct.Sweep), G(56.5f, CrewAct.Notes), G(303.5f, CrewAct.Sweep), G(348.5f, CrewAct.Notes), G(191.5f, CrewAct.Sweep), G(146.5f, CrewAct.Notes), G(236.5f, CrewAct.Look) };
         static CrewSpot G(float deg, CrewAct a) { float g = deg * Mathf.Deg2Rad, s = Mathf.Sin(g), c = Mathf.Cos(g); return new CrewSpot(s * 12.4f, c * 12.4f, s * 4, c * 4, a, 12); }

@@ -67,6 +67,8 @@ namespace SpireTest
             /// so many leaves turn by themselves, each in so many seconds
             /// a leaf is on its way: the thumb that lies in the fold makes room
             public bool Turns { get { if (due > 0) return true; foreach (int i in left) if (turn[i] < 1 || sunk[i] < .9f) return true; return false; } }
+            /// how long one leaf takes just now: the thumb is off the paper within the first quarter of it
+            public float Each { get { return pace; } }
             public void Turn(int n, float each) { due = Mathf.Min(4, Mathf.Max(due, n)); pace = each; }
             public void Read(float open, Vector3 gem, float size, float dt)
             {

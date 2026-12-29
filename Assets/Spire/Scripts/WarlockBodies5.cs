@@ -13,10 +13,12 @@ namespace SpireTest
     {
         // ---- the bones, in the order of the file ----
         const int Hips = 0, Belly = 1, Chest = 2, Neck = 3, Head = 4, Jaw = 5, Pad = 6, Arm = 8, Elb = 10, Fore = 12, Turn = 14, Hand = 16, Fing = 18, Tip = 20, Thumb = 22, Thigh = 24, Knee = 26, Shin = 28, Foot = 30, Toe = 32, Axe = 34, Tail = 35, Front = 42, Back = 46, Cape = 54, Tress = 64, Bones = 68;
-        const float UpA = .265f, LoA = .245f, UpL = .43f, LoL = .42f, Ankle = .095f, Ball = .10f, Ref = .35f, Cage = 1.60f;
+        const float UpA = .255f, LoA = .234f, UpL = .43f, LoL = .42f, Ankle = .095f, Ball = .10f, Ref = .35f, Cage = 1.60f;
 
         // ---- the sculpted shape ----
         static Vector3[] J; static Mesh mesh; static List<Vector3> P, N; static List<Vector4> T4, U; static List<Color32> C; static BoneWeight[] W; static List<int> I;
+        // the skin that is seen (head, neck, shoulders, arms) is the heroes' own, and their shader paints it (SpirePerson, see People.cs): so she has the face, the lines and the light of our people
+        static Mesh bare; static List<Vector3> P2 = new List<Vector3>(), N2 = new List<Vector3>(); static List<Vector4> T2 = new List<Vector4>(), R2 = new List<Vector4>(); static BoneWeight[] W2; static List<int> I2 = new List<int>(); static Vector4 face; static Material paint; static Texture2D parts;
         static bool Load()
         {
             if (mesh) return true; if (P == null)
@@ -26,8 +28,22 @@ namespace SpireTest
                 P = new List<Vector3>(nv); N = new List<Vector3>(nv); T4 = new List<Vector4>(nv); U = new List<Vector4>(nv); C = new List<Color32>(nv); W = new BoneWeight[nv]; I = new List<int>(ni);
                 for (int i = 0; i < nv; i++) { P.Add(V()); N.Add(new Vector3((sbyte)d[o], (sbyte)d[o + 1], (sbyte)d[o + 2]).normalized); U.Add(new Vector4(d[o + 3], 0, 0, 0)); var s = new Vector3((sbyte)d[o + 4], (sbyte)d[o + 5], (sbyte)d[o + 6]).normalized; T4.Add(new Vector4(s.x, s.y, s.z, 1)); C.Add(new Color32 { r = d[o + 8], g = d[o + 9], b = d[o + 10], a = d[o + 11] }); W[i] = new BoneWeight { boneIndex0 = d[o + 12], boneIndex1 = d[o + 13], boneIndex2 = d[o + 14], boneIndex3 = d[o + 15], weight0 = d[o + 16] / 255f, weight1 = d[o + 17] / 255f, weight2 = d[o + 18] / 255f, weight3 = d[o + 19] / 255f }; o += 20; }
                 for (int i = 0; i < ni; i++, o += 2) I.Add(BitConverter.ToUInt16(d, o));
+                P2.Clear(); N2.Clear(); T2.Clear(); R2.Clear(); I2.Clear(); if (o + 28 > d.Length || Int() != 0x4e4b5343) { Debug.LogError("Spire: cinder.bytes has no face, it is an old one"); return false; } nv = Int(); ni = Int(); face = new Vector4(F(), F(), F(), F()); W2 = new BoneWeight[nv];
+                for (int i = 0; i < nv; i++) { P2.Add(V()); var a = V(); R2.Add(new Vector4(a.x, a.y, a.z, F())); N2.Add(new Vector3((sbyte)d[o], (sbyte)d[o + 1], (sbyte)d[o + 2]).normalized); var s = new Vector3((sbyte)d[o + 4], (sbyte)d[o + 5], (sbyte)d[o + 6]).normalized; T2.Add(new Vector4(s.x, s.y, s.z, 1)); o += 8; W2[i] = new BoneWeight { boneIndex0 = d[o], boneIndex1 = d[o + 1], boneIndex2 = d[o + 2], boneIndex3 = d[o + 3], weight0 = d[o + 4] / 255f, weight1 = d[o + 5] / 255f, weight2 = d[o + 6] / 255f, weight3 = d[o + 7] / 255f }; o += 8; }
+                for (int i = 0; i < ni; i++, o += 2) I2.Add(BitConverter.ToUInt16(d, o));
             }
-            mesh = Fresh("cinder"); return true;
+            mesh = Fresh("cinder"); bare = Bare("cinder skin"); return true;
+        }
+        static Mesh Bare(string name) { var m = new Mesh { name = name }; m.SetVertices(P2); m.SetNormals(N2); m.SetTangents(T2); m.SetUVs(0, R2); m.boneWeights = W2; m.SetTriangles(I2, 0); var b = new Matrix4x4[J.Length]; for (int i = 0; i < b.Length; i++) b[i] = Matrix4x4.Translate(-J[i]); m.bindposes = b; m.RecalculateBounds(); return m; }
+        // what the creator of people sets for a hero (Figure.Paint), chosen for her. The picture with the parts of the face is the heroes' own, only the pupils are slits (SpirePets/cinder_face.bytes)
+        static Material Skin_
+        {
+            get
+            {
+                if (paint) return paint; if (!parts) { var ta = Resources.Load<TextAsset>("SpirePets/cinder_face"); if (ta) { parts = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { name = "Cinder face" }; parts.LoadImage(ta.bytes); parts.wrapMode = TextureWrapMode.Clamp; parts.filterMode = FilterMode.Trilinear; parts.anisoLevel = 6; } else parts = People.Parts; }
+                var m = paint = new Material(Mats.Get("SpirePerson")) { name = "Cinder skin" }; m.SetTexture("_Parts", parts); m.SetVector("_SkinC", People.Ink("#b4696b")); m.SetVector("_EyeC", People.Ink("#a04dff")); m.SetVector("_HairC", People.Ink("#3a1626")); m.SetVector("_Scalp", People.Ink("#35151f")); m.SetVector("_Pick", new Vector4(1, 1, 1, 0)); m.SetVector("_Face0", new Vector4(face.x, face.y, face.z, 0)); m.SetFloat("_BrowY", face.w); m.SetFloat("_Musc", 0); m.SetFloat("_Male", 0); m.SetFloat("_Age", 0);
+                m.SetVector("_MkL", new Vector4(.40f, .12f, .46f, .62f)); m.SetVector("_MkP", new Vector4(.50f, .11f, .34f, .70f)); m.SetVector("_MkB", new Vector4(.80f, .34f, .52f, .14f)); m.SetVector("_MkX", new Vector4(.8f, 0, 0, 0)); return m;
+            }
         }
         static Mesh Fresh(string name) { var m = new Mesh { name = name }; m.SetVertices(P); m.SetNormals(N); m.SetTangents(T4); m.SetColors(C); m.SetUVs(0, U); m.SetUVs(1, P); m.SetUVs(2, N); m.boneWeights = W; m.SetTriangles(I, 0); var b = new Matrix4x4[J.Length]; for (int i = 0; i < b.Length; i++) b[i] = Matrix4x4.Translate(-J[i]); m.bindposes = b; m.RecalculateBounds(); return m; }
 
@@ -166,13 +182,14 @@ namespace SpireTest
         static Clip ClipOf(string n) { if (clips.Count == 0) for (int i = 0; i < keys.Length; i += 2) clips[keys[i]] = new Clip(keys[i], keys[i + 1], stand); Clip c; clips.TryGetValue(n, out c); return c; }
 
         // ---- who he is just now ----
-        readonly SkinnedMeshRenderer skin; readonly Transform[] b = new Transform[Bones]; readonly Vector3[] p = new Vector3[Bones]; readonly Quaternion[] q = new Quaternion[Bones];
+        readonly SkinnedMeshRenderer skin, skin2; readonly Transform[] b = new Transform[Bones]; readonly Vector3[] p = new Vector3[Bones]; readonly Quaternion[] q = new Quaternion[Bones];
         readonly float[] now = (float[])stand.Clone(), from = new float[Count], way = new float[Count], go_ = new float[Count]; string source = "way"; float mix = 9, mixFor = .15f;
-        int mode; float t, step, amp, run, going, shake, hitAt, turnWas, lean, wound = -1, held, swing, clip0; bool begun, snapped, flew; const string blow = "throw"; Mesh torn; float[] when; Vector3 lastRoot; Quaternion lastTurn = Quaternion.identity;
+        int mode; float t, step, amp, run, going, shake, hitAt, turnWas, lean, wound = -1, held, swing, clip0; bool begun, snapped, flew; const string blow = "throw"; Mesh torn, torn2; float[] when, when2; Vector3 lastRoot; Quaternion lastTurn = Quaternion.identity;
 
         public CinderBody(bool whole = false)
         {
             root = new GameObject("Cinder").transform; if (!Load()) return; for (int i = 0; i < Bones; i++) { b[i] = new GameObject("bone" + i).transform; b[i].SetParent(root, false); } var g = new GameObject("skin"); g.transform.SetParent(root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = Mats.Actor; skin.bones = b; skin.rootBone = root; skin.quality = SkinQuality.Bone4; skin.sharedMesh = mesh; skin.localBounds = new Bounds(new Vector3(0, 1.3f, 0), new Vector3(5, 5, 5)); skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; own.Add(skin);
+            g = new GameObject("bare skin"); g.transform.SetParent(root, false); skin2 = g.AddComponent<SkinnedMeshRenderer>(); skin2.sharedMaterial = Skin_; skin2.bones = b; skin2.rootBone = root; skin2.quality = SkinQuality.Bone4; skin2.sharedMesh = bare; skin2.localBounds = skin.localBounds; skin2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; own.Add(skin2);
             MakeRows(); if (!whole) { mode = 1; Do("arrive"); }
         }
         public override bool Ready { get { return mode == 0 && (act == null || act.name != "arrive"); } }
@@ -188,7 +205,7 @@ namespace SpireTest
         public override void Snap() { snapped = true; } public override void Hurt() { hurt = .14f; shake = 1; hitAt = clock; }
         /// sends him away. Beaten (Do("fall")) he kneels and goes to dust, otherwise he bows and sinks into the circle he came from
         public override void Leave() { if (!root || !skin) { Destroy(); return; } if (mode != 6) Do("leave"); float l = mode == 6 ? Falling : Going; var at = root.position - Vector3.up * lifted; float yaw = turnWas; Last(l, dt => Set(at, yaw, 0, 0, 0, 1, dt)); } float lifted;
-        public override void Destroy() { base.Destroy(); if (torn) UnityEngine.Object.Destroy(torn); torn = null; }
+        public override void Destroy() { base.Destroy(); if (torn) UnityEngine.Object.Destroy(torn); if (torn2) UnityEngine.Object.Destroy(torn2); torn = torn2 = null; }
 
         // ---- standing and going ----
         void Way(float v, float dt, float[] o)
@@ -235,7 +252,7 @@ namespace SpireTest
 
         // ---- from the row to the bones ----
         void On(int j, int up, Quaternion turn) { p[j] = p[up] + q[up] * (J[j] - J[up]); q[j] = turn; }
-        static Quaternion Along(Vector3 d, Vector3 back) { return Quaternion.LookRotation((-back + d * Vector3.Dot(back, d)).normalized, -d); }
+        static Quaternion Along(Vector3 d, Vector3 back) { if ((-back + d * Vector3.Dot(back, d)).sqrMagnitude < 1e-8f) back = Mathf.Abs(d.y) < .9f ? Vector3.up : Vector3.forward; if (d.sqrMagnitude < 1e-8f) return Quaternion.identity; return Quaternion.LookRotation((-back + d * Vector3.Dot(back, d)).normalized, -d); }
         static void Bend(Vector3 s, Vector3 h, float a, float c, Vector3 pole, out Vector3 e, out Vector3 w) { var v = h - s; float d = Mathf.Clamp(v.magnitude, Mathf.Abs(a - c) + .05f, (a + c) * .9985f); v = v.normalized; pole = (pole - v * Vector3.Dot(pole, v)).normalized; float x = (a * a - c * c + d * d) / (2 * d), y = Mathf.Sqrt(Mathf.Max(0, a * a - x * x)); e = s + v * x + pole * y; w = s + v * d; }
         static Quaternion Half(Quaternion a, Quaternion c, float k) { return Quaternion.Slerp(a, c, k); }
         Vector3 AnkleOf(int c, out Quaternion turn, out Quaternion flat) { flat = E(0, now[c + 4]); turn = flat * E(now[c + 3]); var pivot = new Vector3(0, 0, now[c + 3] > 0 ? Ball : -.05f); return new Vector3(now[c], now[c + 1], now[c + 2]) + flat * pivot + turn * (new Vector3(0, Ankle, 0) - pivot); }
@@ -314,10 +331,11 @@ namespace SpireTest
             if (k <= 0 || !skin) return; if (when == null)
             {
                 torn = Fresh("cinder embers"); torn.MarkDynamic(); skin.sharedMesh = torn; when = new float[I.Count / 3]; float hi = .1f; var h = new float[P.Count]; for (int i = 0; i < h.Length; i++) { h[i] = Posed(i).y; hi = Mathf.Max(hi, h[i]); } for (int i = 0; i < when.Length; i++) { var c = P[I[i * 3]]; float n = Mathf.Sin(c.x * 41 + c.z * 23) * Mathf.Sin(c.y * 37 + c.x * 19) * .5f + .5f, m = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1); when[i] = (1 - h[I[i * 3]] / hi) * .70f + .20f * n + .05f * m; }
+                torn2 = Bare("cinder skin, burning"); torn2.MarkDynamic(); skin2.sharedMesh = torn2; when2 = new float[I2.Count / 3]; for (int i = 0; i < when2.Length; i++) { int j = I2[i * 3]; var c = P2[j]; float n = Mathf.Sin(c.x * 41 + c.z * 23) * Mathf.Sin(c.y * 37 + c.x * 19) * .5f + .5f, m = Mathf.Repeat(Mathf.Sin(i * 12.9898f) * 43758.55f, 1); when2[i] = (1 - Posed(c, W2[j]).y / hi) * .70f + .20f * n + .05f * m; }
             }
-            left.Clear(); burn.Clear(); burn.AddRange(C); var pink = new Color(.74f, .36f, 1); Color32 hot = pink; int sparks = 0; for (int i = 0; i < when.Length; i++) { if (when[i] < k) { if (when[i] > k - .022f && i % 61 == 0 && sparks++ < 5) Fx.Burst(World(Posed(I[i * 3])), 1, Fire, .7f, -1.6f, .9f, .05f); continue; } for (int j = 0; j < 3; j++) { left.Add(I[i * 3 + j]); if (when[i] < k + .035f) burn[I[i * 3 + j]] = hot; } } torn.SetColors(burn); torn.SetTriangles(left, 0);
+            left.Clear(); burn.Clear(); burn.AddRange(C); var pink = new Color(.74f, .36f, 1); Color32 hot = pink; int sparks = 0; for (int i = 0; i < when.Length; i++) { if (when[i] < k) { if (when[i] > k - .022f && i % 61 == 0 && sparks++ < 5) Fx.Burst(World(Posed(I[i * 3])), 1, Fire, .7f, -1.6f, .9f, .05f); continue; } for (int j = 0; j < 3; j++) { left.Add(I[i * 3 + j]); if (when[i] < k + .035f) burn[I[i * 3 + j]] = hot; } } torn.SetColors(burn); torn.SetTriangles(left, 0); left.Clear(); for (int i = 0; i < when2.Length; i++) if (when2[i] >= k) for (int j = 0; j < 3; j++) left.Add(I2[i * 3 + j]); torn2.SetTriangles(left, 0);
         }
-        Vector3 Posed(int i) { var w = W[i]; var v = P[i]; return (p[w.boneIndex0] + q[w.boneIndex0] * (v - J[w.boneIndex0])) * w.weight0 + (p[w.boneIndex1] + q[w.boneIndex1] * (v - J[w.boneIndex1])) * w.weight1 + (p[w.boneIndex2] + q[w.boneIndex2] * (v - J[w.boneIndex2])) * w.weight2 + (p[w.boneIndex3] + q[w.boneIndex3] * (v - J[w.boneIndex3])) * w.weight3; }
+        Vector3 Posed(int i) { return Posed(P[i], W[i]); } Vector3 Posed(Vector3 v, BoneWeight w) { return (p[w.boneIndex0] + q[w.boneIndex0] * (v - J[w.boneIndex0])) * w.weight0 + (p[w.boneIndex1] + q[w.boneIndex1] * (v - J[w.boneIndex1])) * w.weight1 + (p[w.boneIndex2] + q[w.boneIndex2] * (v - J[w.boneIndex2])) * w.weight2 + (p[w.boneIndex3] + q[w.boneIndex3] * (v - J[w.boneIndex3])) * w.weight3; }
 
         // ---- fire: always purple for the Warlock (Owen): deep violet edge, lilac, nearly white at heart ----
         public static readonly Color Fire = new Color(.74f, .36f, 1), Heart_ = new Color(.96f, .89f, 1), Edge = new Color(.33f, .10f, .86f);
@@ -349,7 +367,7 @@ namespace SpireTest
             // the flame over the palm: it follows the hand a little late, and is tossed up when she plays
             float up = .105f; if (act != null && act.name == "play" && actT > .46f && actT < 1.24f) { float u = (actT - .46f) / .78f; up += .62f * 4 * u * (1 - u); } var goal = p[Hand] + q[Hand] * new Vector3(.010f, -.070f, 0) + q[Hand] * Vector3.right * .055f; if (now[pPal + 1] > .2f) goal += Vector3.up * (up - .055f); if (dt > 1e-4f) flame = begun && (flame - goal).magnitude < .9f ? Vector3.Lerp(flame, goal, 1 - Mathf.Exp(-34 * dt)) : goal; Flame(World(flame), gl * (.94f + .06f * Mathf.Sin(clock * 9)), clock, on);
             // her eyes glow
-            for (int i = -1; i < 2; i += 2) Fx.Dot(World(p[Head] + q[Head] * new Vector3(.0315f * i, .0925f, .098f)), .034f, Fire, .42f * on);
+            for (int i = -1; i < 2; i += 2) Fx.Dot(World(p[Head] + q[Head] * new Vector3(.0440f * i, .0790f, .082f)), .040f, Fire, .26f * on);
             // the ember in the cage, and three sparks that rise from it
             string n = act != null ? act.name : ""; float hot = n == "wave" ? S(.1f, .45f, actT) * (1 - S(.7f, 1, actT)) : n == "burst" ? S(.1f, .4f, actT) * (1 - S(.6f, 1, actT)) : n == "shield" ? S(0, .3f, actT) * (1 - S(2.7f, 3, actT)) : n == "triple" ? S(.32f, .52f, actT) * (1 - S(.56f, .75f, actT)) : 0; var cage = CageAt; Fx.Dot(cage, .11f + .10f * hot, Edge, (.22f + .25f * hot) * on); Fx.Dot(cage, .050f + .04f * hot, Fire, .55f * on); if (hot > .05f) Flame(cage, .5f + .9f * hot, clock + 3, on); for (int i = 0; i < 2; i++) { float u = Mathf.Repeat(clock * .55f + i * .5f, 1); Fx.Dot(cage + new Vector3(Mathf.Sin(clock * 2 + i * 3) * .03f, .05f + .22f * u, Mathf.Cos(clock * 1.7f + i * 2) * .03f), .012f, Fire, (1 - u) * .9f * on); }
             // the sweep leaves fire in the air

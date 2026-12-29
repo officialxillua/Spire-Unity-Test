@@ -190,7 +190,9 @@ namespace SpireTest
         }
         void Leaf(float dt) { if (read != null && read.Weight > 0) { tome.Put(read.at, read.rot, man.size); return; } var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
         // put away, the book of the Warlock hangs at the hip (PeopleBelt.cs): it is never out of sight, as other weapons are
-        Belt belt; bool Seen(Renderer r) { return armed || tome != null && man != null && r == tome.skin; }
+        Belt belt; bool Seen(Renderer r) { return !none && (armed || tome != null && man != null && r == tome.skin); }
+        /// nothing in his hands and nothing at his hip, whatever he does: for the page of the creator that shows the body without armour
+        bool none; public bool Unarmed { set { if (none == value) return; none = value; foreach (var r in arms) if (r) r.enabled = Seen(r); } }
         void Hang(float dt)
         {
             var f = man; int h = hand[1]; if (belt == null) { belt = new Belt(f); var v = f.Places; var w = f.wear; for (int i = 0; i < v.Length; i += 3) if (w == null || !w.d.hid[i]) belt.Near(v[i], f.body.W[i]); if (w != null) for (int i = 0; i < w.d.nw; i++) belt.Near(w.at[i], w.d.W[w.d.rep[i]]); belt.Fitted(); }
