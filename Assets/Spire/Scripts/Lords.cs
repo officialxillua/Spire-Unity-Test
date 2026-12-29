@@ -8,7 +8,7 @@ namespace SpireTest
     {
         public char k; public Vector3 p; public float R, d, dmg, t, l, v, a, q, pool; public int n; public bool done, fall, slow, big; public Color c;
         public static readonly List<Hazard> All = new List<Hazard>();
-        static Vector3 In(Vector3 p) { p.y = 0; float r = p.magnitude; return r > 13 ? p * 13 / r : p; }
+        static Vector3 In(Vector3 p) { if (Wild.On) { p.y = Wild.Y(p.x, p.z); return p; } p.y = 0; float r = p.magnitude; return r > 13 ? p * 13 / r : p; }
         static Hazard New(char k, Vector3 p, float dmg) { var h = new Hazard { k = k, p = In(p), dmg = dmg, c = Fight.FloorCol }; All.Add(h); return h; }
         public static void Circle(Vector3 p, float R, float d, float dmg, bool fall, float pool = 0) { var h = New('c', p, dmg); h.R = R; h.d = d; h.fall = fall; h.pool = pool; }
         public static void Pool(Vector3 p, float R, float l, float dmg, bool slow) { var h = New('p', p, dmg); h.R = R; h.l = l; h.slow = slow; }

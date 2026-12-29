@@ -34,7 +34,7 @@ Shader "Spire/Heaps"
                 float4 _Box;    // half of the box in x and z, how many shapes, half a layer
                 float _Clock, _Zw;
             CBUFFER_END
-            float4 _SpireAir, _SpireRim, _SpireLow, _SpireMid, _SpireHigh;
+            float4 _SpireDay, _SpireWet, _SpireAir, _SpireRim, _SpireLow, _SpireMid, _SpireHigh;
             UNITY_INSTANCING_BUFFER_START(Heaps)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _One)   // which shape, how far melted (0 whole), a number of its own, how thick
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Two)   // mirrored (-1 or 1), how torn at the rim, how strong the billows, how near the colour of the air
@@ -120,7 +120,7 @@ Shader "Spire/Heaps"
                 float3 r = Walk(e, d, 6 / size, wall / size, 2 / (abs(UNITY_MATRIX_P[1][1]) * _ScreenParams.y)); float way = r.x * size;
                 //CORE2
                 float al = r.y * one.w * smoothstep(15, 70 + size * .45, way) * smoothstep(0, 16, wall - way) * smoothstep(2460, 2050, way); if (al < .012) discard;
-                float3 c = Paint(e + d * r.x, -d, s, r.z); float3 air = lerp(_SpireAir.rgb, Sky(dir.y), .75); c = lerp(c, air, (1 - exp(-max(way - 100, 0) * min(_SpireAir.a, .0012) * .62)) * .55); c = lerp(c, air, two.w);
+                float3 c = Paint(e + d * r.x, -d, s, r.z); c *= (1 + _SpireDay.rgb) * lerp(1, float3(.66, .69, .76), _SpireWet.z); float3 air = lerp(_SpireAir.rgb, Sky(dir.y), .75); c = lerp(c, air, (1 - exp(-max(way - 100, 0) * min(_SpireAir.a, .0012) * .62)) * .55); c = lerp(c, air, two.w);
                 //END2
                 // faint places give their depth from farther back, so that a thin rim never cuts a hole into the heap behind it
                 float back = max(way, min(way + (1 - al) * size * .6, wall * .9995)); float4 h = TransformWorldToHClip(eye + dir * back); dep = h.z / h.w; return half4(ToScreen(max(c, 0)), al);

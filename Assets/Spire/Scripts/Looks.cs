@@ -20,7 +20,14 @@ namespace SpireTest
 
     public static class Looks
     {
-        public static readonly string[] Styles = { "layer", "short", "bob", "long", "wavy", "pony", "side", "braid", "knot" }, StyleNames = { "Swept layers", "Short and choppy", "Full bob", "Long and flowing", "Face-framing", "High ponytail", "Side ponytail", "Braid", "Topknot" };
+        public static readonly string[] Styles = { "layer", "short", "bob", "long", "wavy", "pony", "side", "braid", "knot", "rule", "oneside", "twoplait", "broad", "steps", "plumb", "swallow", "drill", "strands", "fan", "wavy2", "forelocks", "twins", "bunfall", "bobtail", "mbun", "mback", "crest", "meye", "mop", "mband", "mbowl", "mwave", "mpart", "mcurt", "mlong1", "mlion", "mtail", "mknot", "mwind", "mside", "mullet", "mflat" }, StyleNames = { "Swept layers", "Short and choppy", "Full bob", "Long and flowing", "Face-framing", "High ponytail", "Side ponytail", "Braid", "Topknot", "Ruler fringe", "Long, to one side", "Two small plaits", "Long and level", "Three lengths", "Straight down", "Bob with swallowtail", "Drill curls", "Loose strands", "Fanned out", "Every end curls", "Two forelocks", "Curled twin tails", "Buns, rest down", "Bob with a long secret", "Bun and one lock", "Thrown back", "Tall crest", "One eye off duty", "Curly mop", "Headband", "Bowl, no patience", "Side wave", "Long parting", "Wavy parting", "Long on one side", "Up front, down behind", "High tail", "Strict topknot", "Always windy", "Combed over", "Mullet, in earnest", "Flat top" };
+        // the first nine are for everybody, then fifteen for women and eighteen for men
+        const int Both = 9, Women = 24; public static bool Fits(int style, bool fem) { return style >= 0 && style < Styles.Length && (style < Both || fem == style < Women); }
+        public static string Cut(int style, bool fem) { return Styles[Fits(style, fem) ? style : 0]; }
+        /// the picture of a head of hair in SpireMenus/hairs
+        public static int Shot(int style, bool fem) { return fem ? style : style < Both ? 24 + style : 9 + style; }
+        /// the same when everybody may wear everything: a cut made for the others keeps its own picture
+        public static int Own(int style, bool fem) { return Shot(style, style < Both ? fem : style < Women); }
         public static readonly string[] EyeNames = { "Clear", "Keen", "Gentle", "Calm" }, BrowNames = { "Even", "Fierce", "Soft", "Strong" };
         public static readonly string[] Skins = { "#fbe3d4", "#f6d3bb", "#f0c8aa", "#dba57e", "#b98258", "#8f5d3c", "#6d432c", "#e4e0d2" }, Hairs = { "#2c3050", "#231c2a", "#7a4a28", "#b8432c", "#e8894a", "#f3d98a", "#f3ecdc", "#4a3a86", "#3d7fb8", "#2f8f7a", "#d86a98", "#6d2036" }, Eyes = { "#e0982f", "#35a7c9", "#3f7fe0", "#4aa36a", "#8a5be0", "#c93b52", "#8c93a8", "#4be07a" };
         public static Texture2D FaceA, FaceB, Icons, Logo; static Dictionary<string, LookD> given; static readonly Dictionary<string, Look> kept = new Dictionary<string, Look>();
@@ -35,9 +42,10 @@ namespace SpireTest
         public static Look Fresh(string cls, bool fem) { Init(); var d = given[cls + (fem ? "_f" : "_m")]; var h = Hex(d.hair); return new Look { skin = Hex(d.skin), hair = h, tip = h, eye = Hex(d.eye), style = d.style, hat = d.hat, eyes = cls == "blade" || cls == "shield" || cls == "necro" || cls == "ironfist" || cls == "dance" ? 1 : cls == "healer" || cls == "druid" ? 2 : 0, brows = cls == "ironfist" || cls == "brawl" ? 3 : 0 }; }
         public static Look Of(string cls, bool fem)
         {
-            string k = cls + (fem ? "_f" : "_m"); Look l; if (kept.TryGetValue(k, out l)) return l; l = Fresh(cls, fem); var s = PlayerPrefs.GetString("spire.look." + k, ""); if (s != "" && !In.Robot) { int hat = l.hat; try { l = JsonUtility.FromJson<Look>(s); l.hat = hat; } catch (Exception) { } } kept[k] = l; return l;
+            string k = cls + (fem ? "_f" : "_m"); Look l; if (kept.TryGetValue(k, out l)) return l; l = Fresh(cls, fem); var s = PlayerPrefs.GetString(Who.P + "spire.look." + k, ""); if (s != "" && !In.Robot) { int hat = l.hat; try { l = JsonUtility.FromJson<Look>(s); l.hat = hat; } catch (Exception) { } } kept[k] = l; return l;
         }
-        public static void Put(string cls, bool fem, Look l, bool save) { string k = cls + (fem ? "_f" : "_m"); kept[k] = l; if (save && !In.Robot) { PlayerPrefs.SetString("spire.look." + k, l.Save()); PlayerPrefs.Save(); } }
+        public static void Forget(string cls) { kept.Remove(cls + "_f"); kept.Remove(cls + "_m"); }
+        public static void Put(string cls, bool fem, Look l, bool save) { string k = cls + (fem ? "_f" : "_m"); kept[k] = l; if (save && !In.Robot) { PlayerPrefs.SetString(Who.P + "spire.look." + k, l.Save()); PlayerPrefs.Save(); } }
 
         // ---- colours ----
         static Color Mul(Color a, float r, float g, float b) { return new Color(Mathf.Clamp01(a.r * r), Mathf.Clamp01(a.g * g), Mathf.Clamp01(a.b * b)); }

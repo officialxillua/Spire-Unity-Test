@@ -24,7 +24,7 @@ Shader "Spire/Sea"
         CBUFFER_START(UnityPerMaterial)
             float4 _Beach;
         CBUFFER_END
-        float4 _SpireShade, _SpireAir, _SpireCloud, _SpireSeaSet; // the last: size of the waves in metres, clarity, foam, time
+        float4 _SpireDay, _SpireShade, _SpireAir, _SpireCloud, _SpireSeaSet; // the last: size of the waves in metres, clarity, foam, time
         struct A { float3 p : POSITION; };
         struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 q : TEXCOORD1; };
         float3 ToScreen(float3 c)
@@ -85,6 +85,8 @@ Shader "Spire/Sea"
                 float3 d = (SAMPLE_TEXTURE2D_LOD(_MoveA, sampler_MoveA, p / 71, 0).xyz + SAMPLE_TEXTURE2D_LOD(_MoveB, sampler_MoveB, p / 19, 0).xyz * smoothstep(70, 30, r)) * k; float3 s = Surf(p);
                 d.y += s.x; if (Has()) d.xz += _Beach.zw * s.x * s.x * 1.1 * smoothstep(.35, 0, min(s.y, 1 - s.y)); o.q = float3(p, d.y); o.w = w + d; o.pos = TransformWorldToHClip(o.w); return o;
             }
+            #pragma multi_compile_fragment _ _SPIRE_RT
+            #include "SpireRay.hlsl"
             half4 frag(V i) : SV_Target
             {
                 float t = T_; float2 p = i.q.xy; float3 eye = GetCameraPositionWS(), v = normalize(eye - i.w); float far = distance(eye, i.w), k = Calm(p); float2 u = GetNormalizedScreenSpaceUV(i.pos);
@@ -102,14 +104,20 @@ Shader "Spire/Sea"
                 float ref = saturate(sun.y); dc *= lerp(.80, 1.05, smoothstep(ref * .78, ref * .90, lit + .05 * (Fb(p * .7) - .5))) * shade; float3 c = lerp(seen, dc, (1 - exp(-e * .24 * den)) * .95 + .05);
                 float2 q = float2(dot(p, float2(.92, -.38)), dot(p, float2(.38, .92))); float st = Fb(q * float2(.16, .62) + float2(t * .04, Fb(q * .25) * 1.6)); c *= 1 + .10 * smoothstep(.55, .60, st) - .09 * smoothstep(.40, .35, st);
                 c += float3(.45, .90, .90) * smoothstep(.34, .70, SAMPLE_TEXTURE2D(_Pat, sampler_Pat, p * .10 + n.xz * .09 + float2(t * .012, -t * .009)).r) * .13 * smoothstep(50, 10, far);
-                float f = pow(1 - saturate(dot(n, v)), 4); float3 r = reflect(-v, n); r.y = abs(r.y); c = lerp(c, lerp(lerp(float3(.80, .92, 1), _SpireAir.rgb, .6), float3(.28, .58, .95), smoothstep(0, .65, r.y)) * shade, f * .50);
+                float f = pow(1 - saturate(dot(n, v)), 4); float3 r = reflect(-v, n); r.y = abs(r.y); float3 sky_ = lerp(lerp(float3(.80, .92, 1), _SpireAir.rgb, .6), float3(.28, .58, .95), smoothstep(0, .65, r.y)) * shade;
+                #if defined(_SPIRE_RT)
+                float glass = 0; if (far < 400) { float4 mi = RayMirror(i.pos, mul((float3x3)UNITY_MATRIX_V, float3(n.x, 0, n.z)).xy * .16 * clamp(12 / far, .2, 1), .1); glass = mi.a * smoothstep(400, 260, far); sky_ = lerp(sky_, mi.rgb, glass); }
+                float even = 1 - saturate(dot(normalize(lerp(float3(0, 1, 0), n, .35)), v)); c = lerp(c, sky_, lerp(f * .50, saturate(.05 + .80 * even * even * even), glass));
+                #else
+                c = lerp(c, sky_, f * .50);
+                #endif
                 float gl = dot(normalize(float3(-sl.x * .8 - (w1.x - w2.y) * .36, 1, -sl.y * .8 - (w1.y + w2.x) * .36)), normalize(v + sun)); c += float3(1, 1, .95) * smoothstep(.9965, .9985, gl) * .7 * smoothstep(.40, .60, Fb(p * .6 + t * .06)) * smoothstep(120, 25, far) * att;
                 // foam: born where a crest folds over, left behind as lace; on breakers; round whatever stands in the water
                 float foam = _SpireSeaSet.z, fm = max(a.b, b.b * .55) * k, fresh = max(a.a, b.a * .35) * k, fo = max(Lace(p, saturate(fm * (.75 + .45 * foam))), smoothstep(.62, .95, fresh + (Fb(p * 2.6) - .5) * .5) * smoothstep(.10, .22, SAMPLE_TEXTURE2D(_Pat, sampler_Pat, p * .17 + .6).r + (Fb(p * 1.1) - .5) * .3)), nz = Fb(p * float2(1.5, 2.6) - float2(0, t * .5));
                 if (Has()) { float bz = smoothstep(-17, -9, s0.z) * smoothstep(7, 3, s0.z), w = s0.y, roll = smoothstep(.13 + .10 * nz, .03, w) + smoothstep(.90 + .05 * nz, .975, w), tail = smoothstep(.85, .05, w) * (.55 + .35 * nz); fo = max(fo, max(saturate(roll) * smoothstep(.16, .40, nz + bz * .4), Lace(p - _Beach.zw * t * .10, tail * (.55 + .5 * foam))) * bz); }
                 float d2 = max(0, dep), wi = .16 + .10 * nz, con = open ? 0 : (1 - smoothstep(wi * .4, wi, d2)) * lerp(.55, 1, smoothstep(.25, .5, nz)); fo = max(fo, smoothstep(.28, .40, con)); fo *= lerp(.86, 1, lerp(1, Grain(p * 9), smoothstep(30, 8, far)));
                 float3 fc = lerp(float3(.70, .86, .97), float3(1, 1, .99), smoothstep(ref * .55, ref * .92, lit + .25 * (nz - .5))) * shade; c = lerp(c, fc, saturate(fo * min(1, foam * 2)) * .95 * lerp(1, .55, smoothstep(60, 200, far)));
-                c = lerp(c, _SpireAir.rgb, (1 - exp(-max(far - 14, 0) * max(_SpireAir.a, .004))) * .85); return half4(ToScreen(max(c, 0)), 1);
+                c *= 1 + _SpireDay.rgb; c = lerp(c, _SpireAir.rgb, (1 - exp(-max(far - 14, 0) * max(_SpireAir.a, .004))) * .85); return half4(ToScreen(max(c, 0)), 1);
             }
             ENDHLSL
         }

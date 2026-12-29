@@ -29,6 +29,7 @@ Shader "Spire/Water"
         float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
         struct A { float3 p : POSITION; float3 d : NORMAL; float4 u : TEXCOORD0; float4 e : TEXCOORD1; };
         struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 d : TEXCOORD1; float4 u : TEXCOORD2; float4 e : TEXCOORD3; };
+        float4 _SpireDay;
         float3 ToScreen(float3 c)
         {
         #ifdef UNITY_COLORSPACE_GAMMA
@@ -161,7 +162,7 @@ Shader "Spire/Water"
                 if (_SpireCloud.w > 0) { float2 u = i.w.xz * .022 + t * float2(.018, .011); float f = Ns(u * 1.0) * .65 + Ns(u * 2.3 + 3) * .35; att *= 1 - smoothstep(.50, .60, f) * _SpireCloud.w * .6; }
                 if (_Kind < .5 && i.e.z > 2.5) c = Still(i.w, i.e, GetCameraPositionWS(), l.direction, att, t); else if (_Kind < .5) c = Pool(i.w, i.e, GetCameraPositionWS(), l.direction, att, t); else if (_Kind < 1.5) c = Fall(i.u, i.w, att, t); else c = Jet(i.u, att, t);
                 float3 lamp = 0; for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); lamp += _SpireLampC[j].rgb * q * q * .5; } c.rgb += (c.rgb * .8 + .05) * lamp / (1 + max(lamp.r, max(lamp.g, lamp.b)) * .85);
-                float far = distance(GetCameraPositionWS(), i.w); c.rgb = lerp(c.rgb, _SpireAir.rgb, (1 - exp(-max(far - 14, 0) * _SpireAir.a)) * .78); return half4(ToScreen(max(c.rgb, 0)), saturate(c.a));
+                float far = distance(GetCameraPositionWS(), i.w); c.rgb *= 1 + _SpireDay.rgb; c.rgb = lerp(c.rgb, _SpireAir.rgb, (1 - exp(-max(far - 14, 0) * _SpireAir.a)) * .78); return half4(ToScreen(max(c.rgb, 0)), saturate(c.a));
             }
             ENDHLSL
         }

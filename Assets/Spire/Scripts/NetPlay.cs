@@ -1,0 +1,171 @@
+// Playing together: the others in the city, their names, and a few words to each other.
+// Off unless a file server.json lies beside the game (the launcher brings it with a release) and says so. Without it, without a server or without
+// the internet nothing here exists and the game is exactly as it was. Nothing else in the project knows about this file.
+//   server.json   { "on": true, "address": "", "lookup": "https://.../live.json", "room": "hub" }
+// address wins; lookup is asked for the address of the day, in the same form. Never put anything secret in either: everybody can read them.
+// Keys: Enter to talk. Words that begin with a stroke: /name Dalton, /who, /quiet (their words on or off), /offline, /online.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Networking;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace SpireTest
+{
+    [DefaultExecutionOrder(900)]
+    public class NetPlay : MonoBehaviour
+    {
+        [Serializable] class Config { public bool on; public string address, lookup, room; }
+        public static NetPlay I; public static bool Typing { get { return I && I.typing; } } public static NetRoom Live { get { return I && I.room != null && I.room.State == NetState.On ? I.room : null; } } public NetRoom Room { get { return room; } } Config set; NetRoom room; string live; float ask; UnityWebRequest asking;
+        class Figure { public Rig rig; public int dress = -1; public Vector3 at; public bool seen; public MoveD blow; public float blowAt; public int word; } readonly Dictionary<int, Figure> figures = new Dictionary<int, Figure>(); float build, sendIn; readonly NetSnap mine = new NetSnap(); Hero dressed; string dressedLook = "";
+        class Bubble { public string text; public float until; } readonly Dictionary<int, Bubble> bubbles = new Dictionary<int, Bubble>(); class Row { public string s; public float at; public bool plain; } readonly List<Row> rows = new List<Row>(); bool typing, naming, quiet, letGo; string text = ""; Font body, bold; GUIStyle st;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            I = null; Config c = null; try { string f = Path.Combine(Application.dataPath, "..", "server.json"); if (File.Exists(f) && new FileInfo(f).Length < 4096) c = JsonUtility.FromJson<Config>(File.ReadAllText(f)); } catch (Exception) { }
+            if (c != null && c.on && !Application.isBatchMode) Begin(c);
+        }
+        static void Begin(Config c) { var g = new GameObject("Together"); DontDestroyOnLoad(g); I = g.AddComponent<NetPlay>(); I.set = c; if (string.IsNullOrEmpty(c.room)) c.room = "hub"; if (NetRoom.Good(c.address)) I.live = c.address; }
+        // over the servers of the browser game, once somebody is logged in
+        Func<ILine> line; public static void Join() { if (I && I.line == null && I.live != null || Application.isBatchMode) return; Join(() => new PeerLine(new CloudBus(SpireTest.Cloud.U))); }
+        public static void Join(Func<ILine> l) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, room = "hub" }); I.line = l; } public static void End() { if (I && I.line != null) DestroyImmediate(I.gameObject); }
+        // for the test run in the editor: a server on this computer, and the robot that plays may be connected too
+        public static bool Test; public static void Begin(string address, string room) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, address = address, room = room }); }
+        static readonly List<Vector3> near = new List<Vector3>(); public static List<Vector3> Near() { near.Clear(); if (I != null) foreach (var f in I.figures.Values) if (f.seen) near.Add(f.at); return near; }
+        public Vector3? Where(int id) { Figure f; return figures.TryGetValue(id, out f) && f.seen ? f.at : (Vector3?)null; }
+        static bool Offline { get { return !Test && PlayerPrefs.GetInt("spire.net.off", 0) == 1; } set { PlayerPrefs.SetInt("spire.net.off", value ? 1 : 0); PlayerPrefs.Save(); } }
+        static string Called { get { return PlayerPrefs.GetString("spire.net.name", ""); } set { PlayerPrefs.SetString("spire.net.name", value); PlayerPrefs.Save(); } }
+        string MyName(Hero h) { return Test ? "Dalton" : Menus.On && !string.IsNullOrEmpty(Bag.Me.name) ? Bag.Me.name : Called != "" ? Called : Menus.On ? Menus.Name : h.c.name; }
+
+        // ---- the look of a figure as whole numbers, and back ----
+        static int Rgb(Color c) { Color32 q = c; return q.r << 16 | q.g << 8 | q.b; } static Color Rgb(int v) { return new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255); } static int P(float v) { return Mathf.RoundToInt(Mathf.Clamp(v, -1, 1) * 100); }
+        public static string Pack(Look l) { return string.Join(",", new[] { Rgb(l.skin), Rgb(l.hair), Rgb(l.eye), Rgb(l.tip), l.style, l.hat, l.eyes, l.brows, l.fade ? 1 : 0, P(l.fat), P(l.muscle), P(l.strong), P(l.curve), P(l.height), P(l.head), P(l.shoulders), P(l.chest), P(l.waist), P(l.hips), P(l.arms), P(l.legs), P(l.thighs), P(l.eyeSize), P(l.browHeight), P(l.browTilt), P(l.mouth) }); }
+        // what is worn goes along behind the look, six more numbers
+        static string Full(Hero H) { return Pack(People.Short(PeopleStage.Of(H.c.id, H.female))) + "," + string.Join(",", Suit.Mine(H.c.id)); }
+        static int[] Worn(string s, string cls) { var q = (s ?? "").Split(','); var o = Suit.Class(cls); if (q.Length != 32) return o; for (int i = 0; i < 6; i++) { int v; if (!int.TryParse(q[26 + i], out v) || v != 0 && (v < 0 || Gear.Place(v) != i)) return Suit.Class(cls); o[i] = v; } return o; }
+        public static Look Unpack(string s, string cls, bool fem)
+        {
+            var l = Looks.Fresh(cls, fem); var q = (s ?? "").Split(','); if (q.Length != 26 && q.Length != 32) return l; var v = new int[26]; for (int i = 0; i < 26; i++) if (!int.TryParse(q[i], out v[i])) return l; Func<int, float> f = i => Mathf.Clamp(v[i], -100, 100) / 100f;
+            l.skin = Rgb(v[0]); l.hair = Rgb(v[1]); l.eye = Rgb(v[2]); l.tip = Rgb(v[3]); l.style = Mathf.Clamp(v[4], 0, Looks.Styles.Length - 1); l.eyes = Mathf.Clamp(v[6], 0, Looks.EyeNames.Length - 1); l.brows = Mathf.Clamp(v[7], 0, Looks.BrowNames.Length - 1); l.fade = v[8] == 1;
+            l.fat = f(9); l.muscle = f(10); l.strong = f(11); l.curve = f(12); l.height = f(13); l.head = f(14); l.shoulders = f(15); l.chest = f(16); l.waist = f(17); l.hips = f(18); l.arms = f(19); l.legs = f(20); l.thighs = f(21); l.eyeSize = f(22); l.browHeight = f(23); l.browTilt = f(24); l.mouth = f(25); return l;
+        }
+
+        void Start() { useGUILayout = false; }
+        void Update()
+        {
+            if (letGo) { letGo = false; In.Chat = false; } var G = Game.I; var H = G ? G.hero : null; if (H == null || In.Robot && !Test) { if (typing) Hush(); return; }
+            if (Offline) { if (room != null) { Leave(); Tell("You play alone now. /online brings the others back."); } }
+            else
+            {
+                Look_up(); if (room == null && (live != null || line != null)) Enter(H); if (room != null)
+                {
+                    if (H != dressed || Time.unscaledTime > build + 2 && Game.Now != Mode.Pick) { string k = Full(H); if (H != dressed || k != dressedLook) { dressed = H; dressedLook = k; room.Dress(MyName(H), H.c.id, H.female, k); } }
+                    var was = room.State; room.Tick(); if (room.State != was) { if (room.State == NetState.On) { Tell(room.Peers.Count == 0 ? "You are connected. Nobody else is here yet." : "You are connected."); if (Called == "" && string.IsNullOrEmpty(Bag.Me.name) && !Test && !typing && Game.Now == Mode.City && !Hud.Open) Type(true); } else if (room.Note != "" && (was == NetState.On || room.State == NetState.Ended)) Tell(room.Note); }
+                    Stand(H);
+                }
+            }
+            Others(); Keys();
+        }
+
+        // ---- where the server is ----
+        void Look_up()
+        {
+            if (asking != null) { if (!asking.isDone) return; try { if (asking.result == UnityWebRequest.Result.Success && asking.downloadedBytes < 4096) { var c = JsonUtility.FromJson<Config>(asking.downloadHandler.text); string a = c != null && c.on && NetRoom.Good(c.address) ? c.address : null; if (a != live && (room == null || room.State != NetState.On)) { live = a; if (room != null) Leave(); } } } catch (Exception) { } asking.Dispose(); asking = null; return; }
+            if (string.IsNullOrEmpty(set.lookup) || !set.lookup.StartsWith("https://") || NetRoom.Good(set.address) || Time.unscaledTime < ask || room != null && (room.State == NetState.On || room.State == NetState.Ended)) return; ask = Time.unscaledTime + 90; asking = UnityWebRequest.Get(set.lookup); asking.timeout = 10; asking.SendWebRequest();
+        }
+        void Enter(Hero H) { Application.runInBackground = true; dressed = H; dressedLook = Full(H); room = line != null ? new NetRoom(line, MyName(H), H.c.id, H.female, dressedLook) : new NetRoom(live, set.room, Version(), MyName(H), H.c.id, H.female, dressedLook); room.Told += Duel.Told; room.Left += Duel.Gone; room.Came += p => { if (!p.was) Tell(p.name + " came in"); }; room.Left += p => { Tell(p.name + " left"); Away(p.id, true); }; room.Spoke += Heard; }
+        static string Version() { var b = new System.Text.StringBuilder(); foreach (char c in Application.version) if (b.Length < 20 && (c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '.' || c == '-')) b.Append(c); return b.Length == 0 ? "0" : b.ToString(); }
+        void Leave() { room?.Dispose(); room = null; foreach (var id in new List<int>(figures.Keys)) Away(id, false); bubbles.Clear(); }
+        void OnDestroy() { Leave(); In.Chat = false; asking?.Dispose(); if (I == this) I = null; }
+
+        // ---- which blow somebody strikes, in a number that every moment of a figure has room for and that nobody used (NetSnap.emote): its place among the blows of the class in the order of the alphabet, from 1; plus 40 every other time, so that the same blow twice is seen twice. An older game reads over it ----
+        static readonly Dictionary<string, string[]> order = new Dictionary<string, string[]>(); MoveD said; float saidT; int turn;
+        static string[] Order(string cls) { string[] o; if (order.TryGetValue(cls, out o)) return o; var c = Blows.Of(cls); o = c == null ? new string[0] : new List<string>(c.moves.Keys).ToArray(); Array.Sort(o, StringComparer.Ordinal); return order[cls] = o; }
+        int Word(Hero H) { var m = H.move; if (m == null || H.hurt > 0 || H.Dashing) { said = null; return 0; } if (m != said || H.t < saidT) turn ^= 1; said = m; saidT = H.t; var b = Blows.Find(H.c.id, m.id); int i = b == null ? -1 : Array.IndexOf(Order(H.c.id), b.id); return i < 0 || i > 38 ? 0 : i + 1 + 40 * turn; }
+        static void Hear(Figure f, string cls, int word) { if (word == f.word) return; f.word = word; f.blow = null; int i = word % 40 - 1; var o = Order(cls); if (word <= 0 || i < 0 || i >= o.Length) return; if (DB.Moves.TryGetValue(o[i], out f.blow)) f.blowAt = Time.time; }
+
+        // ---- me, as the others see me ----
+        void Stand(Hero H)
+        {
+            sendIn -= Time.unscaledDeltaTime; if (sendIn > 0) return; bool city = Game.Now == Mode.City, moves = H.speed > .15f || H.height > 0 || H.Dashing || H.move != null; sendIn = Game.Now == Mode.Duel ? .045f : !city ? .5f : moves ? .05f : .1f;
+            mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.emote = Word(H); Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
+        }
+
+        // ---- the others ----
+        void Others()
+        {
+            bool city = Game.Now == Mode.City; foreach (var f in figures.Values) f.seen = false; float dt = Mathf.Min(Time.deltaTime, .05f); double now = NetRoom.Now; if (room != null) foreach (var p in room.Peers.Values)
+            {
+                var s = city ? p.At(now) : null; if (s == null || p.last.place != 0 || (p.last.flags & 1024) != 0 || Lean.On && (new Vector3(s.x, s.y, s.z) - Cam.Eye).sqrMagnitude > Lean.See * Lean.See) continue; Figure f; figures.TryGetValue(p.id, out f); var at = new Vector3(s.x, s.y, s.z);
+                if (f == null || f.dress != p.dress) { if (Time.unscaledTime < build || !Gowns.Ready(p.cls, Worn(p.look, p.cls), p.fem)) { if (f == null) continue; } else { build = Time.unscaledTime + .2f; if (f != null) f.rig.Destroy(); var r = Make(p); if (r == null) continue; if (f == null) { figures[p.id] = f = new Figure(); Fx.Burst(at + Vector3.up, 14, Fx.Teal, 3, -3); } f.rig = r; f.dress = p.dress; Array.Copy(s.pose, r.cur, 29); } }
+                if (f.rig.Fitting()) { f.seen = true; f.at = at; continue; } f.seen = true; if (!f.rig.root.gameObject.activeSelf) { f.rig.root.gameObject.SetActive(true); f.rig.Still(); } if ((f.at - at).sqrMagnitude > 25) f.rig.Still(); f.at = at; f.rig.Armed((s.flags & 4) != 0); f.rig.Air = (s.flags & 1) != 0; f.rig.Free = (s.flags & 7) == 0 && s.speed > .3f; f.rig.Steps = (s.flags & 3) == 0 && s.speed > .3f; f.rig.Dashing((s.flags & 2) != 0, at, p.last.yaw); if ((s.flags & 24) != 0) f.rig.Halt(); Hear(f, p.cls, s.emote); if (f.blow != null && ((s.flags & 24) != 0 || Time.time - f.blowAt >= f.blow.d * .97f)) f.blow = null; bool hits = f.blow != null && (s.flags & 4) != 0; f.rig.Ready = !hits && (s.flags & 31) == 4 && s.speed <= .3f && f.rig.Rests(s.pose); f.rig.Set(at, s.yaw, s.pose, 40, dt); if (hits) { f.rig.Blow = f.blow.id; f.rig.BlowT = Time.time - f.blowAt; f.rig.Steps = false; } if ((at - Cam.Eye).sqrMagnitude < 90 * 90) f.rig.After(dt);
+            }
+            foreach (var f in figures.Values) if (!f.seen && f.rig.root.gameObject.activeSelf) { f.rig.root.gameObject.SetActive(false); f.rig.Still(); }
+        }
+        static Rig Make(NetPeer p)
+        {
+            ClassD c = null; foreach (var q in DB.Classes) if (q.id == p.cls) c = q; if (c == null) return null; var r = new Rig("other", 1, 1, c.stance); r.Outfit = Worn(p.look, p.cls); r.WearSoon(c.id, p.fem, Unpack(p.look, c.id, p.fem)); r.WearArms(Geo.Body("arm_" + c.id)); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") r.freeLeft = true; r.Armed(false); return r;
+        }
+        void Away(int id, bool show) { Figure f; if (!figures.TryGetValue(id, out f)) return; if (show && f.seen) Fx.Burst(f.at + Vector3.up, 16, Fx.Teal, 3, -3); f.rig.Destroy(); figures.Remove(id); bubbles.Remove(id); }
+
+        // ---- words ----
+        void Tell(string s) { rows.Add(new Row { s = s, at = Time.unscaledTime, plain = true }); if (rows.Count > 40) rows.RemoveAt(0); }
+        void Heard(NetPeer p, string t) { if (quiet && p != null) return; rows.Add(new Row { s = room.Said[room.Said.Count - 1], at = Time.unscaledTime }); if (rows.Count > 40) rows.RemoveAt(0); int id = p != null ? p.id : room.Said[room.Said.Count - 1].StartsWith("Server:") ? -1 : 0; if (id >= 0) bubbles[id] = new Bubble { text = t, until = Time.unscaledTime + Mathf.Clamp(3 + t.Length * .07f, 4, 9) }; }
+        void Type(bool name) { typing = true; naming = name; text = ""; for (int i = 0; i < In.RHeld.Length; i++) In.RHeld[i] = In.RDown[i] = false; In.RFire = In.RFireDown = In.RAim = false; In.RLook = Vector2.zero; In.Chat = true; }
+        // the keys come back one picture later, so that the Esc or Enter that ended it does nothing else
+        void Hush() { typing = naming = false; text = ""; letGo = true; }
+        void Send()
+        {
+            string s = text.Trim(); if (naming) { if (s != "") Name(s); Hush(); return; } Hush(); if (s == "") return; if (s[0] != '/') { if (room != null && room.State == NetState.On) room.Say(s); else Tell("Nobody can hear you right now."); return; }
+            var q = s.Substring(1).Split(new[] { ' ' }, 2); switch (q[0].ToLowerInvariant())
+            {
+                case "name": if (q.Length > 1) Name(q[1].Trim()); break; case "quiet": quiet = !quiet; Tell(quiet ? "You do not hear the others now." : "You hear the others again."); break; case "offline": Offline = true; break; case "online": Offline = false; ask = 0; if (room != null && room.State == NetState.Ended) Leave(); Tell("Looking for the others."); break;
+                case "who": if (room == null || room.State != NetState.On) { Tell("Not connected."); break; } var o = new List<string>(); foreach (var p in room.Peers.Values) o.Add(p.name + (p.last != null && p.last.place > 10 ? " (in the arena)" : p.last != null && p.last.place > 0 ? " (level " + p.last.place + ")" : "")); Tell(o.Count == 0 ? "Nobody else is here." : "Here: " + string.Join(", ", o)); break;
+                default: Tell("You can say /name, /who, /quiet, /offline or /online."); break;
+            }
+        }
+        void Name(string s) { var b = new System.Text.StringBuilder(); foreach (char c in s) if (b.Length < 18 && (char.IsLetterOrDigit(c) || c == ' ' || c == '\'' || c == '.' || c == '-' || c == '_')) b.Append(c); s = b.ToString().Trim(); if (s == "") return; Called = s; dressed = null; Tell("The others call you " + s + " now."); }
+
+        float wipeAt; // when the next letter goes while Backspace is held
+        void Keys()
+        {
+            bool talk = false, enter = false, esc = false, wipe = false, rub = false;
+#if ENABLE_INPUT_SYSTEM
+            var k = Keyboard.current; if (k == null) return; if (listens != k) { if (listens != null) listens.onTextInput -= Letter; listens = k; k.onTextInput += Letter; } enter = k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame; esc = k.escapeKey.wasPressedThisFrame; wipe = k.backspaceKey.wasPressedThisFrame; rub = k.backspaceKey.isPressed; talk = k.tKey.wasPressedThisFrame;
+#else
+            foreach (char c in Input.inputString) Letter(c); enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter); esc = Input.GetKeyDown(KeyCode.Escape); wipe = Input.GetKeyDown(KeyCode.Backspace); rub = Input.GetKey(KeyCode.Backspace); talk = Input.GetKeyDown(KeyCode.T);
+#endif
+            if (!typing) { if ((enter || talk && Game.I.hero.peace) && !letGo && Live != null && !Hud.Open && Game.Now != Mode.Pick) Type(false); return; } if (Hud.Open || esc) { Hush(); return; } // one letter at once; held down, after a moment one after the other
+            float now = Time.unscaledTime; int less = 0; if (wipe) { less = 1; wipeAt = now + .4f; } else if (rub) while (now >= wipeAt && less < 6) { less++; wipeAt += .03f; } if (now > wipeAt + .2f) wipeAt = now;
+            for (; less > 0 && text.Length > 0; less--) text = text.Substring(0, text.Length - (text.Length > 1 && char.IsLowSurrogate(text[text.Length - 1]) ? 2 : 1)); if (enter) Send();
+        }
+#if ENABLE_INPUT_SYSTEM
+        Keyboard listens; void OnDisable() { if (listens != null) listens.onTextInput -= Letter; listens = null; }
+#endif
+        void Letter(char c) { if (typing && !char.IsControl(c) && text.Length < (naming ? 18 : 90)) text += c; }
+
+        // ---- on the screen ----
+        void Put(float x, float y, float w, float h, string s, int size, Color c, TextAnchor a, bool strong) { st.font = strong ? bold : body; st.fontSize = size; st.alignment = a; st.normal.textColor = new Color(.05f, .03f, .14f, c.a * .75f); GUI.Label(new Rect(x + 1, y + 2, w, h), s, st); st.normal.textColor = c; GUI.Label(new Rect(x, y, w, h), s, st); }
+        static void Box(float x, float y, float w, float h, float a) { var o = GUI.color; GUI.color = new Color(.07f, .09f, .20f, a); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = o; }
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || Cam.Watch != null || !Cam.C || Game.Now == Mode.Pick || Hud.Open || room == null && rows.Count == 0) return; if (st == null) { st = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = false, clipping = TextClipping.Overflow }; body = Resources.Load<Font>("SpireFonts/Kanit-Regular"); bold = Resources.Load<Font>("SpireFonts/Kanit-SemiBold"); }
+            float k = Screen.height / 1080f, H = 1080, W = Screen.width / k, T = Time.unscaledTime; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 5;
+            if (room != null && Game.Now == Mode.City) { foreach (var p in room.Peers.Values) { Figure f; if (!figures.TryGetValue(p.id, out f) || !f.seen) continue; Over(f.at, p.id, p.name, k, T); } if (Game.I.hero != null) Over(Game.I.hero.pos + Vector3.up * Game.I.hero.height, 0, "", k, T); }
+            // the last words, at the left
+            float y = H - 300; int n = 0; for (int i = rows.Count - 1; i >= 0 && n < (typing ? 9 : 5); i--) { float age = T - rows[i].at, A = typing ? 1 : Mathf.Clamp01(11 - age); if (A <= 0) break; n++; y -= 27; Put(34, y, 640, 27, rows[i].s, 19, rows[i].plain ? new Color(.70f, .92f, .88f, A * .95f) : new Color(1, .98f, .92f, A), TextAnchor.MiddleLeft, false); }
+            if (typing) { Box(28, H - 292, 640, 40, .82f); Put(42, H - 292, 610, 40, (naming ? "What should the others call you?  " : "Say:  ") + text + (T % 1 < .5f ? "|" : ""), 20, Color.white, TextAnchor.MiddleLeft, false); }
+            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
+            GUI.matrix = keep;
+        }
+        void Over(Vector3 at, int id, string name, float k, float T)
+        {
+            var v = Cam.C.WorldToScreenPoint(at + Vector3.up * 2.12f); if (v.z < .3f || v.z > 55) return; float x = v.x / k, y = (Screen.height - v.y) / k, A = Mathf.Clamp01((55 - v.z) / 12); if (name != "") Put(x - 200, y - 26, 400, 26, name, 19, new Color(1, .97f, .88f, A), TextAnchor.MiddleCenter, true);
+            Bubble b; if (!bubbles.TryGetValue(id, out b)) return; if (T > b.until) { bubbles.Remove(id); return; } st.font = body; st.fontSize = 19; st.wordWrap = true; float w = Mathf.Min(320, st.CalcSize(new GUIContent(b.text)).x + 8), h = st.CalcHeight(new GUIContent(b.text), w); A *= Mathf.Clamp01((b.until - T) * 2); Box(x - w / 2 - 12, y - 40 - h, w + 24, h + 10, .78f * A); Put(x - w / 2, y - 36 - h, w, h, b.text, 19, new Color(1, 1, 1, A), TextAnchor.UpperCenter, false); st.wordWrap = false;
+        }
+    }
+}

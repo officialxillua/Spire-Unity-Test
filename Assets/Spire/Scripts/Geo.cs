@@ -58,7 +58,7 @@ namespace SpireTest
         }
 
         // 20 bytes a corner: place, direction, colour with glow. o moves on to what follows
-        static Mesh Read(byte[] d, ref int o, string name, bool actor = false)
+        public static Mesh Read(byte[] d, ref int o, string name, bool actor = false)
         {
             int nv = BitConverter.ToInt32(d, o), ni = BitConverter.ToInt32(d, o + 4); o += 8;
             var P = new Vector3[nv]; var N = new Vector3[nv]; var C = new Color32[nv]; var I = new int[ni]; var U = actor ? new Vector4[nv] : null;
@@ -85,12 +85,25 @@ namespace SpireTest
         {
             if (maps) { Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); return; } for (int i = 0; i < 12; i++)
             {
-                var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (!d) { Shader.SetGlobalFloat("_SpireMapOn", 0); return; } var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); t.LoadImage(d.bytes); t.Compress(true); t.Apply(false, false);
+                var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (!d) { Shader.SetGlobalFloat("_SpireMapOn", 0); return; } var t = Kept.Pic("map" + i, d.bytes, true);
                 if (!maps) maps = new Texture2DArray(t.width, t.height, 12, t.format, true, true) { name = "Spire maps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, maps, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
             }
             Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1);
         }
 
+        // the great tower has a stack of its own: hewn walls, floor slabs, carved stone, iron
+        static Texture2DArray hall;
+        public static void Hall()
+        {
+            if (!hall) for (int i = 0; i < 4; i++)
+            {
+                var d = Resources.Load<TextAsset>("SpireMaps/hall" + i); if (!d) { Shader.SetGlobalFloat("_SpireHallOn", 0); return; } var t = Kept.Pic("hall" + i, d.bytes, true);
+                if (!hall) hall = new Texture2DArray(t.width, t.height, 4, t.format, true, true) { name = "Tower maps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, hall, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
+            }
+            Shader.SetGlobalTexture("_SpireHall", hall); Shader.SetGlobalFloat("_SpireHallOn", 1);
+        }
+
+        public static Mesh From(byte[] d, string name) { int o = 0; return Read(d, ref o, name); }
         public static GameObject World(string name, Transform parent)
         {
             var d = Bytes(name); if (d == null) return null; int o = 0;

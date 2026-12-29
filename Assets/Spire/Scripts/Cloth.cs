@@ -199,7 +199,7 @@ namespace SpireTest
             else SetBars(false);
             rest += dt; int steps = Mathf.Min((int)(rest / Sheet.Beat), 8); float left = rest - steps * Sheet.Beat; if (left > Sheet.Beat) left = 0; float begin = dt - rest;   // when the first beat of this picture began
             if (steps > 0 && kick.sqrMagnitude > 1e-6f) { foreach (var n in nets) n.Kick(kick * (n.strand ? .5f : 1)); kick = Vector3.zero; }
-            if (steps > 0) Go(steps, begin, dt, S, new Vector3(Mathf.Sin(From), 0, Mathf.Cos(From)) * (.65f * Blow) * (1 + .7f * (Mathf.PerlinNoise(clock * .23f, 8) * 2 - .6f)), floor);
+            if (steps > 0) Go(steps, begin, dt, S, Breeze.Way * (.65f * Blow) * (.22f + 1.45f * Breeze.At(rig.root.position)), floor);
             for (int i = 0; i < joints.Count; i++) { at0[i] = joints[i].position; rot0[i] = joints[i].rotation; } rest = left; Show(left / Sheet.Beat);
         }
         // every net on its own, side by side

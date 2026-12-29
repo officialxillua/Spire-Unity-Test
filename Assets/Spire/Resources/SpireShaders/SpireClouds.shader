@@ -17,7 +17,7 @@ Shader "Spire/Clouds"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-            float4 _SpireShade, _SpireAir, _SpireRim, _SpireLow;
+            float4 _SpireDay, _SpireWet, _SpireShade, _SpireAir, _SpireRim, _SpireLow;
             struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; };
             float3 ToScreen(float3 c)
             {
@@ -36,7 +36,7 @@ Shader "Spire/Clouds"
             {
                 float2 p = i.w.xz; float h = High(p); float2 d = float2(High(p + float2(9, 0)) - h, High(p + float2(0, 9)) - h); float3 n = normalize(float3(-d.x * 16, 1, -d.y * 16)), sun = _MainLightPosition.xyz; float k = dot(n, sun) * .75 + (h - .5) * 1.5 + .12;
                 float3 c = lerp(float3(.56, .62, .90), float3(.80, .86, .99), smoothstep(.36, .42, k)); c = lerp(c, float3(1, .99, .97), smoothstep(.62, .68, k)); c = lerp(c, _SpireRim.rgb * 1.02, .10);
-                float far = distance(GetCameraPositionWS(), i.w); c = lerp(c, _SpireAir.rgb, 1 - exp(-far * .00055)); return half4(ToScreen(c), smoothstep(2350, 1300, far) * lerp(.80, 1, smoothstep(.30, .42, h)));
+                float far = distance(GetCameraPositionWS(), i.w); c *= (1 + _SpireDay.rgb) * (1 - .22 * _SpireWet.z); c = lerp(c, _SpireAir.rgb, 1 - exp(-far * .00055)); return half4(ToScreen(c), smoothstep(2350, 1300, far) * lerp(.80, 1, smoothstep(.30, .42, h)));
             }
             ENDHLSL
         }

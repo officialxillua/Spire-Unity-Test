@@ -104,11 +104,11 @@ namespace SpireTest
         public static ParticleSystem Motes(Transform up, int f)
         {
             var g = new GameObject("Motes"); g.SetActive(false); g.transform.SetParent(up, false); var p = g.AddComponent<ParticleSystem>(); var c = f == 0 ? H("#ffe9a8") : f < 0 ? H("#b9c8ff") : Color.Lerp(DB.Floors[f - 1].Col, Color.white, .35f); bool snow = f == 6, fire = f == 5;
-            var m = p.main; m.startLifetime = new ParticleSystem.MinMaxCurve(4, 9); m.startSpeed = 0; m.startSize = new ParticleSystem.MinMaxCurve(snow ? .05f : .03f, snow ? .13f : .11f); m.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, .5f)); m.maxParticles = 420; m.simulationSpace = ParticleSystemSimulationSpace.World; m.prewarm = true; m.loop = true;
+            var m = p.main; m.startLifetime = f == 0 ? new ParticleSystem.MinMaxCurve(9, 16) : new ParticleSystem.MinMaxCurve(4, 9); m.startSpeed = 0; m.startSize = new ParticleSystem.MinMaxCurve(snow ? .05f : .03f, snow ? .13f : .11f); m.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, .5f)); m.maxParticles = 420; m.simulationSpace = ParticleSystemSimulationSpace.World; m.prewarm = true; m.loop = true;
             var e = p.emission; e.rateOverTime = f < 0 ? 14 : f == 0 ? 26 : 52; var s = p.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = f < 0 ? new Vector3(8, 5, 6) : new Vector3(38, 10, 38); s.position = Vector3.up * (snow ? 9 : fire ? 0 : 4);
             var v = p.velocityOverLifetime; v.enabled = true; v.space = ParticleSystemSimulationSpace.World; v.x = new ParticleSystem.MinMaxCurve(-.35f, .5f); v.y = snow ? new ParticleSystem.MinMaxCurve(-1.5f, -.7f) : fire ? new ParticleSystem.MinMaxCurve(.7f, 2.2f) : new ParticleSystem.MinMaxCurve(-.05f, .3f); v.z = new ParticleSystem.MinMaxCurve(-.4f, .4f);
             var n = p.noise; n.enabled = true; n.strength = .5f; n.frequency = .35f; var o = p.colorOverLifetime; o.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(.9f, .25f), new GradientAlphaKey(.8f, .7f), new GradientAlphaKey(0, 1) }); o.color = gr;
-            var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = Mats.Add; r.shadowCastingMode = ShadowCastingMode.Off; g.SetActive(true); return p;
+            var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = Mats.Add; r.shadowCastingMode = ShadowCastingMode.Off; g.SetActive(true); Breeze.Take(p); return p;
         }
     }
 }

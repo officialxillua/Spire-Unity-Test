@@ -1,0 +1,60 @@
+// The rays of the picture: for every point one to the sun (a little spread, as the sun is not a point) and three short ones round it, for how open it lies; then both are smoothed along the surface.
+#pragma kernel Trace
+#pragma kernel Smooth
+#pragma kernel Mirror
+#pragma kernel Look
+#pragma require inlineraytracing
+#pragma use_dxc
+#include "UnityRayQuery.cginc"
+RaytracingAccelerationStructure _SpireWorld; Texture2D<float> _Depth; Texture2D<float2> _In; RWTexture2D<float2> _Out; float4x4 _InvVP; float4 _Size, _Sun, _Eye, _Set; // _Set: flip, reach of the sun's ray, reach round it, picture number
+float Rnd(uint2 p, float k) { p += (uint2)(5.588238 * k); return frac(52.9829189 * frac(dot(float2(p), float2(.06711056, .00583715)))); }
+float3 At(uint2 p, float z) { float2 u = (p + .5) * _Size.zw * 2 - 1; if (_Set.x > .5) u.y = -u.y; float4 h = mul(_InvVP, float4(u, z, 1)); return h.xyz / h.w; }
+// leaves are cards with holes: a part of the light gets through each
+float Way(float3 o, float3 d, float reach, uint mask, uint2 p)
+{
+    RayDesc r; r.Origin = o; r.Direction = d; r.TMin = .005; r.TMax = reach; const uint F = RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH; UnityRayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH> q; q.TraceRayInline(_SpireWorld, F, mask, r);
+    while (q.Proceed()) { if (q.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE) { float h = frac(sin(q.CandidatePrimitiveIndex() * 12.9898 + q.CandidateInstanceIndex() * 78.233) * 43758.5453); float2 b = abs(q.CandidateTriangleBarycentrics() - .33); if (h < .52 && b.x + b.y < .5) q.CommitNonOpaqueTriangleHit(); } }
+    return q.CommittedStatus() == COMMITTED_TRIANGLE_HIT ? q.CommittedRayT() : -1;
+}
+[numthreads(8, 8, 1)] void Trace(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p = id.xy; if (any(p >= (uint2)_Size.xy)) return; float z = _Depth[p]; if (z <= 0) { _Out[p] = 1; return; }
+    float3 w = At(p, z); uint2 m = (uint2)_Size.xy - 1; float zx = _Depth[min(p + uint2(1, 0), m)], zy = _Depth[min(p + uint2(0, 1), m)], zl = _Depth[p - uint2(min(p.x, 1), 0)], zu = _Depth[p - uint2(0, min(p.y, 1))];
+    float3 dx = abs(zx - z) < abs(zl - z) ? At(p + uint2(1, 0), zx) - w : w - At(p - uint2(1, 0), zl), dy = abs(zy - z) < abs(zu - z) ? At(p + uint2(0, 1), zy) - w : w - At(p - uint2(0, 1), zu);
+    float3 v = normalize(_Eye.xyz - w), n = normalize(cross(dx, dy) + 1e-9); if (dot(n, v) < 0) n = -n; float far = distance(_Eye.xyz, w), a = Rnd(p, 0) * 6.2831853, b = Rnd(p, 1), lift = .015 + far * .0014; float3 o = w + n * lift + v * lift * .5;
+    float sun = 1; if (_Sun.w > .5 && far < 260) { float3 L = _Sun.xyz, s = normalize(cross(L, float3(.31, .2, .93))), t = cross(L, s); float q = sqrt(b) * .011; if (dot(n, L) > -.05) sun = Way(o, normalize(L + (s * cos(a) + t * sin(a)) * q), _Set.y, 3, p) >= 0 ? 0 : 1; else sun = 0; }
+    float open = 1; if (far < 90) { float3 s = normalize(abs(n.y) < .9 ? cross(n, float3(0, 1, 0)) : cross(n, float3(1, 0, 0))), t = cross(n, s); float hit = 0; for (int i = 0; i < 3; i++) { float g = a + i * 2.0944, e = frac(b + i * .381966), c = sqrt(1 - e * .94), q = sqrt(e * .94), h = Way(o, normalize(n * c + (s * cos(g) + t * sin(g)) * q), _Set.z, 5, p); if (h >= 0) hit += 1 - h / _Set.z * .75; } open = lerp(1 - hit / 3, 1, smoothstep(60, 90, far)); }
+    _Out[p] = float2(sun, open);
+}
+[numthreads(8, 8, 1)] void Smooth(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy, m = (int2)_Size.xy - 1; if (any(p > m)) return; float z = _Depth[p]; if (z <= 0) { _Out[p] = 1; return; } float2 s = 0, w = 0; float gx = min(abs(_Depth[min(p + int2(1, 0), m)] - z), abs(_Depth[max(p - int2(1, 0), 0)] - z)), gy = min(abs(_Depth[min(p + int2(0, 1), m)] - z), abs(_Depth[max(p - int2(0, 1), 0)] - z)); int st = (int)_Set.w;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int2 q = clamp(p + int2(i, j) * st, 0, m); float d = abs(_Depth[q] - z), k = exp(-d / (z * .004 + (gx * abs(i) + gy * abs(j)) * st * 1.5 + 1e-7)); float2 g = k * float2(exp(-(i * i + j * j) * .30), exp(-(i * i + j * j) * .12)); s += _In[q] * g; w += g; }
+    _Out[p] = s / max(w, 1e-4);
+}
+// what a point mirrors, for every second one: solid things as they lie, open water as a level sheet. The colour comes from the picture before this one
+Texture2D<float4> _Last; SamplerState sampler_LinearClamp; RWTexture2D<float4> _Mir; float4x4 _LastVP; float4 _Shade, _Water; // _Water: height, middle, how far it reaches
+[numthreads(8, 8, 1)] void Mirror(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p = id.xy * 2, m = (uint2)_Size.xy - 1; if (any(p > m)) return; float z = _Depth[p]; float3 e = _Eye.xyz, dir = normalize(At(p, .5) - e), w = At(p, max(z, 1e-7)), n = float3(0, 1, 0); float far = z <= 0 ? 1e6 : distance(e, w); bool wet = false;
+    if (e.y > _Water.x && dir.y < -1e-4) { float t = (_Water.x - e.y) / dir.y; float3 g = e + dir * t; if (t < far && distance(g.xz, _Water.yz) < _Water.w) { wet = true; w = g; far = t; } }
+    if (far > (wet ? 420 : 75)) { _Mir[id.xy] = 0; return; }
+    if (!wet) { float zx = _Depth[min(p + uint2(1, 0), m)], zy = _Depth[min(p + uint2(0, 1), m)], zl = _Depth[p - uint2(min(p.x, 1), 0)], zu = _Depth[p - uint2(0, min(p.y, 1))]; float3 dx = abs(zx - z) < abs(zl - z) ? At(p + uint2(1, 0), zx) - w : w - At(p - uint2(1, 0), zl), dy = abs(zy - z) < abs(zu - z) ? At(p + uint2(0, 1), zy) - w : w - At(p - uint2(0, 1), zu); n = normalize(cross(dx, dy) + 1e-9); if (dot(n, dir) > 0) n = -n; }
+    RayDesc r; r.Origin = w + n * (.02 + far * .002); r.Direction = reflect(dir, n); r.TMin = .01; r.TMax = wet ? 190 : 60; UnityRayQuery<RAY_FLAG_NONE> q; q.TraceRayInline(_SpireWorld, RAY_FLAG_FORCE_OPAQUE, 7, r); q.Proceed();
+    // nothing near in the way: water shows the far shore, the hills and the clouds, as they stand in the picture before. For what is that far off, the place it is seen from makes no difference
+    if (q.CommittedStatus() != COMMITTED_TRIANGLE_HIT)
+    {
+        if (!wet) { _Mir[id.xy] = 0; return; } float4 e4 = mul(_LastVP, float4(r.Origin + r.Direction * 1500, 1)); if (e4.w < .1) { _Mir[id.xy] = 0; return; } float2 u = e4.xy / e4.w * .5 + .5; if (_Set.x > .5) u.y = 1 - u.y; float2 b = min(u, 1 - u); float4 s = _Last.SampleLevel(sampler_LinearClamp, saturate(u), 0);
+        _Mir[id.xy] = float4(pow(saturate(s.rgb), 1 / 2.2), smoothstep(0, .08, min(b.x, b.y)) * smoothstep(110, 180, s.a)); return;
+    }
+    float t = q.CommittedRayT(); float3 h = r.Origin + r.Direction * t; float4 c = mul(_LastVP, float4(h, 1)); float3 col = _Shade.rgb; float sure = .55;
+    if (c.w > .1) { float2 u = c.xy / c.w * .5 + .5; if (_Set.x > .5) u.y = 1 - u.y; float2 b = min(u, 1 - u); if (min(b.x, b.y) > 0) { float4 s = _Last.SampleLevel(sampler_LinearClamp, u, 0); float k = smoothstep(0, .06, min(b.x, b.y)) * step(abs(s.a - c.w), .5 + c.w * .08); col = lerp(col, pow(saturate(s.rgb), 1 / 2.2), k); sure = lerp(sure, 1, k); } }
+    _Mir[id.xy] = float4(col, sure * smoothstep(r.TMax, r.TMax * .7, t));
+}
+// for checking only: what the rays themselves see from the eye. Red and green: which thing, blue: throws a shadow, brightness: how it faces the sun
+RWTexture2D<float4> _See;
+[numthreads(8, 8, 1)] void Look(uint3 id : SV_DispatchThreadID)
+{
+    uint2 p = id.xy * 2; if (any(p >= (uint2)_Size.xy)) return; RayDesc r; r.Origin = _Eye.xyz; r.Direction = normalize(At(p, .5) - _Eye.xyz); r.TMin = .05; r.TMax = 500; UnityRayQuery<RAY_FLAG_NONE> q; q.TraceRayInline(_SpireWorld, RAY_FLAG_FORCE_OPAQUE, 7, r); q.Proceed(); if (q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) { _See[id.xy] = float4(.5, .7, 1, 1); return; }
+    float t = q.CommittedRayT(), k = frac(sin(q.CommittedInstanceIndex() * 12.9898 + 4) * 43758.5453), z = _Depth[p], far = distance(At(p, max(z, 1e-7)), _Eye.xyz); _See[id.xy] = float4(k, saturate(abs(far - t) / (.02 + t * .01)), exp(-t * .02), 1);
+}

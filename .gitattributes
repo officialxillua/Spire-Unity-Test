@@ -7,8 +7,7 @@
 # and distributed under MIT License.
 
 # Define macros (only works in top-level gitattributes files)
-# plain git for these: none is over 100 MB
-[attr]lfs               -text -merge
+[attr]lfs               filter=lfs diff=lfs merge=lfs -text
 [attr]unity-json        eol=lf linguist-language=json
 [attr]unity-yaml        merge=unityyamlmerge eol=lf linguist-language=yaml
 
@@ -170,7 +169,3 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
-
-# Spire: packed models and meshes saved in binary, never to be touched as text
-*.bytes                 binary
-Assets/Spire/Meshes/*.asset binary

@@ -1,0 +1,89 @@
+// Life in the towns of Floor One: the doors of the shops and houses, the traders at their tables, people who go about their day, fires with somebody at them, and the wagons on the roads between the towns.
+// Where walkers and wagons are follows from the clock of the world, so that everybody meets the same ones.
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpireTest
+{
+    public static class Towns
+    {
+        [Serializable] class ManD { public string n, skin, hair, eye, dye, hs, say, trade, job; public int who, fem, shop = -1; public float x, z, a, off, L; public float[] W; } [Serializable] class CartD { public string nm, A, B, c; public int coat, fem; public float[] P; } [Serializable] public class LotD { public int room, price, g, s; public string n, t, town; } [Serializable] public class SayD { public string n, t; }
+        [Serializable] class FileD { public ManD[] people; public CartD[] wagons; public LotD[] lots; public SayD[] says; }
+        class Man { public ManD d; public Person who; public Vector3 p, was; public float a, said, spd; public bool here; } class Cart { public CartD d; public float[] S; public float l, lag, a, sp, turn, said; public Vector3 p; public bool there; public Transform t; public readonly Transform[] w = new Transform[4]; public Quad horse; public Person who; public ShopD shop; public int i; } class Fire { public Vector3 p; public float t; }
+        static FileD F; static readonly List<Man> men = new List<Man>(); static readonly List<Cart> carts = new List<Cart>(); static readonly List<Fire> fires = new List<Fire>(); static float wait; static Mesh[] shape;
+        static Hero P { get { return Game.I ? Game.I.hero : null; } }
+        public static LotD[] Lots { get { Load(); return F.lots; } } public static string SayOf(string n) { Load(); var s = Array.Find(F.says, q => q.n == n); return s == null ? "" : s.t; }
+        static void Load() { if (F != null) return; var t = Resources.Load<TextAsset>("SpireData/towns"); F = t ? JsonUtility.FromJson<FileD>(t.text) : new FileD { people = new ManD[0], wagons = new CartD[0], lots = new LotD[0], says = new SayD[0] }; }
+        static Vector3 On(float x, float z) { var p = new Vector3(x, 0, z); if (Isle.Outside(p)) p.y = Isle.I.Floor(x, z); return p; } static double Clock { get { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; } }
+        public static void Reset() { men.Clear(); carts.Clear(); fires.Clear(); wait = 1; }
+
+        static void Begin()
+        {
+            Load(); foreach (var d in F.people) men.Add(new Man { d = d, a = d.a }); Strollers.Each((k, fem, W, L, a, x, z) => men.Add(new Man { d = new ManD { n = "Citizen " + k, say = "", trade = "", job = "", fem = fem ? 1 : 0, x = x, z = z, a = a, off = W == null ? 0 : a, L = L, W = W }, a = a })); for (int i = 0; i < F.wagons.Length; i++) { var d = F.wagons[i]; int n = d.P.Length / 2; var c = new Cart { d = d, i = i, S = new float[n] }; for (int k = 1; k < n; k++) c.S[k] = c.S[k - 1] + new Vector2(d.P[k * 2] - d.P[k * 2 - 2], d.P[k * 2 + 1] - d.P[k * 2 - 1]).magnitude; c.l = c.S[n - 1]; carts.Add(c); }
+            var f = men.FindAll(m => m.d.job == "fire"); for (int i = 0; i + 1 < f.Count; i += 2) fires.Add(new Fire { p = new Vector3(f[i].d.x, 0, f[i].d.z) + new Vector3(Mathf.Sin(f[i].d.a), 0, Mathf.Cos(f[i].d.a)) * 1.735f });
+        }
+        static Person Make(string n, bool fem, string trade, string skin, string hair, string eye, string hs, Vector3 at, float a) { return new Person(n, fem, trade, at, a, L => { if (skin == null) return; L.skin = Looks.Hex(skin); L.hair = L.tip = Looks.Hex(hair); L.eye = Looks.Hex(eye); int s = hs == "long" ? 3 : hs == "bob" ? 2 : hs == "pony" ? 5 : hs == "braid" ? 7 : hs == "knot" ? 8 : hs == "layer" || hs == "swept" ? 0 : 1; L.style = s; }); }
+        static string Work(string shop) { switch (shop) { case "tw0": return "bakery"; case "tw1": return "tailor"; case "tw2": return "alchemist"; case "tw3": return "bakery"; case "tw4": return "smith"; case "tw5": return "tavern"; } return "general"; }
+
+        /// every step, after the wild has said what E does
+        public static void Tick(float dt)
+        {
+            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.On || Cave.On) return; wait -= dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
+            float best = 2.1f; int door = -1; string dn = ""; Vector3 dp = Vector3.zero; if (free && !Inside.Auto) Inside.NearDoor(me.pos, ref best, ref door, ref dn, ref dp); if (door >= 0) { int k = door; Wild.Here = new Spot { p = dp, r = 3, say = "Enter " + dn, go = () => Inside.I.EnterBy(k) }; }
+            double T = Clock; foreach (var m in men) One(m, me, T, dt, free && door < 0); foreach (var c in carts) Roll(c, me, T, dt, free && door < 0); foreach (var f in fires) Burn(f, me, dt);
+        }
+        static void Away() { foreach (var m in men) if (m.who != null) { m.who.Destroy(); m.who = null; m.here = false; } foreach (var c in carts) Drop(c); }
+        static void Aside(Hero me, Vector3 p, float r) { var v = me.pos - p; v.y = 0; float m = v.magnitude; if (m < r && m > .01f && me.height < 1.2f) me.pos += v / m * (r - m); }
+
+        // where a walker is: he stands where two times share one place
+        static bool Way(ManD d, double T, out Vector3 p, out float a) { float u = (float)((T + d.off) % d.L); var W = d.W; int n = W.Length / 3, i = 0; while (i < n - 2 && W[i * 3 + 3] <= u) i++; float t0 = W[i * 3], t1 = W[i * 3 + 3], k = Mathf.Clamp01((u - t0) / Mathf.Max(.01f, t1 - t0)); var A = new Vector2(W[i * 3 + 1], W[i * 3 + 2]); var B = new Vector2(W[i * 3 + 4], W[i * 3 + 5]); var q = Vector2.Lerp(A, B, k); bool go = (B - A).sqrMagnitude > .01f; if (!go && i > 0) A = new Vector2(W[i * 3 - 2], W[i * 3 - 1]); a = Mathf.Atan2(B.x - A.x, B.y - A.y); p = new Vector3(q.x, 0, q.y); return go; }
+        static void One(Man m, Hero me, double T, float dt, bool free)
+        {
+            var d = m.d; bool walks = d.W != null && d.W.Length > 5, go = false; float a = m.a; var p = new Vector3(d.x, 0, d.z); if (walks) go = Way(d, T, out p, out a); float D = new Vector2(p.x - me.pos.x, p.z - me.pos.z).magnitude; if (D > 70) { if (m.who != null) { m.who.Destroy(); m.who = null; } m.here = false; return; } p = On(p.x, p.z);
+            if (m.who == null) { if (D > 58 || wait > 0 || !Person.Ready(d.n, d.fem > 0, d.trade != "" ? Work(d.trade) : null)) return; wait = .3f; m.who = Make(d.n, d.fem > 0, d.trade != "" ? Work(d.trade) : null, d.skin, d.hair, d.eye, d.hs, p, a); m.p = p; }
+            var w = m.who; bool close = D < 5; m.said -= dt;
+            if (d.job != "") { w.p = p; w.a = m.a; if (d.job == "fire") { w.Pose(Folk.Sit(.40f, Time.time, d.x), dt); Aside(me, p, .55f); } else w.Pose(d.job == "sweep" ? Sweep(Time.time + d.x, w.a) : Hang(Time.time + d.x), dt); if (close && m.said <= 0 && D < 2.4f) { m.said = 25; } return; }
+            if (walks)
+            {
+                // round the hero, not through him; after that back onto the way
+                var to = p; var v = to - me.pos; v.y = 0; if (v.magnitude < .75f) to = me.pos + (v.sqrMagnitude > .001f ? v.normalized : Vector3.right) * .75f; var q = Vector3.Lerp(m.p, to, 1 - Mathf.Exp(-6 * dt)); if ((to - m.p).magnitude > 6) q = to; float s = dt > 0 ? new Vector2(q.x - m.p.x, q.z - m.p.z).magnitude / dt : 0; m.p = On(q.x, q.z); m.spd = Mathf.Lerp(m.spd, go ? s : 0, 1 - Mathf.Exp(-6 * dt)); w.p = m.p; w.sp = m.spd; w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, a * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-6 * dt)); w.Tick(dt); return;
+            }
+            w.p = p; if (close && d.L >= 0) w.Face(me.pos, dt); else w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, m.a * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-2 * dt)); w.Tick(dt, close || d.L < 0 && Mathf.Sin(Time.time * .35f + d.x + (d.fem > 0 ? 3.1f : 0)) > .1f); Aside(me, p, .6f); if (D < 4 && m.said <= 0 && d.say != "") { m.said = 40; Pops.Say(p + Vector3.up * 2.15f, d.say, Pops.Good); }
+            if (D < 3.4f && free && d.shop >= 0 && d.shop < MD.F.shops.Length) { var s = MD.F.shops[d.shop]; Wild.Here = new Spot { p = p, r = 4, say = "Trade with " + d.n, go = () => Menus.At(s) }; }
+        }
+        static float[] Sweep(float T, float a) { float s = Mathf.Sin(T * 2.1f), e = Mathf.Sin(T * 2.1f - .6f); var p = (float[])Person.Rest.Clone(); p[0] = -.03f; p[1] = .06f; p[2] = .10f * s; p[4] = .16f; p[5] = .22f * s; p[7] = .26f; p[8] = -.12f * s; p[10] = -.52f + .05f * e; p[11] = .30f + .35f * e; p[12] = -.10f; p[13] = -.78f; p[14] = -.98f; p[15] = -.52f + .22f * e; p[16] = .12f; p[17] = -.55f; p[18] = -.12f; p[21] = .2f; p[22] = .10f; p[25] = .12f; return p; }
+        static float[] Hang(float T) { float u = Mathf.Repeat(T * .16f, 1), down = Mathf.Clamp01(Mathf.Sin(u * Mathf.PI * 2) * 2 - .8f), s = Mathf.Sin(T * 1.7f); var p = (float[])Person.Rest.Clone(); p[4] = .04f + .75f * down; p[1] = .25f * down; p[0] = -.10f * down; p[7] = -.28f + .5f * down; p[10] = Mathf.Lerp(-2.45f + .10f * s, -.95f, down); p[13] = Mathf.Lerp(-.45f - .15f * s, -.2f, down); p[14] = Mathf.Lerp(-2.40f - .10f * s, -.9f, down); p[17] = Mathf.Lerp(-.5f + .15f * s, -.2f, down); p[12] = -.12f; p[16] = .12f; p[18] = -.35f * down; p[21] = .5f * down; p[22] = -.30f * down; p[25] = .5f * down; return p; }
+
+        // the flames of the fire between the logs
+        static void Burn(Fire f, Hero me, float dt)
+        {
+            float D = new Vector2(f.p.x - me.pos.x, f.p.z - me.pos.z).magnitude; if (D > 80) return; if (f.p.y == 0) f.p = On(f.p.x, f.p.z);
+            Aside(me, f.p, .75f); f.t -= dt; if (f.t > 0 || D > 60) return; f.t = .05f; float u = UnityEngine.Random.Range(-.16f, .16f), v = UnityEngine.Random.Range(-.16f, .16f), k0 = 1 - (Mathf.Abs(u) + Mathf.Abs(v)) * 1.6f, h = UnityEngine.Random.Range(.45f, .8f) * k0; var p = f.p + new Vector3(u, .16f, v); var hot = new Color(1, .78f, .34f); var red = new Color(1, .40f, .12f); Fx.Add(.45f, k => { var q = p + new Vector3(.05f * k, h * k, 0); Fx.Dot(q, .19f * k0 * (1.15f - k), Color.Lerp(hot, red, k), .85f * Mathf.Sin(Mathf.Min(1, k * 1.25f + .1f) * Mathf.PI) + .05f); }); if (UnityEngine.Random.value < .08f) Fx.Burst(p + Vector3.up * .4f, 1, hot, .8f, -.6f, 1.2f, .025f);
+        }
+
+        // ---- the wagons ----
+        const float Pace = 2, Stand = 48;
+        static Vector2 At(Cart c, float s) { var S = c.S; s = Mathf.Clamp(s, 0, c.l); int a = 0, b = S.Length - 1; while (b - a > 1) { int m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; } float t = (s - S[a]) / Mathf.Max(.01f, S[b] - S[a]); return Vector2.Lerp(new Vector2(c.d.P[a * 2], c.d.P[a * 2 + 1]), new Vector2(c.d.P[b * 2], c.d.P[b * 2 + 1]), t); }
+        static void Drop(Cart c) { if (c.t) UnityEngine.Object.Destroy(c.t.gameObject); c.t = null; if (c.horse != null) c.horse.Destroy(); c.horse = null; if (c.who != null) c.who.Destroy(); c.who = null; }
+        static void Roll(Cart c, Hero me, double T, float dt, bool free)
+        {
+            // it waits a while for whoever trades, and makes up for it afterwards
+            var side = new Vector3(Mathf.Cos(c.a), 0, -Mathf.Sin(c.a)); var f = new Vector3(Mathf.Sin(c.a), 0, Mathf.Cos(c.a)); var man = c.p + f * 2.6f - side * 1.5f; bool near = c.there && new Vector2(man.x - me.pos.x, man.z - me.pos.z).magnitude < 3.4f && c.lag < 25; c.lag = near ? c.lag + dt : Mathf.Max(0, c.lag - dt * .35f);
+            float R = c.l - 24, L = R / Pace + Stand; double u = (T - c.lag + c.i * 211) % (2 * L); bool back = u >= L; float v = (float)(back ? u - L : u), k = Mathf.Clamp01((v - Stand) / (L - Stand)), s = 12 + (back ? 1 - k : k) * R, w = back ? -1 : 1; bool go = v > Stand; var q = At(c, s); if (new Vector2(q.x - me.pos.x, q.y - me.pos.z).magnitude > 95) { c.there = false; if (c.t) Drop(c); return; }
+            var A = At(c, s + w * 1.3f); var B = At(c, s - w * 1.3f); float want = Mathf.Atan2(A.x - B.x, A.y - B.y); if (!c.there || new Vector2(q.x - c.p.x, q.y - c.p.z).magnitude > 30) { c.a = want; c.p = new Vector3(q.x, 0, q.y); c.there = true; } c.a += Mathf.Clamp(Mathf.DeltaAngle(c.a * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad, -1, 1) * (1 - Mathf.Exp(-(go ? 3 : .8f) * dt)); float e = 1 - Mathf.Exp(-6 * dt); var was = c.p; c.p.x = Mathf.Lerp(c.p.x, q.x + side.x * 1.0f, e); c.p.z = Mathf.Lerp(c.p.z, q.y + side.z * 1.0f, e); float sp = dt > 0 ? new Vector2(c.p.x - was.x, c.p.z - was.z).magnitude / dt : 0; c.sp = Mathf.Lerp(c.sp, near || !go ? 0 : Mathf.Min(sp, 2.3f), 1 - Mathf.Exp(-4 * dt)); c.turn += c.sp * dt / .54f;
+            if (!c.t)
+            {
+                if (wait > 0 || !Quad.There("h0")) return; wait = .3f; if (shape == null) { var t = Resources.Load<TextAsset>("SpireData/wagons"); if (!t) return; int o = 4; shape = new Mesh[BitConverter.ToInt32(t.bytes, 0)]; var d = t.bytes; for (int i = 0; i < shape.Length; i++) shape[i] = Geo.Read(d, ref o, "Wagon " + i); } c.t = Geo.Put(shape[c.i], null, Vector3.zero, false).transform; c.t.name = "Wagon"; for (int i = 0; i < 4; i++) c.w[i] = Geo.Put(shape[6], c.t, new Vector3(i % 2 == 0 ? -.98f : .98f, .55f, i < 2 ? -.95f : .95f), false).transform; c.horse = new Quad("h" + Mathf.Clamp(c.d.coat, 0, 6), null, "h0"); c.horse.Tack(false, Color.white, Color.white);
+            }
+            if (c.who == null) { if (wait > 0) return; wait = .3f; c.who = Make(c.d.nm, c.d.fem > 0, "general", null, null, null, null, On(man.x, man.z), c.a); c.shop = Array.Find(MD.F.shops, z => z.town == 3 && z.n == Near(c.d.A)); }
+            f = new Vector3(Mathf.Sin(c.a), 0, Mathf.Cos(c.a)); side = new Vector3(f.z, 0, -f.x); float y0 = Isle.I.Floor(c.p.x - f.x * 1.2f, c.p.z - f.z * 1.2f), y1 = Isle.I.Floor(c.p.x + f.x * 1.2f, c.p.z + f.z * 1.2f); c.t.SetPositionAndRotation(new Vector3(c.p.x, (y0 + y1) / 2, c.p.z), Quaternion.Euler(-Mathf.Atan2(y1 - y0, 2.4f) * Mathf.Rad2Deg, c.a * Mathf.Rad2Deg, .5f * Mathf.Sin(c.turn * 1.7f))); foreach (var o in c.w) o.localRotation = Quaternion.Euler(c.turn * Mathf.Rad2Deg, 0, 0);
+            var h = c.p + f * 3.35f; h.y = Isle.I.Floor(h.x, h.z); c.horse.Tick(h, c.a, c.sp > .15f ? c.sp : 0, dt); man = c.p + f * 2.6f - side * 1.5f; c.who.p = On(man.x, man.z); c.who.sp = c.sp; float D = new Vector2(man.x - me.pos.x, man.z - me.pos.z).magnitude; if (near && c.sp < .3f) c.who.Face(me.pos, dt); else c.who.a += Mathf.DeltaAngle(c.who.a * Mathf.Rad2Deg, c.a * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-5 * dt)); c.who.Tick(dt, near); c.said -= dt;
+            if (!Steed.Riding) { Aside(me, c.p - f * .7f, 1.3f); Aside(me, c.p + f * .7f, 1.3f); Aside(me, c.p + f * 2.9f, .85f); Aside(me, c.p + f * 3.9f, .85f); Aside(me, c.who.p, .55f); } if (D < 4 && c.said <= 0) { c.said = 60; Pops.Say(c.who.p + Vector3.up * 2.15f, "From " + Nice(c.d.A) + " to " + Nice(c.d.B) + " and back. The horse knows the way, I only talk.", Pops.Good); }
+            if (D < 3.4f && free && c.shop != null) { var z = new ShopD { n = c.d.nm, k = "general", t = "", keeper = c.d.nm, town = 3, s = c.shop.s, buys = c.shop.buys, gear = new string[0], lamps = new int[0] }; Wild.Here = new Spot { p = c.who.p, r = 4, say = "Trade with " + c.d.nm, go = () => Menus.At(z) }; }
+        }
+        static string Nice(string t) { return t == "ThreeWays" ? "The Three Ways" : t; } static string Near(string t) { switch (t) { case "Barleymoor": return "Miller Hanne"; case "Highcroft": return "Weaver Olaf"; case "Mossgate": return "Forester Vigga"; case "Amberstead": return "Orchard Keeper Milo"; case "Slatewick": return "Stonecutter Berit"; } return "Innkeeper Rolf"; }
+        // for the photo script
+        public static Vector3 CartAt(int i) { return i < carts.Count ? carts[i].p : Vector3.zero; } public static Vector2 RoadOf(int i) { if (men.Count == 0) Begin(); var c = carts[i]; float R = c.l - 24, L = R / Pace + Stand; double u = (Clock + c.i * 211) % (2 * L); bool back = u >= L; float v = (float)(back ? u - L : u), k = Mathf.Clamp01((v - Stand) / (L - Stand)); return At(c, 12 + (back ? 1 - k : k) * R); } public static int Awake { get { int n = 0; foreach (var m in men) if (m.who != null) n++; return n; } }
+    }
+}

@@ -12,9 +12,9 @@ namespace SpireTest
     public class SelfTest : MonoBehaviour
     {
         public const string Flag = "Temp/spire-selftest"; const string Dir = "Self-test"; static int errors; static readonly List<string> seen = new List<string>(); int frame;
-        static bool film, moves;
+        static bool film, moves, lords;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Begin() { if (!File.Exists(Flag) || Game.I == null) return; var how = File.ReadAllText(Flag); moves = how == "moves"; film = how == "film" || moves; File.Delete(Flag); new GameObject("Self-test").AddComponent<SelfTest>(); }
+        static void Begin() { if (!File.Exists(Flag) || Game.I == null) return; var how = File.ReadAllText(Flag); moves = how == "moves"; lords = how.StartsWith("lords"); film = how == "film" || moves; File.Delete(Flag); new GameObject("Self-test").AddComponent<SelfTest>(); }
 
         static void Say(string s) { File.AppendAllText(Dir + "/report.txt", s + "\n"); }
         static void Heard(string s, string stack, LogType t) { if (t == LogType.Log || t == LogType.Warning) return; errors++; if (seen.Count < 40 && !seen.Contains(s)) { seen.Add(s); Say("ERROR " + s + "\n" + stack); } }
@@ -26,6 +26,7 @@ namespace SpireTest
         {
             Directory.CreateDirectory(Dir); File.WriteAllText(Dir + "/report.txt", ""); errors = 0; seen.Clear(); Application.logMessageReceived += Heard; Application.runInBackground = true; QualitySettings.vSyncCount = 0; In.Robot = true; Up(); var G = Game.I;
             Say("Unity " + Application.unityVersion + ", " + SystemInfo.graphicsDeviceName + ", " + Screen.width + " x " + Screen.height);
+            if (lords) { yield return LordPictures(); Say("Finished. Errors: " + errors); Application.logMessageReceived -= Heard; UnityEditor.EditorApplication.isPlaying = false; yield break; }
             if (film) { if (moves) yield return Moves(); else yield return Film(); Say("Finished. Errors: " + errors); Application.logMessageReceived -= Heard; UnityEditor.EditorApplication.isPlaying = false; yield break; }
             for (int c = 0; c < DB.Classes.Length; c++) for (int s = 0; s < 2; s++) { G.Choose(c, s == 1); yield return Wait(12); Shot("class_" + (c + 1).ToString("00") + "_" + DB.Classes[c].id + (s == 1 ? "_f" : "_m")); yield return Wait(3); }
             G.Choose(0, false); G.ToCity(true); yield return Wait(60); Shot("city_1"); yield return Speed("city, turning round", 6, () => { Cam.Yaw += Time.deltaTime; });
@@ -41,6 +42,30 @@ namespace SpireTest
                 Time.captureDeltaTime = 0; Up(); Say((Fight.Won ? "ok      " : "STUCK   ") + who + ", " + (Fight.T - t0).ToString("0") + " s of play, " + (n / Mathf.Max(.01f, Time.realtimeSinceStartup - r0)).ToString("0") + " pictures a second" + (errors > before ? ", errors " + (errors - before) : "") + (Fight.Won ? "" : ", left: " + string.Join(", ", Fight.Foes.Where(e => e.Alive).Select(e => e.type + (e.clone ? " copy" : "") + " " + e.hp.ToString("0") + " of " + e.max.ToString("0") + " at " + e.pos.x.ToString("0.0") + " " + e.pos.y.ToString("0.0") + " " + e.pos.z.ToString("0.0") + " " + e.st)) + "; hero " + P.pos.x.ToString("0.0") + " " + P.height.ToString("0.0") + " " + P.pos.z.ToString("0.0") + " energy " + P.energy.ToString("0"))); yield return Wait(2);
             }
             Say("Finished. Errors: " + errors); Application.logMessageReceived -= Heard; UnityEditor.EditorApplication.isPlaying = false;
+        }
+        // every lord in his own hall: coming down, standing, striking, stunned, falling
+        IEnumerator LordPictures()
+        {
+            var G = Game.I; G.Choose(0, true); Game.God = true; Time.captureDeltaTime = 1 / 30f; Game.NoHud = true;
+            // first the three common ones of every floor, side by side
+            for (int fl = 1; fl <= 10; fl++)
+            {
+                G.Enter(fl); yield return Wait(20); var P = G.hero; var F = new List<Foe>(); Fight.StartWave(1); yield return Wait(3); foreach (var f in Fight.Foes) f.rig.Destroy(); Fight.Foes.Clear(); foreach (var q in new[] { "grunt", "skirm", "caster" }) { var f = new Foe(q, new Vector3((F.Count - 1) * 1.7f, 0, 0), fl) { passive = true }; F.Add(f); Fight.Foes.Add(f); }
+                Action hold = () => { P.pos = new Vector3(0, 0, -4.2f); P.rig.Show(false); Cam.Yaw = 0; for (int i = 0; i < 3; i++) if (F[i].passive) { F[i].pos = new Vector3((i - 1) * 1.7f, 0, 0); F[i].trickIn = 99; } };
+                for (int i = 0; i < 110; i++) { hold(); if (i == 95) Shot("foes_" + fl.ToString("00") + "_a"); yield return null; } foreach (var f in F) f.passive = false; for (int i = 0; i < 130; i++) { P.pos = new Vector3(0, 0, -4.2f); P.rig.Show(false); if (i % 26 == 25) Shot("foes_" + fl.ToString("00") + "_f" + i / 26); yield return null; }
+                Say("level " + fl + " foes " + string.Join(" ", F.Select(f => f.rig.beast != null ? "new" : "OLD"))); P.rig.Show(true);
+            }
+            for (int fl = 1; fl <= 10; fl++)
+            {
+                G.Enter(fl); yield return Wait(20); Fight.StartWave(4); for (int i = 0; i < 200 && Fight.Boss == null; i++) yield return null; var B = Fight.Boss; if (B == null) { Say("no lord on level " + fl); continue; }
+                string n = "lord_" + fl.ToString("00") + "_"; var P = G.hero; int k = 0;
+                Action hold = () => { P.pos = new Vector3(0, 0, -7.5f); P.rig.Show(false); B.trickIn = 99; Cam.Yaw = Mathf.Atan2(B.pos.x - P.pos.x, B.pos.z - P.pos.z) + .12f; };
+                B.passive = true; for (int i = 0; i < 130; i++) { hold(); if (i == 40) Shot(n + k++); yield return null; } for (int i = 0; i < 60; i++) { hold(); B.pos = new Vector3(0, 0, -1.5f); if (i == 20 || i == 50) Shot(n + k++); yield return null; }
+                B.passive = false; for (int i = 0; i < 200 && B.Alive; i++) { hold(); if (i % 22 == 21) Shot(n + k++); yield return null; }
+                if (B.Alive) { B.Break(); for (int i = 0; i < 50; i++) { hold(); if (i == 40) Shot(n + "stun"); yield return null; } }
+                P.rig.Show(true); Say("level " + fl + " " + (B.rig.beast != null ? "sculpted" : "OLD BODY"));
+            }
+            Time.captureDeltaTime = 0; Game.NoHud = false;
         }
         // ---- the film: pictures one after the other in a single file, 30 a second, for a video ----
         FileStream reel; Texture2D small; RenderTexture mid;

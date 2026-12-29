@@ -31,6 +31,14 @@ Shader "Spire/Paint"
         CBUFFER_END
         TEXTURE2D(_FaceA); SAMPLER(sampler_FaceA); TEXTURE2D(_FaceB); SAMPLER(sampler_FaceB);
         float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
+        // weather: how much the light of the hour differs from noon (rgb), night (w); wet, snow, gloom
+        float4 _SpireDay, _SpireWet;
+        float3 Snow(float3 r, float3 n, float3 w, float3 sun, float att)
+        {
+            if (_SpireWet.y <= 0) return r; float s = smoothstep(1.02 - _SpireWet.y * .80, 1.22 - _SpireWet.y * .80, n.y * .92 + .10 * sin(w.x * 1.7 + sin(w.z * .9) * 2) * sin(w.z * 1.9 + sin(w.x * .7) * 2) + .04 * sin(w.x * 6.1) * sin(w.z * 5.3));
+            return lerp(r, lerp(_SpireShade.rgb * 1.22, float3(1.05, 1.05, 1.06), smoothstep(-.05, .45, dot(n, sun)) * att), s * .94);
+        }
+        float4 _SpireRoomHero;
         struct A { float4 p : POSITION; float3 n : NORMAL; float4 t : TANGENT; float4 c : COLOR; float4 uv : TEXCOORD0; float3 r : TEXCOORD1; float3 rn : TEXCOORD2; UNITY_VERTEX_INPUT_INSTANCE_ID };
         float3 ToScreen(float3 c)
         {
@@ -48,6 +56,14 @@ Shader "Spire/Paint"
         #else
             return LinearToSRGB(max(c, 0));
         #endif
+        }
+        // a door that stands open (Inside.cs). 1: the eye is in the street, what lies behind the doorway gives way to the room. 2: the eye is in the room, only what lies beyond the doorway is seen
+        float4x4 _SpireDoorM; float4 _SpireDoorS;
+        void Doorway(float3 w)
+        {
+            if (_SpireDoorS.z < .5) return; float3 p = mul(_SpireDoorM, float4(w, 1)).xyz, c = mul(_SpireDoorM, float4(GetCameraPositionWS(), 1)).xyz; bool thru = false;
+            if ((c.z > 0) != (p.z > 0)) { float3 q = lerp(c, p, c.z / (c.z - p.z)); thru = abs(q.x) < _SpireDoorS.x && q.y > -.02 && q.y < _SpireDoorS.y; }
+            if (_SpireDoorS.z < 1.5 ? thru : _World > .5 && !(thru && p.z > 0)) discard;
         }
         float Hash(float3 p) { p = frac(p * .3183099 + .1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float Noise(float3 x)
@@ -82,7 +98,7 @@ Shader "Spire/Paint"
             if (green && up > .6) return 8;
             if (_SpireCloud.w > 0 && y > 3.2 && up > .22 && up < .96 && !brown && (sat > .22005 || b.r < .62)) return 9;
             if (warm && up < .3 && hi > .52 && sat > .52005 && b.r > b.g * 1.55005 && b.r < b.g * 2.23995 && b.g < b.b * 1.59995) return 12;
-            if (brown) return 6;
+            if (brown) return 6; if (b.b > b.r * 1.18005 && b.b > b.g * 1.03005 && sat < .35995 && hi < .75) return 3;
             if (up > .75) return sat < .49995 ? 11 : 6;
             if (hi > .89 && sat < .59995) return 10;
             if (sat < (warm ? .47 : .23995)) return 5;
@@ -106,11 +122,15 @@ Shader "Spire/Paint"
             {
                 V o; UNITY_SETUP_INSTANCE_ID(i);
                 o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w);
-                o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.uv = i.uv; o.r = _World > .5 ? o.w : i.r; o.rn = _World > .5 ? o.n : i.rn; return o;
+                o.n = TransformObjectToWorldNormal(i.n); o.c = i.c; o.uv = i.uv; o.r = _World > .5 ? o.w : i.r; o.rn = _World > .5 ? o.n : i.rn; if (_World > .5 && i.uv.z > 19) { o.r = i.p.xyz; o.rn = i.n; } return o;
             }
             float2 Cell(float u, float v, float col, float row) { return float2((col + clamp(u, .015, .985)) / 8, 1 - (row + 1 - clamp(v, .02, .98)) / 5); }
+            #pragma multi_compile_fragment _ _SPIRE_PBR
+            #include "SpirePbr.hlsl"
+            #pragma multi_compile_fragment _ _SPIRE_RT
+            #include "SpireRay.hlsl"
             half4 frag(V i) : SV_Target
-            {
+            { if (_World > .5) Doorway(i.w);
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); int m = (int)(i.uv.x + .5);
                 float3 b = i.c.rgb * Own(_Tint.rgb); float g = i.c.a * _Glow, face = 0;
                 if (m >= 5)
@@ -124,29 +144,43 @@ Shader "Spire/Paint"
                     b = lerp(i.c.rgb, saturate(a.rgb + k * cc), a.a); face = a.a * (m == 5);
                 }
                 // what it is made of
-                float3 fine = n; float smooth = .5, tone = 1; bool gold = false;
+                float3 fine = n, form = n; float smooth = .5, tone = 1, rough = .85, metal = 0; bool gold = false;
                 if (_SpireMapOn > .5 && m < 5 && g < .5)
                 {
                     // the material is chosen from the exact corner colour (whole steps of 1/255): on its way to the pixel a colour picks up tiny errors, and walls whose colour lies on a limit of Kind then flickered between plaster and stone
                     float3 e = round(i.c.rgb * 255) / 255 * Own(_Tint.rgb); float hi = max(e.r, max(e.g, e.b)), lo = min(e.r, min(e.g, e.b)), sat = (hi - lo) / max(hi, .02); float3 bump; float4 q;
                     if (_World > .5)
                     {
-float L = Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7 : L == 6 ? 2.2 : L == 8 ? 5.0 : L == 9 ? 2.6 : L == 10 ? 5.2 : L == 11 ? 4.2 : 1.6, deep = L == 5 ? .42 : L == 9 ? .5 : L == 8 ? .22 : .3, full = L == 5 ? .56 : L == 9 ? .78 : L == 8 ? .52 : L == 6 ? .62 : L == 11 ? .46 : L == 12 ? .62 : L == 10 ? .30 : .26;
+float L = i.uv.z > 19 ? round(i.uv.z) - 20 : Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7 : L == 6 ? 2.2 : L == 8 ? 5.0 : L == 9 ? 2.6 : L == 10 ? 5.2 : L == 11 ? 4.2 : 1.6, deep = L == 5 ? .42 : L == 9 ? .5 : L == 8 ? .22 : .3, full = L == 5 ? .56 : L == 9 ? .78 : L == 8 ? .52 : L == 6 ? .62 : L == 11 ? .46 : L == 12 ? .62 : L == 10 ? .30 : .26;
                         if (L == 9) q = Tiles(i.r, i.rn, n, i.w, L, size, deep, bump); else q = Map(i.r, i.rn, n, i.w, L > 11.5 ? 5 : L, size, deep, bump);
                         // dark strokes lean to lilac, light ones to the sun; far away the strokes grow quiet
                         float t = (q.b * 2 - 1) * lerp(1, .55, saturate((distance(GetCameraPositionWS(), i.w) - 25) / 60)); tone = 1 + t * full; b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .94, 1.10) : float3(1.06, 1.02, .93), saturate(abs(t) * 1.2)); fine = normalize(n + bump); n = normalize(n + bump * (L == 5 || L == 9 ? .32 : .16));
+                    #if defined(_SPIRE_PBR)
+                        rough = (L == 5 ? .80 : L == 6 ? .66 : L == 8 ? .95 : L == 9 ? .58 : L == 10 ? .88 : L == 11 ? .68 : L == 12 ? .76 : L == 3 ? .46 : L == 7 ? .34 : .85) - (q.a - .35) * .45; metal = L == 7 ? 1 : L == 3 ? .7 : 0; rough *= 1 - .55 * _SpireWet.x * saturate(i.rn.y + .2);
+                        { float3 more; bool grain = L == 6 || L == 8 || L == 3 || L == 7; Map(i.r, i.rn, form, i.w, grain ? L : 4, grain ? size * .37 : .9, L == 8 ? .15 : L == 6 ? .14 : .26, more); fine = normalize(fine + bump * .8 + more * saturate(1.4 - distance(GetCameraPositionWS(), i.w) / 16) * (L == 1 ? 0 : 1)); }
+                    #endif
                     }
                     else
                     {
                         gold = m == 3 && e.r > e.b * 1.45005 && sat > .30005; float L = m == 3 ? (gold ? 7 : 3) : m, size = m == 0 ? .46 : m == 1 ? .30 : m == 2 ? .24 : m == 3 ? (gold ? .15 : .34) : .30, deep = m == 1 ? .12 : m == 2 ? .60 : m == 3 ? .60 : m == 4 ? .55 : .40;
                         q = Map(i.r, i.rn, n, i.w, L, size, deep, bump); float t = q.b * 2 - 1; tone = 1 + t * (m == 1 ? .16 : m == 3 ? (gold ? .55 : .42) : m == 0 ? .34 : m == 2 ? .40 : .46); if (m != 1) b *= lerp(float3(1, 1, 1), t < 0 ? float3(.95, .93, 1.10) : float3(1.06, 1.02, .94), saturate(abs(t) * 1.4)); smooth = q.a; fine = normalize(n + bump); n = normalize(n + bump * (m == 1 ? .10 : m == 3 ? .20 : .28));
+                    #if defined(_SPIRE_PBR)
+                        metal = m == 3 ? 1 : 0; rough = m == 3 ? lerp(.52, .20, smooth) : m == 4 ? lerp(.68, .38, smooth) : m == 1 ? .58 : m == 2 ? .52 : .88;
+                    #endif
                     }
                     b *= tone;
                 }
-                Light l = GetMainLight(TransformWorldToShadowCoord(i.w)); float d = dot(n, l.direction), att = smoothstep(.28, .62, l.shadowAttenuation); float3 r;
+                Light l = GetMainLight(TransformWorldToShadowCoord(i.w));
+                #if defined(_SPIRE_RT)
+                float2 seen_ = RaySeen(i.pos); if (distance(GetCameraPositionWS(), i.w) < 180) l.shadowAttenuation = seen_.x;
+                #endif
+                float d = dot(n, l.direction), att = smoothstep(.28, .62, l.shadowAttenuation); float3 r;
                 float ao = 1;
                 #if defined(_SCREEN_SPACE_OCCLUSION)
                 ao = SampleAmbientOcclusion(GetNormalizedScreenSpaceUV(i.pos));
+                #endif
+                #if defined(_SPIRE_RT)
+                ao = min(ao, seen_.y);
                 #endif
                 float fres = 1 - saturate(dot(n, v)); float3 back = normalize(l.direction * float3(-.8, .35, -.8) + float3(0, .45, 0));
                 if (_World > .5)
@@ -185,11 +219,25 @@ float L = Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7
                     float rim = smoothstep(.60, .70, fres) * smoothstep(.0, .35, dot(n, back)); r += (b * .55 + .20) * _SpireRim.rgb * rim * (skin ? .55 : .85) * _SpireRim.a;
                     r = min(r, 1.16 + g * 2); r = lerp(r, b * 1.04, face * .9);
                 }
+                #if defined(_SPIRE_PBR)
+                { float hold = _World > .5 ? 1 : m >= 5 ? 0 : m == 1 ? .30 : m == 2 ? .35 : .9; float3 sky_ = PbrSky(reflect(-v, fine), rough, _SpireAir.rgb, _SpireShade.rgb * float3(.44, .40, .36)) * (_World > .5 ? 1 : 1 - .45 * _SpireRoomHero.w);
+                #if defined(_SPIRE_RT)
+                if ((metal > .4 || rough < .62) && hold > .2 && distance(GetCameraPositionWS(), i.w) < 70) { float4 mi = RayMirror(i.pos, mul((float3x3)UNITY_MATRIX_V, fine - form).xy * .06, saturate(rough * lerp(1, .45, metal))); float show = metal * mi.a; r *= 1 - .45 * show; rough = lerp(rough, rough * .6, show); sky_ = lerp(sky_, mi.rgb * (1 + .30 * show), mi.a); }
+                #endif
+                r = Pbr(r, b, form, fine, v, l.direction, l.color * att * 1.1, sky_, ao, rough, metal, hold * (1 - g)); }
+                #endif
+                if (_World > .5) r = Snow(r, n, i.w, l.direction, att); if (_World > .5 && _SpireWet.x > 0) { float up = smoothstep(.75, .95, n.y), pd = smoothstep(.56, .62, Noise(float3(i.w.x * .55, 0, i.w.z * .55))) * up; r *= 1 - .20 * _SpireWet.x * up; float3 sk = lerp(_SpireAir.rgb, float3(.62, .74, .90), .45); sk *= lerp(.62, .95, fres); float in_ = .30 + .55 * fres;
+                    // a puddle mirrors what stands behind it
+                    #if defined(_SPIRE_RT)
+                    if (pd > .01 && distance(GetCameraPositionWS(), i.w) < 70) { float4 mi = RayMirror(i.pos, (Noise(float3(i.w.xz * 9, _Time.y * 1.5)) - .5) * .006, .05); sk = lerp(sk, mi.rgb, mi.a); in_ = lerp(in_, .55 + .40 * fres, mi.a); }
+                    #endif
+                    r = lerp(r, sk, pd * _SpireWet.x * in_ * (1 - _SpireWet.y)); }
+                r *= 1 + _SpireDay.rgb * (_World > .5 ? 1 : 1 - _SpireRoomHero.w);
                 float3 lamp = 0;
                 for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); q *= q; lamp += _SpireLampC[j].rgb * q * (.35 + .65 * smoothstep(-.1, .25, dot(n, normalize(u)))); }
                 // many lights at once colour a place, they do not burn it out
                 lamp /= 1 + max(lamp.r, max(lamp.g, lamp.b)) * .85; r += (b * .8 + .05) * lamp;
-                r = lerp(r, b * (1.25 + 1.5 * g) + .04, g);
+                r = lerp(r, (b * (1.25 + 1.5 * g) + .04) * (1 + .45 * _SpireDay.w), g);
                 float dist = distance(GetCameraPositionWS(), i.w); float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55);
                 r = lerp(r, air, (1 - exp(-max(dist - 14, 0) * _SpireAir.a)) * .78 * (1 - g * .6));
                 r = lerp(r, Own(_Flash.rgb) * 1.15, _Flash.a);
@@ -249,8 +297,9 @@ float L = Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 vert(A i) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(i); return TransformObjectToHClip(i.p.xyz); }
-            half4 frag() : SV_Target { return 0; }
+            struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; };
+            V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w); return o; }
+            half4 frag(V i) : SV_Target { if (_World > .5) Doorway(i.w); return 0; }
             ENDHLSL
         }
         Pass
@@ -260,9 +309,9 @@ float L = Kind(e, sat, i.rn.y, i.w.y); float size = L == 5 ? 4.0 : L == 12 ? 1.7
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            struct V { float4 pos : SV_POSITION; float3 n : TEXCOORD0; };
-            V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.pos = TransformObjectToHClip(i.p.xyz); o.n = TransformObjectToWorldNormal(i.n); return o; }
-            half4 frag(V i) : SV_Target { return half4(normalize(i.n), 0); }
+            struct V { float4 pos : SV_POSITION; float3 n : TEXCOORD0; float3 w : TEXCOORD1; };
+            V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); return o; }
+            half4 frag(V i) : SV_Target { if (_World > .5) Doorway(i.w); return half4(normalize(i.n), 0); }
             ENDHLSL
         }
     }

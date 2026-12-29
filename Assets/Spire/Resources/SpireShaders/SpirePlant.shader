@@ -25,7 +25,20 @@ Shader "Spire/Plant"
         CBUFFER_START(UnityPerMaterial)
             float4 _C0, _C1, _C2, _C3; float _Leaf, _Cull, _Wind;
         CBUFFER_END
+        float4 _SpireWind; // the wind of Scripts/Breeze.cs: where to, how hard, its clock
+        float SpireGust(float2 p)
+        {
+            float t = _SpireWind.w, s = dot(p, _SpireWind.xy), c = p.x * _SpireWind.y - p.y * _SpireWind.x, slow = .5 + .5 * sin(t * .11 + .7 * sin(t * .047));
+            return max(0, (.38 + .62 * slow) * (.55 + .42 * sin(s * .055 - t * 1.05 + 1.3 * sin(c * .021 + t * .07)) + .24 * sin(s * .13 - t * 2.1 + c * .045)));
+        }
         float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
+        // weather: how much the light of the hour differs from noon (rgb), night (w); wet, snow, gloom
+        float4 _SpireDay, _SpireWet;
+        float3 Snow(float3 r, float3 n, float3 w, float3 sun, float att)
+        {
+            if (_SpireWet.y <= 0) return r; float s = smoothstep(1.02 - _SpireWet.y * .80, 1.22 - _SpireWet.y * .80, n.y * .92 + .10 * sin(w.x * 1.7 + sin(w.z * .9) * 2) * sin(w.z * 1.9 + sin(w.x * .7) * 2) + .04 * sin(w.x * 6.1) * sin(w.z * 5.3));
+            return lerp(r, lerp(_SpireShade.rgb * 1.22, float3(1.05, 1.05, 1.06), smoothstep(-.05, .45, dot(n, sun)) * att), s * .94);
+        }
         struct A { float4 p : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; float4 c : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; float4 c : TEXCOORD3; };
         float3 ToScreen(float3 c)
@@ -46,7 +59,7 @@ Shader "Spire/Plant"
         float3 Place(A i)
         {
             float3 w = TransformObjectToWorld(i.p.xyz); float t = _Time.y * 1.35, k = _Leaf > .5 ? i.c.g : i.c.a;
-            w.xz += float2(1, .6) * (sin(t + w.x * .7 + w.z * .5) * .6 + sin(t * 2.3 + w.x * 2.7 + w.y * 1.9 + w.z * 2.1) * .4) * k * k * _Wind; return w;
+            w.xz += _SpireWind.xy * _SpireWind.z * (SpireGust(w.xz) * 1.9 + sin(t * 2.3 + w.x * 2.7 + w.y * 1.9 + w.z * 2.1) * .45) * k * k * _Wind; return w;
         }
         V Make(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); o.w = Place(i); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); o.uv = i.uv; o.c = i.c; return o; }
         // far away the holes of a leaf picture would eat the crown, so it is cut a little fuller there
@@ -64,6 +77,7 @@ Shader "Spire/Plant"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap norenderinglayer
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             V vert(A i) { return Make(i); }
@@ -90,6 +104,7 @@ Shader "Spire/Plant"
                     b = i.c.rgb; d = i.uv.y > .5 ? abs(d) * .7 + .15 : d; float k = smoothstep(.02, .16, d) * att * cl; r = lerp(b * lerp(_SpireShade.rgb, float3(1, 1, 1), .18), b * float3(1.10, 1.05, .98), k);
                     r += b * _SpireRim.rgb * pow(saturate(dot(-v, l.direction)), 4) * .25 * att * cl; r = lerp(r, b * 1.35 + .04, i.uv.x);
                 }
+                if (true) r = Snow(r, n, i.w, l.direction, att); r *= 1 + _SpireDay.rgb * 1;
                 float3 lamp = 0;
                 for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); q *= q; lamp += _SpireLampC[j].rgb * q * (.35 + .65 * smoothstep(-.1, .25, dot(n, normalize(u)))); }
                 lamp /= 1 + max(lamp.r, max(lamp.g, lamp.b)) * .85; r += (b * .8 + .05) * lamp;
@@ -110,6 +125,7 @@ Shader "Spire/Plant"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap norenderinglayer
             float3 _LightDirection;
             V vert(A i)
             {
@@ -134,6 +150,7 @@ Shader "Spire/Plant"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap norenderinglayer
             V vert(A i) { return Make(i); }
             half4 frag(V i) : SV_Target { Cut(i); return 0; }
             ENDHLSL
@@ -147,6 +164,7 @@ Shader "Spire/Plant"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap norenderinglayer
             V vert(A i) { return Make(i); }
             half4 frag(V i) : SV_Target { Cut(i); return half4(normalize(i.n), 0); }
             ENDHLSL

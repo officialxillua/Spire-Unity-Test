@@ -20,11 +20,11 @@ namespace SpireTest
         public static float T, stop, trauma, clock; public static int Floor = 1, Wave; public static Cast cx; public static Foe Lock, Pet; public static bool Won; static float breather; public static float petT, petCool; public static bool Active;
         public static Color FloorCol { get { return DB.Floors[Floor - 1].Col; } }
         public static string BossName { get { return DB.Floors[Floor - 1].boss.Split(',')[0]; } }
-        public static Foe Boss { get { foreach (var f in Foes) if (f.boss && f.Alive) return f; return null; } }
+        public static Foe Boss { get { foreach (var f in Foes) if (f.boss && f.Alive && (f.name == null || f.Hunting)) return f; return null; } }
 
         public static void Clear()
         {
-            foreach (var f in Foes) f.rig.Destroy(); foreach (var m in Minions) m.rig.Destroy(); Foes.Clear(); Shots.Clear(); Zones.Clear(); Orbs.Clear(); Minions.Clear(); Lamps.Clear(); due.Clear(); Lords.Reset(); Fx.Clear(); Lock = null; stop = trauma = 0; petT = 0; cx = null; Active = false; Won = false; practice = false;
+            foreach (var f in Foes) f.Remove(); foreach (var m in Minions) m.rig.Destroy(); Foes.Clear(); Shots.Clear(); Zones.Clear(); Orbs.Clear(); Minions.Clear(); Lamps.Clear(); due.Clear(); Lords.Reset(); Fx.Clear(); Lock = null; stop = trauma = 0; petT = 0; cx = null; Active = false; Won = false; practice = false;
         }
         // a new Play: what the last one left behind no longer exists
         public static void Reset() { Foes.Clear(); Minions.Clear(); Pet = null; P = null; T = breather = 0; Floor = 1; Wave = 0; Clear(); }
@@ -34,11 +34,11 @@ namespace SpireTest
         static bool practice;
         public static void StartWave(int n)
         {
-            foreach (var f in Foes) f.rig.Destroy(); Foes.Clear(); Orbs.Clear(); Hazard.All.Clear(); Wave = n; var L = DB.Wave(Floor, n); var F = DB.Floors[Floor - 1];
+            if (n > 1 && Menus.On && !SpireTest.In.Robot) Quests.Do("wave"); foreach (var f in Foes) f.Remove(); Foes.Clear(); Orbs.Clear(); Hazard.All.Clear(); Wave = n; var L = DB.Wave(Floor, n); var F = DB.Floors[Floor - 1];
             for (int i = 0; i < L.Length; i++) { float a = (i - (L.Length - 1) / 2f) * .5f; bool boss = L[i] == "boss"; Foes.Add(new Foe(L[i], new Vector3(Mathf.Sin(a) * 7, 0, boss ? 7 : Mathf.Min(12, Mathf.Cos(a) * 7 + (L[i] == "caster" ? 4 : 0))), Floor)); }
             Hud.Note(n == 1 ? "Level " + Floor + ": " + F.n : n == 4 ? F.boss : n == 2 ? "Wave two" : "Wave three", 2.4f); if (n == 4) Later(2.4f, () => Hud.Note(F.tip, 4.5f));
         }
-        public static void Paid(Foe f) { P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1)))); }
+        public static void Paid(Foe f) { if (f.paid != null) { f.paid(); return; } if (Menus.On && !SpireTest.In.Robot) { Quests.Do("kill", f.boss ? "lord" : f.type); if (f.boss) { Quests.Do("kill", "boss"); Quests.Do("kill", BossName); } } P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1)))); }
 
         public static void Later(float t, Action f) { due.Add(new Due { t = T + t, f = f, cx = cx }); }
         public static void Stop(float s) { stop = Mathf.Max(stop, s); }
@@ -60,7 +60,7 @@ namespace SpireTest
             if (Active)
             {
                 clock += dt; for (int i = 0; i < Foes.Count; i++) { Lords.Tick(Foes[i], dt); Foes[i].Tick(dt); } Foes.RemoveAll(f => f.gone); Hazard.TickAll(dt); TickOrbs(dt);
-                if (!P.down && !Won && !practice) { bool any = false; foreach (var f in Foes) if (f.Alive) { if (f.helper && Boss == null && Wave == 4) f.Hurt(9999, 0, 0, 0, true); else any = true; } if (!any) { breather += dt; if (breather > 1.6f) { breather = 0; if (Wave < 4) { P.Heal(30); StartWave(Wave + 1); } else { Won = true; Hazard.All.Clear(); P.GainXp(100 + 40 * Floor); Game.I.FloorWon(); } } } else breather = 0; }
+                if (!P.down && !Won && !practice && !Wild.On && !Duel.On) { bool any = false; foreach (var f in Foes) if (f.Alive) { if (f.helper && Boss == null && Wave == 4) f.Hurt(9999, 0, 0, 0, true); else any = true; } if (!any) { breather += dt; if (breather > 1.6f) { breather = 0; if (Wave < 4) { P.Heal(30); StartWave(Wave + 1); } else { Won = true; Hazard.All.Clear(); P.GainXp(100 + 40 * Floor); Game.I.FloorWon(); } } } else breather = 0; }
             }
             TickShots(dt); TickZones(dt); TickMinions(dt); Fx.Tick(dt); Pops.Tick(real);
         }
@@ -69,8 +69,8 @@ namespace SpireTest
         {
             for (int i = Orbs.Count - 1; i >= 0; i--)
             {
-                var o = Orbs[i]; o.t += dt; o.p += o.v * dt; if (!o.back) o.p.y = Mathf.Lerp(o.p.y, 1.1f, 3 * dt); Fx.Dot(o.p, .38f, o.c, .9f); Fx.Dot(o.p, .16f, Fx.White, 1); if (UnityEngine.Random.value < dt * 30) Fx.Burst(o.p, 1, o.c, .6f, 0, .4f);
-                bool end = o.t > 3.2f || new Vector2(o.p.x, o.p.z).magnitude > 16;
+                var o = Orbs[i]; o.t += dt; o.p += o.v * dt; if (Cave.Stone(o.p)) o.t = 99; if (!o.back) o.p.y = Mathf.Lerp(o.p.y, Wild.Y(o.p.x, o.p.z) + 1.1f, 3 * dt); Fx.Dot(o.p, .38f, o.c, .9f); Fx.Dot(o.p, .16f, Fx.White, 1); if (UnityEngine.Random.value < dt * 30) Fx.Burst(o.p, 1, o.c, .6f, 0, .4f);
+                bool end = o.t > 3.2f || (Wild.On ? (o.p - P.pos).magnitude > 40 : new Vector2(o.p.x, o.p.z).magnitude > (Duel.On ? 27.5f : 16));
                 if (o.back) { foreach (var f in Foes) if (f.Hittable && (f.Chest - o.p).magnitude < f.r + .7f) { f.Hurt(o.dmg * 2.2f, Mathf.Atan2(o.v.x, o.v.z), 6, 1, true); end = true; break; } }
                 else if ((P.pos + Vector3.up * (1 + P.height) - o.p).magnitude < .75f)
                 {
@@ -88,12 +88,12 @@ namespace SpireTest
                 if (s.back > 0 && !s.returning && s.t > s.back) { s.returning = true; s.hit.Clear(); }
                 if (s.returning) { var h = P.pos + Vector3.up * 1.1f - s.p; if (h.magnitude < .9f) { Shots.RemoveAt(i); continue; } s.a = Mathf.Atan2(h.x, h.z); f = h.normalized; }
                 else if (s.home) { if (s.tg == null || !s.tg.Hittable) s.tg = Near(s.p, 9, s.a, .8f); if (s.tg != null) { var h = s.tg.pos - s.p; float w = Mathf.DeltaAngle(s.a * Mathf.Rad2Deg, Mathf.Atan2(h.x, h.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad; s.a += Mathf.Clamp(w, -s.turn * dt, s.turn * dt); f = new Vector3(Mathf.Sin(s.a), 0, Mathf.Cos(s.a)); s.p.y = Mathf.Lerp(s.p.y, s.tg.Chest.y + s.tg.height, 8 * dt); } }
-                var q = s.p; s.p += f * s.sp * dt; Fx.Strip(s.p, s.p - f * Mathf.Min(1.6f, .35f + s.sp * .03f) * s.s, .1f * s.s, .02f, s.c, .95f, 0); Fx.Dot(s.p, .24f * s.s, s.c, .8f); Fx.Dot(s.p, .1f * s.s, Fx.White, 1);
+                var q = s.p; s.p += f * s.sp * dt; if (Wild.On && !s.home) s.p.y += Wild.Y(s.p.x, s.p.z) - Wild.Y(q.x, q.z); Fx.Strip(s.p, s.p - f * Mathf.Min(1.6f, .35f + s.sp * .03f) * s.s, .1f * s.s, .02f, s.c, .95f, 0); Fx.Dot(s.p, .24f * s.s, s.c, .8f); Fx.Dot(s.p, .1f * s.s, Fx.White, 1);
                 bool end = s.t > s.life;
                 foreach (var e in Foes.ToArray())
                 {
                     if (!e.Hittable || s.hit.Contains(e)) continue; Vector3 a = q, b = s.p, c = e.pos; a.y = b.y = c.y = 0; var ab = b - a; float u = ab.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(c - a, ab) / ab.sqrMagnitude) : 0;
-                    if ((a + ab * u - c).magnitude > s.r + e.r || Mathf.Abs(s.p.y - e.height - 1.1f * e.d.s) > 2f) continue;
+                    if ((a + ab * u - c).magnitude > s.r + e.r || Mathf.Abs(s.p.y - e.pos.y - e.height - 1.1f * e.d.s) > 2f) continue;
                     s.hit.Add(e); In(s.cx, () => { if (s.aoe > 0) P.Around(s.p, s.aoe, s.dmg, s.kb, s.lift, true); else P.Strike(e, s.dmg, s.a, s.kb, s.lift, s.big); if (s.drain > 0) P.Heal(s.drain, false); if (s.on != null) s.on(s.p); });
                     if (s.aoe > 0) { Fx.Shock(s.p, s.aoe * 1.2f, s.c); Fx.Burst(s.p, 26, s.c, 9); Sfx.Play("boom", .7f); Shake(.4f); end = true; break; }
                     if (!s.pierce) { end = true; break; }
@@ -123,7 +123,7 @@ namespace SpireTest
             {
                 var m = Minions[i]; m.t += dt; m.cool -= dt; m.swing -= dt; if (m.t > m.life) { Fx.Burst(m.p + Vector3.up, 16, Fx.Soul, 4, -3); m.rig.Destroy(); Minions.RemoveAt(i); continue; }
                 Foe b = null; float bd = 99; foreach (var f in Foes) if (f.Hittable) { float d = (f.pos - m.p).magnitude - f.r; if (d < bd) { bd = d; b = f; } }
-                var goal = b != null ? b.pos : P.pos - new Vector3(Mathf.Sin(P.a + i * 2 - 2), 0, Mathf.Cos(P.a + i * 2 - 2)) * -1.6f; var h = goal - m.p; h.y = 0; float D = h.magnitude, v = 0; if (D > .1f) m.a = Mathf.Atan2(h.x, h.z); if (D > (b != null ? b.r + 1.3f : .4f)) { v = 4.3f; m.p += h / D * v * dt; }
+                var goal = b != null ? b.pos : P.pos - new Vector3(Mathf.Sin(P.a + i * 2 - 2), 0, Mathf.Cos(P.a + i * 2 - 2)) * -1.6f; var h = goal - m.p; h.y = 0; float D = h.magnitude, v = 0; if (D > .1f) m.a = Mathf.Atan2(h.x, h.z); if (D > (b != null ? b.r + 1.3f : .4f)) { v = 4.3f; m.p += h / D * v * dt; } if (Wild.On) m.p.y = Wild.Y(m.p.x, m.p.z);
                 if (b != null && bd < 1.6f && m.cool <= 0) { m.cool = 1.1f; m.swing = .5f; var e = b; Later(.24f, () => { if (e.Hittable) P.Strike(e, 9, m.a, 2, 0, false); }); }
                 var K = DB.Blows["cut"]; m.rig.Set(m.p + Vector3.up * Mathf.Min(0, m.t * 2.4f - 1.6f), m.a, m.swing > 0 ? Rig.Along(K.k, (1 - m.swing / .5f) * 2.4f, null) : v > 0 ? m.rig.Stride(DB.Kinds["grunt"].stand, v, dt) : DB.Kinds["grunt"].stand, 20, dt);
             }

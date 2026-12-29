@@ -30,6 +30,8 @@ namespace SpireTest
         public static void FilmRun() { if (Application.isPlaying) return; Open(); File.WriteAllText(SelfTest.Flag, "film"); EditorApplication.isPlaying = true; }
         [MenuItem("Spire/Film the Blade Dancer moving", priority = 23)]
         public static void MovesRun() { if (Application.isPlaying) return; Open(); File.WriteAllText(SelfTest.Flag, "moves"); EditorApplication.isPlaying = true; }
+        [MenuItem("Spire/Pictures of the ten lords", priority = 25)]
+        public static void LordRun() { if (Application.isPlaying) return; Open(); File.WriteAllText(SelfTest.Flag, "lords"); EditorApplication.isPlaying = true; }
         [MenuItem("Spire/Make a Windows build", priority = 20)]
         public static void Build()
         {

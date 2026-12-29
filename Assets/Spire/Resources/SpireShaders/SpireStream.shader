@@ -33,7 +33,7 @@ Shader "Spire/Stream"
         CBUFFER_START(UnityPerMaterial)
             float _Zw;
         CBUFFER_END
-        float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud, _SpireWaterSet; // the last: speed, murk, foam, fullness
+        float4 _SpireDay, _SpireShade, _SpireAir, _SpireRim, _SpireCloud, _SpireWaterSet; // the last: speed, murk, foam, fullness
         struct A { float3 p : POSITION; float3 u : TEXCOORD0; };
         struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 u : TEXCOORD1; };
         float3 ToScreen(float3 c)
@@ -80,7 +80,7 @@ Shader "Spire/Stream"
                     // foam at the banks and round stones, and lace carried down the middle
                     float nz = Fb(p * float2(1.6, .9) - float2(0, t * sp * .9)), wi = .13 + .16 * nz, fo = (1 - smoothstep(wi * .45, wi, dep)) * lerp(.5, 1, smoothstep(.3, .5, nz)) * smoothstep(160, 60, far); fo = max(fo, smoothstep(.70, .84, Pat(p * float2(.30, .13) - float2(0, t * sp * .13)) + nz * .35 + (abs(i.u.y) - .5) * .12) * .8 * (still ? .15 : 1) * smoothstep(130, 40, far)); c = lerp(c, float3(1, 1, .99) * shade, saturate(fo * min(1, foam)) * .92); al = smoothstep(0, .05, dep + .02);
                 }
-                float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55); c = lerp(c, air, (1 - exp(-max(far - 14, 0) * _SpireAir.a)) * .78); return half4(ToScreen(max(c, 0)), al);
+                c *= 1 + _SpireDay.rgb; float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55); c = lerp(c, air, (1 - exp(-max(far - 14, 0) * _SpireAir.a)) * .78); return half4(ToScreen(max(c, 0)), al);
             }
             ENDHLSL
         }

@@ -22,6 +22,13 @@ Shader "Spire/Grass"
             StructuredBuffer<Tuft> _Tufts; int _First, _Count; float4 _Grass; // what share of a square stands, the width of a blade, where the lawn ends, how tall
             float4 _GrassHero;
             float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
+        // weather: how much the light of the hour differs from noon (rgb), night (w); wet, snow, gloom
+        float4 _SpireDay, _SpireWet;
+        float3 Snow(float3 r, float3 n, float3 w, float3 sun, float att)
+        {
+            if (_SpireWet.y <= 0) return r; float s = smoothstep(1.02 - _SpireWet.y * .80, 1.22 - _SpireWet.y * .80, n.y * .92 + .10 * sin(w.x * 1.7 + sin(w.z * .9) * 2) * sin(w.z * 1.9 + sin(w.x * .7) * 2) + .04 * sin(w.x * 6.1) * sin(w.z * 5.3));
+            return lerp(r, lerp(_SpireShade.rgb * 1.22, float3(1.05, 1.05, 1.06), smoothstep(-.05, .45, dot(n, sun)) * att), s * .94);
+        }
             struct A { float3 p : POSITION; float4 u : TEXCOORD0; uint id : SV_InstanceID; };
             struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 lit : TEXCOORD1; float3 dark : TEXCOORD2; float4 air : TEXCOORD3; };
             float3 ToScreen(float3 c)
@@ -33,6 +40,12 @@ Shader "Spire/Grass"
             #endif
             }
             float Hash(float3 p) { p = frac(p * .3183099 + .1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+            float4 _SpireWind; // the wind of Scripts/Breeze.cs: where to, how hard, its clock
+            float SpireGust(float2 p)
+            {
+                float t = _SpireWind.w, s = dot(p, _SpireWind.xy), c = p.x * _SpireWind.y - p.y * _SpireWind.x, slow = .5 + .5 * sin(t * .11 + .7 * sin(t * .047));
+                return max(0, (.38 + .62 * slow) * (.55 + .42 * sin(s * .055 - t * 1.05 + 1.3 * sin(c * .021 + t * .07)) + .24 * sin(s * .13 - t * 2.1 + c * .045)));
+            }
             float Noise(float3 x)
             {
                 float3 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f);
@@ -47,7 +60,7 @@ Shader "Spire/Grass"
                 float2 r = float2(m.x * cos(turn) + m.y * sin(turn), m.y * cos(turn) - m.x * sin(turn)) * 1.25; float a = m.z + turn; float2 o = float2(sin(a), cos(a)), s = float2(o.y, -o.x);
                 float t = u.x, bend = (.16 + .62 * u.w) * t * t; float3 w = at + float3(r.x, 0, r.y); w.xz += o * bend * high + s * u.y * _Grass.y * (1 - t * t * .82); w.y += high * (t - .30 * bend * t) - .02;
                 // a gust that runs over the lawn, and a small tremble on top
-                float g = sin(time * 1.25 + at.x * .32 + at.z * .21) * .55 + sin(time * 2.9 + at.x * .9 - at.z * .7 + u.z * 3) * .25 + .25; w.xz += float2(.82, .57) * g * .20 * high * t * t;
+                float g = SpireGust(at.xz) * _SpireWind.z, z = sin(time * 3.1 + at.x * .9 - at.z * .7 + u.z * 3) * (.12 + .25 * g); w.xz += (_SpireWind.xy * (g * .52 + z * .30) + float2(_SpireWind.y, -_SpireWind.x) * z * .22) * high * t * t; w.y -= g * g * .10 * high * t * t;
                 float2 d = w.xz - _GrassHero.xz; float l = length(d), k = saturate(1 - l / _GrassHero.w) * saturate(1 - abs(at.y - _GrassHero.y) * .8); w.xz += d / max(l, .05) * k * .30 * t; w.y -= k * high * .62 * t;
                 return w;
             }
@@ -67,7 +80,7 @@ Shader "Spire/Grass"
                 Tuft f = _Tufts[_First + i.id]; float3 lawn = float3(f.q & 255, (f.q >> 8) & 255, (f.q >> 16) & 255) / 255; float high = (f.q >> 24) / 255.0 * 1.6; float3 cam = GetCameraPositionWS();
                 V o; o.w = Stand(i.p, i.u, f.p, high, (i.id + .5) / _Count, _Time.y, cam); o.pos = TransformWorldToHClip(o.w);
                 float3 b = Colour(lawn, f.p, i.u), sun = _MainLightPosition.xyz, v = normalize(cam - o.w); float cl = Cloud(f.p);
-                o.dark = b * _SpireShade.rgb * 1.06; o.lit = lerp(o.dark, b * float3(1.13, 1.07, .97) + b * _SpireRim.rgb * pow(saturate(dot(-v, sun)), 4) * .35 * i.u.x, cl); float3 lamp = Lamps(b, o.w); o.dark += lamp; o.lit += lamp;
+                o.dark = b * _SpireShade.rgb * 1.06; o.lit = lerp(o.dark, b * float3(1.13, 1.07, .97) + b * _SpireRim.rgb * pow(saturate(dot(-v, sun)), 4) * .35 * i.u.x, cl); if (_SpireWet.y > 0) { float sn = _SpireWet.y * smoothstep(.10, .75, i.u.x) * .92; o.dark = lerp(o.dark, _SpireShade.rgb * 1.2, sn); o.lit = lerp(o.lit, float3(1.04, 1.04, 1.06), sn); } o.dark *= 1 + _SpireDay.rgb; o.lit *= 1 + _SpireDay.rgb; float3 lamp = Lamps(b, o.w); o.dark += lamp; o.lit += lamp;
                 o.air = float4(lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, sun)), 5) * .55), (1 - exp(-max(distance(cam, o.w) - 14, 0) * _SpireAir.a)) * .78); return o;
             }
             half4 frag(V i) : SV_Target

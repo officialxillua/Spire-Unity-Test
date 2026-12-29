@@ -1,0 +1,6 @@
+{
+    "female": false,
+    "sliders": [ { "id": "height", "v": 25 }, { "id": "shoulders", "v": 40 }, { "id": "belly", "v": 35 }, { "id": "age", "v": 70 }, { "id": "jaw", "v": 30 } ],
+    "eye": 0, "brow": 2, "mouth": 1,
+    "skin": "#dc9a78", "eyeColor": "#8a5a3c", "browColor": "", "hair": "short", "hairColor": "#8f8c9a", "tipColor": ""
+}

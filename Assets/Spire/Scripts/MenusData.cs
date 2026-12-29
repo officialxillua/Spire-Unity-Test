@@ -1,0 +1,110 @@
+// The tables behind the new menus, brought over from the browser game: goods, gear, shops, recipes, quests, fish, pets, houses. Read from Resources/SpireMenus/menus.json; change that file to balance, no code needed.
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpireTest
+{
+    // k key, n name, t text, kind which counters buy it, v what they give, b what it costs (0: not sold), h health over s seconds, bf lasts five minutes, r how rare, ic place on the sheet of pictures
+    [Serializable] public class ItemD { public string k, n, t, kind; public int v, b, h, s, bf, r, ic; }
+    [Serializable] public class RecipeD { public string o; public int n, f; public string[] i, k; }
+    [Serializable] public class ShopD { public string n, k, t, keeper; public int town, face; public float x, z; public string[] s, buys, gear; public int[] lamps; }
+    // l what the screen says, e what happens, w which, n how many, c only at night or by day, at/x/z where, nd what has to be brought
+    [Serializable] public class GoalD { public string l, e, c, at; public string[] w, nd; public int n, city; public float x, z; }
+    [Serializable] public class ChoiceD { public string l, t, pet; public int m; public string[] i; }
+    [Serializable] public class PartD { public string t; public int tm, nh; public GoalD[] o; public ChoiceD[] ch; }
+    [Serializable] public class QuestD { public string n, t, g; public int x, m, lv, tm, nh; public string[] i; public GoalD[] o; public PartD[] p; }
+    [Serializable] public class FeatD { public string n, t, e; public string[] w; public int[] s; public float b; }
+    [Serializable] public class GiverD { public string n, say; public int[] s, l; public int d, face; public float x, z; }
+    [Serializable] public class WearD { public string id, weapon, off; public string[] sets, texts, pics; public int[] have; }
+    [Serializable] public class FishD { public string k, n, t, water, when; public int lo, hi, r, v; }
+    [Serializable] public class PoleD { public string n, t, x; public int b; }
+    [Serializable] public class HorseD { public string n, t; public int b; }
+    [Serializable] public class PetD { public string k, n, grown; public string[] eats, finds; }
+    [Serializable] public class HomeD { public string n, t; public int b, c; public float w, d; }
+    [Serializable] public class FurnD { public string n, t; public int b, cat; public string[] x; }
+    [Serializable] public class LifeD { public string k, n, t; }
+    [Serializable] public class NewsD { public string v, at; public string[] s; }
+    [Serializable] public class MenuFile
+    {
+        public ItemD[] items; public RecipeD[] recipes; public ShopD[] shops; public QuestD[] story, jobs, tales; public FeatD[] feats; public int[] featX, featM; public GiverD[] givers;
+        public string[] plain, parts, plainT, ash, lampN, lampT, comPics; public WearD[] wear; public FishD[] fish; public PoleD[] poles; public HorseD[] horses; public string[] cloths, clothC, horseNames; public PetD[] pets; public HomeD[] homes; public FurnD[] furn; public string[] furnCats, dyes, dyeNames, emotes; public LifeD[] skills; public NewsD[] log;
+    }
+
+    public static class MD
+    {
+        public static MenuFile F; static readonly Dictionary<string, ItemD> by = new Dictionary<string, ItemD>(); static readonly Dictionary<string, WearD> wear = new Dictionary<string, WearD>(); static readonly Dictionary<string, int> pic = new Dictionary<string, int>();
+        public static void Load()
+        {
+            if (F != null) return; var t = Resources.Load<TextAsset>("SpireMenus/menus"); if (t == null) throw new Exception("Spire: menus.json is missing from Resources/SpireMenus"); F = JsonUtility.FromJson<MenuFile>(t.text);
+            foreach (var i in F.items) by[i.k] = i; foreach (var w in F.wear) { wear[w.id] = w; for (int i = 0; i < w.pics.Length; i++) pic[w.id + "_" + w.pics[i]] = i; } for (int i = 0; i < F.comPics.Length; i++) pic["com_" + F.comPics[i]] = i;
+        }
+        public static ItemD Item(string k) { Load(); ItemD i; return by.TryGetValue(k, out i) ? i : null; }
+        public static WearD Wear(string id) { Load(); return wear[id]; }
+        public static int Pic(string k) { int i; return pic.TryGetValue(k, out i) ? i : -1; }
+        // "meat 2" is two pieces of meat
+        public static string Key(string s, out int n) { int i = s.IndexOf(' '); n = 1; if (i < 0) return s; int.TryParse(s.Substring(i + 1), out n); return s.Substring(0, i); }
+        public static string List(string[] L) { var o = new List<string>(); foreach (var s in L) { int n; var k = Key(s, out n); o.Add((n > 1 ? n + " " : "") + Item(k).n); } return string.Join(", ", o.ToArray()); }
+    }
+
+    // A piece of gear is one whole number, the same as in the browser game: (place + 1) * 8192 + kind * 16 + dye.
+    // Kinds: 0 the outfit of the class, 1 to 12 its other outfits, 20 and 21 plain clothes, 22 to 28 the gear of the shops, 29 to 40 what the Spire leaves behind. Lanterns 1 to 5. Weapons and off hands 1 to 7, weapons of the Spire from 32
+    public static class Gear
+    {
+        public static readonly string[] Places = { "Head", "Chest", "Hands", "Legs", "Feet", "Back", "Lantern", "Weapon", "Off hand" }, Rare = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }; static readonly string[] Bits = { "headgear", "top", "gloves", "lower part", "boots", "back" }, Kin = { "blade", "shield", "archer", "wizard", "warlock", "necro", "dance", "healer", "brawl" };
+        public static readonly Color[] RareC = { new Color(.96f, .95f, .90f), new Color(.52f, .86f, .62f), new Color(.38f, .70f, 1), new Color(.76f, .50f, 1), new Color(1, .77f, .28f) };
+        static readonly float[] W = { .5f, 1, .4f, .8f, .4f, .3f, 0, 0, .5f }, PW = { .8f, 1.4f, .8f, 1.1f, .8f, .8f, 0, 1.6f, 1 }; static readonly int[] LampR = { 0, 1, 3, 4, 6, 7 }, LampP = { 0, 60, 180, 450, 900, 2000 }, Three = { 5, 7, 10 }, Up = { 8, 8, 9, 9, 10, 10, 11, 11, 11 }, Sold = { 8, 25, 90, 50, 50, 55, 55, 100, 100, 110, 110, 140 }; public static readonly int[] MoreBag = { 150, 400, 1000, 2500 };
+        public static int Code(int place, int kind, int dye = 0) { return (place + 1) * 8192 + kind * 16 + dye; } public static int Place(int c) { return (c >> 13) - 1; } public static int Kind(int c) { return c >> 4 & 511; } public static int Dye(int c) { return c & 15; } public static bool Same(int a, int b) { return a >> 4 == b >> 4; }
+        // what lies hidden in the caves: ten weapons, one for each class, and three outfits that fit everybody. Kinds from 64 up: five for each piece, the last of them says how rare
+        static readonly int[] CaveL = { 9, 7, 8, 7, 8, 10, 6, 6, 6, 10, 8, 9, 10 }; static readonly string[] CaveC = { "blade", "shield", "archer", "wizard", "warlock", "necro", "dance", "healer", "brawl", "ironfist" }, CaveN = { "Heartwood", "Pot Lid and Ladle", "Long Winter", "The Second Thought", "A Short Book of Long Nights", "Low Tide", "Left and Right of the Fall", "Bucket and Blessing", "The Badger's Nightcap", "Two Cold Handshakes", "Comb Warden|veiled hat|comb plate|smoke gloves|wax apron|bee boots|honey cloak", "Diving Ringer|brass helm|bell plate|net gloves|cork skirt|lead boots|weed cloak", "Weathercock|vane helm|storm coat|wire gloves|kite tails|roof boots|pennant cloak" },
+            CaveT = { "The oak let go of it. It still puts out a leaf in spring.", "Stolen from a very good kitchen.", "Ice that never got round to melting.", "It hums when the first one was wrong.", "Mostly blank. It reads you.", "It comes in, and then it goes out.", "One for each bank.", "The twelfth bucket. The others were never good enough.", "For cold evenings. There are no others.", "Left at the watch by somebody in a hurry.", "From the Heart Oak. The bees have been told.", "From the Drowned Bell. It has been under for a while.", "From Windgrave Watch. Always knows where the wind is." },
+            CaveW = { "under the oldest oak on the floor", "with the pots in somebody else's cellar by the Broadmere", "kept cool behind the ferns in the cliff west of Fernshade", "in the crack that hums by the crags of Slatewick", "in nobody's garden, south of the Broadmere", "where the lake keeps its bell", "behind falling water at the edge of the world", "at the bottom of a well on the Long Lea", "with the badgers of Emberleaf", "under the watch in the north, where it blows" };
+        /// which of them it is, or -1
+        public static int Hidden(int c) { int n = Kind(c); return Place(c) != 6 && n >= 239 && n < 304 ? (n - 64) / 5 - 35 : -1; } public static string CaveHint(string id) { int i = Array.IndexOf(CaveC, As(id)); return i < 0 ? "somewhere else" : CaveW[i]; }
+        static string As(string id) { return id == "cleric" ? "shield" : id == "druid" ? "healer" : id; }
+        public static bool Has(string id, int set, int place) { var w = MD.Wear(id); return set < w.have.Length && (w.have[set] >> place & 1) == 1; }
+        public static int Rank(string id, int c) { int h = Hidden(c); if (h >= 0) return CaveL[h]; int s = Place(c), n = Kind(c); return s == 6 ? LampR[Mathf.Clamp(n, 0, 5)] : s == 7 && n == 59 ? 11 : s > 6 ? n > 31 ? Three[(n - 32) % 3] : n : n > 31 ? Up[n - 32] : n > 28 ? Three[n - 29] : n > 21 ? n - 21 : n > 19 ? 0 : n > 0 ? Mathf.Min(7, 3 + (int)Math.Floor((n - 1) * 4.99 / Mathf.Max(1, MD.Wear(id).sets.Length - 1))) : 2; }
+        public static int Rarity(string id, int c) { if (Hidden(c) >= 0) return (Kind(c) - 64) % 5; int r = Rank(id, c); return r > 9 ? 4 : r > 7 ? 3 : r > 5 ? 2 : r > 2 ? 1 : 0; }
+        public static int Level(string id, int c) { return Place(c) == 6 ? 1 : Mathf.Clamp(Rank(id, c), 1, 10); }
+        public static float Armour(string id, int c) { return Mathf.Floor(Rank(id, c) * W[Place(c)] * 10 + .5f) / 10; }
+        public static int Damage(string id, int c) { return Place(c) == 7 ? Rank(id, c) * 2 : 0; }
+        // the small extras: f food gives this much more, w faster in town, b more room in the bag
+        public static void Extra(string id, int c, out int f, out int w, out int b)
+        {
+            f = w = b = 0; int s = Place(c), n = Kind(c); if (Hidden(c) >= 0) { if (s == 4) w = 12; else if (s == 3) b = 6; else if (s == 1) f = 25; return; } if (s > 5 || n == 20 || n == 21) return; if (n == 40) { b = 8; return; }
+            if (n > 31) { bool L = n > 35; if (s == 4) w = L ? 12 : 10; else if (s == 3) b = L ? 6 : 4; else if (s == 1) f = L ? 25 : 20; return; }
+            if (n > 21) { switch (s * 10 + n - 21) { case 51: w = 5; break; case 32: b = 2; break; case 3: f = 10; break; case 44: w = 8; break; case 54: f = 15; break; case 36: b = 4; break; case 57: w = 10; break; case 7: f = 10; break; } return; }
+            if (n % 3 == 0 && s == 4) w = 8; else if (n % 3 == 1 && s == 3) b = 4; else if (n % 3 == 2 && s == 1) f = 15;
+        }
+        public static string ExtraSay(string id, int c) { int f, w, b; Extra(id, c, out f, out w, out b); return f > 0 ? "Food gives " + f + "% more" : w > 0 ? "Walks " + w + "% faster in town" : b > 0 ? b + " more places in the bag" : ""; }
+        public static int Outfit(int n) { return 1500 + 550 * n; }
+        static int Five(double v) { return (int)Math.Floor(v / 5 + .5) * 5; }
+        public static int Price(string id, int c) { int s = Place(c), n = Kind(c), r = Rank(id, c); return s == 6 ? LampP[n] : s < 6 && n < 20 ? Five(Outfit(n) * (double)PW[s] / 5.7) : s < 6 && n < 22 ? 5 : Five(50 * Math.Pow(1.55, r - 1) * PW[s]); }
+        public static int Worth(string id, int c) { if (Hidden(c) >= 0) return 40 + 25 * Rarity(id, c); int s = Place(c), n = Kind(c); return s == 7 && n == 59 ? 140 : s == 7 && n > 31 ? Sold[(n - 32) % 3] : s < 6 && n > 28 ? Sold[n - 29] : s < 6 && n < 20 ? (int)Math.Floor(12 * PW[s] + .5f) : s < 6 && n < 22 ? 1 : Mathf.Max(1, Price(id, c) / 5); }
+        public static string Name(string id, int c)
+        {
+            int s = Place(c), n = Kind(c), h = Hidden(c); if (h >= 0) { var q = CaveN[h].Split('|'); return q.Length > 1 ? q[0] + " " + q[Mathf.Min(s, 5) + 1] : q[0]; } var w = MD.Wear(id); if (s == 6) return MD.F.lampN[n]; if (s == 7 && n == 59) return "Brogmar's club"; if (s == 7 && n > 31) { var k = Kin[(n - 32) / 3]; return MD.F.plain[7 + (n - 32) % 3] + " " + (As(id) == k ? w.weapon : MD.Wear(k).weapon); }
+            if (s > 6) return MD.F.ash[n - 1] + " " + (s == 7 ? w.weapon : w.off); if (n == 20 || n == 21) return new[] { "Cap", n == 21 ? "Plain robe" : "Linen tunic", "Linen wraps", "Plain trousers", "Plain shoes", "Cape" }[s]; if (n > 21) return MD.F.plain[n - 22] + " " + MD.F.parts[n - 22].Split(',')[s]; return w.sets[n] + ", " + Bits[s];
+        }
+        public static string Text(string id, int c)
+        {
+            int s = Place(c), n = Kind(c), h = Hidden(c); if (h >= 0) return CaveT[h] + (s == 7 && !Fits(id, c) ? " Made for another class." : ""); if (s == 6) return MD.F.lampT[n]; if (s == 7 && n == 59) return "Ironwood, tusks and old embers. It broke the gate of the Ascent once."; if (s == 7 && n > 31) return Fits(id, c) ? "From a lord of the Spire. Made for your hands." : "From a lord of the Spire. Made for another class, so you can only sell it.";
+            if (s == 7) return "Your weapon keeps its shape. A better one hits creatures harder."; if (s == 8) return "Carried in the other hand or at the belt."; if (n < 20) return MD.Wear(id).texts[n]; if (n < 22) return "Simple and clean, nothing special."; return MD.F.plainT[n - 22];
+        }
+        public static bool Fits(string id, int c) { int n = Kind(c), h = Hidden(c); if (h >= 0) return Place(c) != 7 || h < 10 && CaveC[h] == As(id); return Place(c) != 7 || n < 32 || (n == 59 ? id == "blade" : Kin[(n - 32) / 3] == As(id)); }
+        // the sheet of pictures and the place on it
+        public static string Sheet(string id, int c, out int i)
+        {
+            int s = Place(c), n = Kind(c), h = Hidden(c); if (h >= 0) { i = MD.Pic("com_" + s + "_" + (h + 35)); return "gear_com"; } if (s < 6 && n > 19 || s == 6) { i = MD.Pic("com_" + s + "_" + (n == 21 ? 20 : n)); if (i < 0) i = MD.Pic("com_" + s + "_22"); return "gear_com"; }
+            i = MD.Pic(id + "_" + s + "_" + n); if (i < 0 && s == 7 && n > 31 && n < 59) { var k = Kin[(n - 32) / 3]; i = MD.Pic(k + "_7_" + n); if (i >= 0) return "gear_" + k; } for (int k = 0; i < 0 && k < 3; k++) i = MD.Pic(id + "_" + s + "_" + k); return "gear_" + id;
+        }
+        public static RecipeD Recipe(string id, int c)
+        {
+            int s = Place(c), r = Rank(id, c); float w = PW[s]; var o = new Dictionary<string, int>(); Action<string, float> a = (k, n) => { int v; o.TryGetValue(k, out v); o[k] = v + Mathf.Max(1, (int)Math.Floor(n + .5f)); };
+            if (s > 6 || r > 4) a("bar", (1 + r * .75f) * w * .8f); if (s < 6) a(r < 2 ? "bristle" : "leather", r < 2 ? 3 * w : (1 + r * .6f) * w * .75f); if (s == 7) a("wood", 1 + r * .3f); if (r == 1 && s < 6) a("pelt", 1); if (r == 2) a("bristle", 2 * w); if (r == 3) a(s == 7 ? "tusk" : "pelt", 1); if (r == 4) a("tusk", 2 * w); if (r == 5) a("claw", 3 * w); if (r == 6) a(s < 6 ? "wolfpelt" : "antler", 2 * w); if (r == 7) a(s < 6 ? "bearhide" : "greatantler", 1);
+            var L = new List<string>(); foreach (var q in o) L.Add(q.Key + " " + q.Value); return new RecipeD { o = "#" + c, n = 1, f = (int)Math.Floor(Price(id, c) * .15f + .5f), i = L.ToArray(), k = new string[0] };
+        }
+        // what a shop has on its shelves
+        public static List<int> Stock(ShopD S) { var L = new List<int>(); foreach (var g in S.gear) { var q = g.Split('|'); foreach (var r in q[1].Split(',')) foreach (var s in q[0].Split(',')) { int R = int.Parse(r), P = int.Parse(s); L.Add(Code(P, P > 5 ? R : 21 + R)); } } foreach (int n in S.lamps) L.Add(Code(6, n)); return L; }
+    }
+}

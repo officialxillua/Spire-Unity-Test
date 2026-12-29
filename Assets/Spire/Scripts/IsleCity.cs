@@ -29,7 +29,7 @@ namespace SpireTest
                         if (Mathf.Abs(mid.x) > 12 && mid.z < -71 || mid.z < -101 || size > 14 && mid.z < -71) gone = true;
                         else if (In_(a) && In_(b) && In_(c) && !(Bar(a.z) && Bar(b.z) && Bar(c.z))) { leaf[mid.x < 0 ? 0 : 1].AddRange(new[] { I[i], I[i + 1], I[i + 2] }); gone = true; }
                     }
-                    else gone = mid.y < -2.2f && Out(mid) > -6 || Out(mid) > 0 && hi < .5f && size > 2 || town && Out(mid) > 14;
+                    else gone = mid.y < -2.2f && Out(mid) > -6 || Out(mid) > 0 && hi < .5f && size > 2 || town && Out(mid) > 14 || town && Swords(a) && Swords(b) && Swords(c);
                     if (gone) continue; I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; n += 3;
                 }
                 Array.Resize(ref I, n); if (gate)
@@ -38,9 +38,13 @@ namespace SpireTest
                     // the causeway sank towards the old field; now it runs level
                     for (int i = 0; i < P.Length; i++) if (P[i].z < -70 && Mathf.Abs(P[i].x) < 6 && P[i].y > -30) P[i].y += Sunk(P[i].z); m.vertices = P;
                 }
+                // the two blue rings round the fountain lay as deep as the slabs beside them, and the higher slabs swallowed them
+                if (town) { var K = m.colors32; for (int i = 0; i < P.Length && K.Length == P.Length; i++) { float r = Mathf.Sqrt(P[i].x * P[i].x + P[i].z * P[i].z); if (P[i].y > .008f && P[i].y < .025f && (r > 3.9f && r < 5.4f || r > 10.4f && r < 11.3f) && K[i].b > K[i].r + 50 && K[i].g > K[i].r + 30) P[i].y += .016f; } m.vertices = P; }
                 m.triangles = I; m.RecalculateBounds(); f.sharedMesh = m;
             }
         }
+        // the two flat swords under the arch of the dueling hall: real ones hang there now (model "swords")
+        static bool Swords(Vector3 p) { return p.x > -22.8f && p.x < -21.3f && p.y > 1.28f && p.y < 4.88f && p.z > -10.7f && p.z < -7.1f; }
         static readonly float[] deck = { 0, .1f, .2f, .4f, .6f, .9f, 1.1f, 1.3f, 1.4f, 1.5f };
         static float Sunk(float z) { float t = Mathf.Clamp((-z - 71) / 3.05f, 0, 9); int i = Mathf.Min(8, (int)t); return Mathf.Lerp(deck[i], deck[i + 1], t - i); }
         static bool In_(Vector3 p) { return p.z > -64.2f && p.z < -62.85f && Mathf.Abs(p.x) < 5.78f && p.y < 11.95f && p.y > -.2f; }
@@ -68,6 +72,6 @@ namespace SpireTest
         void Sky(Vector3 eye) { if (skyT) skyT.position = new Vector3(eye.x, -230, eye.z); if (near_) { float d = Mathf.Max(0, new Vector2(eye.x - mid_.x, eye.z - mid_.y).magnitude - mid_.z); bool f = d > 130 || eye.y > 90; near_.enabled = !f; far_.enabled = f; } }
         // for the report: what stands near a place and whether it is drawn
         public string Look(Vector3 at, float r) { string s = ""; foreach (var t in things) if (!t.ground && t.rad > 3 && (t.c - at).magnitude < r + t.rad) s += "\n    " + t.r.transform.parent.name + " grade " + t.now + " of " + t.m.Length + " on " + t.r.enabled + " seen " + t.r.isVisible + " " + t.r.bounds + " " + t.f.sharedMesh.vertexCount; return s; }
-        void OnDisable() { foreach (var q in before) if (q.Key) q.Key.sharedMesh = q.Value; before.Clear(); foreach (var l in leaves) if (l) Destroy(l.gameObject); }
+        // the island only sleeps while one fights in the Spire: the gate and the city stay as they were laid
     }
 }
