@@ -1,0 +1,5 @@
+{ "abilities": [
+  { "on": false, "move": "wlpet_0", "tree": "Pets", "name": "Stout", "text": "Tank. Holds up to three enemies on himself and takes a fifth of what is meant for you. Key 7." },
+  { "on": false, "move": "wlpet_1", "tree": "Pets", "name": "Nettle", "text": "Damage. Bites fast and darts at whoever keeps away. Key 8." },
+  { "on": false, "move": "wlpet_2", "tree": "Pets", "name": "Scruff", "text": "A bit of both: holds one enemy, takes a tenth for you, bites well. Key 9." }
+] }

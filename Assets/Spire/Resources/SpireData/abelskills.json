@@ -1,0 +1,23 @@
+{ "abilities": [
+  { "on": false, "move": "wl1_0", "tree": "Fiendcaller", "name": "Whelp", "text": "A small biter that fights beside you for 16 seconds." },
+  { "on": false, "move": "wl1_1", "tree": "Fiendcaller", "name": "Sic them", "text": "Marks an enemy; your fiends leap at it and everything hurts it more." },
+  { "on": false, "move": "wl1_2", "tree": "Fiendcaller", "name": "Bad breath", "text": "A cone of breath from you and from every whelp near an enemy." },
+  { "on": false, "move": "wl1_3", "tree": "Fiendcaller", "name": "Swap skins", "text": "Change places with a fiend; both spots burst." },
+  { "on": false, "move": "wl1_4", "tree": "Fiendcaller", "name": "Feeding time", "text": "Give health to your fiends: whole again, faster, harder bites." },
+  { "on": false, "move": "wl1_5", "tree": "Fiendcaller", "name": "Short leash", "text": "Chains drag up to four enemies to your feet, dazed." },
+  { "on": false, "move": "wl1_6", "tree": "Fiendcaller", "name": "Litter", "text": "Three whelps burst out where you aim and throw everybody up." },
+  { "on": false, "move": "wl1_7", "tree": "Fiendcaller", "name": "Thick hide", "text": "Your fiends take part of every blow meant for you." },
+  { "on": false, "move": "wl1_8", "tree": "Fiendcaller", "name": "Come home", "text": "The whelps leap at your enemy one by one and burst." },
+  { "on": false, "move": "wl1_9", "tree": "Fiendcaller", "name": "The pit", "text": "A mouth in the ground that snaps, then bites hard." },
+  { "on": false, "move": "wl1_10", "tree": "Fiendcaller", "name": "Gullet", "text": "Gullet, big and mostly mouth, walks ahead and holds enemies." },
+  { "on": false, "move": "wl2_0", "tree": "Hexer", "name": "Knot", "text": "A thread that ties a knot: it hurts and weakens, five at most." },
+  { "on": false, "move": "wl2_1", "tree": "Hexer", "name": "Cat's cradle", "text": "Laces up to four enemies together so that they share harm." },
+  { "on": false, "move": "wl2_2", "tree": "Hexer", "name": "Unravel", "text": "Pulls every knot at once: harm for them, health for you." },
+  { "on": false, "move": "wl2_3", "tree": "Hexer", "name": "Two left feet", "text": "An enemy falls down, and stumbles again two seconds later." },
+  { "on": false, "move": "wl2_4", "tree": "Hexer", "name": "Gossip", "text": "Copies the knots of every enemy to those around it." },
+  { "on": false, "move": "wl2_5", "tree": "Hexer", "name": "Straw doll", "text": "Eight pins into a doll that looks like your enemy." },
+  { "on": false, "move": "wl2_6", "tree": "Hexer", "name": "Evil eye", "text": "An eye over the ground that hurts, slows and knots." },
+  { "on": false, "move": "wl2_7", "tree": "Hexer", "name": "Borrowed strength", "text": "You hit harder for every knot near you, they hit softer." },
+  { "on": false, "move": "wl2_8", "tree": "Hexer", "name": "Bad penny", "text": "A coin that jumps between enemies and ties knots." },
+  { "on": false, "move": "wl2_9", "tree": "Hexer", "name": "The last knot", "text": "A rope around you that closes after two seconds." }
+] }

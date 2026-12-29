@@ -40,7 +40,7 @@ namespace SpireTest
 
     public static partial class Hud
     {
-        static float devY, devTo; static readonly string[] Pages = { "Hero", "Move", "World", "Build", "Test" };
+        static float devY, devTo; static readonly string[] Pages = { "Hero", "Outfit", "Move", "World", "Build", "Test" };
         static void Slide(int id, float x, float y, float w, string s, ref float v, float lo, float hi, float step, Func<float, string> show)
         {
             Text(x, y, 170, 40, s, 19, Cream, TextAnchor.MiddleLeft); float X = x + 175, ww = w - 175 - 90, k = Mathf.InverseLerp(lo, hi, v); Box(X, y + 17, ww, 6, Ink2, 3); Box(X, y + 17, ww * k, 6, Lilac, 3); Dot(X + ww * k, y + 20, 10, drag == id || Over(X - 10, y, ww + 20, 40) ? Cream : GoldC); Text(X + ww + 14, y, 76, 40, show(v), 19, GoldC, TextAnchor.MiddleRight);
@@ -54,7 +54,7 @@ namespace SpireTest
         {
 #if UNITY_EDITOR
             float x = 24, y0 = 24, w = 560, h = H - 48, X = x + 30, ww = w - 60, y = y0 + 84; Sheet(x, y0, w, h, "Dev mode", null); Text(x + w - 190, y0 + 24, 130, 30, "Key: `  or F1", 17, Dim, TextAnchor.MiddleRight); if (Btn(x + w - 52, y0 + 18, 38, 38, "x", false, true, 20)) Game.Next = () => Show(Panel.None);
-            int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), 5); if (p >= 0) Dev.Page = Pages[p]; y += 2;
+            int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), 6); if (p >= 0) Dev.Page = Pages[p]; y += 2;
             if (Dev.Page == "Hero")
             {
                 Title(X, ref y, "Level"); float l = P.level; Slide(200, X, y, ww, "Level", ref l, 1, 50, 1, v => v.ToString("0")); if ((int)l != P.level) Dev.Level(P, (int)l); y += 46; int q = Row(X, ref y, ww, new[] { "1", "10", "25", "50" }, -1, 4); if (q >= 0) Dev.Level(P, new[] { 1, 10, 25, 50 }[q]);
@@ -63,6 +63,7 @@ namespace SpireTest
                 Title(X, ref y, "In a fight"); if (Tick_(X, y, ww, "Never hurt", Game.God)) Game.God = !Game.God; y += 42; if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 42; if (Tick_(X, y, ww, "Endless stamina", Dev.Breath)) Dev.Breath = !Dev.Breath; y += 42; if (Tick_(X, y, ww, "One blow is enough", Dev.One)) Dev.One = !Dev.One; y += 48;
                 q = Row(X, ref y, ww, new[] { "Heal", "Restore my hero" }, -1, 2); if (q == 0) { P.hp = 100; P.energy = 100; P.stamina = 100; } if (q == 1) Game.Next = () => Dev.Restore(P); Text(X, y, ww, 60, "The first change keeps a copy of your hero.", 16, Dim, TextAnchor.UpperLeft, false, true);
             }
+            else if (Dev.Page == "Outfit") DevOutfits(P, X, ref y, ww); // DevOutfit.cs
             else if (Dev.Page == "Move")
             {
                 Title(X, ref y, "Flying"); int q = Row(X, ref y, ww, new[] { "On foot", "Fly", "No clip" }, Dev.Fly, 3); if (q >= 0) { Dev.Fly = q; Note(q > 0 ? "Space goes up, C goes down, Shift is faster" : "On foot", 2); }
