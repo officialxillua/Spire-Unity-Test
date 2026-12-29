@@ -6,7 +6,7 @@ namespace SpireTest
 {
     public static class Crimson
     {
-        public const int Default = -1; public static int Style = Default; /* -1 off (the old pink look), 0 ink, 1 the first look, like blood (CrimsonWet.cs), 2 between the two */ static bool Mid { get { return Style == 2; } } static float M(float ink, float mid) { return Mid ? mid : ink; } static bool Wet { get { return Style == 1; } } public static int Element { get { return Wet ? 7 : Mid ? 8 : 6; } } public static readonly Color Blood = new Color(.90f, .045f, .12f), Hot = new Color(1, .40f, .34f), Dark = new Color(.050f, .010f, .022f), Deep = new Color(.42f, .015f, .05f), Red = new Color(1, .02f, .05f);
+        public const int Default = 2; public static int Style = Default; /* -1 off (the old pink look), 0 ink, 1 the first look, like blood (CrimsonWet.cs), 2 between the two */ static bool Mid { get { return Style == 2; } } static float M(float ink, float mid) { return Mid ? mid : ink; } static bool Wet { get { return Style == 1; } } public static int Element { get { return Wet ? 7 : Mid ? 8 : 6; } } public static readonly Color Blood = new Color(.90f, .045f, .12f), Hot = new Color(1, .40f, .34f), Dark = new Color(.050f, .010f, .022f), Deep = new Color(.42f, .015f, .05f), Red = new Color(1, .02f, .05f);
 #if UNITY_EDITOR
         // for tests: a number in Self-test/style.txt sets the look for a run in the editor. The game itself never looks there
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { int n; Style = System.IO.File.Exists("Self-test/style.txt") && int.TryParse(System.IO.File.ReadAllText("Self-test/style.txt").Trim(), out n) ? n : Default; if (Style != Default) Debug.Log("Spire: look of the Sabre waltz " + Style); }
@@ -44,14 +44,14 @@ namespace SpireTest
         // the skills that throw drops: Blade waltz, Whirling silk, Butterfly leap, Grand finale
         static readonly System.Collections.Generic.HashSet<string> Rich = new System.Collections.Generic.HashSet<string> { "nk0", "nk1", "nT8", "nT9" };
         /// drops of ink with a red rim that fly off a cut, along with it: a few large ones, many small
-        static void Drops(Vector3 at, float yaw, float r, float arc, float tilt, float along, float k) { Flow.Arc(8, at, yaw, r, arc, Mathf.Sin(tilt), 2.6f, along * 1.3f, (int)(r * arc * 5.5f * k), Blood, 1, 1); Flow.Arc(8, at, yaw, r * 1.02f, arc, Mathf.Sin(tilt), 1.6f, along, (int)(r * arc * 1.6f * k), Blood, 1.75f, 1.15f); }
-        static void Spatter(Vector3 at, Vector3 f, bool big) { Flow.Puff(8, at, f * (big ? 7.5f : 4.6f) + Vector3.up * (big ? 2.4f : 1.4f), .10f, big ? 5 : 2.8f, big ? 85 : 24, Blood, .85f); Flow.Puff(8, at, f * (big ? 5 : 3) + Vector3.up * (big ? 2.2f : 1.2f), .08f, big ? 3.6f : 2, big ? 20 : 5, Blood, 1.75f, 1.2f); }
+        static void Drops(Vector3 at, float yaw, float r, float arc, float tilt, float along, float k) { Flow.Arc(8, at, yaw, r, arc, Mathf.Sin(tilt), 2.6f, along * 1.3f, (int)(r * arc * 5.5f * k), Blood, 1, 1); Flow.Arc(8, at, yaw, r * 1.02f, arc, Mathf.Sin(tilt), 1.6f, along, (int)(r * arc * 1.6f * k), Blood, 2.3f, 1.15f); }
+        static void Spatter(Vector3 at, Vector3 f, bool big) { Flow.Puff(8, at, f * (big ? 7.5f : 4.6f) + Vector3.up * (big ? 2.4f : 1.4f), .10f, big ? 5 : 2.8f, big ? 85 : 24, Blood, .85f); Flow.Puff(8, at, f * (big ? 5 : 3) + Vector3.up * (big ? 2.2f : 1.2f), .08f, big ? 3.6f : 2, big ? 20 : 5, Blood, 2.3f, 1.2f); }
 
         /// a sweep: a broad black stroke with a burning edge, a thin one that follows it, shadow that is left behind
         public static void Sweep(Vector3 at, float yaw, float r, float arc, float tilt, float l)
         { if (Wet) { CrimsonWet.Sweep(at, yaw, r, arc, tilt, l); return; } 
             var H = Fight.P; if (H != null && On && H.move != null && H.MoveName == "nT6") Image(H, new Vector3(at.x, H.pos.y, at.z) - Dir(yaw) * .5f, yaw, .55f);
-            var c = Blood; float seed = Random.value * 40; Fx.Light(at + Dir(yaw) * r * .6f, r * 1.1f, Red, l, M(.20f, .34f)); float s = tilt >= 0 ? 5.5f : -5.5f;
+            var c = Blood; float seed = Random.value * 40; Fx.Light(at + Dir(yaw) * r * .6f, r * 1.1f, Red, l, M(.20f, .27f)); float s = tilt >= 0 ? 5.5f : -5.5f;
             Flow.Arc(6, at, yaw, r, arc, Mathf.Sin(tilt), 2, s, (int)(r * arc * 20), c); Flow.Murk(at, yaw, r * .92f, arc, Mathf.Sin(tilt), 1.1f, s * .5f, (int)(r * arc * 3.2f), Dark, .34f);
             if (Mid) { bool heavy = H != null && H.move != null && Rich.Contains(H.MoveName); Drops(at, yaw, r, arc, tilt, s, heavy ? 1 : .35f); }
             for (int i = 0; i < 8; i++) { var d = Dir(yaw + (i / 7f - .5f) * arc); Crumb(at + d * r * R(.8f, 1.05f), d * 1.8f); }
@@ -72,14 +72,14 @@ namespace SpireTest
         /// a blow on the ground: no red disc, that is the mark of the enemies. The ground goes dark, a torn black ring with a red edge runs over it
         public static void Shock(Vector3 at, float r, float l)
         { if (Wet) { CrimsonWet.Shock(at, r, l); return; } 
-            var c = Blood; at.y = Mathf.Max(at.y, .08f); float seed = Random.value * 50; Fx.Light(at + Vector3.up * .8f, r * 1.2f, Red, l, M(.26f, .42f));
+            var c = Blood; at.y = Mathf.Max(at.y, .08f); float seed = Random.value * 50; Fx.Light(at + Vector3.up * .8f, r * 1.2f, Red, l, M(.26f, .33f));
             Fx.Add(l * 1.25f, k =>
             {
                 float e = Out(k), W = r * e; Fx.Ring(at, W * .10f, W * .92f, Dark, .0f, .30f * (1 - k * k), false); int n_ = r > 3 ? 5 : 3; for (int i = 0; i < n_; i++) { float g = seed + i * 6.283f / n_ + .35f * Mathf.Sin(seed * 3 + i * 5), z = .80f + .20f * Mathf.Sin(seed + i * 2.6f); Fx.Arc(at + Vector3.up * .05f, g + k * .5f, W * z, 6.283f / n_ * (.52f + .18f * Mathf.Sin(seed * 2 + i)), (i % 2 == 0 ? .05f : -.05f), c, 1 - k * k, Mathf.Min(1, k * 5 + .3f), seed + i * 3, M(.16f, .20f)); }
                 float q = Mathf.Clamp01((k - .14f) / .86f); if (q > 0 && q < 1) for (int i = 0; i < 2; i++) Fx.Arc(at + Vector3.up * .08f, seed * 2 + i * 3 - q * .7f, r * .58f * Out(q), 1.25f, 0, c, .9f * (1 - q), 1, seed + 20 + i, .13f);
             });
             Flow.Ring(6, at, r * .30f, r * 2.6f, r * 1.0f, (int)(r * r * 14 + 50), c, 1.1f); Flow.Ring(6, at, r * .12f, r * .9f, r * 2.2f, (int)(r * 20), c, 1.2f, 1.2f); Flow.Blast(at, r * 1.6f, 34 * Mathf.Sqrt(r), r > 3 ? 10 : 0); Flow.Smoke(at, r * .35f, r * 1.0f, (int)(r * 9), Dark, .30f);
-            if (Mid && r > 2.2f) { Flow.Ring(8, at + Vector3.up * .2f, r * .35f, r * 2.1f, r * 1.7f, (int)(r * 22), Blood, .9f); Flow.Ring(8, at + Vector3.up * .2f, r * .35f, r * 1.7f, r * 1.9f, (int)(r * 6), Blood, 1.8f, 1.15f); }
+            if (Mid && r > 2.2f) { Flow.Ring(8, at + Vector3.up * .2f, r * .35f, r * 2.1f, r * 1.7f, (int)(r * 22), Blood, .9f); Flow.Ring(8, at + Vector3.up * .2f, r * .35f, r * 1.7f, r * 1.9f, (int)(r * 6), Blood, 2.3f, 1.15f); }
             int n = Mathf.Clamp((int)(r * 5), 6, 26); for (int i = 0; i < n; i++) { var d = Dir(Random.value * 6.28f); Crumb(at + d * r * .3f + Vector3.up * .2f, d * r * R(.8f, 1.9f) + Vector3.up * R(1, 3.4f)); }
             if (r > 2.4f) { Flow.Stones(at, r * .3f, r * 1.7f, (int)(r * 10), new Color(.16f, .12f, .15f)); }
         }
@@ -87,10 +87,10 @@ namespace SpireTest
         /// the mark of a hit: one black slash right through (two for a heavy blow), red at its heart, ink that spatters
         public static void Hit(Vector3 at, float yaw, bool big)
         { if (Wet) { CrimsonWet.Hit(at, yaw, big); return; } 
-            var c = Blood; float an = R(-.75f, .75f) + (Random.value < .5f ? 0 : Mathf.PI / 2), S = big ? 1.55f : .98f, seed = Random.value * 40; Fx.Light(at, big ? 5.5f : 3.2f, Red, big ? .28f : .16f, (big ? .30f : .20f) * M(1, 1.7f)); var f = Dir(yaw); if (Mid) Spatter(at, f, big);
+            var c = Blood; float an = R(-.75f, .75f) + (Random.value < .5f ? 0 : Mathf.PI / 2), S = big ? 1.55f : .98f, seed = Random.value * 40; Fx.Light(at, big ? 5.5f : 3.2f, Red, big ? .28f : .16f, (big ? .30f : .20f) * M(1, 1.25f)); var f = Dir(yaw); if (Mid) Spatter(at, f, big);
             Flow.Puff(6, at, f * (big ? 6.5f : 4.2f) + Vector3.up * (big ? 1.5f : .8f), .12f, big ? 6 : 3.2f, big ? 90 : 34, c, big ? 1.2f : 1); Flow.Puff(5, at, f * 1.6f, .10f, .8f, big ? 7 : 3, Dark, big ? 7.5f : 5.5f, .55f, .30f); if (big) Flow.Blast(at, 2.4f, 40, 0, .12f, f * 30);
             for (int i = 0; i < (big ? 11 : 5); i++) Crumb(at, (f + Random.insideUnitSphere * .9f + Vector3.up * .4f) * R(2.4f, big ? 7 : 4.5f)); Flow.Puff(6, at, f * (big ? 13 : 9), .05f, 2.4f, big ? 26 : 10, c, 1.1f, .5f);
-            Fx.Add(big ? .42f : .28f, k => { Vector3 right, up, eye; Eye(out right, out up, out eye); var E = eye - at; Fx.Splash(at + E.normalized * Mathf.Min(.5f, E.magnitude * .3f), S * M(.50f, .74f), c, Element, 1 - k, seed); });
+            Fx.Add(big ? .42f : .28f, k => { Vector3 right, up, eye; Eye(out right, out up, out eye); var E = eye - at; Fx.Splash(at + E.normalized * Mathf.Min(.5f, E.magnitude * .3f), S * M(.50f, .80f), c, Element, 1 - k, seed); });
             Fx.Add(big ? .30f : .20f, k =>
             {
                 Vector3 right, up, eye; Eye(out right, out up, out eye); var E = eye - at; var p = at + E.normalized * Mathf.Min(.55f, E.magnitude * .32f); float th = Mathf.Pow(1 - k, .9f), z = S * (k < .14f ? .6f + k * 4 : 1.16f + k * .12f); var near = E.normalized * .02f;
@@ -121,7 +121,7 @@ namespace SpireTest
             if (!Is(p.c.id, p.path) || !Mine(s.c) || s.look != null || s.onHit != null || s.bare) return; s.bare = true; float seed = Random.value * 30, lean = Random.value < .5f ? -1 : 1, shed = 0;
             if (s.s > 1.5f)
             {
-                float r = .30f + .27f * s.s, tilt = lean * (s.big ? .95f : .34f); s.look = q => { var f = Dir(q.a); float k = Mathf.Clamp01((q.life - q.t) / .12f) * Mathf.Clamp01(q.t * 14 + .3f); Fx.Arc(q.p - f * r * .72f, q.a, r, 2.7f, tilt, Blood, k, 1, seed, .44f); Fx.Strip(q.p, q.p - f * r * 1.5f, r * .30f, .02f, Blood, .20f * k, 0); var x = new Vector3(f.z, 0, -f.x) * r * .8f; Flow.Line(6, q.p - x - f * r * .4f, q.p + x - f * r * .4f, -f * 2, .06f, .5f, 9, Blood); shed += q.sp * Time.deltaTime; if (shed > 1.1f) { shed = 0; Crumb(q.p, -f * 1.5f); } };
+                float r = .30f + .27f * s.s, tilt = lean * (s.big ? .95f : .34f); s.look = q => { var f = Dir(q.a); float k = Mathf.Clamp01((q.life - q.t) / .12f) * Mathf.Clamp01(q.t * 14 + .3f); Fx.Arc(q.p - f * r * .72f, q.a, r, 2.7f, tilt, Blood, k, 1, seed, .44f); Fx.Strip(q.p, q.p - f * r * 1.5f, M(r * .30f, r * .22f), .02f, Mid ? Deep : Blood, M(.20f, .16f) * k, 0); var x = new Vector3(f.z, 0, -f.x) * r * .8f; Flow.Line(6, q.p - x - f * r * .4f, q.p + x - f * r * .4f, -f * 2, .06f, .5f, 9, Blood); shed += q.sp * Time.deltaTime; if (shed > 1.1f) { shed = 0; Crumb(q.p, -f * 1.5f); } };
             }
             else
             {

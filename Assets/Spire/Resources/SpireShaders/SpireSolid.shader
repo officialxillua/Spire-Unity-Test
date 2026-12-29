@@ -57,7 +57,7 @@ Shader "Spire/Solid"
                 else if (e == 8)
                 {
                     // between ink and blood: half black, red runs into the black along the hairs, a broad edge that burns
-                    float hair = N(float2(y * 1.5 + s, x * 11)), j = x + (N(float2(y * 4 + s, x * 4 - t * 2)) - .5) * .20, edge = smoothstep(.76, .84, j), hot = smoothstep(.93, .98, j), run = smoothstep(.34, .80, j + (hair - .5) * .42);
+                    float hair = N(float2(y * 1.5 + s, x * 11)), j = x + (N(float2(y * 4 + s, x * 4 - t * 2)) - .5) * .20, edge = smoothstep(.785, .855, j), hot = smoothstep(.93, .98, j), run = smoothstep(.34, .80, j + (hair - .5) * .42);
                     col = float3(.034, .007, .014) + c * .20 * smoothstep(.60, .86, hair); col = lerp(col, c * float3(.52, .36, .36), run * .85); float vein = Rib(x - .42 - (N(float2(y * 2.1, s)) - .5) * .34, .045) * step(.42, N(float2(y * 1.6 + s, 3))); edge = max(edge, vein * .8);
                     col = lerp(col, c * lerp(1.10, .52, gone), edge); col = lerp(col, float3(1.15, .44, .36), hot * .75 * life); a = life * 1.7 - (N(float2(y * 1.3 + s, x * 12)) * .70 + N(float2(y * 6 + s, x * 20)) * .30) * 1.15 - .08; float burn = 1 - smoothstep(.0, .07, a); col = lerp(col, c * .75, burn * .85); glow = max(edge * (.52 + hot * .45), burn * .35) * (.4 + .6 * life);
                 }

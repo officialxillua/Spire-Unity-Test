@@ -26,6 +26,8 @@ namespace SpireTest
         static Person Make(string n, bool fem, string trade, string skin, string hair, string eye, string hs, Vector3 at, float a) { return new Person(n, fem, trade, at, a, L => { if (skin == null) return; L.skin = Looks.Hex(skin); L.hair = L.tip = Looks.Hex(hair); L.eye = Looks.Hex(eye); int s = hs == "long" ? 3 : hs == "bob" ? 2 : hs == "pony" ? 5 : hs == "braid" ? 7 : hs == "knot" ? 8 : hs == "layer" || hs == "swept" ? 0 : 1; L.style = s; }); }
         static string Work(string shop) { switch (shop) { case "tw0": return "bakery"; case "tw1": return "tailor"; case "tw2": return "alchemist"; case "tw3": return "bakery"; case "tw4": return "smith"; case "tw5": return "tavern"; } return "general"; }
 
+        /// where somebody stands who trades, for the map
+        public static bool StandOf(int shop, out Vector2 at) { at = Vector2.zero; Load(); foreach (var d in F.people) if (d.shop == shop && d.n != "" && !d.n.StartsWith("walker")) { at = new Vector2(d.x, d.z); return true; } return false; }
         /// every step, after the wild has said what E does
         public static void Tick(float dt)
         {

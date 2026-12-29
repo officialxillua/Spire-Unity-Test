@@ -30,6 +30,8 @@ namespace SpireTest
         }
         // outside the walls the ground is not level
         float Ground(Door d) { if (d.i < 32 || !Isle.I) return 0; var p = d.at + d.out_ * 1.7f; return Isle.I.Floor(p.x, p.z); }
+        /// where the door of a shop is, for the map
+        public static bool DoorOf(string shop, out Vector2 at) { at = Vector2.zero; var d = doors != null ? doors.Find(q => q.n == shop) : null; if (d == null) return false; at = new Vector2(d.at.x, d.at.z); return true; }
         /// the nearest door out in the land, if one stands before it
         public static void NearDoor(Vector3 p, ref float best, ref int i, ref string n, ref Vector3 at) { if (doors == null || !I) return; foreach (var d in doors) { if (d.i < 32) continue; var v = p - d.at; if (Mathf.Abs(v.x) > 5 || Mathf.Abs(v.z) > 5) continue; v = p - d.at - d.out_ * 1.2f; v.y = 0; float m = v.magnitude; if (m < best) { best = m; i = d.i; n = d.n; at = d.at + d.out_ * 1.2f; } } }
         static byte[] pack; static byte[] Leaf(int i) { if (pack == null) { var t = Resources.Load<TextAsset>("SpireRooms/leaves"); pack = t ? t.bytes : new byte[4]; } int n = BitConverter.ToInt32(pack, 0); for (int k = 0; k < n; k++) if (BitConverter.ToInt32(pack, 4 + k * 12) == i) { var b = new byte[BitConverter.ToInt32(pack, 12 + k * 12)]; Buffer.BlockCopy(pack, BitConverter.ToInt32(pack, 8 + k * 12), b, 0, b.Length); return b; } return null; }

@@ -57,6 +57,25 @@ namespace SpireTest
             var body_ = new List<int>(tri.Length); var hood = new List<int>(); var L = new List<Part>(); foreach (var p in parts) { if (p.name == "helmet") continue; int from = body_.Count; for (int i = p.from; i < p.from + p.n; i += 3) { int a = of(weld[tri[i]]); var to = p.name == "base" && count[a] > 1500 && lo[a] > -.13f && hi[a] > .20f ? hood : body_; to.Add(tri[i]); to.Add(tri[i + 1]); to.Add(tri[i + 2]); } L.Add(new Part { name = p.name, from = from, n = body_.Count - from }); }
             if (hood.Count == 0) return; Hooded = true; foreach (var p in parts) if (p.name == "helmet") for (int i = p.from; i < p.from + p.n; i++) hood.Add(tri[i]); L.Add(new Part { name = "helmet", from = body_.Count, n = hood.Count }); body_.AddRange(hood); tri = body_.ToArray(); parts = L.ToArray();
         }
+        // fine clothes: every corner learns how far it lies from the nearest open border of its cloth, and the shader draws hem and seam there (IsFine in SpireWear.shader). 2 + ten times the way in metres, up to 8 cm; clothes without it keep 0
+        static bool Fine(string id) { return id == "swarlock" || id.StartsWith("warlock", StringComparison.Ordinal); }
+        // the undershirt of this outfit is one piece with its sleeve and ends on the chest, under the shirt. What shows of that end is no hem
+        void Covered(float[] way)
+        {
+            var up = new int[nw]; var wide = new float[nw]; for (int i = 0; i < nw; i++) up[i] = i; Func<int, int> top = i => { while (up[i] != i) i = up[i] = up[up[i]]; return i; }; for (int i = 0; i < tri.Length; i += 3) for (int k = 1; k < 3; k++) up[top(weld[tri[i]])] = top(weld[tri[i + k]]);
+            for (int i = 0; i < nw; i++) { int t = top(i); wide[t] = Mathf.Max(wide[t], Mathf.Abs(P[i].x)); } for (int i = 0; i < nw; i++) if (way[i] == 0 && wide[top(i)] > .5f && Mathf.Abs(P[i].x) < .18f && P[i].z > 0 && P[i].y > 1.35f && P[i].y < 1.57f) way[i] = .08f;
+        }
+        void Hem()
+        {
+            int m = 0; var first = new int[nw]; var next = new int[tri.Length + 1]; var far = new int[tri.Length + 1]; var times = new int[tri.Length + 1]; for (int i = 0; i < tri.Length; i += 3) for (int k = 0; k < 3; k++) { int a = weld[tri[i + k]], b = weld[tri[i + (k + 1) % 3]]; if (a > b) { int q = a; a = b; b = q; } int e = first[a]; while (e != 0 && far[e] != b) e = next[e]; if (e == 0) { e = ++m; far[e] = b; next[e] = first[a]; first[a] = e; } times[e]++; }
+            var way = new float[nw]; for (int i = 0; i < nw; i++) way[i] = .08f; for (int a = 0; a < nw; a++) for (int e = first[a]; e != 0; e = next[e]) if (times[e] == 1) way[a] = way[far[e]] = 0; if (id == "warlock5") Covered(way);
+            for (int r = 0; r < 8; r++)
+            {
+                bool more = false; for (int i = 0; i < tri.Length; i += 3) for (int k = 0; k < 3; k++) { int a = weld[tri[i + k]], b = weld[tri[i + (k + 1) % 3]], c = weld[tri[i + (k + 2) % 3]]; if (way[c] <= 0 || way[a] >= .08f && way[b] >= .08f) continue; Vector3 D = P[b] - P[a], d = P[c] - P[a]; float t = Mathf.Clamp01(Vector3.Dot(d, D) / Mathf.Max(1e-12f, D.sqrMagnitude)), w = (d - D * t).magnitude + way[a] * (1 - t) + way[b] * t; if (w < way[c]) { way[c] = w; more = true; } }
+                if (!more) break;
+            }
+            for (int i = 0; i < n; i++) uv[i].w = 2 + way[weld[i]] * 10;
+        }
         public bool Hooded;
         WearData(string id, byte[] file, BodyData body)
         {
@@ -65,9 +84,10 @@ namespace SpireTest
             x = u.Deltas(n, true); y = u.Deltas(n, true); z = u.Deltas(n, true); N = new Vector3[n]; for (int i = 0; i < n; i++) N[i] = Facing.Unit(new Vector3(x[i], y[i], z[i])); x = u.Deltas(n, false); y = u.Deltas(n, false); var mat = u.Bytes(n); uv = new Vector4[n]; for (int i = 0; i < n; i++) uv[i] = new Vector4(x[i] / 65535f, 1 - y[i] / 65535f, mat[i], 0);
             tri = new int[nt]; for (int c = 0; c < 3; c++) { var s = u.Deltas(nt / 3, false); for (int i = 0; i < s.Length; i++) tri[i * 3 + c] = s[i]; } W = u.Weights(n);
             var bits = u.Bytes((nb + 7) / 8); hid = new bool[nb]; for (int i = 0; i < nb; i++) hid[i] = (bits[i >> 3] >> (i & 7) & 1) != 0; morphs = new Morph[nm]; for (int m = 0; m < nm; m++) { var q = morphs[m] = new Morph { id = u.S(), s = u.F() }; int c = u.I(); q.at = u.Deltas(c, false); x = u.Deltas(c, true); y = u.Deltas(c, true); z = u.Deltas(c, true); q.v = new Vector3[c]; for (int i = 0; i < c; i++) q.v[i] = new Vector3(x[i], y[i], z[i]) * q.s; }
+            if (body.female) morphs = PeopleChest.With(morphs, P);
             low = new Vector3[nw]; Normals(P, low); rep = new int[nw]; for (int i = n - 1; i >= 0; i--) rep[weld[i]] = i;
             var on = new List<int>(body.tris.Length); for (int i = 0; i < body.tris.Length; i += 3) { int a = body.tris[i], b = body.tris[i + 1], c = body.tris[i + 2]; if (hid[a] && hid[b] && hid[c]) continue; on.Add(a); on.Add(b); on.Add(c); } skin = on.ToArray();
-            Hood(body);
+            Hood(body); if (Fine(id)) Hem();
             // which parts are worn: helmets stay off, so that the hair can be seen
             var worn = new List<int>(tri.Length); foreach (var p in parts) if (p.name != "helmet") for (int i = p.from; i < p.from + p.n; i++) worn.Add(tri[i]); if (!cloth) { still = worn.ToArray(); return; }
             var c0 = net = new Net { n = u.I() }; int nl = u.I(), nf = u.I(); c0.nv = u.Deltas(c0.n * 4, false); c0.nw = u.Bytes(c0.n * 4); c0.pin = u.Bytes(c0.n); c0.kind = u.Bytes(c0.n); var lk = u.Bytes(nl * 3); c0.la = new int[nl]; c0.lb = new int[nl]; c0.lt = new byte[nl]; for (int i = 0; i < nl; i++) { c0.la[i] = lk[i * 3]; c0.lb[i] = lk[i * 3 + 1]; c0.lt[i] = lk[i * 3 + 2]; } c0.vi = u.Deltas(nf, false); c0.vn = u.Bytes(nf * 4); c0.vw = u.Bytes(nf * 4);
@@ -151,7 +171,7 @@ namespace SpireTest
     // an outfit on one person
     public class FigureWear
     {
-        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; public Vector3[] at; readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
+        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; public Vector3[] at; FigureCloth folds; /* PeopleCloth.cs */ readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
         static readonly string[,] Limbs = { { "LeftUpperLeg", "RightUpperLeg" }, { "Hips", "UpperChest" }, { "UpperChest", "Neck" }, { "LeftUpperLeg", "LeftLowerLeg" }, { "RightUpperLeg", "RightLowerLeg" }, { "LeftLowerLeg", "LeftFoot" }, { "RightLowerLeg", "RightFoot" }, { "LeftUpperArm", "LeftLowerArm" }, { "RightUpperArm", "RightLowerArm" } };
         static readonly float[,] Thick = { { .145f, .145f }, { .150f, .150f }, { .115f, .10f }, { .116f, .084f }, { .116f, .084f }, { .072f, .05f }, { .072f, .05f }, { .050f, .045f }, { .050f, .045f } }; const int NL = 9;
         // the cloth of this one: everything that changes
@@ -175,7 +195,7 @@ namespace SpireTest
         {
             Finish(false);
             d.Place(f.look, at); d.Normals(at, now); for (int i = 0; i < d.n; i++) { int w = d.weld[i]; P[i] = at[w]; N[i] = Facing.Unit(d.N[i] + now[w] - d.low[w]); var t = now[w]; T[i] = new Vector4(t.x, t.y, t.z, 1); }
-            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; f.Soft(skin); if (d.net == null) return;
+            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; f.Soft(skin); if (d.net == null) return; if (folds == null) folds = FigureCloth.For(f, d); if (folds != null) { folds.Shape(at, P, N); return; }
             var c = d.net; int m = d.corner.Length; for (int i = 0; i < m; i++) { cp[i] = P[d.corner[i]]; cn[i] = N[d.corner[i]]; } for (int i = 0; i < c.n; i++) { var r = Vector3.zero; for (int k = 0; k < 4; k++) r += P[c.nv[i * 4 + k]] * (c.nw[i * 4 + k] / 255f); R[i] = r; } float z = f.size; for (int l = 0; l < L.Length; l++) L[l] = new WearTie { a = c.la[l], b = c.lb[l], type = c.lt[l], l = (R[c.la[l]] - R[c.lb[l]]).magnitude * z };
             // how near each point may come to a limb: never nearer asked than it hangs at rest
             for (int q = 0; q < NL; q++)
@@ -190,12 +210,12 @@ namespace SpireTest
         // the end of a picture, when all bones are where they belong
         // the cloth is worked out on the other cores while the rest of the picture goes on, and handed over at its end (Lean)
         JobHandle run; bool running; static readonly List<FigureWear> open = new List<FigureWear>();
-        void Finish(bool show = true) { if (!running) return; running = false; Lean.Drape.Begin(); run.Complete(); Lean.Drape.End(); if (!show || !cloth) return; Lean.Lay.Begin(); cloth.SetVertices(op); cloth.SetNormals(on); Lean.Lay.End(); }
+        void Finish(bool show = true) { if (!running) return; running = false; Lean.Drape.Begin(); run.Complete(); Lean.Drape.End(); if (!show || !cloth) return; Lean.Lay.Begin(); if (folds != null) folds.Into(cloth); else { cloth.SetVertices(op); cloth.SetNormals(on); } Lean.Lay.End(); }
         public static void FinishAll() { if (open.Count == 0) return; foreach (var w in open) w.Finish(); open.Clear(); }
         public void Swing(float dt)
         {
             Finish();
-            if (d.net == null || !hang.enabled) return; var c = d.net; var M = f.root.localToWorldMatrix; float z = f.root.lossyScale.y; for (int i = 0; i < bx.Length; i++) { var r = f.rot[i]; bx[i] = r * new Vector3(1, 0, 0); by[i] = r * new Vector3(0, 1, 0); bz[i] = r * new Vector3(0, 0, 1); bt[i] = f.at[i] - r * f.J[i]; }
+            if (d.net == null || !hang.enabled) return; if (folds != null) { if (fresh) folds.Still(); fresh = false; run = folds.Swing(dt); running = true; open.Add(this); JobHandle.ScheduleBatchedJobs(); return; } var c = d.net; var M = f.root.localToWorldMatrix; float z = f.root.lossyScale.y; for (int i = 0; i < bx.Length; i++) { var r = f.rot[i]; bx[i] = r * new Vector3(1, 0, 0); by[i] = r * new Vector3(0, 1, 0); bz[i] = r * new Vector3(0, 0, 1); bt[i] = f.at[i] - r * f.J[i]; }
             for (int i = 0; i < c.n; i++)
             {
                 var o = Vector3.zero; for (int k = 0; k < 4; k++) { float w = c.nw[i * 4 + k] / 255f; if (w <= 0) continue; int v = c.nv[i * 4 + k]; var W = d.W[v]; var p = P[v]; var s = Skin(W.boneIndex0, p) * W.weight0; if (W.weight1 > 0) s += Skin(W.boneIndex1, p) * W.weight1; if (W.weight2 > 0) s += Skin(W.boneIndex2, p) * W.weight2; if (W.weight3 > 0) s += Skin(W.boneIndex3, p) * W.weight3; o += s * w; } Tn[i] = M.MultiplyPoint3x4(o);
@@ -214,7 +234,7 @@ namespace SpireTest
         public void Destroy() { Finish(false); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); if (gc) UnityEngine.Object.Destroy(gc); if (cloth) UnityEngine.Object.Destroy(cloth); UnityEngine.Object.Destroy(mat); Free(); }
         public void Free()
         {
-            Finish(false);
+            Finish(false); if (folds != null) { folds.Free(); folds = null; }
             if (!X.IsCreated) return; foreach (var a in new[] { X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt }) a.Dispose(); foreach (var a in new[] { pin, kind, vn, vw }) a.Dispose(); foreach (var a in new[] { lim, lim2, behind, jw }) a.Dispose(); foreach (var a in new[] { own, tri, group, ji }) a.Dispose(); L.Dispose(); C.Dispose(); X = default(NativeArray<Vector3>);
         }
     }

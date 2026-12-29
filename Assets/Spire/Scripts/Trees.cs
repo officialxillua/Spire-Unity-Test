@@ -38,7 +38,7 @@ namespace SpireTest
             var d = t.bytes; if (BitConverter.ToInt32(d, 0) != 0x45455254) { Debug.LogError("Spire: trees.bytes is damaged"); return false; }
             int n = BitConverter.ToInt32(d, 4), o = 8; shapes = new Shape[n]; for (int i = 0; i < n; i++) shapes[i] = Read(d, ref o, i);
             leafT = Picture(a.bytes, "Leaves", TextureWrapMode.Clamp); barkT = Picture(b.bytes, "Bark", TextureWrapMode.Repeat);
-            bark = new Material(s) { name = "Tree bark", enableInstancing = true }; bark.SetTexture("_MainTex", barkT); bark.SetFloat("_Leaf", 0); bark.SetFloat("_Cull", (float)CullMode.Back);
+            bark = new Material(s) { name = "Tree bark", enableInstancing = true, renderQueue = (int)RenderQueue.AlphaTest - 1 /* solid: the rays (Rays.cs) let light through what stands from AlphaTest on */ }; bark.SetTexture("_MainTex", barkT); bark.SetFloat("_Leaf", 0); bark.SetFloat("_Cull", (float)CullMode.Back);
             leaf = new Material[Colours.Length]; string[] slot = { "_C0", "_C1", "_C2", "_C3" };
             for (int i = 0; i < leaf.Length; i++) { var m = leaf[i] = new Material(s) { name = "Tree leaves " + i, enableInstancing = true, renderQueue = (int)RenderQueue.AlphaTest }; m.SetTexture("_MainTex", leafT); m.SetFloat("_Leaf", 1); m.SetFloat("_Cull", (float)CullMode.Off); for (int k = 0; k < 4; k++) { Color c; ColorUtility.TryParseHtmlString(Colours[i][k], out c); m.SetVector(slot[k], new Vector4(c.r, c.g, c.b, 1)); } }
             return true;

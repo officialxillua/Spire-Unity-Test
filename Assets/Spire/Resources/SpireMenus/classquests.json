@@ -1,0 +1,4630 @@
+{
+ "_": "The class quests: one that opens the two other columns of the skill tree (level 15) and one for the mount (level 18), for each class. Written by Billy. Read by ClassQuests.cs. The two switches: columns, once the one big tree is in the game; mounts, once the twelve mounts can be ridden.",
+ "columns": false,
+ "mounts": false,
+ "quests": [
+  {
+   "cls": "blade",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Furrow",
+   "q": {
+    "n": "The straightest furrow",
+    "t": "A boar as big as a cart, and a tanner who can count hides.",
+    "g": "Tanner Roke",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "A boar the size of a cart is tearing up a field in Barleymoor. Roke has sold the hide twice already. Bring him the rest of it, and there will be something to ride home on, he says, and laughs. Look at the damage first, so that you know how big a sword to take.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the west field",
+        "e": "visit",
+        "w": [
+         "cq_fieldw"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -340,
+        "z": 20,
+        "at": "Barleymoor, the west field",
+        "nd": []
+       },
+       {
+        "l": "Look at the east field",
+        "e": "visit",
+        "w": [
+         "cq_fielde"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -260,
+        "z": 20,
+        "at": "Barleymoor, the east field",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "This is not damage. The furrows are straight, and they turn neatly at the hedge. The farmer next door says the plough horse died in spring, and the boar took over the week after. It is better at it, too. She says it quietly, as if somebody might stop it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Measure the last furrow",
+        "e": "cq",
+        "w": [
+         "mount_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -340,
+        "z": 70,
+        "at": "Barleymoor, the north field",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The boar does the work at night, for nothing, and it charges at anybody with a weapon out. It thinks you have come to stop it. Learn to take a charge on the flat of the blade and give nothing back. The big tuskers will teach you.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Parry charges",
+        "e": "parry",
+        "w": [],
+        "n": 6,
+        "c": "",
+        "city": 0,
+        "x": 1,
+        "z": -270,
+        "at": "Big tusker",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "You leave the sword in the hedge. The boar looks at you for a long time. Then it takes its place, and leaves room beside it. Walk three furrows with it, from one side of Barleymoor to the other. Straight ones. It checks.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Walk the west furrow at night",
+        "e": "visit",
+        "w": [
+         "cq_fieldw"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -340,
+        "z": 20,
+        "at": "Barleymoor, the west field",
+        "nd": []
+       },
+       {
+        "l": "Walk the north furrow at night",
+        "e": "visit",
+        "w": [
+         "cq_fieldn"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -340,
+        "z": 70,
+        "at": "Barleymoor, the north field",
+        "nd": []
+       },
+       {
+        "l": "Walk the east furrow at night",
+        "e": "visit",
+        "w": [
+         "cq_fielde"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -260,
+        "z": 20,
+        "at": "Barleymoor, the east field",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The field is done, and the boar follows you home. It kneels, so that you can get on. It is called Furrow; the farmer painted that on its trough in spring. Now Roke has to be told that the hide is walking about with somebody inside it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Tanner Roke",
+        "e": "talk",
+        "w": [
+         "Tanner Roke"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -48.6,
+        "z": 12.0,
+        "at": "Tanner Roke",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Tell him the truth",
+        "t": "He says he does not care. He asks what it eats.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Say it was too big for the cart",
+        "t": "He looks out of the window. He says nothing at all.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "use",
+     "press": "Measure the furrow",
+     "say": "Straight as a string. At the end there is a hoof print, set down very carefully."
+    }
+   ]
+  },
+  {
+   "cls": "shield",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Doorward",
+   "q": {
+    "n": "The empty side of the steps",
+    "t": "There used to be a stone lion by the palace doors.",
+    "g": "Steward Alwin",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Two stone lions used to lie by the palace steps. One was only ever stone. The other got up one night, long ago, and went. In the old days it carried paladins on its back. Alwin has the bill for the plinth, and would like to know whom to send it to.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the empty plinth",
+        "e": "cq",
+        "w": [
+         "mount_0_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 0,
+        "z": 151,
+        "at": "The palace",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "So the lion comes back, and does not dare to stay. Osric had the watch on the night it left. He saw it go, in a hurry, and he saw it come home, slowly. He knows more than he says. But he can tell you what a lion's work is.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Gatewarden Osric",
+        "e": "talk",
+        "w": [
+         "Gatewarden Osric"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 14.6,
+        "z": -19.4,
+        "at": "Gatewarden Osric",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Lying there is the easy part,\" says Osric. \"It decided who may go in. Whoever brings something may pass. Whoever is only in a hurry may wait. And whoever says that somebody sent him has to say who.\" Do the lion's work. Four people are coming up the steps.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Decide who may pass",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 1,
+        "x": 0,
+        "z": 151,
+        "at": "The palace",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The chip of stone fits. While you look at it, somebody lies down on the plinth beside you, as softly as something can that weighs as much as a cart. White stone, gold in the cracks. It does not know whether it may stay.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Swear the oath a guard swears (K: The oath)",
+        "e": "emote",
+        "w": [
+         "The oath"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 0,
+        "z": 151,
+        "at": "The palace",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The lion knows the oath, and moves its lips. It is called Doorward. It thinks that its place belongs to you now, and that it should carry you, at the very least. Tell Alwin that the plinth is paid for.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Steward Alwin",
+        "e": "talk",
+        "w": [
+         "Steward Alwin"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -4.4,
+        "z": -9.4,
+        "at": "Steward Alwin",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "\"Your place is still yours\"",
+        "t": "It lies on the steps at night, and goes with you by day.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "\"Come and see the rest of it\"",
+        "t": "It has looked at one street for three hundred years.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "use",
+     "press": "Look at the plinth",
+     "say": "Two hollows, worn by paws. And fresh dust: something heavy was here last night.",
+     "r": 6
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "ask",
+     "press": "Stand on the plinth",
+     "r": 7,
+     "asks": [
+      {
+       "h": "A baker, out of breath",
+       "t": "\"Forty rolls for the kitchen, and they are getting cold!\" May she pass?",
+       "yes": true,
+       "right": "She leaves you a roll. Something behind the corner breathes in.",
+       "wrong": "Forty cold rolls. Behind the corner somebody heavy sighs. Here she comes again."
+      },
+      {
+       "h": "A gentleman with a tall hat",
+       "t": "\"No time to explain! Terribly urgent! Out of my way!\" May he pass?",
+       "yes": false,
+       "right": "He waits. After a minute he has forgotten what was urgent.",
+       "wrong": "He runs in, and out again. He only wanted to be seen. Behind the corner: a cough."
+      },
+      {
+       "h": "A man with a covered basket",
+       "t": "\"Somebody sent me. I would rather not say who.\" May he pass?",
+       "yes": false,
+       "right": "He goes away quickly, and forgets the basket. In it are the palace spoons.",
+       "wrong": "He comes out with more spoons than he took in. He will try again, too."
+      },
+      {
+       "h": "A small girl with a stone",
+       "t": "\"I found this. I think it belongs to the lion.\" It is white, with a vein of gold. May she pass?",
+       "yes": true,
+       "right": "She lays it on the plinth and pats the empty air. Behind the corner it is very quiet.",
+       "wrong": "She sits down on the steps and waits. Even the other lion looks at you."
+      }
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "near"
+    }
+   ]
+  },
+  {
+   "cls": "archer",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Twice-Round",
+   "q": {
+    "n": "Somebody is following you",
+    "t": "Dagny has hunted one hare for eleven years. It is not going well.",
+    "g": "Huntmaster Dagny",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "In the meadow lives a hare as large as a pony. Dagny has given it eleven years and seen nothing but its tracks. Whoever finds that hare can ride it, she says. She gives it to you now, and says she is not upset. Read the tracks.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Read the tracks at the tower",
+        "e": "visit",
+        "w": [
+         "cq_tower"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -20,
+        "z": -164,
+        "at": "The broken tower",
+        "nd": []
+       },
+       {
+        "l": "Read the tracks by the wood",
+        "e": "visit",
+        "w": [
+         "cq_wood"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": -299,
+        "at": "The way into the wood",
+        "nd": []
+       },
+       {
+        "l": "Read the tracks in the hollow",
+        "e": "visit",
+        "w": [
+         "cq_straw"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 34,
+        "z": -225,
+        "at": "The straw hollow",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The hare's tracks go in rings, and each ring is a little wider than the last. In the middle of every ring there is a boot print. You know that boot. You are wearing it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Kneel down by the boot print",
+        "e": "cq",
+        "w": [
+         "mount_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 34,
+        "z": -225,
+        "at": "The straw hollow",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "It runs away from me",
+        "t": "In circles, for days.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "It has been behind me",
+        "t": "All along.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "So you are the quarry. The hare has crept up on every good hunter on the island. Now it wants to play. It runs rings round the straw hollow, faster than you, and all you see is dust. You will never catch it from behind. But a ring has two directions.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Touch the hare in its ring",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 34,
+        "z": -225,
+        "at": "The straw hollow",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Sand brown, ears as long as your arm, and very pleased. Nobody has ever caught the hare before. It would like to be told that it was good. And it would like something to eat, which it does not say, but its nose does.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Clap for it (K: Clap)",
+        "e": "emote",
+        "w": [
+         "Clap"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 34,
+        "z": -225,
+        "at": "The straw hollow",
+        "nd": []
+       },
+       {
+        "l": "Give the hare baby mash",
+        "e": "bring",
+        "w": [
+         "cq_straw"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 34,
+        "z": -225,
+        "at": "The straw hollow",
+        "nd": [
+         "mash 3"
+        ]
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The hare is called Twice-Round, because that is how it says hello, and it wants you to get on. It has decided that hunting is more fun with company. Dagny will have to be told what she has been doing for eleven years.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Huntmaster Dagny",
+        "e": "talk",
+        "w": [
+         "Huntmaster Dagny"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -4.6,
+        "z": -51.5,
+        "at": "Huntmaster Dagny",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Tell her how close it got",
+        "t": "She laughs until she has to hold on to the table.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Tell her it never beat her",
+        "t": "She nods. From the grass comes a very rude noise.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "use",
+     "press": "Look closer",
+     "say": "The tracks of the hare lie on top of yours. Never once under them."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "In circles round you? And its tracks lie on top of yours. Whoever runs away is in front. Think again."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "ring",
+     "pts": [
+      34,
+      -225
+     ],
+     "r": 12,
+     "t": 10.5,
+     "lines": [
+      "There! It turns on the spot and goes the other way.",
+      "Nearly nose to nose. It is laughing, as far as hares can.",
+      "Caught. It sits down in front of you, out of breath, and as large as a pony."
+     ],
+     "no": "It hops round you. It will not run into somebody who only stands there."
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "near"
+    }
+   ]
+  },
+  {
+   "cls": "wizard",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Comma",
+   "q": {
+    "n": "Weather that stays",
+    "t": "There is a cloud on the map. There should not be clouds on a map.",
+    "g": "Old Caro",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "For years a small storm cloud has stayed over the Long Lea, always on the same spot, and it has two horns. Clouds with horns can be ridden, says Caro, she has read that somewhere. Bring an ember draught to warm it with. A proper mage starts with an experiment.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Mix an ember draught",
+        "e": "craft",
+        "w": [
+         "ember"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -41.0,
+        "z": -14.8,
+        "at": "The Leaning Retort",
+        "nd": []
+       },
+       {
+        "l": "Go and look at the cloud",
+        "e": "visit",
+        "w": [
+         "cq_lea"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The cloud hangs so low that you could touch it. Three experiments, says the sheet that Caro has ruled for you: warm it, startle it, ask it. The space for the results is very small.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Warm the cloud",
+        "e": "bring",
+        "w": [
+         "cq_lea"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": [
+         "ember 1"
+        ]
+       },
+       {
+        "l": "Startle it (K: Battle cry)",
+        "e": "emote",
+        "w": [
+         "Battle cry"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       },
+       {
+        "l": "Ask it nicely (K: Bow)",
+        "e": "emote",
+        "w": [
+         "Bow"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "That is no weather. The cloud is a spell, and nobody ever finished it. Four words lie in the grass round it, in crooked writing. In the right order they are how it begins. Read them all, then say them.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Say the word in the north",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1272,
+        "at": "The Long Lea",
+        "nd": []
+       },
+       {
+        "l": "Say the word in the east",
+        "e": "cq",
+        "w": [
+         "mount_2_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -51,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       },
+       {
+        "l": "Say the word in the south",
+        "e": "cq",
+        "w": [
+         "mount_2_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1290,
+        "at": "The Long Lea",
+        "nd": []
+       },
+       {
+        "l": "Say the word in the west",
+        "e": "cq",
+        "w": [
+         "mount_2_3"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -69,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Come here, little storm.\" You know that crooked C. It is yours. Your very first spell: you were small, and somebody called you in to supper before the last word. So the cloud has waited, all these years, holding its breath. Show it that your hands have learned something since.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Show it what you can do (K: Juggle stars)",
+        "e": "emote",
+        "w": [
+         "Juggle stars"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -60,
+        "z": -1281,
+        "at": "The Long Lea",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A ram, all cloud, with lightning where it itches, and a broad soft back. One word is still missing. Whatever you call it now, it will be that for good. Caro has sharpened a pencil.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Old Caro",
+        "e": "talk",
+        "w": [
+         "Old Caro"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 36.2,
+        "z": -34.7,
+        "at": "Old Caro",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "\"Comma\"",
+        "t": "No ending. Only a short breath before the next part.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "\"And then we went on\"",
+        "t": "Too long for a spell. It keeps the first bit, and answers to Comma.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Result: it purrs."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "Result: it sneezes hail, and says sorry with a very small rainbow."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "near",
+     "lines": [
+      "Result: it bows back. Four words fall out of it and burn themselves into the grass."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "use",
+     "press": "Say \"STORM\"",
+     "say": "... storm ...",
+     "order": 4,
+     "no": "Thunder. The words jump back into the grass. That was not how it went."
+    },
+    {
+     "part": 2,
+     "goal": 1,
+     "how": "use",
+     "press": "Say \"COME\"",
+     "say": "Come ...",
+     "order": 1,
+     "no": "Thunder. The words jump back into the grass. That was not how it went."
+    },
+    {
+     "part": 2,
+     "goal": 2,
+     "how": "use",
+     "press": "Say \"LITTLE\"",
+     "say": "... little ...",
+     "order": 3,
+     "no": "Thunder. The words jump back into the grass. That was not how it went."
+    },
+    {
+     "part": 2,
+     "goal": 3,
+     "how": "use",
+     "press": "Say \"HERE\"",
+     "say": "... here ...",
+     "order": 2,
+     "no": "Thunder. The words jump back into the grass. That was not how it went."
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "near",
+     "lines": [
+      "The cloud comes down to the grass. It is the size of a pony now, and it has legs."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "warlock",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Arrears",
+   "q": {
+    "n": "Lot thirteen: one debt, used",
+    "t": "Somebody owes you a great deal. You have only just bought it.",
+    "g": "Trader Nils",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "At the auction there is a box nobody bids on. Lot thirteen: one debt, used, buyer collects. Whoever owes it is said to be fast, black and good to ride. Nils dares not touch it and cannot stop talking about it. Sell a few things, and go to The Last Gavel.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Sell goods for marks",
+        "e": "sell",
+        "w": [],
+        "n": 150,
+        "c": "",
+        "city": 1,
+        "x": -13.3,
+        "z": -41.5,
+        "at": "The Last Gavel",
+        "nd": []
+       },
+       {
+        "l": "Bid at The Last Gavel",
+        "e": "shop",
+        "w": [
+         "auction"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -13.3,
+        "z": -41.5,
+        "at": "The Last Gavel",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "It is yours for less than a supper. The paper smokes. A creature of the deep places owes the holder a thousand miles of its strength, payable when the bell next changes the watch. The bell has been silent for twenty-five years. The interest is frightening. Read it again.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Read the small print (K: Think)",
+        "e": "emote",
+        "w": [
+         "Think"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "The creature refuses to pay",
+        "t": "For twenty-five years.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "The creature could never pay",
+        "t": "The day of payment never came.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "Twenty-five years of interest, for a day that never came. The last address is The Other Cellar. Nobody is at home there, the neighbours say, and nobody ever was. They say it a little too fast.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Go down into The Other Cellar",
+        "e": "cave",
+        "w": [
+         "cellar"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 452,
+        "z": -1365,
+        "at": "The Other Cellar",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The creature is black, with embers in its cracks. It thinks you are the bailiff, and asks if it may pay in small coins. It has not eaten since the bell. Nobody can talk like this. Go up, put some stew by the trapdoor, and go back down more politely.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Leave stew by the trapdoor",
+        "e": "bring",
+        "w": [
+         "cq_cellar"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 452,
+        "z": -1365,
+        "at": "The Other Cellar",
+        "nd": [
+         "stew 1"
+        ]
+       },
+       {
+        "l": "Go down again",
+        "e": "cave",
+        "w": [
+         "cellar"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 452,
+        "z": -1365,
+        "at": "The Other Cellar",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "It is called Arrears. A thousand miles, plus interest: it has added that up on the wall, over and over, and it always comes out as for ever. The paper is in your hand. A warlock knows what one word in a contract can do.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Trader Nils",
+        "e": "talk",
+        "w": [
+         "Trader Nils"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -16.5,
+        "z": -41.8,
+        "at": "Trader Nils",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Strike out the interest",
+        "t": "A thousand miles, no more. It cries smoke. It means to walk them all.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Tear it up",
+        "t": "It stands there, free. Then it asks where you were going.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "Refuses? Then somebody would have had to ask it. Read again when it is to be paid."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Something large behind the pots is trying to look like a cupboard. It is shaking."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "You count to twenty, loudly. The bowl is empty, and washed."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "after",
+     "no": "It hears that you have brought nothing. The cupboard is shaking again.",
+     "lines": [
+      "It has come out from behind the pots. It is as large as a horse."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "necro",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Odd and Even",
+   "q": {
+    "n": "Too many bones",
+    "t": "Slatewick has dug up a skeleton. It comes with spare parts.",
+    "g": "Keeper Tansy",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "In Slatewick they have found the bones of a beast that people rode, long ago. Three clever people have put it together in three ways. All three are wrong, Tansy says, and one has the tail on the front. Look at the places where the bones lay.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Search the quarry side",
+        "e": "visit",
+        "w": [
+         "cq_quarry"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -335,
+        "z": -1330,
+        "at": "Slatewick, the quarry side",
+        "nd": []
+       },
+       {
+        "l": "Search below the crags",
+        "e": "visit",
+        "w": [
+         "cq_scree"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -390,
+        "z": -1350,
+        "at": "Below the crags",
+        "nd": []
+       },
+       {
+        "l": "Search the Golden Birches",
+        "e": "visit",
+        "w": [
+         "cq_birch"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -430,
+        "z": -1406,
+        "at": "The Golden Birches",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "One long neck, one great back, four good legs. And then a second set of ribs, no longer than your hand, and far too many toes. The clever people have put the small bones in a bag. It says: left over.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Open the bag in Slatewick",
+        "e": "cq",
+        "w": [
+         "mount_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -315,
+        "z": -1294.1,
+        "at": "Slatewick",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "They belong in the neck",
+        "t": "It is a long neck.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "They belong to somebody else",
+        "t": "Four small legs, one small tail.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "Raise the great beast of Slatewick. You know how: a hand, a word, and it has to come.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Raise the beast (K: Rise up)",
+        "e": "emote",
+        "w": [
+         "Rise up"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -315,
+        "z": -1294.1,
+        "at": "Slatewick",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Command it, louder",
+        "t": "It has to obey.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Look at the empty place",
+        "t": "It is about as large as a small dog.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "It was not alone when it lay down, and it will not get up alone. Bring something for a dog. Then lay the small bones where the beast is looking. They have rolled about in the grass: begin at the nose.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Put down meat for a dog",
+        "e": "bring",
+        "w": [
+         "cq_slate"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -315,
+        "z": -1294.1,
+        "at": "Slatewick",
+        "nd": [
+         "meat 1"
+        ]
+       },
+       {
+        "l": "Lay the small ribs",
+        "e": "cq",
+        "w": [
+         "mount_3_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -315,
+        "z": -1287.1,
+        "at": "Slatewick",
+        "nd": []
+       },
+       {
+        "l": "Lay the small tail",
+        "e": "cq",
+        "w": [
+         "mount_3_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -308,
+        "z": -1294.1,
+        "at": "Slatewick",
+        "nd": []
+       },
+       {
+        "l": "Lay the small skull",
+        "e": "cq",
+        "w": [
+         "mount_3_3"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -315,
+        "z": -1301.1,
+        "at": "Slatewick",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "First a bark, a dry one, like somebody dropping spoons. Then the whole hill of bones gets up at once, nearly falls over its own friend, and kneels down for you. Tansy wants the names, for her book: Odd is the large one, and Even barked.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Keeper Tansy",
+        "e": "talk",
+        "w": [
+         "Keeper Tansy"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 37.5,
+        "z": -24.7,
+        "at": "Keeper Tansy",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "use",
+     "press": "Open the bag",
+     "say": "A small jaw, with a very old stick in it."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "Then it would have toes in its throat, and a stick. Look into the bag again."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "near",
+     "lines": [
+      "It lifts its head. It looks round. Then it lies down again, bent round an empty place."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "wrong",
+     "say": "It shakes, and does not get up. You have never been refused so politely. What is it looking at?"
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "In the grass, something small begins to rattle."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "use",
+     "press": "Lay the ribs",
+     "say": "Ribs. One of them hums.",
+     "order": 2,
+     "no": "It stands up, barks at the wrong end, sneezes, and falls apart. From the nose to the tail, then."
+    },
+    {
+     "part": 3,
+     "goal": 2,
+     "how": "use",
+     "press": "Lay the tail",
+     "say": "The tail. It is wagging already.",
+     "order": 3,
+     "no": "It stands up, barks at the wrong end, sneezes, and falls apart. From the nose to the tail, then."
+    },
+    {
+     "part": 3,
+     "goal": 3,
+     "how": "use",
+     "press": "Lay the skull",
+     "say": "The skull. It looks at the meat.",
+     "order": 1,
+     "no": "It stands up, barks at the wrong end, sneezes, and falls apart. From the nose to the tail, then."
+    }
+   ]
+  },
+  {
+   "cls": "dance",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Interval",
+   "q": {
+    "n": "The other dancer",
+    "t": "A silver heron on the pond makes Ren feel clumsy. He has sent you.",
+    "g": "Duelmaster Ren",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "On Heron pond stands a silver heron, taller than Ren. The old songs say that such birds carried dancers. He has tried to impress it, and he does not want to talk about it. Go and look at it. Leave the sabres on your back.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Watch from the west bank",
+        "e": "visit",
+        "w": [
+         "cq_heron"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 122,
+        "z": -461,
+        "at": "Heron pond, the west bank",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The heron lifts one foot, and the whole pond waits. So show it who you are. Begin politely, then give it everything. Nobody has ever said no to your whirl.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bow to the heron (K: Bow)",
+        "e": "emote",
+        "w": [
+         "Bow"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 122,
+        "z": -461,
+        "at": "Heron pond, the west bank",
+        "nd": []
+       },
+       {
+        "l": "Whirl for the heron (K: Whirl)",
+        "e": "emote",
+        "w": [
+         "Whirl"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 122,
+        "z": -461,
+        "at": "Heron pond, the west bank",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "In the mud of the bank there are other prints: soldiers' boots, bare feet, a very small shoe. All of them came to this spot, turned very fast, and left again. They were all dancing at the heron. What has nobody done?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the prints on the bank",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 122,
+        "z": -461,
+        "at": "Heron pond, the west bank",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Danced better",
+        "t": "Than all of them.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Danced with it",
+        "t": "You wait until it begins.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "Now the heron begins, and you answer. It has no music and no patience, and it never says what it wants: it only shows you. Look at what it does, and do the same in your own way (K). And when it does nothing, do nothing.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Answer the heron, step by step",
+        "e": "cq",
+        "w": [
+         "mount_3_0"
+        ],
+        "n": 5,
+        "c": "",
+        "city": 0,
+        "x": 122,
+        "z": -461,
+        "at": "Heron pond, the west bank",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The heron's beak touches the ground, and it stays down until you have done the same. Then it offers you its back. It is called Interval: the space between two steps. The part is yours. Ren wants to know how it went.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Duelmaster Ren",
+        "e": "talk",
+        "w": [
+         "Duelmaster Ren"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -17.6,
+        "z": -12.2,
+        "at": "Duelmaster Ren",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "\"I led\"",
+        "t": "Ren looks past you. The heron is shaking its head.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "\"I followed\"",
+        "t": "Ren is quiet. \"So that is what I have been leaving out.\"",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "near"
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "The heron has turned its back."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "use",
+     "press": "Look at the prints",
+     "say": "Every print points at the bird. Not one stands beside it."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "wrong",
+     "say": "You whirl again. The heron closes one eye, and then the other. Better is not the word."
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "copy",
+     "t": 14,
+     "lines": [
+      "The heron bends its long neck down to the water.",
+      "It turns on one leg, so fast that the drops fly.",
+      "It stands quite still, with one foot in the air. It is watching you.",
+      "It beats its wings together, twice.",
+      "Now everything at once: neck, wings, feet. It has forgotten that you are there."
+     ],
+     "moves": [
+      "Bow",
+      "Whirl",
+      "",
+      "Clap",
+      "Dance"
+     ],
+     "no": "The heron stops, and waits for you to be ready again.",
+     "say": "The last drop falls. It bows first."
+    }
+   ]
+  },
+  {
+   "cls": "healer",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Lull",
+   "q": {
+    "n": "Please do not help",
+    "t": "A patient who gets worse with every kindness.",
+    "g": "Herbwife Oda",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "In the roots of the Heart Oak hangs a cocoon as large as a cart. What comes out of such a thing can carry a healer over any road, Oda says, if it comes out at all. Half of Mossgate has been to help it. It looks worse after every visit.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the cocoon",
+        "e": "cq",
+        "w": [
+         "mount_0_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -548,
+        "z": -680,
+        "at": "The Heart Oak",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Before you do anything about the cocoon, ask those who know. Everybody has advice, and everybody has brought something along to go with it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Smith Halda",
+        "e": "talk",
+        "w": [
+         "Smith Halda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": []
+       },
+       {
+        "l": "Speak to Huntmaster Dagny",
+        "e": "talk",
+        "w": [
+         "Huntmaster Dagny"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -4.6,
+        "z": -51.5,
+        "at": "Huntmaster Dagny",
+        "nd": []
+       },
+       {
+        "l": "Speak to Cook Bertil",
+        "e": "talk",
+        "w": [
+         "Cook Bertil"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 7.9,
+        "z": -49.5,
+        "at": "Cook Bertil",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Shears, a warm skin, soup. All three mean it well, and all three would work, in a way. The cocoon creaks. You are the healer. What does it need?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at your own hands (K: Think)",
+        "e": "emote",
+        "w": [
+         "Think"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Cut it free",
+        "t": "It would be out in a moment.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Leave everything in the bag",
+        "t": "It is not stuck. It is pushing itself strong.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "So this is the treatment: nothing. Stay under the Heart Oak for one night's work, a minute and a half. It will cry out. Your hands will want to help, and there will be a key for it. Do not press it.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Do not help, at night",
+        "e": "cq",
+        "w": [
+         "mount_3_0"
+        ],
+        "n": 90,
+        "c": "night",
+        "city": 0,
+        "x": -548,
+        "z": -680,
+        "at": "The Heart Oak",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Pale wings, still wet, as wide as a sail. The moth has done it alone, and it looks to see if you were watching. Then it lies down flat, so that you can get on. It is called Lull. Oda says that \"did nothing, all night\" is the best report she has ever had.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Herbwife Oda",
+        "e": "talk",
+        "w": [
+         "Herbwife Oda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -43.1,
+        "z": -12.4,
+        "at": "Herbwife Oda",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "use",
+     "press": "Listen to it",
+     "say": "It pushes, stops, and shivers. Your hands are already glowing."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Halda gives you fine shears: \"Out with it, in one cut.\""
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "say",
+     "lines": [
+      "Dagny gives you a warm skin: \"It is cold, that is all.\""
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "say",
+     "lines": [
+      "Bertil gives you soup, with a very long spoon."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "wrong",
+     "say": "You set the shears, and see a wing through the gap. It is soft as wet paper. It gets strong by pushing. You put the shears away."
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "still",
+     "press": "Help it",
+     "lines": [
+      "It is quiet. You are a good nurse. You have done nothing for a whole ten seconds.",
+      "It pushes. The root creaks.",
+      "It cries out, very softly. Your hands are warm.",
+      "It cries out again. Somebody ought to do something, and everybody has.",
+      "It has stopped. It is only resting. You think it is only resting.",
+      "There! A gap, as wide as a finger. It did that.",
+      "It pushes, and this time it does not stop."
+     ],
+     "no": "You help, only a little. It goes limp, and waits for more. You begin again from the start.",
+     "say": "The whole root is full of wings."
+    }
+   ]
+  },
+  {
+   "cls": "brawl",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Maybe",
+   "q": {
+    "n": "Closing time",
+    "t": "A mule has been standing in an inn door for years. Everybody has pulled.",
+    "g": "Cook Bertil",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "At the Three Ways a mule stands in the door of the inn. Its back is broad enough for you, and it was there when they named the place. Bertil's flour goes through that door, and he has had enough. Whoever moves the mule may keep it. He suggests your head.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Go to the inn at the Three Ways",
+        "e": "visit",
+        "w": [
+         "cq_ways"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 1.3,
+        "z": -1184.3,
+        "at": "The Undecided Mule",
+        "nd": []
+       },
+       {
+        "l": "Shove the mule (K: Chest bump)",
+        "e": "emote",
+        "w": [
+         "Chest bump"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 1.3,
+        "z": -1184.3,
+        "at": "The Undecided Mule",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A wagon team tried it once, says the innkeeper, and the mule went to sleep. So have supper in the inn, and be good company. That is the one thing about inns you really understand.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Eat a proper supper at the inn",
+        "e": "bring",
+        "w": [
+         "cq_ways"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 1.3,
+        "z": -1184.3,
+        "at": "The Undecided Mule",
+        "nd": [
+         "roast 1",
+         "bread 1"
+        ]
+       },
+       {
+        "l": "Make the whole room laugh (K: Laugh)",
+        "e": "emote",
+        "w": [
+         "Laugh"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 1.3,
+        "z": -1184.3,
+        "at": "The Undecided Mule",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The innkeeper is proud of it: this house has not closed since the bell fell silent. Not for one single night. The mule used to carry the last guest home, he says. That was its work. It is a very serious animal.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look the mule in the eye",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 1.3,
+        "z": -1184.3,
+        "at": "The Undecided Mule",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "It is stubborn",
+        "t": "Everybody says so.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "It is still on duty",
+        "t": "An inn that never closes has no last guest.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "So close the inn. Four lamps hang in front of the house, and every one has to be out at the same moment. But the guests are not ready to go. Leave a lamp alone for long, and somebody lights it again. Run!",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Put out the first lamp",
+        "e": "cq",
+        "w": [
+         "mount_3_0"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": 2,
+        "z": -1175,
+        "at": "The Three Ways",
+        "nd": []
+       },
+       {
+        "l": "Put out the second lamp",
+        "e": "cq",
+        "w": [
+         "mount_3_1"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -6,
+        "z": -1181,
+        "at": "The Three Ways",
+        "nd": []
+       },
+       {
+        "l": "Put out the third lamp",
+        "e": "cq",
+        "w": [
+         "mount_3_2"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -5,
+        "z": -1189,
+        "at": "The Three Ways",
+        "nd": []
+       },
+       {
+        "l": "Put out the fourth lamp",
+        "e": "cq",
+        "w": [
+         "mount_3_3"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": 2,
+        "z": -1191.5,
+        "at": "The Three Ways",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Dark. Somebody turns the sign round. Everybody goes, and you are the last guest. The mule sighs, right down to its hooves, steps out of the door, and waits for you to get on. You had meant to walk. It insists. You ask if it would like to stay with you, and get a long look. So it is called Maybe.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Cook Bertil",
+        "e": "talk",
+        "w": [
+         "Cook Bertil"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 7.9,
+        "z": -49.5,
+        "at": "Cook Bertil",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "The mule did not notice. You did."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "The mule sniffs at your plate. It counts the guests again."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "Somebody gets up to go. The mule pricks its ears. He sits down again. So do the ears."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "use",
+     "press": "Look it in the eye",
+     "say": "It looks at you, at the lamps, at the sign on the door. OPEN."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "wrong",
+     "say": "The mule looks hurt. Twenty-five years at its post, and somebody calls that stubborn. Try again."
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "use",
+     "press": "Out!",
+     "say": "Out.",
+     "no": "\"One more!\" shouts somebody, and lights that lamp again.",
+     "t": 7
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "use",
+     "press": "Out!",
+     "say": "Out.",
+     "no": "\"One more!\" shouts somebody, and lights that lamp again.",
+     "t": 7
+    },
+    {
+     "part": 3,
+     "goal": 2,
+     "how": "use",
+     "press": "Out!",
+     "say": "Out.",
+     "no": "\"One more!\" shouts somebody, and lights that lamp again.",
+     "t": 7
+    },
+    {
+     "part": 3,
+     "goal": 3,
+     "how": "use",
+     "press": "Out!",
+     "say": "Out.",
+     "no": "\"One more!\" shouts somebody, and lights that lamp again.",
+     "t": 7
+    }
+   ]
+  },
+  {
+   "cls": "ironfist",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Clinker",
+   "q": {
+    "n": "The other half",
+    "t": "Halda is building an iron ox. Somebody steals the iron for the back of it.",
+    "g": "Smith Halda",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Under a cloth in Halda's forge stands the front half of an iron ox. When it is done it will carry you, she says, if it is ever done: somebody keeps stealing the iron. Bring her more, and make it into bars yourself.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Collect ironstone",
+        "e": "gather",
+        "w": [
+         "iron"
+        ],
+        "n": 8,
+        "c": "",
+        "city": 0,
+        "x": -22.6,
+        "z": -110.7,
+        "at": "Ironstone",
+        "nd": []
+       },
+       {
+        "l": "Smelt iron bars",
+        "e": "craft",
+        "w": [
+         "bar"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 1,
+        "x": -37.7,
+        "z": 21.8,
+        "at": "Ironwake Forge",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "By morning half of the bars were gone. The tracks have four toes, and they lead to Rust Kettle camp. Go and talk to the thieves about it, in the way you talk best.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Beat goblins of the camps",
+        "e": "kill",
+        "w": [
+         "Red goblin",
+         "Goblin spearman"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": []
+       },
+       {
+        "l": "Beat a goblin bruiser",
+        "e": "kill",
+        "w": [
+         "Goblin bruiser"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 99.3,
+        "z": -607.9,
+        "at": "Rust Kettle camp",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The thieves are beaten, and not one of them runs. They have put themselves in front of something, next to the kettle, that is as large as a cart and has a cloth over it. A very small goblin says: \"Not finished.\"",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Lift the cloth",
+        "e": "cq",
+        "w": [
+         "mount_2_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "They did not steal the iron to sell it. They had the same idea. Their smith is as tall as your knee and has not slept for a week. She says her front half never works. You say that Halda's back half never works. There is a pause. Bring what is missing.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bring bars and wood to the camp",
+        "e": "bring",
+        "w": [
+         "cq_camp1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": [
+         "bar 2",
+         "wood 2"
+        ]
+       },
+       {
+        "l": "Shake hands on it (K: High five)",
+        "e": "emote",
+        "w": [
+         "High five"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The two halves meet with a noise like a dropped church. One seam is missing, and no fire is hot enough for it but yours. You close it with your hands. The iron ox opens its eyes, for both of its mothers. Halda wants to hear everything.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Smith Halda",
+        "e": "talk",
+        "w": [
+         "Smith Halda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Let both smiths sign it",
+        "t": "Two marks, side by side. Halda rubs her eyes. It is the smoke.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Sign it with a fist",
+        "t": "Yours, on the seam, still warm. It is called Clinker. It nods.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "use",
+     "press": "Lift the cloth",
+     "say": "Two iron legs. A broad iron back. A tail made of chain. It is the other half of the ox.",
+     "r": 6
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Nobody says thank you. Somebody moves up, so that you can sit by the fire."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "near"
+    }
+   ]
+  },
+  {
+   "cls": "cleric",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Wicket",
+   "q": {
+    "n": "House number forty-one",
+    "t": "The lamp list has one house too many, and it is never in the same street.",
+    "g": "Pim of the notices",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Every evening the lamp of number forty-one is lit, and every morning Pim gets a complaint: there is no number forty-one. He has looked for it for years. Find that house, he says, and you may keep whatever is in the stable. You have the lamps, and a ring of keys. Walk the round tonight.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Check the lamp at Loom & Madder",
+        "e": "visit",
+        "w": [
+         "cq_lamp1"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 1,
+        "x": -21.7,
+        "z": 46.6,
+        "at": "Loom & Madder",
+        "nd": []
+       },
+       {
+        "l": "Check the lamp at Clover & Clout",
+        "e": "visit",
+        "w": [
+         "cq_lamp2"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 1,
+        "x": 40.8,
+        "z": 15.4,
+        "at": "Clover & Clout",
+        "nd": []
+       },
+       {
+        "l": "Check the lamp at Oak & Hide",
+        "e": "visit",
+        "w": [
+         "cq_lamp3"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 1,
+        "x": -50.5,
+        "z": 9.5,
+        "at": "Oak & Hide",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Three streets, three crosses: number forty-one was in all of them. Now go round once more, as a careful person does, and look at the same three places properly.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look closer at Loom & Madder",
+        "e": "cq",
+        "w": [
+         "mount_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -21.7,
+        "z": 46.6,
+        "at": "Loom & Madder",
+        "nd": []
+       },
+       {
+        "l": "Look closer at Clover & Clout",
+        "e": "cq",
+        "w": [
+         "mount_1_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 40.8,
+        "z": 15.4,
+        "at": "Clover & Clout",
+        "nd": []
+       },
+       {
+        "l": "Look closer at Oak & Hide",
+        "e": "cq",
+        "w": [
+         "mount_1_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -50.5,
+        "z": 9.5,
+        "at": "Oak & Hide",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A dry shape, no flowers, a shining line. Nobody is moving that house. The house is moving. Follow the line. It goes at its own pace.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Follow the line to Moth & Margin",
+        "e": "visit",
+        "w": [
+         "cq_lamp5"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 27,
+        "z": -34.2,
+        "at": "Moth & Margin",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A snail as large as a hay cart, with a front door. At night it puts its own lamp in the window, so that anybody who is late has a light. In all this time nobody has knocked. Bring the snail supper. It likes things that grow.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Leave moonwort for the snail",
+        "e": "bring",
+        "w": [
+         "cq_lamp5"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 1,
+        "x": 27,
+        "z": -34.2,
+        "at": "Moth & Margin",
+        "nd": [
+         "moonwort 3"
+        ]
+       },
+       {
+        "l": "Knock, and say a blessing (K: Blessing)",
+        "e": "emote",
+        "w": [
+         "Blessing"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 27,
+        "z": -34.2,
+        "at": "Moth & Margin",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The smallest key on your ring fits the green door. You never knew what it was for. Inside: one chair, dry and warm, and just room enough to travel. The snail is called Wicket. It has been keeping the chair free. Tell Pim about the complaint.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Pim of the notices",
+        "e": "talk",
+        "w": [
+         "Pim of the notices"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 6.2,
+        "z": 3.2,
+        "at": "Pim of the notices",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Strike forty-one off the list",
+        "t": "A house that comes along needs no street.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Leave it on the list",
+        "t": "Under \"street\", Pim writes: \"Yes.\"",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 2,
+     "how": "say",
+     "lines": [
+      "A small round house, one lit window, one green door. You put a cross on your list."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "use",
+     "press": "Look at the stones",
+     "say": "No house. A clean, dry shape on the ground, quite round.",
+     "r": 7
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "use",
+     "press": "Look at the flower bed",
+     "say": "No house. And no flowers. Somebody has eaten round the thorns.",
+     "r": 7
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "use",
+     "press": "Look at the street",
+     "say": "No house. A wide shining line goes off round the corner.",
+     "r": 7
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "It eats very politely, one leaf at a time."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "near"
+    }
+   ]
+  },
+  {
+   "cls": "druid",
+   "kind": "mount",
+   "lv": 18,
+   "mount": "Young Moss",
+   "q": {
+    "n": "The seed that said no",
+    "t": "No soil on the island is good enough for it.",
+    "g": "Stablehand Juno",
+    "x": 1750,
+    "m": 400,
+    "lv": 18,
+    "tm": 0,
+    "nh": 0,
+    "i": [],
+    "o": [],
+    "p": [
+     {
+      "t": "Juno found a seed in the hay, as large as a loaf and as heavy as an anvil. It was among the saddles, so she thinks it is something to ride. She has planted it four times. Each time it lay on top again by morning, looking offended. Take it to the best soil there is.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Plant the seed in Mossgate",
+        "e": "bring",
+        "w": [
+         "cq_mossg"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -525,
+        "z": -342.6,
+        "at": "Mossgate",
+        "nd": [
+         "moonwort 1"
+        ]
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The seed says no. But it is bigger, and it has a small tuft of moss on it that was not there this morning. Perhaps it wants sun. Perhaps it wants apples for company.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Plant the seed in Amberstead",
+        "e": "bring",
+        "w": [
+         "cq_amber"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 518,
+        "z": -413.3,
+        "at": "Amberstead",
+        "nd": [
+         "moonwort 1"
+        ]
+       },
+       {
+        "l": "Try the earth of Emberleaf Hills",
+        "e": "visit",
+        "w": [
+         "cq_emberleaf"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 600,
+        "z": -301,
+        "at": "Emberleaf Hills",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The seed has now been across the whole island on your back, and it is as large as a calf. In the ground it never grew at all. When did it?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Sit down and think about it (K: Sit)",
+        "e": "emote",
+        "w": [
+         "Sit"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "At night, while I slept",
+        "t": "Things grow at night.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "On the way",
+        "t": "Some things have roots so that they can leave.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "The oldest one in the wood has moss on his back, and four legs, and nobody has ever asked how he began. Carry the seed past the old shrine where he sleeps. Go quietly. He is said to have opinions, and one of them is about visitors.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Carry the seed to the shrine",
+        "e": "visit",
+        "w": [
+         "cq_shrine"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -110.6,
+        "z": -387.2,
+        "at": "The old shrine",
+        "nd": []
+       },
+       {
+        "l": "Bow towards the trees (K: Bow)",
+        "e": "emote",
+        "w": [
+         "Bow"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -110.6,
+        "z": -387.2,
+        "at": "The old shrine",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The seed puts down four feet, and stands. An elk, still wobbly, green to the ears. It walks round you once, and then lowers its shoulder. It is its turn to carry now. By the time you reach the stable everybody calls it Young Moss.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Stablehand Juno",
+        "e": "talk",
+        "w": [
+         "Stablehand Juno"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -41.5,
+        "z": -28.1,
+        "at": "Stablehand Juno",
+        "nd": []
+       }
+      ],
+      "ch": []
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "It is out again before you have washed your hands."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Spat out. With an apple core."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "say",
+     "lines": [
+      "Spat out. It has something like knees now."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "wrong",
+     "say": "You stayed up and watched. Nothing. It looked quite bored. When was it larger than before?"
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "Far off, something very old snorts. On your back, something very young snorts too."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "blade",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Two letters, one insult",
+    "t": "Ren had two teachers. They have not spoken for nineteen years.",
+    "g": "Duelmaster Ren",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "salve 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Ren can teach you only one way to hold a sword. For the two others you need his old teachers, Osric and Dagny. Each says the other ruined him. Now they have both written, and Ren is hiding behind his ring. Fetch the first letter, and ask for a lesson.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Gatewarden Osric",
+        "e": "talk",
+        "w": [
+         "Gatewarden Osric"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 14.6,
+        "z": -19.4,
+        "at": "Gatewarden Osric",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Stand like a gate,\" says Osric. \"Let it come, and let it be sorry.\" That is the whole lesson. He gives you a letter for Dagny, and it is not thick. Try the lesson first. Any boar will do.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Stand still, and parry",
+        "e": "parry",
+        "w": [],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 4,
+        "z": -193,
+        "at": "Boar",
+        "nd": []
+       },
+       {
+        "l": "Speak to Huntmaster Dagny",
+        "e": "talk",
+        "w": [
+         "Huntmaster Dagny"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -4.6,
+        "z": -51.5,
+        "at": "Huntmaster Dagny",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Never be there,\" says Dagny. \"Wait until it is nearly too late, and then be somewhere else.\" She has a letter ready as well. Dodge so late that the blow goes through the place where you were, and take both letters to Ren.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Dodge at the very last moment",
+        "e": "perfect",
+        "w": [],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 4,
+        "z": -193,
+        "at": "Boar",
+        "nd": []
+       },
+       {
+        "l": "Speak to Duelmaster Ren",
+        "e": "talk",
+        "w": [
+         "Duelmaster Ren"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -17.6,
+        "z": -12.2,
+        "at": "Duelmaster Ren",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Ren opens both. It is one sentence, the same in each, and the ink is nineteen years old in places: \"This one needs us both. Do not tell Ren.\" Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Give Ren a moment (K: Think)",
+        "e": "emote",
+        "w": [
+         "Think"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Begin with the weight",
+        "t": "The way of the Gatekeeper. The wind comes after lunch.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Begin with the wind",
+        "t": "The way of the Windcutter. The weight comes after lunch.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "say",
+     "lines": [
+      "Dagny: \"So he taught you to be a gate. Now learn to be a draught.\""
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "shield",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "A dent for everybody",
+    "t": "Halda refuses to mend a shield that has nothing wrong with it.",
+    "g": "Smith Halda",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "salve 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "There are two more ways to carry a shield, and Halda knows both. First she wants to see how you use yours. Beat three goblins and do not get so much as a scratch. You think this is the test. Halda is already smiling, and not nicely.",
+      "tm": 0,
+      "nh": 1,
+      "o": [
+       {
+        "l": "Beat goblins without a wound",
+        "e": "kill",
+        "w": [
+         "Red goblin",
+         "Goblin spearman"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": -138,
+        "z": -501.8,
+        "at": "Bent Nail camp",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Lovely,\" she says. \"Not a mark. And who was standing behind you?\" Nobody was. In Fernshade the woodcutters cannot get to their trees because of the wolves. Stand in the way, and let the wolves have the shield. Come back with dents.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Catch blows on your shield",
+        "e": "block",
+        "w": [],
+        "n": 6,
+        "c": "",
+        "city": 0,
+        "x": -15,
+        "z": -383,
+        "at": "Grey wolf",
+        "nd": []
+       },
+       {
+        "l": "Beat grey wolves",
+        "e": "kill",
+        "w": [
+         "Grey wolf"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": -15,
+        "z": -383,
+        "at": "Grey wolf",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Now there are teeth in it. Halda takes up her hammer, looks at each dent, asks who was behind you that time, and puts the hammer down. Those stay in. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Smith Halda",
+        "e": "talk",
+        "w": [
+         "Smith Halda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Learn to throw it",
+        "t": "The way of the Crusader. She files the edge a little.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Learn to gather people behind it",
+        "t": "The way of the Bannerbearer. She rivets on a pole.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": []
+  },
+  {
+   "cls": "archer",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Returned to sender",
+    "t": "All the arrows you ever lost lie on Caro's doorstep. Sorted.",
+    "g": "Old Caro",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "ember 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Three mornings running Caro has fallen over your lost arrows. They lie in a row, neat as cutlery, with a hawk feather at the end. She calls that a letter from a teacher. She would like it to be somebody else's. Most of them were lost at the hollow oak.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Go to the hollow oak",
+        "e": "visit",
+        "w": [
+         "cq_hollowoak"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 18.2,
+        "z": -455.1,
+        "at": "The hollow oak",
+        "nd": []
+       },
+       {
+        "l": "Call whoever it was (K: Call the hawk)",
+        "e": "emote",
+        "w": [
+         "Call the hawk"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 18.2,
+        "z": -455.1,
+        "at": "The hollow oak",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The hawk does not put your arrows where they fell. She puts each one where you stood when you missed. Three of them are stuck in the grass round the oak. Look at the ground beside them.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look at the first arrow",
+        "e": "cq",
+        "w": [
+         "columns_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 18.2,
+        "z": -447.1,
+        "at": "The hollow oak",
+        "nd": []
+       },
+       {
+        "l": "Look at the second arrow",
+        "e": "cq",
+        "w": [
+         "columns_1_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 26.2,
+        "z": -455.1,
+        "at": "The hollow oak",
+        "nd": []
+       },
+       {
+        "l": "Look at the third arrow",
+        "e": "cq",
+        "w": [
+         "columns_1_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 10.2,
+        "z": -455.1,
+        "at": "The hollow oak",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "I shoot too early",
+        "t": "That must be it.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "I stand too long in one place",
+        "t": "She closes her eyes. At last.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     },
+     {
+      "t": "Let them come to you, or let her go to them: the hawk can teach you both. But she does not work for nothing. Bring her supper, and then tell Caro that her step is safe. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Leave small game for the hawk",
+        "e": "bring",
+        "w": [
+         "cq_hollowoak"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 18.2,
+        "z": -455.1,
+        "at": "The hollow oak",
+        "nd": [
+         "game 1"
+        ]
+       },
+       {
+        "l": "Speak to Old Caro",
+        "e": "talk",
+        "w": [
+         "Old Caro"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 36.2,
+        "z": -34.7,
+        "at": "Old Caro",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Let them come to you",
+        "t": "The way of the Trapper. She shows you where to dig.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Let the hawk go to them",
+        "t": "The way of the Falconer. She is already on your arm.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "near",
+     "lines": [
+      "A hawk sits down above you, and drops an arrow exactly between your feet."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "use",
+     "press": "Look at the ground",
+     "say": "The grass is trodden flat, all round. You stood here for a very long time."
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "use",
+     "press": "Look at the ground",
+     "say": "Trodden flat again. The hare it was meant for has eaten a hole beside it."
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "use",
+     "press": "Look at the ground",
+     "say": "Flat. A bird has begun to build a nest in your footprint."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "She lets something fall on your hat. Too early? You stood there until the grass was flat. Look again."
+    }
+   ]
+  },
+  {
+   "cls": "wizard",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "The second bottle",
+    "t": "Alwin has a clock that is right, but not yet.",
+    "g": "Steward Alwin",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "tonic 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "One of Alwin's clocks goes one minute fast. It is not wrong, it is early. Whoever understands that clock is ready for the two other ways of magic, he says. For a start: brew one red tonic, slowly, and remember every movement.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Brew a red tonic",
+        "e": "craft",
+        "w": [
+         "tonic"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -41,
+        "z": -14.8,
+        "at": "The Leaning Retort",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Now go back to your moonwort and do all of it again: the same steps, the same hands. From the first leaf you pick you have five minutes. The clock is watching.",
+      "tm": 300,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Pick moonwort",
+        "e": "gather",
+        "w": [
+         "moonwort"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 24.8,
+        "z": -100.4,
+        "at": "Moonwort",
+        "nd": []
+       },
+       {
+        "l": "Brew the same tonic again",
+        "e": "craft",
+        "w": [
+         "tonic"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -41,
+        "z": -14.8,
+        "at": "The Leaning Retort",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "You made two bottles. There are three on Alwin's table. The third is still wet, and on it, in your handwriting, it says: \"Well done. Do not drink this before Thursday.\" Alwin has sat down. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Steward Alwin",
+        "e": "talk",
+        "w": [
+         "Steward Alwin"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -4.4,
+        "z": -9.4,
+        "at": "Steward Alwin",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Ask the water how it got here",
+        "t": "The way of the Tidecaller. Everything comes back in with the tide.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Ask the clock",
+        "t": "The way of the Hourkeeper. It says you already did.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": []
+  },
+  {
+   "cls": "warlock",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Do not untie",
+    "t": "Somebody has left a basket by the pet shop. It is tied shut, and it growls.",
+    "g": "Keeper Tansy",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "ember 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "A basket, a rope, three knots, and a label: DO NOT UNTIE. Whoever can open it may learn both other ways of a warlock, says the label, on the back, in very small letters. Tansy will not go near it. Ask people who know about knots. Remember what they say.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Ask at Loom & Madder",
+        "e": "shop",
+        "w": [
+         "weaver"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -21.7,
+        "z": 46.6,
+        "at": "Loom & Madder",
+        "nd": []
+       },
+       {
+        "l": "Ask at Buckle & Burr",
+        "e": "shop",
+        "w": [
+         "saddler"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 18.1,
+        "z": 39.7,
+        "at": "Buckle & Burr",
+        "nd": []
+       },
+       {
+        "l": "Ask at Oak & Hide",
+        "e": "shop",
+        "w": [
+         "tanner"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -50.5,
+        "z": 9.5,
+        "at": "Oak & Hide",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Two ears: last. The flat one: first. The bitten one: push, do not pull. The basket has stopped growling, and listens. Take your time. Those are not ordinary knots, they are curses, and something in there is holding them shut with its teeth.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Open the knots, by Tansy's corner",
+        "e": "cq",
+        "w": [
+         "columns_1_0"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 1,
+        "x": 37.5,
+        "z": -24.7,
+        "at": "Keeper Tansy",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Three curses, tied by somebody careless, and one whelp who has held them shut with its teeth for a week. It is asleep on your foot. Tansy says that it is yours, and that she is not coming any closer. Bring it something to eat. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bring meat to Tansy's corner",
+        "e": "bring",
+        "w": [
+         "cq_tansy"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 37.5,
+        "z": -24.7,
+        "at": "Keeper Tansy",
+        "nd": [
+         "meat 2"
+        ]
+       }
+      ],
+      "ch": [
+       {
+        "l": "Take the whelp by the paw",
+        "t": "The way of the Fiendcaller. It has a very firm grip.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Take the rope",
+        "t": "The way of the Hexer. The whelp lets go, and snores.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "The weaver: \"The one with two ears holds the others. Leave it until last.\""
+     ]
+    },
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "say",
+     "lines": [
+      "The saddler: \"A flat knot? Any time. Begin with that.\""
+     ]
+    },
+    {
+     "part": 0,
+     "goal": 2,
+     "how": "say",
+     "lines": [
+      "The tanner: \"Bitten, from inside. Do not pull at that one. Push.\""
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "ask",
+     "press": "Kneel by the basket",
+     "r": 7,
+     "asks": [
+      {
+       "h": "The knot with two ears",
+       "t": "It is the largest, and it is right on top. Open this one first?",
+       "yes": false,
+       "right": "Good. It twitches, disappointed.",
+       "wrong": "Your eyebrows are gone. They come back tomorrow, says the basket. Leave that one."
+      },
+      {
+       "h": "The flat knot",
+       "t": "It lies there quite harmlessly. Open this one first?",
+       "yes": true,
+       "right": "It opens by itself. It was only waiting to be asked.",
+       "wrong": "Nothing happens. The knot looks bored. The saddler had an opinion about this one."
+      },
+      {
+       "h": "The bitten knot",
+       "t": "Small teeth have been at it. Take a good grip, and pull?",
+       "yes": false,
+       "right": "You push. From the other side, somebody lets go.",
+       "wrong": "It pulls back, harder. You have a rope burn, and somebody in there is sorry."
+      },
+      {
+       "h": "The knot with two ears",
+       "t": "It is the last one. Open it now?",
+       "yes": true,
+       "right": "It lays its ears back, and opens.",
+       "wrong": "It is still shut. So is the basket. Nobody else is left to open."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "necro",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "A complaint from below",
+    "t": "Four diggers came to the gate. They have put it in writing.",
+    "g": "Gatewarden Osric",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "stew 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Four of them, with spades, very polite. They say they know two more ways of your trade, and that you will not learn them by shouting. They left a paper: \"Raised to fight, eleven times. We are DIGGERS. Please send wood, something to plant, and an explanation.\"",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Gather wood",
+        "e": "gather",
+        "w": [
+         "wood"
+        ],
+        "n": 2,
+        "c": "",
+        "city": 0,
+        "x": 24.9,
+        "z": -125.6,
+        "at": "Fallen wood",
+        "nd": []
+       },
+       {
+        "l": "Pick moonwort",
+        "e": "gather",
+        "w": [
+         "moonwort"
+        ],
+        "n": 2,
+        "c": "",
+        "city": 0,
+        "x": 24.8,
+        "z": -100.4,
+        "at": "Moonwort",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The place on the diggers' paper is by the old shrine. You expect a grave. Take them what they asked for, at night, when they are up.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bring it to the old shrine",
+        "e": "bring",
+        "w": [
+         "cq_shrine"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -110.6,
+        "z": -387.2,
+        "at": "The old shrine",
+        "nd": [
+         "wood 2",
+         "moonwort 2"
+        ]
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "It was a bed. The other kind, for beans. The diggers use everything: old leaves, old bark, old bones, and a black rot which they turn over with great love. You have been to a grave and somebody gave you a radish. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Gatewarden Osric",
+        "e": "talk",
+        "w": [
+         "Gatewarden Osric"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 14.6,
+        "z": -19.4,
+        "at": "Gatewarden Osric",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Hire them, with a day off",
+        "t": "The way of the Gravekeeper. They would like Sundays.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Ask about the rot",
+        "t": "The way of the Blightbearer. They hoped somebody would.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Four spades stop. Somebody wipes a chair for you."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "dance",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Always a minute late",
+    "t": "You are getting applause for shows you did not dance.",
+    "g": "Mirrorkeeper Ilse",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "tonic 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "You were wonderful last night, says Ilse. You were in bed last night. There is a mirror in her shop with nobody in it, and it used to have you in it. Your reflection knows two ways to dance that you do not. It was last seen by The Drowsy Lantern.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look round The Drowsy Lantern",
+        "e": "cq",
+        "w": [
+         "columns_0_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 11,
+        "z": -50.2,
+        "at": "The Drowsy Lantern",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "She jumps from window to window, and leaves a glimmer in each. Follow it through the city, from the Lantern to The Rolling Cask on the far side. She is as fast as you are, so do not stop to admire yourself.",
+      "tm": 35,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Chase the glimmer",
+        "e": "cq",
+        "w": [
+         "columns_1_0"
+        ],
+        "n": 8,
+        "c": "",
+        "city": 1,
+        "x": 27,
+        "z": -34.2,
+        "at": "The glimmer",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "She did not run away from you, she says. She got tired of only ever doing what you do. She would come back into the mirror, if she may go first now and then. Tell Ilse that it is a duet. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Mirrorkeeper Ilse",
+        "e": "talk",
+        "w": [
+         "Mirrorkeeper Ilse"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 20.9,
+        "z": -4.8,
+        "at": "Mirrorkeeper Ilse",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Let her go first, and come from behind",
+        "t": "The way of the Mirage. The mirror winks.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Sing into the gaps in her song",
+        "t": "The way of the Ribbon Singer. The mirror takes a breath.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "use",
+     "press": "Look into the window",
+     "say": "There! In the glass, your own face. It winks, and runs.",
+     "r": 6
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "run",
+     "r": 6,
+     "pts": [
+      27,
+      -34.2,
+      37.5,
+      -24.7,
+      20.9,
+      -4.8,
+      40.8,
+      15.4,
+      18.1,
+      39.7,
+      20.7,
+      47.1,
+      -15.8,
+      40.6,
+      -17.6,
+      48.3
+     ],
+     "lines": [
+      "The bookshop window. Gone again.",
+      "She blows Tansy a kiss.",
+      "Past her own empty mirror. She does not even look.",
+      "The farrier drops a shoe.",
+      "She has stopped to fix her hair. Quick!",
+      "A song, with a gap after every line.",
+      "She is out of breath. So are you.",
+      "Nose to nose, in the last window. Neither of you can stop laughing."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "healer",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Six nights",
+    "t": "Pim has not slept for six nights. He says he is fine. He says it to a lamp.",
+    "g": "Pim of the notices",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "elixir 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Pim knows of two more ways to help people. He has written them down, but he has not slept for six nights and cannot read his own writing. No potion will do here. Make him a pillow: grouse feathers inside, a soft pelt outside. Hare and fox have good fur.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bring Pim what a pillow needs",
+        "e": "bring",
+        "w": [
+         "cq_board"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 6.2,
+        "z": 3.2,
+        "at": "Pim of the notices",
+        "nd": [
+         "feather 2",
+         "pelt 1"
+        ]
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Pim will not lie down. If he sleeps, he says, there will be no jobs on the board tomorrow. Then say a blessing over him, three times, and slowly. Wait until each one has quite faded away. Hurry wakes him up.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bless Pim slowly (K: Blessing)",
+        "e": "cq",
+        "w": [
+         "columns_1_0"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 1,
+        "x": 6.2,
+        "z": 3.2,
+        "at": "Pim of the notices",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Pim talks in his sleep, quite clearly: \"Roof, nine marks. Fourteen sheep. The cat can wait until Monday.\" Those are tomorrow's jobs. Remember them well, and then write them on the notice board, across the square.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Write on the notice board",
+        "e": "cq",
+        "w": [
+         "columns_2_0"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 1,
+        "x": -13.2,
+        "z": 18.9,
+        "at": "The notice board",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "In the morning there are three jobs on the board, and Pim has slept for nine hours. He reads you his notes about the two ways. They are good ones. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Pim of the notices",
+        "e": "talk",
+        "w": [
+         "Pim of the notices"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 6.2,
+        "z": 3.2,
+        "at": "Pim of the notices",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Teach three people to look after him",
+        "t": "The way of the Spellweaver. A blanket, a cup, a tap on the shoulder.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Teach him to yawn",
+        "t": "The way of the Dreamweaver. The whole queue lies down.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "He thanks you for it twice, and pins it to the board."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "slow",
+     "t": 7,
+     "moves": [
+      "Blessing"
+     ],
+     "lines": [
+      "His eyelids flutter.",
+      "He says good night to the lamp.",
+      "He is asleep. Standing up, but asleep."
+     ],
+     "no": "Too fast! He is wide awake, and offers you a job. Slower, and from the start."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "ask",
+     "press": "Write the notices",
+     "r": 7,
+     "asks": [
+      {
+       "h": "The first notice",
+       "t": "\"Mend a roof. Fourteen marks.\" Is that what he said?",
+       "yes": false,
+       "right": "No: nine. Fourteen was the sheep. You write it down properly.",
+       "wrong": "In his sleep Pim says: \"Fourteen? For a roof?\" He is right. He said something else."
+      },
+      {
+       "h": "The second notice",
+       "t": "\"Count the sheep. There should be fourteen.\" Is that what he said?",
+       "yes": true,
+       "right": "He smiles in his sleep. It suits him.",
+       "wrong": "He frowns, and starts to count sheep out loud. He gets to fourteen."
+      },
+      {
+       "h": "The third notice",
+       "t": "\"Find the cat. At once!\" Is that what he said?",
+       "yes": false,
+       "right": "Until Monday. The cat would say so, too.",
+       "wrong": "Something on the roof miaows, and yawns. It has until Monday."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "brawl",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "How to fall off",
+    "t": "Everybody asks Juno how to stay on. Nobody asks how to come off.",
+    "g": "Stablehand Juno",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "tonic 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Juno has watched you fight, and she has watched you fall down, and the falling down is by far the better part. There are two more ways to fight in there, she says. First without a drink: stay where you are until it is nearly too late, and then be gone.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Dodge at the very last moment",
+        "e": "perfect",
+        "w": [],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 4,
+        "z": -193,
+        "at": "Boar",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Stiff as a gate, she says, and holds out a bottle. \"The strong one. Now the other way round. Do NOT get out of the way. Not once. Let it come, let it hit you, and fall forwards.\" You feel the bottle at once. Your knees turn to butter, in a good way.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Beat boars, never dodging once",
+        "e": "kill",
+        "w": [
+         "Boar",
+         "Big tusker"
+        ],
+        "n": 3,
+        "c": "",
+        "city": 0,
+        "x": 4,
+        "z": -193,
+        "at": "Boar",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "Much better! You ask what was in the bottle. Juno points at the trough. It was water. It has always been you. You have to lie down for a while, and that goes very well too. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Stablehand Juno",
+        "e": "talk",
+        "w": [
+         "Stablehand Juno"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -41.5,
+        "z": -28.1,
+        "at": "Stablehand Juno",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Ask what the bottles are good for, then",
+        "t": "The way of the Cellar master. \"Throwing,\" says Juno.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Lie down where you are",
+        "t": "The way of the Sleeping Tiger. Nobody dares to step over you.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "nododge",
+     "no": "You dodged! Juno heard it from here. Three new ones, please."
+    }
+   ]
+  },
+  {
+   "cls": "ironfist",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Bring the heat home",
+    "t": "Bertil's oven is cold, and there are forty people for supper.",
+    "g": "Cook Bertil",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "roast 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Bertil has forty guests and a cold oven, and he has seen your hands after a fight. There are two more things such hands can do, he says, and supper is one of them. Win a fight, in the Spire or in the duel ring, and be back within five minutes, while you still glow.",
+      "tm": 300,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Win in the Spire, or a duel",
+        "e": "win",
+        "w": [],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 10,
+        "z": -22.8,
+        "at": "Spire gate",
+        "nd": []
+       },
+       {
+        "l": "Speak to Cook Bertil",
+        "e": "talk",
+        "w": [
+         "Cook Bertil"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 7.9,
+        "z": -49.5,
+        "at": "Cook Bertil",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "You lay both hands on Bertil's oven, and it is hot already. It has been hot for two days. The door is stuck, that is all, and nobody dared to say so. The bruisers in the goblin camps weigh about as much as that door. Go and practise.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Beat a goblin bruiser",
+        "e": "kill",
+        "w": [
+         "Goblin bruiser"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 99.3,
+        "z": -607.9,
+        "at": "Goblin bruiser",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The oven door comes off, and so does part of the wall. Out come forty suppers from the day before yesterday, a little dark. Bertil asks what you have learned. He is holding the door handle. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Cook Bertil",
+        "e": "talk",
+        "w": [
+         "Cook Bertil"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 7.9,
+        "z": -49.5,
+        "at": "Cook Bertil",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "To let the heat out sooner",
+        "t": "The way of the Furnace. Bertil steps back.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "To take hold of things properly",
+        "t": "The way of the Wrecker. Bertil puts down the handle.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "after",
+     "no": "Bertil feels your hands. Cold. Win something first."
+    }
+   ]
+  },
+  {
+   "cls": "cleric",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Noon at midnight",
+    "t": "Nils has bought a sundial that only works in the dark.",
+    "g": "Trader Nils",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "elixir 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Nils has bought a sundial. By day it shows nothing. By the right light, he was told, it shows a cleric two new ways. Your lamps have been politely refused: it wants a light that is alive. In Clover pond there are fish that glow. You need a rod and bait; Old Wen by the pond has both.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Catch a lantern gudgeon",
+        "e": "fish",
+        "w": [
+         "lanterngudgeon"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -45,
+        "z": -146.6,
+        "at": "Clover pond, at night",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A sundial wants open sky. The broken tower has no roof, so it will do. Set the fish down beside the dial, in water if you please, and see where the shadow falls.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Light the dial at the tower",
+        "e": "bring",
+        "w": [
+         "cq_tower"
+        ],
+        "n": 1,
+        "c": "night",
+        "city": 0,
+        "x": -20,
+        "z": -164,
+        "at": "The broken tower",
+        "nd": [
+         "lanterngudgeon 1"
+        ]
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "The shadow points at you, wherever you stand. Then you see the names round the rim: guards, watchmen, a nurse. The dial was made for people who work at night. It shows who has carried enough for today. Nils waits for good news. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Trader Nils",
+        "e": "talk",
+        "w": [
+         "Trader Nils"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -16.5,
+        "z": -41.8,
+        "at": "Trader Nils",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Move the shadow on, hour by hour",
+        "t": "The way of the Sunhammer. It strikes twelve in your hands.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Let it point at you a little longer",
+        "t": "The way of the Oathbearer. Nils quietly takes your bag.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "The shadow moves. It is not looking for a number. It is looking for you."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "druid",
+   "kind": "columns",
+   "lv": 15,
+   "mount": "",
+   "q": {
+    "n": "Somebody was here before",
+    "t": "A cave smells of bear, stag and lynx. And a little of peppermint.",
+    "g": "Herbwife Oda",
+    "x": 620,
+    "m": 200,
+    "lv": 15,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "salve 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Oda says there is a smell in the Fern Larder that you should know about, if you ever want to be more than one animal. She has never been there herself, she says. She draws you a very good map of it. Go in, and use your nose.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Go into the Fern Larder",
+        "e": "cave",
+        "w": [
+         "ice"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 291,
+        "z": -623,
+        "at": "The Fern Larder",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "A bear has slept in the Fern Larder, a stag has stood there in the cold, and a lynx has been in and out without anybody noticing. But it is only one smell: one person, three coats. And who in this city always smells of peppermint? Ask Tansy. She has a nose for people, too.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Keeper Tansy",
+        "e": "talk",
+        "w": [
+         "Keeper Tansy"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 37.5,
+        "z": -24.7,
+        "at": "Keeper Tansy",
+        "nd": []
+       }
+      ],
+      "ch": []
+     },
+     {
+      "t": "\"Forty years ago,\" says Oda, and looks at her knees. \"The bear was for the winter, the stag was for other people, and the lynx was for when I had had enough of other people.\" She has been waiting a long time for somebody to ask. Both ways are open to you now. Where do you begin?",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Herbwife Oda",
+        "e": "talk",
+        "w": [
+         "Herbwife Oda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -43.1,
+        "z": -12.4,
+        "at": "Herbwife Oda",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Ask about the stag",
+        "t": "The way of the Stag. \"It is mostly patience,\" she says.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       },
+       {
+        "l": "Ask about the lynx",
+        "t": "The way of the Lynx. You did not hear her get up.",
+        "m": 0,
+        "i": [],
+        "pet": ""
+       }
+      ]
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Bear. Stag. Lynx. And something else, something fresh. Peppermint?"
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Tansy: \"Peppermint? Ask the one who drew you the map.\""
+     ]
+    }
+   ]
+  }
+ ]
+}

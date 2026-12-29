@@ -1,7 +1,7 @@
 // Everything that flashes. uv: across, along, kind, seed. Kinds: 0 soft dot, 1 plain piece, 2 the cut of a blade, 3 star, 4 puff of dust, 5 ring with torn edges, 6 bright needle, 7 card of a petal
 Shader "Spire/Light"
 {
-    Properties { [HideInInspector] _Dst ("Dst", Float) = 1 _Power ("Brightness", Float) = 1 }
+    Properties { [HideInInspector] _Dst ("Dst", Float) = 1 _Power ("Brightness", Float) = 1 _Near ("Nearer to the eye, metres", Float) = 0 }
     SubShader
     {
         Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
@@ -15,10 +15,10 @@ Shader "Spire/Light"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            float _Power;
+            float _Power, _Near;
             struct A { float4 vertex : POSITION; float4 c : COLOR; float4 uv : TEXCOORD0; };
             struct V { float4 pos : SV_POSITION; float4 c : COLOR; float4 uv : TEXCOORD0; };
-            V vert(A v) { V o; o.pos = UnityObjectToClipPos(v.vertex); o.c = v.c; o.uv = v.uv; return o; }
+            V vert(A v) { V o; float3 e = UnityObjectToViewPos(v.vertex.xyz); o.pos = mul(UNITY_MATRIX_P, float4(e, 1)); if (_Near > 0) { float l = length(e); float4 n = mul(UNITY_MATRIX_P, float4(e * max(1 - _Near / max(l, .01), .5), 1)); o.pos.z = n.z / n.w * o.pos.w; } o.c = v.c; o.uv = v.uv; return o; }
             float H(float2 p) { p = frac(p * float2(123.34, 345.45)); p += dot(p, p + 34.345); return frac(p.x * p.y); }
             float N(float2 x) { float2 i = floor(x), f = frac(x); f = f * f * (3 - 2 * f); return lerp(lerp(H(i), H(i + float2(1,0)), f.x), lerp(H(i + float2(0,1)), H(i + 1), f.x), f.y); }
             // ---- the elements, painted: flat tones, an ink line round each of them, foam or tongues at the edge.

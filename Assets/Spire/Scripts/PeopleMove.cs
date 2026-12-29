@@ -160,7 +160,7 @@ namespace SpireTest
                 float dir = V > .3f && facing ? Wrap(Dir(v) - yaw) : 0, ad = Mathf.Abs(dir), mov = Ease(.12f, 1, s), fwd = 1 - Ease(.35f, .80f, ad), back = Ease(2.3f, 2.9f, ad) * (1 - Ease(2, 3.2f, s)), runs = mov * (1 - back), r1 = G[1].speed, r = Ease(Mathf.Min(r1, 1.6f) * 1.15f, G[2].speed * .72f, s), s3 = Ease(6.3f, 7.8f, s);
                 to[0] = 1 - mov; to[1] = runs * fwd * (1 - r); to[2] = runs * fwd * r * (1 - s3); to[3] = runs * fwd * r * s3; to[4] = mov * back; float ss = 0; for (int i = 5; i < 9; i++) ss += to[i] = Mathf.Max(0, 1 - Mathf.Abs(Wrap(dir - G[i].side)) / 1.25f); for (int i = 5; i < 9; i++) to[i] *= runs * (1 - fwd) / (ss > 0 ? ss : 1);
                 float sum = 0, len = 0, spd = 0, cyc = 0, k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; for (int i = 0; i < 9; i++) { w[i] += (to[i] - w[i]) * k; if (w[i] < .004f) w[i] = 0; sum += w[i]; } for (int i = 1; i < 9; i++) if (w[i] > 0) { float x = w[i] / sum; len += x * Moves.Round(C[i]); spd += x * G[i].speed; cyc += x; }
-                if (cyc > 0) { len /= cyc; spd /= cyc; float rate = Mathf.Clamp(Mathf.Pow(Mathf.Max(.05f, s / spd), .62f), .55f, 1.55f); ph += dt * rate / len; reach = Mathf.Clamp(s / (spd * rate), .4f, 1.6f); } go = cyc / sum; for (int i = 0; i < 9; i++) if (w[i] > 0) Moves.Add(C[i], i == 0 ? t * .8f : Moves.FrameOf(C[i], ph), false, P, w[i] / sum); air = false; if (V > .3f) dirV = dir;
+                if (cyc > 0) { len /= cyc; spd /= cyc; float rate = Mathf.Clamp(Mathf.Pow(Mathf.Max(.05f, s / spd), .62f), .55f, 1.55f) * (1 + .16f * tall * w[2]); ph += dt * rate / len; reach = Mathf.Clamp(s / (spd * rate), .4f, 1.6f); } go = cyc / sum; for (int i = 0; i < 9; i++) if (w[i] > 0) Moves.Add(C[i], i == 0 ? t * .8f : Moves.FrameOf(C[i], ph), false, P, w[i] / sum); air = false; if (V > .3f) dirV = dir;
             }
             P.Unit(); if (fresh) { fresh = false; fade = 0; gapHip = oldHip - P.hip; for (int j = 0; j < gap.Length; j++) { var q = Q3.Back(P[j]) * old[j]; gap[j] = q.w < 0 ? new Quaternion(-q.x, -q.y, -q.z, -q.w) : q; } }
             if (fade < 1) { fade += dt / .26f; if (fade < 1) { float u = fade, k = 1 - u * u * u * (10 - 15 * u + 6 * u * u); for (int j = 0; j < gap.Length; j++) { var g = gap[j]; P[j] = P[j] * Unit(new Quaternion(g.x * k, g.y * k, g.z * k, 1 - k + g.w * k)); } P.hip += gapHip * k; } } posed = true;
@@ -168,12 +168,14 @@ namespace SpireTest
 
         // ---- the body in that pose, with its feet on the ground ----
         void Set(int i) { int u = f.body.up[i]; f.at[i] = f.at[u] + f.rot[u] * (f.J[i] - f.J[u]); }
+        /// 1: runs with the body a little higher and with shorter steps (the Warlock with the book in the hand)
+        public float Tall; float tall;
         void Work(float dt)
         {
             for (int i = 0; i < 2; i++) fist[i] += ((Grip != null ? Grip[i] : v.magnitude > 3 ? .72f : .36f) - fist[i]) * (1 - Mathf.Exp(-13 * dt)); Mix(dt); var J = f.J; var at = f.at; var rot = f.rot; int n = J.Length; float z = f.size, S = Mathf.Sin(yaw), Co = Mathf.Cos(yaw), V = v.magnitude, sd = dt > 0 ? dt : 1e-4f; clock += dt;
             // on top of what was recorded: the lean into a curve, and the head that looks where one wants to go
             float on = act != null || h > 0 ? 0 : 1, turn = aim ?? (want.HasValue && V > .4f ? Wrap(want.Value - yaw) : 0); Spring(ref lat, ref latV, on * Mathf.Clamp(tw * V / 9.8f * .10f, -.06f, .06f), 5, 1, sd); Spring(ref look, ref lookV, on * Mathf.Clamp(turn * 1.15f + tw * .07f, -.85f, .85f), 10, 1, sd); Spring(ref dip, ref dipV, 0, 13, .6f, sd);
-            var lean = RZ(-lat); if (Rolling && act.tilt.magnitude > .5f) { float s = Mathf.Sin(Mathf.PI * Mathf.Clamp01(act.clock / .36f)) * .34f; lean = Least(new Vector3(0, 1, 0), new Vector3(-act.tilt.x * s, 1, -act.tilt.y * s)); } float ex = Mathf.Min(.45f, f.armX), hop = air ? Mathf.Max(0, P.rise) : 0; var H = new Vector3(P.hip.x * K, (P.hip.y - hop) * K + Mathf.Clamp(dip, -.16f, .04f), P.hip.z * K);
+            var lean = RZ(-lat); if (Rolling && act.tilt.magnitude > .5f) { float s = Mathf.Sin(Mathf.PI * Mathf.Clamp01(act.clock / .36f)) * .34f; lean = Least(new Vector3(0, 1, 0), new Vector3(-act.tilt.x * s, 1, -act.tilt.y * s)); } float ex = Mathf.Min(.45f, f.armX), hop = air ? Mathf.Max(0, P.rise) : 0; tall += (Tall - tall) * (1 - Mathf.Exp(-8 * dt)); var H = new Vector3(P.hip.x * K, (P.hip.y - hop) * K + (act != null || h > 0 ? 0 : .045f * tall * (w[2] + w[3])) + Mathf.Clamp(dip, -.16f, .04f), P.hip.z * K);
             rot[root] = Unit(lean * P[map[root]]); at[root] = lean * new Vector3(H.x, J[root].y + H.y, H.z); at[root].x += J[root].x;
             for (int i = 1; i < n; i++)
             {

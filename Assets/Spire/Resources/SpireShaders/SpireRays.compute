@@ -9,11 +9,13 @@
 RaytracingAccelerationStructure _SpireWorld; Texture2D<float> _Depth; Texture2D<float2> _In; RWTexture2D<float2> _Out; float4x4 _InvVP; float4 _Size, _Sun, _Eye, _Set; // _Set: flip, reach of the sun's ray, reach round it, picture number
 float Rnd(uint2 p, float k) { p += (uint2)(5.588238 * k); return frac(52.9829189 * frac(dot(float2(p), float2(.06711056, .00583715)))); }
 float3 At(uint2 p, float z) { float2 u = (p + .5) * _Size.zw * 2 - 1; if (_Set.x > .5) u.y = -u.y; float4 h = mul(_InvVP, float4(u, z, 1)); return h.xyz / h.w; }
-// leaves are cards with holes: a part of the light gets through each
-float Way(float3 o, float3 d, float reach, uint mask, uint2 p)
+// leaves are cards with holes: a part of the light gets through each. Which cards stop it goes by the number of the card alone: the number of the tree is another one whenever something near comes or goes, and all the shade would jump.
+// The trees are only known up to 110 metres (Isle.Woods): their shade thins out before that
+float Way(float3 o, float3 d, float reach, uint mask)
 {
+    float full = .52 * (1 - smoothstep(85, 108, distance(o, _Eye.xyz)));
     RayDesc r; r.Origin = o; r.Direction = d; r.TMin = .005; r.TMax = reach; const uint F = RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH; UnityRayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH> q; q.TraceRayInline(_SpireWorld, F, mask, r);
-    while (q.Proceed()) { if (q.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE) { float h = frac(sin(q.CandidatePrimitiveIndex() * 12.9898 + q.CandidateInstanceIndex() * 78.233) * 43758.5453); float2 b = abs(q.CandidateTriangleBarycentrics() - .33); if (h < .52 && b.x + b.y < .5) q.CommitNonOpaqueTriangleHit(); } }
+    while (q.Proceed()) { if (q.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE) { float h = frac(sin(q.CandidatePrimitiveIndex() * 12.9898) * 43758.5453); float2 b = abs(q.CandidateTriangleBarycentrics() - .33); if (h < full && b.x + b.y < .5) q.CommitNonOpaqueTriangleHit(); } }
     return q.CommittedStatus() == COMMITTED_TRIANGLE_HIT ? q.CommittedRayT() : -1;
 }
 [numthreads(8, 8, 1)] void Trace(uint3 id : SV_DispatchThreadID)
@@ -21,9 +23,9 @@ float Way(float3 o, float3 d, float reach, uint mask, uint2 p)
     uint2 p = id.xy; if (any(p >= (uint2)_Size.xy)) return; float z = _Depth[p]; if (z <= 0) { _Out[p] = 1; return; }
     float3 w = At(p, z); uint2 m = (uint2)_Size.xy - 1; float zx = _Depth[min(p + uint2(1, 0), m)], zy = _Depth[min(p + uint2(0, 1), m)], zl = _Depth[p - uint2(min(p.x, 1), 0)], zu = _Depth[p - uint2(0, min(p.y, 1))];
     float3 dx = abs(zx - z) < abs(zl - z) ? At(p + uint2(1, 0), zx) - w : w - At(p - uint2(1, 0), zl), dy = abs(zy - z) < abs(zu - z) ? At(p + uint2(0, 1), zy) - w : w - At(p - uint2(0, 1), zu);
-    float3 v = normalize(_Eye.xyz - w), n = normalize(cross(dx, dy) + 1e-9); if (dot(n, v) < 0) n = -n; float far = distance(_Eye.xyz, w), a = Rnd(p, 0) * 6.2831853, b = Rnd(p, 1), lift = .015 + far * .0014; float3 o = w + n * lift + v * lift * .5;
-    float sun = 1; if (_Sun.w > .5 && far < 260) { float3 L = _Sun.xyz, s = normalize(cross(L, float3(.31, .2, .93))), t = cross(L, s); float q = sqrt(b) * .011; if (dot(n, L) > -.05) sun = Way(o, normalize(L + (s * cos(a) + t * sin(a)) * q), _Set.y, 3, p) >= 0 ? 0 : 1; else sun = 0; }
-    float open = 1; if (far < 90) { float3 s = normalize(abs(n.y) < .9 ? cross(n, float3(0, 1, 0)) : cross(n, float3(1, 0, 0))), t = cross(n, s); float hit = 0; for (int i = 0; i < 3; i++) { float g = a + i * 2.0944, e = frac(b + i * .381966), c = sqrt(1 - e * .94), q = sqrt(e * .94), h = Way(o, normalize(n * c + (s * cos(g) + t * sin(g)) * q), _Set.z, 5, p); if (h >= 0) hit += 1 - h / _Set.z * .75; } open = lerp(1 - hit / 3, 1, smoothstep(60, 90, far)); }
+    float3 v = normalize(_Eye.xyz - w), n = normalize(cross(dx, dy) + 1e-9); if (dot(n, v) < 0) n = -n; float far = distance(_Eye.xyz, w), a = Rnd(p, 0) * 6.2831853, b = Rnd(p.yx, 1) /* the other way round: else it goes with a, and corners lie darker to one side */, lift = .015 + far * .0014; float3 o = w + n * lift + v * lift * .5;
+    float sun = 1; if (_Sun.w > .5 && far < 178) { float3 L = _Sun.xyz, s = normalize(cross(L, float3(.31, .2, .93))), t = cross(L, s); float q = sqrt(b) * .011; if (dot(n, L) > -.05) sun = Way(o, normalize(L + (s * cos(a) + t * sin(a)) * q), _Set.y, 3) >= 0 ? 0 : 1; else sun = 0; /* the shaders ask up to 180 metres: gone by then, not cut off */ sun = lerp(sun, 1, smoothstep(145, 178, far)); }
+    float open = 1; if (far < 90) { float3 s = normalize(abs(n.y) < .9 ? cross(n, float3(0, 1, 0)) : cross(n, float3(1, 0, 0))), t = cross(n, s); float hit = 0; for (int i = 0; i < 3; i++) { float g = a + i * 2.0944, e = frac(b + i * .381966), c = sqrt(1 - e * .94), q = sqrt(e * .94), h = Way(o, normalize(n * c + (s * cos(g) + t * sin(g)) * q), _Set.z, 5); if (h >= 0) hit += 1 - h / _Set.z * .75; } open = lerp(1 - hit / 3, 1, smoothstep(60, 90, far)); }
     _Out[p] = float2(sun, open);
 }
 [numthreads(8, 8, 1)] void Smooth(uint3 id : SV_DispatchThreadID)

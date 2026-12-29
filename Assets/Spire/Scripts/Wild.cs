@@ -85,7 +85,7 @@ namespace SpireTest
         }
         static void Take(Node n)
         {
-            var k = What[n.k]; int c = UnityEngine.Random.value < .4f ? 2 : 1, got = Bag.Put(k, c, true); if (got == 0) { Menus.Say("Your bag is full"); return; } n.back = Time.time + Wait[n.k]; P.a = Mathf.Atan2(n.p.x - P.pos.x, n.p.z - P.pos.z); P.Bow = .55f; Fx.Burst(n.g.transform.position + Vector3.up * .4f, 14, n.k == 0 ? new Color(.7f, .95f, 1) : n.k == 1 ? new Color(1, .62f, .3f) : new Color(.85f, .62f, .36f), 2.2f); Sfx.Play(n.k == 1 ? "metal" : "pick", .8f); n.g.SetActive(false); Quests.Do("gather", k, got);
+            var k = What[n.k]; if (Hands.Ask(n, k, Take)) return; int c = (UnityEngine.Random.value < .4f ? 2 : 1) + Hands.More, got = Bag.Put(k, c, true); if (got == 0) { Menus.Say("Your bag is full"); return; } n.back = Time.time + Wait[n.k]; P.a = Mathf.Atan2(n.p.x - P.pos.x, n.p.z - P.pos.z); P.Bow = .55f; Fx.Burst(n.g.transform.position + Vector3.up * .4f, 14, n.k == 0 ? new Color(.7f, .95f, 1) : n.k == 1 ? new Color(1, .62f, .3f) : new Color(.85f, .62f, .36f), 2.2f); Sfx.Play(n.k == 1 ? "metal" : "pick", .8f); n.g.SetActive(false); Quests.Do("gather", k, got);
         }
 
         // ---- small models ----
@@ -153,7 +153,7 @@ namespace SpireTest
         static float Yaw(Vector3 d) { return Mathf.Atan2(d.x, d.z); }
         public override void Tick(float dt)
         {
-            var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; Hurt(burnD * .5f, a + Mathf.PI, 0, 0, false); } } var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, pitch = 0, nod = 0; if (k.po > 0 && st != "stun") poise = Mathf.Min(k.po, poise + k.po * .04f * dt); bool blind = P.down || Steed.Riding && D > 6;
+            var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Hurt(burnD * .5f, a + Mathf.PI, 0, 0, false); } } var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, pitch = 0, nod = 0; if (k.po > 0 && st != "stun") poise = Mathf.Min(k.po, poise + k.po * .04f * dt); bool blind = P.down || Steed.Riding && D > 6;
             if (st == "die") { dead += dt; if (dead > 5.2f) { Remove(); return; } }
             else if (st == "stun" || st == "hurt") { nod = st == "stun" ? .35f : -.25f * Mathf.Clamp01(1 - t / dur); if (t > dur) { st = "move"; t = 0; if (mode == "home") mode = "hunt"; } if (st == "stun" && UnityEngine.Random.value < dt * 10) Fx.Burst(pos + Vector3.up * k.h, 1, Fx.Gold, 1.5f, 1); }
             else if (now != null)

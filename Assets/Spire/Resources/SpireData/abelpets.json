@@ -1,0 +1,8 @@
+{ "abilities": [
+  { "on": false, "move": "wlpet_1", "tree": "Pets", "name": "Nettle", "text": "Damage. Bites fast and darts at whoever keeps away. R, then 1." },
+  { "on": false, "move": "wlpet_2", "tree": "Pets", "name": "Grudge", "text": "A bit of both. A tall demon with an axe: slow, hard blows. Holds one enemy, takes an eighth of what is meant for you. R, then 2." },
+  { "on": false, "move": "wlpet_3", "tree": "Pets", "name": "Cairn", "text": "Tank. A broken giant. Holds up to three enemies on himself and takes a fifth of what is meant for you. Beaten, he falls to pieces and gathers himself again. R, then 3." },
+  { "on": false, "move": "wlpet_4", "tree": "Pets", "name": "Hush", "text": "Damage. A phantom that strikes with light. R, then 4." },
+  { "on": false, "move": "wlpets_own", "tree": "Pets", "name": "Each its own way", "text": "Every Fiendcaller ability does something else for each pet. Nettle and Hush fight from range, Cairn and Grudge taunt." },
+  { "on": false, "move": "wlpet_cinder", "tree": "Pets", "name": "Cinder", "text": "Damage. A fire caster who takes Nettle's place. R, then 1." }
+] }

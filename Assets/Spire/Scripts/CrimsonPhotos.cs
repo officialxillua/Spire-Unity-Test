@@ -24,7 +24,7 @@ namespace SpireTest
         static void Look(Vector3 at, float yaw, float far = 1) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); Cam.Watch = c => { c.transform.position = at + q * (new Vector3(5.2f, 2.5f, -2.6f) * far); c.transform.LookAt(at + q * new Vector3(0, 1.05f, 1.7f)); c.fieldOfView = 44; }; }
         // the camera goes along with her, and those who stroll by are left out
         static readonly HashSet<Renderer> away = new HashSet<Renderer>(); static int since;
-        static void Follow(Vector3 at, float yaw, float far) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); var g = Vector3.zero; Cam.Watch = c => { var P = Fight.P; var mid = P.pos - at; mid.y = 0; mid = Vector3.ClampMagnitude(mid * .85f, 7); g = Vector3.Lerp(g, mid, .09f); c.transform.position = at + g + q * (new Vector3(5.6f, 2.6f, -2.9f) * far); c.transform.LookAt(at + g + q * new Vector3(0, 1.1f, 1.5f * Mathf.Clamp01(1 - g.magnitude / 5))); c.fieldOfView = 46; if (since++ % 8 == 0) Alone(); }; }
+        static void Follow(Vector3 at, float yaw, float far) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); var g = Vector3.zero; Cam.Watch = c => { var P = Fight.P; var mid = P.pos - at; mid.y = 0; mid = Vector3.ClampMagnitude(mid * .85f, 7); g = Vector3.Lerp(g, mid, .09f); c.transform.position = at + g * .22f + q * (new Vector3(5.7f, 2.7f, -3.2f) * far); c.transform.LookAt(at + g + q * new Vector3(0, 1.1f, 1.5f * Mathf.Clamp01(1 - g.magnitude / 5))); c.fieldOfView = 46; if (since++ % 8 == 0) Alone(); }; }
         static void Alone()
         {
             foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude))

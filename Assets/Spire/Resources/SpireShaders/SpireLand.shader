@@ -101,8 +101,10 @@ Shader "Spire/Land"
                     if (_SpireHueOn > .5)
                     {
                         float4 hr = (HueAt(i.w.zy / 11, 13) * w.x + HueAt(p / 11, 13) * w.y + HueAt(i.w.xy / 11, 13) * w.z) * .7 + (HueAt(i.w.zy / 37 + .37, 13) * w.x + HueAt(p / 37 + .37, 13) * w.y + HueAt(i.w.xy / 37 + .37, 13) * w.z) * .3;
-                        // every road is worn dirt and pebbles by turns, so that no two of them meet in a hard line; a pebble goes under whole rather than fading
-                        float4 dirt = HueAt(p / 4.6, 11), peb = HueAt(p / 3.2, 14); float strewn = way * smoothstep(.38, .64, Noise(float3(p * .23, 21)) * .62 + Noise(float3(p * .71, 23)) * .38 + (saturate((peb.b - peb.r) * 6) - .4) * .10);
+                        // every road is worn dirt and pebbles by turns, so that no two of them meet in a hard line. Both soils have one colour and run into each other slowly; a pebble is there or not, and strays into the dirt
+                        float4 dirt = HueAt(p / 4.6, 11), peb = HueAt(p / 3.2, 14); float stone_ = saturate((peb.b - peb.r) * 6), m_ = Noise(float3(p * .23, 21)) * .62 + Noise(float3(p * .71, 23)) * .38;
+                        dirt.rgb *= lerp(1, float3(1.004, .968, .882), way); peb.rgb = lerp(peb.rgb, float3(.502, .484, .441), (1 - stone_) * .40);
+                        float strewn = way * lerp(smoothstep(.15, .85, m_), smoothstep(.45, .53, m_ + (Noise(float3(p * 2.1, 27)) - .5) * .45), stone_);
                         float4 h = lerp(lerp(lerp(dirt, peb, strewn), HueAt(p / 5, 8) * .65 + HueAt(p / 17.3 + .3, 8) * .35, lawn), hr, rock);
                         b *= lerp(1, h.rgb * 2, quiet); tone = 0; rr_ = (h.a - .5) * .6; float2 e = HueAt(p / 3.2, 15).rg * 2 - 1; bump = lerp(bump, float3(e.x, 0, e.y) * .30 * quiet, strewn);
                     }

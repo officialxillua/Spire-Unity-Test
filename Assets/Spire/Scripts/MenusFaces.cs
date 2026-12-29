@@ -9,7 +9,7 @@ namespace SpireTest
 {
     public static class Faces
     {
-        class Shot { public string key = "", want = ""; public RenderTexture t; public Func<Sitter> who; public float asked = -9, seen = -9; public int size; public bool failed; }
+        class Shot { public string key = "", want = ""; public RenderTexture t; public Func<Sitter> who; public float asked = -9, seen = -9; public int size; public bool failed; public float raw = -1; public int tries; /* the editor was still making shaders: what is not ready is drawn in plain cyan, so the picture is taken again at raw */ }
         // whoever sits for the picture: made for it, or somebody who stands in the world anyway
         class Sitter { public Figure f; public Person p; public Rig rig; public float low, high; public Action done; }
         static readonly Dictionary<string, Shot> all = new Dictionary<string, Shot>(); static Camera eye; static Shot now; static Sitter sits; static int step; static float rest, wait;
@@ -49,7 +49,7 @@ namespace SpireTest
         {
             if (now == null)
             {
-                rest -= Time.unscaledDeltaTime; if (rest > 0) return; float T = Time.unscaledTime; Shot best = null; foreach (var q in all.Values) if (q.who != null && !q.failed && q.want != q.key && T - q.seen < .6f && (best == null || q.key == "" && best.key != "")) best = q; if (best == null) return; now = best; step = 0; wait = 0; now.asked = T;
+                rest -= Time.unscaledDeltaTime; if (rest > 0) return; float T = Time.unscaledTime; Shot best = null; foreach (var q in all.Values) if (q.who != null && !q.failed && (q.want != q.key || q.raw >= 0 && T >= q.raw) && T - q.seen < .6f && (best == null || q.key == "" && best.key != "")) best = q; if (best == null) return; now = best; step = 0; wait = 0; now.asked = T;
                 try { taking = now.want; sits = now.who(); } catch (Exception e) { Debug.LogException(e); now.failed = true; now = null; sits = null; } return;
             }
             // the clothes of townspeople are made ready beside the game: whoever is not dressed yet is not photographed yet
@@ -57,6 +57,18 @@ namespace SpireTest
             step++; try { if (step == 1) { if (sits.f != null) { sits.f.walk.Put(Far, 0); for (int i = 0; i < 10; i++) sits.f.walk.Drive(Vector2.zero, 0, 1 / 30f); } else if (sits.p != null) for (int i = 0; i < 10; i++) sits.p.Tick(1 / 30f); return; } if (step == 2) { Photograph(); return; } } catch (Exception e) { Debug.LogException(e); now.failed = true; } if (sits != null && sits.done != null) sits.done(); sits = null; now = null; rest = .05f;
         }
         static string taking;
+        // in the editor shaders are made while the game runs. A picture that is kept has to wait for them; a finished build has them all
+        static void Take()
+        {
+            if (now.key != taking) now.tries = 0; now.raw = -1;
+#if UNITY_EDITOR
+            bool beside = UnityEditor.ShaderUtil.allowAsyncCompilation; UnityEditor.ShaderUtil.allowAsyncCompilation = false; try { eye.Render(); } finally { UnityEditor.ShaderUtil.allowAsyncCompilation = beside; }
+            if (UnityEditor.ShaderUtil.anythingCompiling && now.tries++ < 20) now.raw = Time.unscaledTime + .8f;
+#else
+            eye.Render();
+#endif
+            now.key = taking;
+        }
         static void Photograph()
         {
             var fig = sits.f ?? (sits.rig != null ? sits.rig.man : null); if (fig == null) { now.failed = true; return; } if (!eye) { eye = new GameObject("Faces").AddComponent<Camera>(); eye.enabled = false; eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0, 0, 0, 0); eye.cullingMask = 1 << 31; eye.fieldOfView = 18; eye.allowHDR = false; eye.nearClipPlane = .3f; eye.farClipPlane = 12; }
@@ -67,7 +79,7 @@ namespace SpireTest
             try
             {
                 if (sun) { sun.transform.rotation = Quaternion.LookRotation(-(turn * new Vector3(-.45f, .62f, .80f))); sun.color = new Color(1, .97f, .92f); sun.intensity = 1; sun.shadows = LightShadows.None; } Shader.SetGlobalVector("_SpireShade", new Vector4(.66f, .64f, .86f, 1)); Shader.SetGlobalVector("_SpireAir", new Vector4(b.x, b.y, b.z, 0)); Shader.SetGlobalVector("_SpireRim", new Vector4(1, .84f, .62f, 1)); Shader.SetGlobalFloat("_SpireLampN", 0);
-                for (int i = 0; i < L.Count; i++) if (L[i]) { layer[i] = L[i].gameObject.layer; hid[i] = !L[i].enabled; L[i].gameObject.layer = 31; L[i].enabled = true; } eye.targetTexture = now.t; eye.Render(); now.key = taking;
+                for (int i = 0; i < L.Count; i++) if (L[i]) { layer[i] = L[i].gameObject.layer; hid[i] = !L[i].enabled; L[i].gameObject.layer = 31; L[i].enabled = true; } eye.targetTexture = now.t; Take();
             }
             finally
             {
