@@ -51,12 +51,12 @@ namespace SpireTest
             public void Tick(Vector3 hand, Vector3 middle, Vector3 first, Vector3 little, float open, bool casts, float dt)
             {
                 // measured on the resting body, laid over the turned one
-                var f = (middle - hand).normalized; var u = first - little; u = (u - f * Vector3.Dot(u, f)).normalized; var q = Vector3.Cross(u, f); if (q.y > 0) q = -q; at = (middle - hand) * .80f + q * .043f + u * .02f; way = Quaternion.LookRotation(u, q); T += dt; float o = Mathf.Clamp(open, 0, 1.12f), v = dt > 0 ? Mathf.Abs(o - was) / dt : 0; was = o;
+                Grip(hand, middle, first, little); T += dt; float o = Mathf.Clamp(open, 0, 1.12f), v = dt > 0 ? Mathf.Abs(o - was) / dt : 0; was = o;
                 gust += ((casts ? .9f : o > .3f ? .35f : 0) + v * .25f - gust) * (1 - Mathf.Exp(-7 * dt)); leaf += gust * dt; stone += (Mathf.Clamp01((o - .55f) * 2.5f) - stone) * (1 - Mathf.Exp(-12 * dt)); float ph = .035f + o * 1.02f, e = ph - Mathf.PI / 2; const float D = .028f; Put(0, 0, 0, 0, 0, 0); Put(1, -e, -D, 0, -D, 0); Put(2, e, D, 0, D, 0);
                 for (int i = 0; i < 4; i++) { float a = leaf * .55f + i * .23f, x = a % 1, g = Mathf.Clamp01(x * 2.6f - i % 2 * .3f), t = g * g * (3 - 2 * g), flip = (int)a % 2 == 1 ? 1 - t : t, lim = (ph - .10f - .05f * (i % 2)) * Mathf.Min(1, o * 1.3f + .02f); Put(3 + i, lim * (1 - 2 * flip) - Mathf.PI / 2, 0, .012f, 0, .012f); }
                 float k = Mathf.Max(.001f, stone); Put(7, T * 1.8f, 0, .17f, 0, .10f + .09f * k, k, Mathf.Sin(T * 2.7f) * .012f + .02f * k);
             }
-            Vector3 at; Quaternion way; public void Lay(Vector3 hand, Quaternion turn, float size) { me.localPosition = (hand + turn * at) * size; me.localRotation = turn * way; me.localScale = new Vector3(size, size, size); }
+            Vector3 at; Quaternion way; public void Grip(Vector3 hand, Vector3 middle, Vector3 first, Vector3 little) { var f = (middle - hand).normalized; var u = first - little; u = (u - f * Vector3.Dot(u, f)).normalized; var q = Vector3.Cross(u, f); if (q.y > 0) q = -q; at = (middle - hand) * .80f + q * .043f + u * .02f; way = Quaternion.LookRotation(u, q); } public void Held(Vector3 hand, Quaternion turn, out Vector3 p, out Quaternion q) { p = hand + turn * at; q = turn * way; } public void Put(Vector3 p, Quaternion q, float size) { me.localPosition = p * size; me.localRotation = q; me.localScale = new Vector3(size, size, size); } public void Lay(Vector3 hand, Quaternion turn, float size) { me.localPosition = (hand + turn * at) * size; me.localRotation = turn * way; me.localScale = new Vector3(size, size, size); }
         }
     }
 }

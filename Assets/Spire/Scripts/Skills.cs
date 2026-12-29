@@ -12,6 +12,8 @@ namespace SpireTest
         static void At(float t, Action f) { E.Add(new KeyValuePair<float, Action>(t, f)); }
         static void L(float t, Action f) { Fight.Later(t, f); }
         static Vector3 Dir(float a, float r) { return new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r); }
+        // where the Warlock's beams begin: in the palm that casts
+        static Vector3 Palm(Hero p) { var h = p.rig != null && p.rig.man != null ? p.rig.man.Find("RightMiddleProximal") : null; return h ? h.position : p.Chest + p.Fwd * .5f; }
         static float YawTo(Foe f) { return Mathf.Atan2(f.pos.x - P.pos.x, f.pos.z - P.pos.z); }
         static float R(float a, float b) { return UnityEngine.Random.Range(a, b); }
         static void Boom(float v = .8f) { Sfx.Play("boom", v); Fight.Shake(v); }
@@ -46,6 +48,7 @@ namespace SpireTest
         public static Ev Events(Hero p, string m)
         {
             P = p; E = new Ev(); Color c; Foe tg = p.target;
+            if (WarlockWays.Events(p, m, E)) return E; // Abel: the Warlock's Fiendcaller and Hexer (WarlockWays.cs)
             switch (m)
             {
                 // ---------------- Two Hander: Vanguard ----------------
@@ -101,12 +104,12 @@ namespace SpireTest
                 // ---------------- Warlock: Voidcaster ----------------
                 case "x1": At(.22f, () => Bolt(14, Fx.Hex, 15, 0, 0, 1.2f, 1.4f)); break; case "x2": At(.18f, () => { Bolt(14, Fx.Hex, 15, .22f, 0, 1.2f, 1.4f); Bolt(14, Fx.Hex, 15, -.22f, 0, 1.2f, 1.4f); }); break; case "xA": At(.16f, () => Bolt(12, Fx.Hex, 17, 0, 3.4f)); break;
                 case "xLA": { var at = p.Aim(out tg, 10); At(.3f, () => { var q = tg != null && tg.Hittable ? tg.pos : at; Up(q, .8f, 6, Fx.Hex); p.Around(q, 1.7f, 16, 1, 9.3f, true); }); } break;
-                case "xk0": for (int i = 0; i < 9; i++) At(.22f + i * .12f, () => { var f = p.target != null && p.target.Hittable ? p.target : Fight.Near(p.pos, 14, p.a, 1.5f); if (f == null) return; p.target = f; p.a = YawTo(f); Fx.Beam(() => p.Chest + p.Fwd * .5f, () => f.Chest, Fx.Hex, .16f, .13f); p.Strike(f, 8, p.a, -1.5f, 0, false); p.HealQuiet(2.6f); }); break;
+                case "xk0": for (int i = 0; i < 9; i++) At(.22f + i * .12f, () => { var f = p.target != null && p.target.Hittable ? p.target : Fight.Near(p.pos, 14, p.a, 1.5f); if (f == null) return; p.target = f; p.a = YawTo(f); Fx.Beam(() => Palm(p), () => f.Chest, Fx.Hex, .16f, .13f); p.Strike(f, 8, p.a, -1.5f, 0, false); p.HealQuiet(2.6f); }); break;
                 case "xk1": { var at = p.Aim(); At(.12f, () => Fx.Add(.78f, k => Fx.Ring(at + Vector3.up * .07f, 0, 3.2f * p.mR * k, Fx.Hex, .1f, .6f))); At(.9f, () => { Fx.Shock(at, 4, Fx.Hex); p.Ground(at, 3.2f, 5, .45f, Fx.Hex, z => p.Each(z.p, z.r, f => p.Strike(f, 7, Mathf.Atan2(z.p.x - f.pos.x, z.p.z - f.pos.z), 1.2f, 0, false)), null, 1.5f); }); } break;
                 case "xk2": At(.4f, () => { Fight.petT = 12 * p.mL; Fight.petCool = .4f; Ring(3, Fx.Hex); Fx.Burst(p.Chest, 40, Fx.Hex, 7); Sfx.Play("roar", .6f); }); break;
                 case "xT3": At(.28f, () => { var f = p.Mark(); if (f != null) Plague(f, 6 * p.mL); }); break;
                 case "xT4": At(.06f, () => { var f = p.Mark(11 * p.mR, 1.6f); if (f != null) { p.Hop(f.pos - Dir(f.a, f.r + 1.1f)); p.a = YawTo(f); } else p.Hop(p.Front(5)); Fx.Burst(p.Chest, 16, Fx.Hex, 4); }); At(.24f, () => { p.Fanned(2.9f, 2.4f, 34, 6, 2, true, p.X ? 1 : 0); Fx.Sweep(p.pos + Vector3.up, p.a, 2.9f, 2.4f, .4f, Fx.Hex, .3f); }); break;
-                case "xT5": At(.26f, () => { var F = new List<Foe>(); var f0 = p.Mark(12); if (f0 != null) F.Add(f0); if (p.X) foreach (var o in Fight.Foes) if (o.Hittable && F.Count < 2 && !F.Contains(o) && (o.pos - p.pos).magnitude < 9) F.Add(o); foreach (var f in F) { var g = f; for (int i = 0; i < 4 * p.mL / .2f; i++) { int j = i; L(i * .2f, () => { if (!g.Hittable || (g.pos - p.pos).magnitude > 9.5f * p.mR) return; Fx.Beam(() => p.Chest, () => g.Chest, Fx.Hex, .24f, .08f); if (j % 2 > 0) { p.Strike(g, 6.5f, p.a, -1, 0, false); p.HealQuiet(2); } }); } } }); break;
+                case "xT5": At(.26f, () => { var F = new List<Foe>(); var f0 = p.Mark(12); if (f0 != null) F.Add(f0); if (p.X) foreach (var o in Fight.Foes) if (o.Hittable && F.Count < 2 && !F.Contains(o) && (o.pos - p.pos).magnitude < 9) F.Add(o); foreach (var f in F) { var g = f; for (int i = 0; i < 4 * p.mL / .2f; i++) { int j = i; L(i * .2f, () => { if (!g.Hittable || (g.pos - p.pos).magnitude > 9.5f * p.mR) return; Fx.Beam(() => Palm(p), () => g.Chest, Fx.Hex, .24f, .08f); if (j % 2 > 0) { p.Strike(g, 6.5f, p.a, -1, 0, false); p.HealQuiet(2); } }); } } }); break;
                 case "xT6": { var at = p.Aim(); At(.08f, () => Fx.Add(.54f, k => Fx.Ring(at + Vector3.up * .07f, 2.4f * p.mR - .1f, 2.4f * p.mR, Fx.Hex, .9f, .9f))); At(.62f, () => { Up(at, 2 * p.mR, 14, Fx.Hex); Boom(); if (p.Around(at, 2.5f, 50, 1, 2.2f, true, p.X ? 1.2f : 0) > 0) p.Heal(10); }); } break;
                 case "xT7": At(.36f, () => { Sfx.Play("roar"); Ring(6, Fx.Hex); Fight.Shake(.7f); p.Around(p.pos, 5, 15, 15, 1, true, .9f); p.Each(p.pos, 9, f => f.Slow(.45f, 3)); }); break;
                 case "xT8": At(.2f, () => { p.AddBuff("mirror", 5, 1, 1, .7f, 1, 0, 0, p.X ? 1 : .6f); Fx.Burst(p.Chest, 24, new Color(.9f, .15f, .25f), 4); Hud.Note("Blood mirror", 1); }); break;

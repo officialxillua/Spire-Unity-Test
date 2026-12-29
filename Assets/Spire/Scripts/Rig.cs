@@ -84,7 +84,7 @@ namespace SpireTest
             try { if (man == null) man = new Figure(who, root); else man.Wear(who); Lean.Lap(""); man.Dress(gown); man.held = man.walk != null; } catch (System.IO.FileNotFoundException e) { Debug.LogException(e); man = null; return false; }
             Ends(); return true;
         }
-        void Ends() { Lean.Lap("helmet"); foreach (var r in worn) looks.Remove(r); worn.Clear(); worn.AddRange(man.Renderers); looks.AddRange(worn); if (lit) foreach (var r in worn) r.SetPropertyBlock(block); Measure(); Lean.Lap("measure"); drawn = false; }
+        void Ends() { Lean.Lap("helmet"); foreach (var r in worn) looks.Remove(r); worn.Clear(); worn.AddRange(man.Renderers); looks.AddRange(worn); if (lit) foreach (var r in worn) r.SetPropertyBlock(block); Measure(); Lean.Lap("measure"); drawn = false; belt = null; if (!armed && tome != null) tome.skin.enabled = true; }
         /// the same, but in small steps, one of them for each picture, so that the game never stops for it. Until then nobody is to be seen: Fitting says so and does the next step
         int stage; PersonLook soonWho; string soonGown; Garb.Plan soonDye; static int soonAt = -1;
         public void WearSoon(string cls, bool fem, Look l, Garb.Plan dye = null)
@@ -144,7 +144,7 @@ namespace SpireTest
                 if (free > 0) { int q = cla[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = arm[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = fore[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = hand[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); } f.Chain(arm[i]); f.Chain(fore[i]); f.Chain(hand[i]); b[w].position = root.TransformPoint((at[hand[i]] + rot[hand[i]] * palm[i]) * S); f.walk.Hold(1 - i, armed && arms.Count > 0 ? i == 0 || !freeLeft ? 1 : .85f : Air ? .5f : .38f, dt);
             }
             for (int i = 1; i < n; i++) if (f.walk.IsFinger(i)) { rot[i] = rot[f.body.up[i]] * f.walk.Bend(i); f.Chain(i); }
-            Rolled(dt); Strike(dt); Shape();
+            Rolled(dt); Strike(dt); if (tome != null) Hang(dt); Shape();
             if (tome != null) Leaf(dt);
             // hair keeps its own place in the world while the body moves on
             if (f.hair != null) { var v = atWas - root.position; if (!drawn || v.magnitude > 1.2f) f.hair.fresh = true; else f.hair.Carry(back * rootWas, back * v / S); } drawn = true; atWas = root.position; rootWas = root.rotation; f.Pose(dt, clock); Free = Steps = Side = false; Up = UpV = 0; Blow = null;
@@ -172,17 +172,26 @@ namespace SpireTest
         public bool Fitting() { if (stage > 0) Next(); return stage > 0; }
         public Look Wearing { get { return look; } }
         // in town the weapon is put away
-        public void Armed(bool on) { if (on == armed) return; armed = on; foreach (var r in arms) if (r) r.enabled = on; }
+        public void Armed(bool on) { if (on == armed) return; armed = on; foreach (var r in arms) if (r) r.enabled = Seen(r); }
         /// what he carries: the codes of the weapon and of the other hand in the bag (0: the plain one of his class). Arms.cs has the models
         int blade, off; List<Part> plain; Arms.Tome tome;
         public void WearArms(List<Part> parts)
         {
             plain = parts; foreach (var r in arms) { looks.Remove(r); if (r) Object.Destroy(r.gameObject); } arms.Clear(); tome = null; flung = false; int n = looks.Count, rank = 0, second = 0; if (blade == 0 && root.name == "duelist") blade = Gear.Code(7, 1 + Random.Range(0, 7)); var set = cls == null ? null : Arms.Find(Arms.Model(cls, blade, out rank)); if (rank > 0) Arms.Model(cls, off == 0 ? blade : off, out second);
             if (set == null) Wear(parts); else foreach (var p in set.bits) { var look = Arms.Look(set.paint, p.bone == 6 && cls == "shield" || p.bone == 15 && cls == "cleric" ? second : rank); if (p.soft) { tome = new Arms.Tome(p, root, look); looks.Add(tome.skin); continue; } var g = Geo.Put(p.mesh, b[p.bone], Vector3.zero); var q = g.GetComponent<Renderer>(); q.sharedMaterial = look; looks.Add(q); }
-            for (int i = n; i < looks.Count; i++) { arms.Add(looks[i]); looks[i].enabled = armed; if (lit) looks[i].SetPropertyBlock(block); }
+            for (int i = n; i < looks.Count; i++) { arms.Add(looks[i]); looks[i].enabled = Seen(looks[i]); if (lit) looks[i].SetPropertyBlock(block); }
         }
         public void Rearm(int weapon, int other) { if (plain == null || weapon == blade && other == off) return; blade = weapon; off = other; WearArms(plain); }
-        void Leaf(float dt) { var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); tome.Lay(f.at[h], f.rot[h], f.size); }
+        void Leaf(float dt) { var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
+        // put away, the book of the Warlock hangs at the hip (PeopleBelt.cs): it is never out of sight, as other weapons are
+        Belt belt; bool Seen(Renderer r) { return armed || tome != null && man != null && r == tome.skin; }
+        void Hang(float dt)
+        {
+            var f = man; int h = hand[1]; if (belt == null) { belt = new Belt(f); var v = f.Places; var w = f.wear; for (int i = 0; i < v.Length; i += 3) if (w == null || !w.d.hid[i]) belt.Near(v[i], f.body.W[i].boneIndex0); if (w != null) for (int i = 0; i < w.d.nw; i += 3) belt.Near(w.at[i], w.d.W[w.d.rep[i]].boneIndex0); belt.Fitted(); }
+            var d = root.position - atWas; d.y = 0; bool idle = !armed && drawn && !Air && Up <= .02f && !f.walk.Rolling && d.magnitude < .35f * dt && (Free || !Busy && Eased()); Vector3 p; Quaternion q; tome.Grip(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")]); tome.Held(f.at[h], f.rot[h], out p, out q); belt.Step(armed, idle, p, q, dt); if (fighter != null && struck <= 0) fighter.Seen();
+        }
+        // does the pose only say that somebody stands at ease? Other players' figures know it no other way
+        bool Eased() { if (way == null || !way.ok) return false; var e = way.Ease(clock); for (int i = 10; i < 26; i++) if (Mathf.Abs(cur[i] - e[i]) > .42f) return false; return true; }
         // where the weapon begins and ends, for the light it leaves behind
         public void Edge(int which, out Vector3 a, out Vector3 z)
         {
@@ -226,7 +235,7 @@ namespace SpireTest
         }
 
         public void Flash(Color c, float a) { if (a <= 0 && !lit) return; lit = a > 0; block.SetColor(Mats.Flash, new Color(c.r, c.g, c.b, a)); foreach (var r in looks) if (r) r.SetPropertyBlock(block); }
-        bool lit; public void Show(bool on) { foreach (var r in looks) if (r) r.enabled = on && (armed || !arms.Contains(r)); }
+        bool lit; public void Show(bool on) { foreach (var r in looks) if (r) r.enabled = on && (Seen(r) || !arms.Contains(r)); }
         public void Destroy() { if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
 
         float Leg(int i) { return ((thigh + .01f) * Mathf.Cos(cur[i]) + shin * Mathf.Cos(cur[i] + cur[i + 3])) * Mathf.Cos(cur[i + 2]); }
