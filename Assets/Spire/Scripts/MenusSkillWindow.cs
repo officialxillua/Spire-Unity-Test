@@ -38,7 +38,7 @@ namespace SpireTest
 #if UNITY_EDITOR
             return DevTree.Pic(m);
 #else
-            int k = Array.FindIndex(P.c.skills, s => s.move == m); return k >= 0 ? Mx.Skill(Game.I.classI, k) : null;
+            int k = Array.FindIndex(P.c.skills, s => s.move == m); return k >= 0 ? WarlockWays.PetPic(m) ?? Mx.Skill(Game.I.classI, k) : null;
 #endif
         }
         static int PetNo(string m) { int k; return m.StartsWith("pet:") && int.TryParse(m.Substring(4), out k) && k >= 0 && k < WarlockWays.Pets.Length ? k : -1; }

@@ -137,7 +137,9 @@ namespace SpireTest
         static readonly Dictionary<string, Texture2D> pics = new Dictionary<string, Texture2D>(); static readonly Dictionary<int, Texture2D> old = new Dictionary<int, Texture2D>(); static bool shown; static Texture2D sheet;
         static int Row { get { return Array.FindIndex(DB.Classes, c => c.id == cls); } }
         static Texture2D Own(int i) { Texture2D t; int k = Row * 14 + i; if (old.TryGetValue(k, out t) && t) return t; return Mx.Skill(Row, i); }
-        public static Texture2D Pic(string move)
+        public static Texture2D Pic(string move) { return WarlockWays.PetPic(move) ?? Plain_(move); }
+        // as it is without a pet: what lies in the key bar (Paint) must not keep the picture of a pet that has gone
+        static Texture2D Plain_(string move)
         {
             Texture2D t; if (pics.TryGetValue(move, out t) && t) return t; if (E != null && E.pic != null && (t = E.pic(move))) return pics[move] = t; for (int i = 0; i < plain.skills.Length; i++) if (plain.skills[i].move == move) return Own(i);
             for (int w = 1; w < 3; w++) { var W = Ways.Of(cls, w); if (W == null) continue; foreach (var s in W.skills) if (s.move == move) { if (!sheet) { var a = Resources.Load<TextAsset>("SpireMenus/wayicons"); if (!a) return Texture2D.whiteTexture; sheet = new Texture2D(2, 2, TextureFormat.RGBA32, false, Mx.Linear); sheet.LoadImage(a.bytes, false); } int x = s.pic % 16 * 96, y = sheet.height - (s.pic / 16 + 1) * 96; if (y < 0 || x + 96 > sheet.width) return Texture2D.whiteTexture; t = new Texture2D(96, 96, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; t.SetPixels(sheet.GetPixels(x, y, 96, 96)); t.Apply(true, true); return pics[move] = t; } }
@@ -147,7 +149,7 @@ namespace SpireTest
         {
             var f = typeof(Mx).GetField("cut", BindingFlags.Static | BindingFlags.NonPublic); var cut = f != null ? f.GetValue(null) as Dictionary<int, Texture2D> : null; if (cut == null || plain == null) return; int r = Row * 14;
             if (!on) { foreach (var q in old) cut[q.Key] = q.Value; old.Clear(); return; } if (!Looks.Icons) { shown = false; return; }
-            for (int i = 0; i < 10; i++) { if (!old.ContainsKey(r + i)) old[r + i] = Mx.Skill(Row, i); } var K = Now; for (int i = 0; i < 10; i++) cut[r + i] = K[i] != "" ? Pic(K[i]) : old[r + i];
+            for (int i = 0; i < 10; i++) { if (!old.ContainsKey(r + i)) old[r + i] = Mx.Skill(Row, i); } var K = Now; for (int i = 0; i < 10; i++) cut[r + i] = K[i] != "" ? Plain_(K[i]) : old[r + i];
         }
 
         // ---- the hand that does it ----

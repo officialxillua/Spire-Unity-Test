@@ -1,12 +1,12 @@
 // The Warlock reads from the book. As long as it is drawn it lies open on the left hand: the thumb in the fold, the fingers behind the spine and the right cover, before the chest and turned to the face.
-// Standing ready, the eyes go down to the page and up again, a finger or the stone follows a line, and a leaf turns. A spell first takes the look from the page to the enemy, and the leaves turn by themselves.
+// Standing ready, the eyes go down to the page and up again, a finger or the stone follows a line, and now and then the right hand turns a page (PeoplePages.cs). A spell first takes the look from the page to the enemy, and the leaves turn by themselves.
 // Running and in the air the book is held closer, in a dodge it is pressed shut to the chest, and against a blow it is held up like a shield.
-// This is laid over the finished pose at the end of a picture (Rig.Drive), in the space of the figure as Unity sees it: the left is at -x. It touches nothing but the left arm, the head, and the right arm while a finger reads.
+// This is laid over the finished pose at the end of a picture (Rig.Drive), in the space of the figure as Unity sees it: the left is at -x. It touches nothing but the left arm, the head, and the right arm while a finger reads or turns a page.
 using UnityEngine;
 
 namespace SpireTest
 {
-    public class Reading
+    public partial class Reading
     {
         /// the switch: open book or, as before, a book that opens only for a spell. On in the editor, off in a build for players until it has been agreed on
         public static bool Open = Dev.Allowed;
@@ -17,7 +17,7 @@ namespace SpireTest
         struct Hold { public Vector3 at, look, top; public float open, eye; public Hold(float x, float y, float z, float lx, float ly, float lz, float tx, float ty, float tz, float open, float eye) { at = new Vector3(x, y, z); look = new Vector3(lx, ly, lz); top = new Vector3(tx, ty, tz); this.open = open; this.eye = eye; } }
         static readonly Hold Reads = new Hold(-.065f, -.055f, .38f, 0, .85f, -.55f, .10f, .5f, 1, 1, .62f), Walks = new Hold(-.230f, -.065f, .34f, 0, .85f, -.55f, .12f, .4f, 1, .95f, .6f), Runs = new Hold(-.215f, -.11f, .31f, .05f, .75f, -.60f, .18f, .55f, 1, .86f, .5f), Sprints = new Hold(-.160f, -.17f, .29f, .10f, 1, -.35f, .45f, .40f, .75f, .34f, 0),
             Tucks = new Hold(-.240f, -.24f, .20f, .12f, 1, -.15f, .25f, 0, 1, .04f, 0), Flies = new Hold(-.200f, -.07f, .33f, 0, .80f, -.55f, .10f, .4f, 1, .88f, .5f), Hurts = new Hold(-.130f, -.13f, .28f, .10f, .85f, -.50f, .45f, .3f, .85f, .55f, 0), Guards = new Hold(-.190f, .13f, .33f, 0, .42f, -1, 0, 1, .1f, 1, 0), Casts = new Hold(-.235f, -.065f, .33f, 0, .88f, -.50f, -.02f, .5f, 1, 1, .60f), Wide = new Hold(-.36f, -.035f, .20f, .1f, .85f, -.45f, -.25f, .65f, .8f, 1, .5f);
-        Hold now = Reads; float open, openV, w, eyes, trace, still, page, stoneK; string was; float wasT; Vector3 aside, stone = new Vector3(0, .10f, 0); bool begun, turnedOne; float yaw, pace, front = .165f; Quaternion level = Quaternion.identity, held_; bool holds, bent; float side_; Vector3 elbow_;
+        Hold now = Reads; float open, openV, w, eyes, trace, still, page, stoneK; string was; float wasT; Vector3 aside, stone = new Vector3(0, .10f, 0); bool begun; float yaw, pace, front = .165f; Quaternion level = Quaternion.identity, held_; bool holds, bent; float side_; Vector3 elbow_;
         /// where the book lies, how far it is open, and the stone over it
         public Vector3 at; public Quaternion rot = Quaternion.identity; public float Opened { get { return open; } } public float Weight { get { return w; } }
 
@@ -46,47 +46,48 @@ namespace SpireTest
         /// one picture. on: how far the book is at the hip (0: in the hand)
         public void Step(Doing d, Vector3 hip, Quaternion hipTurn, float on, Arms.Tome tome, float dt)
         {
-            if (!begun) { begun = true; w = Open && d.armed ? 1 : 0; open = w; } float to = Open ? 1 - on : 0; w = Open || dt <= 0 ? to : Mathf.MoveTowards(w, 0, dt / .3f); if (w <= 0) { open = 0; openV = 0; trace = eyes = still = 0; was = null; aside = Vector3.zero; holds = bent = false; side_ = 0; return; }
+            if (!begun) { begun = true; w = Open && d.armed ? 1 : 0; open = w; } float to = Open ? 1 - on : 0; w = Open || dt <= 0 ? to : Mathf.MoveTowards(w, 0, dt / .3f); if (w <= 0) { open = 0; openV = 0; trace = eyes = still = 0; was = null; aside = Vector3.zero; holds = bent = false; side_ = 0; if (kind >= 0) { tome.Free(false); Done(); } return; }
             // ---- which hold
-            pace = d.casts || dt <= 0 ? 0 : Near(pace, d.speed, 16, dt); d.speed = pace;
+            float raw = d.speed; pace = d.casts || dt <= 0 ? 0 : Near(pace, d.speed, 16, dt); d.speed = pace;
             var U = f.rot[upper]; var spine = U * Vector3.up; bool lies = spine.y < .45f, sprint = d.speed > 6.2f, run = d.speed > 2.9f, walk = d.speed > .3f; bool wide = d.casts && (d.spell == "xT7" && d.t > .10f && d.t < .70f || d.spell == "xT6" && d.t < .55f || d.spell == "xk1" && d.t > .60f && d.t < 1.20f || d.spell == "xT9" && d.t > .34f && d.t < .92f);
             var h = !d.armed ? Tucks : d.casts ? wide ? Wide : Casts : d.tuck || lies ? Tucks : d.hurt ? Hurts : d.guard ? Guards : d.air ? Flies : sprint ? Sprints : run ? Runs : walk ? Walks : Reads; float r = d.tuck ? 24 : d.casts ? 15 : d.guard || d.hurt ? 20 : 8.5f; { float k = dt > 0 ? 1 - Mathf.Exp(-r * dt) : 1; now.at += (h.at - now.at) * k; now.look += (h.look - now.look) * k; now.top += (h.top - now.top) * k; now.eye += (h.eye - now.eye) * k; now.open += (h.open - now.open) * k; }
             // it swings open once it has come to the hand, with a little life in it
             { float want = d.armed && on < .55f ? now.open : 0; wish = want; if (outK < .7f && open > .7f && w > .99f) want = Mathf.Max(want, .76f); /* first the thumb slips out, then it shuts */ float q = want > open ? 17 : 24; int c = Mathf.Max(1, Mathf.CeilToInt(dt / .008f)); for (int i = 0; i < c; i++) { float e = dt / c; openV += ((want - open) * q * q - 2 * (want > open ? .74f : .95f) * q * openV) * e; open += openV * e; } if (open < 0) { open = 0; openV = 0; } if (open > 1.08f) open = 1.08f; }
             // ---- reading: the page, then a look ahead, and again. A spell calls the look to the enemy, a long one lets it touch the page once more
-            bool fresh = d.casts && (d.spell != was || d.t < wasT - .02f); if (fresh) { tome.Turn(d.hit > .35f ? 3 : 1, d.hit > .35f ? .30f : .26f); still = 0; } was = d.casts ? d.spell : null; wasT = d.t; still = d.ready || walk && !run ? still + dt : 0;
-            float see = 0, finger = 0; const float Round = 8.4f; float u = Mathf.Repeat(still - .30f, Round); int round = Mathf.FloorToInt((still - .30f) / Round); if (d.ready && still > .30f) { see = Sm(0, .45f, u) * (1 - Sm(5.6f, 6.0f, u)); if (round % 2 == 0) finger = Sm(.9f, 1.5f, u) * (1 - Sm(4.4f, 5.0f, u)); if (u > 5.0f && !turnedOne) { turnedOne = true; tome.Turn(1, .55f); } if (u < 1) turnedOne = false; }
+            bool fresh = d.casts && (d.spell != was || d.t < wasT - .02f); if (fresh) { tome.Turn(d.hit > .35f ? 3 : 1, d.hit > .35f ? .30f : .26f); still = 0; } was = d.casts ? d.spell : null; wasT = d.t; still = d.ready || walk && !run ? still + dt : 0; Pages(d, fresh, on, raw, walk, run, tome, dt);
+            float see = 0, finger = 0; const float Round = 8.4f; float u = Mathf.Repeat(still - .30f, Round); int round = Mathf.FloorToInt((still - .30f) / Round); if (d.ready && still > .30f) { see = Sm(0, .45f, u) * (1 - Sm(5.6f, 6.0f, u)); if (round % 2 == 0) finger = Sm(.9f, 1.5f, u) * (1 - Sm(4.4f, 5.0f, u)); }
             else if (walk && !run && still > .4f && !d.casts) see = .8f * Sm(.6f, 1.0f, u) * (1 - Sm(2.6f, 3.1f, u)) + .8f * Sm(4.8f, 5.2f, u) * (1 - Sm(6.4f, 6.9f, u));
             else if (d.casts && d.spell != "x3" && d.hit > .24f) see = .85f * (1 - Sm(.30f * d.hit, .62f * d.hit, d.t));
-            if (d.casts && d.spell == "x3") see = 0; see *= w; eyes = d.casts ? Mathf.MoveTowards(eyes, see, dt * 9) : Near(eyes, see, 9, dt); trace = d.casts || !d.ready ? Mathf.MoveTowards(trace, 0, dt / .10f) : Near(trace, finger * w, 9, dt);
+            if (d.casts && d.spell == "x3") see = 0; if (kind >= 0) finger = 0; see = Mathf.Max(see, Watching) * w; eyes = d.casts ? Mathf.MoveTowards(eyes, see, dt * 9) : Near(eyes, see, 9, dt); trace = d.casts || !d.ready ? Mathf.MoveTowards(trace, 0, dt / .10f) : Near(trace, finger * w, 9, dt);
             // where on the page: seven lines on the right one, one after the other
             if (d.ready || walk && !run) page = Mathf.Repeat(page + dt / 1.05f, 7); int line = (int)page; float inLine = page - line, x = Mathf.Lerp(.022f, .112f, Sm(0, .80f, inLine)); if (inLine > .80f) x = Mathf.Lerp(.112f, .022f, Sm(.80f, 1, inLine)); float z = .088f - .030f * (line + Sm(.80f, 1, inLine)); var spot = OnPage(x, .004f, z);
 
             // ---- the place: before the chest, level as long as the figure is upright
-            var fw = U * Vector3.forward; float tip = Sm(.80f, .45f, spine.y); yaw = Mathf.Atan2(fw.x, fw.z) * .85f; var flat = About(Vector3.up, yaw); level = Quaternion.Slerp(flat, U, Mathf.Max(tip, .15f)); var C = f.at[upper]; float bob = Mathf.Sin(still * 1.7f) * .004f; var c0 = C + level * (now.at + new Vector3(0, bob, 0));
+            var fw = U * Vector3.forward; float tip = Sm(.80f, .45f, spine.y); yaw = Mathf.Atan2(fw.x, fw.z) * .85f; var flat = About(Vector3.up, yaw); level = Quaternion.Slerp(flat, U, Mathf.Max(tip, .15f)); var C = f.at[upper]; float bob = Mathf.Sin(still * 1.7f) * .004f; offK = Near(offK, Leafs ? 1 : 0, 9, dt); var c0 = C + level * (now.at + new Vector3(0, bob, 0) + Off * offK);
             // Blood mirror: the book lies under the hand that is held over it
             float mirror = d.casts && d.spell == "xT8" ? Sm(.04f, .17f, d.t) * (1 - Sm(.46f, .68f, d.t)) : 0; if (mirror > 0) { var p = f.at[hand[0]] + f.rot[hand[0]] * ((f.J[mid[0]] - f.J[hand[0]]) * .85f); c0 = Vector3.Lerp(c0, p + f.rot[hand[0]] * rpalm * .178f + level * new Vector3(0, 0, .02f), mirror); }
             var eye = f.at[head] + f.rot[head] * new Vector3(0, .085f, .09f); var L = Nrm(level * Nrm(now.look)); L = Nrm(L * (1 - now.eye * (1 - tip)) + Nrm(eye - c0) * (now.eye * (1 - tip))); if (mirror > 0) L = Nrm(Vector3.Lerp(L, f.rot[hand[0]] * rpalm * -1, mirror * .5f)); var T = level * Nrm(now.top); T = Nrm(T - L * Vector3.Dot(T, L)); var Q = Quaternion.LookRotation(T, L);
             // it never whirls about in the hand
             { var q = Quaternion.Inverse(level) * Q; if (holds && dt > 0) { float an = Quaternion.Angle(held_, q), most = (d.tuck || lies ? 1600 : 780) * dt; if (an > most) q = Quaternion.Slerp(held_, q, most / an); } held_ = q; holds = true; Q = level * q; }
-            c0 += Clear(c0, Q, d.casts || d.guard ? .9f : 1 - trace, dt); if (c0.y < .22f) c0.y = .22f;
+            c0 += Clear(c0, Q, d.casts || d.guard ? .9f : 1 - Mathf.Max(trace, pageK), dt); if (c0.y < .22f) c0.y = .22f;
 
             // ---- the left arm
             var R = Q * rest; var wrist = c0 - R * inHand; Limb(1, wrist, R, w, level * new Vector3(-.55f, -.85f, -.30f), .55f); var hq = f.rot[hand[1]]; elbow_ = Quaternion.Inverse(U) * (f.at[fore[1]] - f.at[arm[1]]); bent = true; // where the elbow is now, for the next picture
-            Fingers(hq, tome.Turns, tome.Each * .24f, dt); var held = f.at[hand[1]] + hq * inHand; var turned = hq * Quaternion.Inverse(rest); at = Vector3.Lerp(held, hip, on);
+            Fingers(hq, tome.Turns || Coming, Coming || tome.ByHand ? .11f : tome.Each * .24f, dt); var held = f.at[hand[1]] + hq * inHand; var turned = hq * Quaternion.Inverse(rest); at = Vector3.Lerp(held, hip, on);
 rot = Way(turned, hipTurn, on);
 
             // ---- the head
-            if (eyes > .002f) { var to_ = held + turned * new Vector3(Mathf.Lerp(0, spot.x, .5f), .03f, .02f + spot.z * .3f); var H = f.rot[head]; var e0 = f.at[head] + H * new Vector3(0, .085f, .09f); var g = Quaternion.Inverse(U) * Nrm(to_ - e0); var g0 = Quaternion.Inverse(U) * (H * Vector3.forward); float p1 = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(-g.y, -1, 1)) * .80f, -.4f, .80f), y1 = Mathf.Clamp(Mathf.Atan2(g.x, g.z) * .75f, -.75f, .75f); var want = U * (About(Vector3.up, y1) * About(Vector3.right, p1)); f.rot[neck] = Quaternion.Slerp(f.rot[neck], Quaternion.Slerp(U, want, .45f), eyes); f.Chain(head); f.rot[head] = Quaternion.Slerp(H, want, eyes); }
+            if (eyes > .002f) { gazeK = Near(gazeK, Watching > .01f ? 1 : 0, 8, dt); if (kind >= 0) gaze = new Vector3(touch.x * .7f, .03f + touch.y * .2f, .03f); var to_ = held + turned * Vector3.Lerp(new Vector3(Mathf.Lerp(0, spot.x, .5f), .03f, .02f + spot.z * .3f), gaze, gazeK); var H = f.rot[head]; var e0 = f.at[head] + H * new Vector3(0, .085f, .09f); var g = Quaternion.Inverse(U) * Nrm(to_ - e0); var g0 = Quaternion.Inverse(U) * (H * Vector3.forward); float p1 = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(-g.y, -1, 1)) * .80f, -.4f, .80f), y1 = Mathf.Clamp(Mathf.Atan2(g.x, g.z) * .75f, -.75f, .75f); var want = U * (About(Vector3.up, y1) * About(Vector3.right, p1)); f.rot[neck] = Quaternion.Slerp(f.rot[neck], Quaternion.Slerp(U, want, .45f), eyes); f.Chain(head); f.rot[head] = Quaternion.Slerp(H, want, eyes); }
 
-            // ---- the finger that reads, or the stone
+            // ---- the stone and the leaves, then the finger that reads or turns the page
+            { float busy = d.casts ? 1 : 0, low = (1 - busy) * (1 - trace) * eyes; var goal = Vector3.Lerp(new Vector3(0, .085f, .115f), OnPage(x, .030f, z), low); if (Paging && !d.casts) goal = new Vector3(0, .10f, .185f); /* out of the way of the leaf */ if (d.casts) goal = new Vector3(0, .17f + .02f * Mathf.Sin(d.t * 9), .02f); stone += (goal - stone) * (1 - Mathf.Exp(-(d.casts ? 12 : 14) * dt)); stoneK = Near(stoneK, open < .45f ? 0 : d.casts ? 1 : .55f, 10, dt); }
+            tome.Read(open, stone, stoneK, dt);
             if (trace > .002f)
             {
                 var P = held + turned * OnPage(x, .031f + .07f * (1 - trace), z); Vector3 pn = turned * Vector3.up, up = turned * Vector3.forward, right = turned * Vector3.right; var tipWay = Nrm(up * .55f - right * .45f - pn * 1.15f); var pal = Nrm(-pn * .55f - right * .75f); pal = Nrm(pal - tipWay * Vector3.Dot(pal, tipWay)); var RR = Quaternion.LookRotation(tipWay, pal) * rrest;
                 var J = f.J; var end = J[index[2]] + Nrm(J[index[2]] - J[index[1]]) * .026f - J[hand[0]]; Limb(0, P - RR * end, RR, trace, level * new Vector3(.75f, -.75f, -.25f), .35f); foreach (int i in tail[0]) { bool on_ = i == index[0] || i == index[1] || i == index[2]; bool th = side[i]; float a = on_ ? .06f : th ? -.15f : root[i] ? .75f : 1.05f; var g = f.rot[f.body.up[i]] * (th ? About(knuckles[0], -a * .6f) : About(knuckles[0], -a)); f.rot[i] = Quaternion.Slerp(f.rot[i], g, trace); f.Chain(i); }
             }
-            { float busy = d.casts ? 1 : 0, low = (1 - busy) * (1 - trace) * eyes; var goal = Vector3.Lerp(new Vector3(0, .085f, .115f), OnPage(x, .030f, z), low); if (d.casts) goal = new Vector3(0, .17f + .02f * Mathf.Sin(d.t * 9), .02f); stone += (goal - stone) * (1 - Mathf.Exp(-(d.casts ? 12 : 14) * dt)); stoneK = Near(stoneK, open < .45f ? 0 : d.casts ? 1 : .55f, 10, dt); }
-            tome.Read(open, stone, stoneK, dt);
+            PageArm(tome, held, turned, C, U);
         }
         // between the hand and the hip it turns the same way round from the first picture to the last
         Quaternion Way(Quaternion a, Quaternion b, float u) { if (u <= 0) { side_ = 0; return a; } if (u >= 1) { side_ = 0; return b; } float e = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; if (side_ == 0) side_ = e < 0 ? -1 : 1; e *= side_; float A = 1 - u, B = u; if (e < .9995f) { float an = Mathf.Acos(Mathf.Clamp(e, -.999f, 1)), n = Mathf.Sin(an); A = Mathf.Sin(A * an) / n; B = Mathf.Sin(B * an) / n; } B *= side_; float x = a.x * A + b.x * B, y = a.y * A + b.y * B, z = a.z * A + b.z * B, v = a.w * A + b.w * B, m = 1 / Mathf.Max(1e-5f, Mathf.Sqrt(x * x + y * y + z * z + v * v)); return new Quaternion(x * m, y * m, z * m, v * m); }
@@ -113,9 +114,9 @@ rot = Way(turned, hipTurn, on);
         static void Bone(Vector3 p, Vector3 a, Vector3 b, float r0, float r1, Vector3 to, float k, ref float worst, ref Vector3 push) { var d = b - a; float t = Mathf.Clamp01(Vector3.Dot(p - a, d) / Mathf.Max(1e-6f, d.sqrMagnitude)); var x = p - a - d * t; float l = x.magnitude, need = (r0 + (r1 - r0) * t - l) * k; if (need <= worst) return; worst = need; push = Nrm((l > 1e-4f ? x / l : Vector3.zero) * .6f + Nrm(to) * .7f) * need; }
 
         // an arm that brings the hand to a place and a turn. The forearm rolls with the hand, as arms do
-        void Limb(int s, Vector3 goal, Quaternion R, float k, Vector3 elbow, float roll)
+        void Limb(int s, Vector3 goal, Quaternion R, float k, Vector3 elbow, float roll, float fold = .36f)
         {
-            int a = arm[s], b = fore[s], h = hand[s]; Vector3 S = f.at[a], E = f.at[b], W = f.at[h]; float b1 = (E - S).magnitude, b2 = (W - E).magnitude, full = (b1 + b2) * .985f, least = .36f * (b1 + b2); var v = W + (goal - W) * k - S; float D = v.magnitude; if (D > full) { v *= full / D; D = full; } if (D < least) { v *= least / Mathf.Max(D, 1e-4f); D = least; }
+            int a = arm[s], b = fore[s], h = hand[s]; Vector3 S = f.at[a], E = f.at[b], W = f.at[h]; float b1 = (E - S).magnitude, b2 = (W - E).magnitude, full = (b1 + b2) * .985f, least = fold * (b1 + b2); var v = W + (goal - W) * k - S; float D = v.magnitude; if (D > full) { v *= full / D; D = full; } if (D < least) { v *= least / Mathf.Max(D, 1e-4f); D = least; }
             var n = v / D; float x = Mathf.Clamp((b1 * b1 - b2 * b2 + D * D) / (2 * D), -b1, b1), y = Mathf.Sqrt(Mathf.Max(0, b1 * b1 - x * x)); Vector3 k0 = E - S, bend = Nrm(k0 - n * Vector3.Dot(k0, n)) * (1 - k) + Nrm(elbow - n * Vector3.Dot(elbow, n)) * k; bend = Nrm(bend - n * Vector3.Dot(bend, n)); var E1 = S + n * x + bend * y; var W1 = S + v; var q1 = Least(E - S, E1 - S); f.rot[a] = q1 * f.rot[a]; var q2 = Least(q1 * (W - E), W1 - E1); var rb = q2 * q1 * f.rot[b]; var rh = Quaternion.Slerp(f.rot[h], R, k);
             var ax = Nrm(W1 - E1); var pl = s == 1 ? palm : rpalm; Vector3 p0 = rb * pl, p1 = rh * pl; p0 = Nrm(p0 - ax * Vector3.Dot(p0, ax)); p1 = Nrm(p1 - ax * Vector3.Dot(p1, ax)); float t = Mathf.Atan2(Vector3.Dot(Vector3.Cross(p0, p1), ax), Vector3.Dot(p0, p1)); f.rot[b] = About(ax, t * roll * k) * rb; f.Chain(b); f.Chain(h); f.rot[h] = rh; f.Chain(h); foreach (int i in tail[s]) { f.Chain(i); }
         }

@@ -112,7 +112,7 @@ namespace SpireTest
         static int stepAt; static float turn, lastA; static bool wasUp;
         public static void Feet(Hero P)
         {
-            if (all == null) return; bool up = P.height > .08f, city = Game.Now != Mode.Spire; int q = Mathf.FloorToInt(P.rig.phase / Mathf.PI + .15f); string g = !city ? (Fight.Floor == 4 ? "ft_water" : Fight.Floor == 6 ? "ft_snow" : Fight.Floor == 3 ? "ft_grass" : "ft_stone") : "ft_stone";
+            if (Steps.On) return; /* Gordo's quieter steps are heard instead (Steps.cs) */ if (all == null) return; bool up = P.height > .08f, city = Game.Now != Mode.Spire; int q = Mathf.FloorToInt(P.rig.phase / Mathf.PI + .15f); string g = !city ? (Fight.Floor == 4 ? "ft_water" : Fight.Floor == 6 ? "ft_snow" : Fight.Floor == 3 ? "ft_grass" : "ft_stone") : "ft_stone";
             if (q != stepAt) { stepAt = q; if (P.speed > .6f && !up && !P.Dashing && !P.down) { float k = Mathf.Min(1, P.speed / 7); Say(g, (g == "ft_water" ? 1.35f : 1) * (.55f + .75f * k) * .8f, 1 - .06f * k, null, false, .09f, .07f); } }
             float dy = Mathf.Abs(Mathf.DeltaAngle(P.a * 57.3f, lastA * 57.3f)) / 57.3f; lastA = P.a; turn = turn * .8f + dy; if (turn > 1.1f && P.speed > 1) { turn = 0; Say("rustle", .9f, 1, null, false, .2f, .12f); }
             if (up && !wasUp) Say("rustle", 1, 1, null, false, .2f, .12f); if (!up && wasUp) { Say("land", .9f, 1); Say(g, 1.1f, .95f); } wasUp = up;

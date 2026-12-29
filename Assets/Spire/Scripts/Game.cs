@@ -204,7 +204,7 @@ namespace SpireTest
         public static void Init() { C = Camera.main; if (!C) { var g = new GameObject("Main Camera") { tag = "MainCamera" }; C = g.AddComponent<Camera>(); g.AddComponent<AudioListener>(); } C.nearClipPlane = .1f; C.farClipPlane = 2500; C.fieldOfView = 58; C.clearFlags = CameraClearFlags.Skybox; near = 1; }
         public static void Tick(float dt)
         {
-            var P = Game.I.hero; if (P == null) return; if (Inside.Eye(C, dt)) return; if (Cave.Eye(C, dt)) return; if (Menus.Stand(C)) { Eye = C.transform.position; Look = C.transform.forward; return; }
+            FirstEye.Begin(C); var P = Game.I.hero; if (P == null) return; if (Inside.Eye(C, dt)) return; if (Cave.Eye(C, dt)) return; if (Menus.Stand(C)) { Eye = C.transform.position; Look = C.transform.forward; return; }
             if (Game.Now == Mode.Pick)
             {
                 if (PeopleStage.View(C, dt)) { Eye = C.transform.position; Look = C.transform.forward; return; }
@@ -212,7 +212,7 @@ namespace SpireTest
                 float h = P.rig.root.localScale.y, near = Hud.Tab >= 2 ? 1 : 0; zoom = Mathf.Lerp(zoom, near, 1 - Mathf.Exp(-6 * dt)); var t = P.pos + new Vector3(0, Mathf.Lerp(.93f, 1.665f, zoom) * h, 0); float d = Mathf.Lerp(4.3f, 1.42f, zoom); C.fieldOfView = 38; C.transform.position = t + new Vector3(0, .10f * (1 - zoom), -d); C.transform.LookAt(t); Eye = C.transform.position; Look = C.transform.forward; return;
             }
             kick = Mathf.Max(0, kick - dt / kickL); float kq = kick <= 0 ? 0 : (1 - kick) < .12f ? (1 - kick) / .12f : Mathf.Pow(kick / .88f, 2.4f); fov = Mathf.Lerp(fov, 60 + (P.Dashing ? 9 : P.speed > 7 ? 6 : 0) - kq * kickA * 26, 1 - Mathf.Exp(-9 * dt)); C.fieldOfView = fov * SpireTest.Set.Fov / 100;
-            if (!Hud.Open) { var m = In.Look * Sens * (In.Aim && !P.peace ? .034f : .052f); m.y *= .7f; Yaw += m.x; Pitch = Mathf.Clamp(Pitch - (SpireTest.Set.Invert ? -m.y : m.y), -.5f, 1.25f); Dist = Mathf.Clamp(Dist - In.Wheel * .5f, 3, 9); }
+            if (!Hud.Open) { var m = In.Look * Sens * (In.Aim && !P.peace ? .034f : .052f); m.y *= .7f; Yaw += m.x; Pitch = Mathf.Clamp(Pitch - (SpireTest.Set.Invert ? -m.y : m.y), FirstEye.Lo(-.5f), FirstEye.Hi(1.25f)); Dist = Mathf.Clamp(Dist - In.Wheel * .5f, 3, 9); }
             if (Fight.Lock != null && !Hud.Open) { var d = Fight.Lock.pos - P.pos; Yaw += Mathf.DeltaAngle(Yaw * Mathf.Rad2Deg, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-5 * dt)); }
             at = Vector3.Lerp(at, P.pos + Vector3.up * (1.5f + Steed.Lift + Afloat.Lift + P.height * (Dev.Fly > 0 ? 1 : .55f)), (at - P.pos).magnitude > 8 ? 1 : 1 - Mathf.Exp(-14 * dt)); bool aim = In.Aim && !P.peace; float want = aim ? 3.3f : Dist + Steed.Lift * 2 + Afloat.Lift * 3.4f + (Steed.Riding ? Steed.Speed * .10f : 0); var rot = Quaternion.Euler(Pitch * Mathf.Rad2Deg, Yaw * Mathf.Rad2Deg, 0); var side = rot * Vector3.right * (aim ? .75f : .35f); var back = rot * Vector3.back * want; float k = 1;
             if (Game.Now == Mode.City && Isle.I && Isle.Outside(at)) k = Isle.I.Free(at, back);
@@ -221,7 +221,7 @@ namespace SpireTest
             // the ten pillars round an arena never stand between the camera and the hero
             else if (Game.Now == Mode.Spire) for (int i = 1; i <= 16 && k == 1; i++) { var q = at + side * Mathf.Min(1, i / 4f) + back * (i / 16f); float r = Mathf.Sqrt(q.x * q.x + q.z * q.z); if (r < 15.8f || r > 20.6f) continue; float g = Mathf.DeltaAngle(Mathf.Round((Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg - 18) / 36) * 36 + 18, Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg); if (Mathf.Abs(g) * Mathf.Deg2Rad * r < 1.55f) k = (i - 1) / 16f; }
             near = k < near ? Mathf.Lerp(near, k, 1 - Mathf.Exp(-22 * dt)) : Mathf.Lerp(near, k, 1 - Mathf.Exp(-4 * dt)); var e = at + side + back * Mathf.Max(.18f, near); e.y = Mathf.Max(e.y, (Isle.I && Isle.Outside(e) ? Isle.I.Floor(e.x, e.z) : P.pos.y) + .25f); if (Isle.I && Afloat.Over(e.x, e.z)) e.y = Mathf.Max(e.y, Afloat.Level(e.x, e.z) + .35f); float s = Fight.trauma * Fight.trauma * .22f * SpireTest.Set.Shake / 100; var shake = new Vector3(Mathf.PerlinNoise(Time.unscaledTime * 25, 0) - .5f, Mathf.PerlinNoise(0, Time.unscaledTime * 25) - .5f, 0) * s;
-            var knock = new Vector3(Mathf.Sin(kickYaw), -.4f, Mathf.Cos(kickYaw)) * (kq * kickA * SpireTest.Set.Shake / 100); C.transform.position = e + rot * shake + knock; C.transform.rotation = rot; Eye = e; Look = rot * Vector3.forward; if (Watch != null) Watch(C);
+            var knock = new Vector3(Mathf.Sin(kickYaw), -.4f, Mathf.Cos(kickYaw)) * (kq * kickA * SpireTest.Set.Shake / 100); C.transform.position = e + rot * shake + knock; C.transform.rotation = rot; Eye = e; Look = rot * Vector3.forward; FirstEye.Eye(C, dt); if (Watch != null) Watch(C);
         }
     }
 }

@@ -206,7 +206,7 @@ namespace SpireTest
             else if (guard > 0) { pose = (float[])Stance.Clone(); pose[10] = -1.25f; pose[11] = .55f; pose[13] = -1.1f; pose[14] = -1.2f; pose[15] = -.4f; pose[17] = -1.1f; pose[26] = 1.7f; pose[28] = 1.2f; pose[4] = .12f; pose[0] = -.05f; rate = 34; speed = 0; }
             else
             {
-                bool block = c.block > 0 && In.Aim && !peace && !Hud.Open && energy > 0; if (block) { blockT += dt; blocking = true; v = 2.3f; } else blockT = 0; if (In.Aim && !block) v *= .5f; if (sprint) v *= 1.58f; else if (Stroll && peace) v *= .42f; bool strafe = (locked && !sprint || In.Aim) && !peace;
+                bool block = c.block > 0 && In.Aim && !peace && !Hud.Open && energy > 0; if (block) { blockT += dt; blocking = true; v = 2.3f; } else blockT = 0; if (In.Aim && !block) v *= .5f; if (sprint) v *= 1.58f; else if (Stroll && peace) v *= .42f; bool strafe = (locked && !sprint || In.Aim) && !peace || FirstEye.On && !Hud.Open;
                 velocity = Vector3.Lerp(velocity, d * v, 1 - Mathf.Exp(-13 * dt)); step = velocity; speed = velocity.magnitude; float want = strafe ? locked ? Yaw(Fight.Lock.pos - pos) : Cam.Yaw : speed > .4f ? Yaw(velocity) : a; a += Mathf.DeltaAngle(a * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-(strafe ? 15 : 13) * dt));
                 var stand = Stance; bool bare = peace && !drawn && (Game.Now != Mode.Pick || Hud.Tab > 0); if (peace && way == null) stand = Relaxed(); rig.Armed(!bare);
                 if (height > 0 && way != null) { pose = way.Jump(.5f - vy / 14.4f, ranJump, bare); rate = vy > 4 ? 30 : 25; }
