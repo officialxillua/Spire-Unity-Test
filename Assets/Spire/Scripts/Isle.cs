@@ -35,7 +35,9 @@ namespace SpireTest
         }
 
         // roads that ended in the grass: joined to the way that leads from the gate. x, z of the bends
-        static readonly float[][] Joined = { new[] { -89f, -135, -61.5f, -131.3f, -42.6f, -137.8f, -6, -150 }, new[] { 95f, -143, 67, -140.7f, 54.3f, -141, -4, -140 }, new[] { -95f, -208, -61.9f, -207.9f, -49, -206.1f, 12, -196 } };
+        static readonly float[][] Joined = { new[] { -89f, -135, -61.5f, -131.3f, -42.6f, -137.8f, -6, -150 }, new[] { 95f, -143, 67, -140.7f, 54.3f, -141, -4, -140 }, new[] { -95f, -208, -61.9f, -207.9f, -49, -206.1f, 12, -196 },
+            // the way from the gate itself, which was only painted on the grass
+            new[] { 0f, -98, -2, -109, -4, -117, -6, -128, -7, -140, -7, -152, -5.5f, -161, -1, -173, 4, -182, 9.5f, -190, 13, -197, 16, -206, 16.2f, -214, 14, -222, 10, -231, 5.5f, -239, 1.5f, -246, .5f, -253, -.5f, -260, -1.5f, -264 } };
         void Paths()
         {
             foreach (var J in Joined)
