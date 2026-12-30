@@ -11,20 +11,21 @@ namespace SpireTest
     public static class CrimsonPhotos
     {
         const int CW = 640, CH = 400; static Texture2D sheet, pic; static bool fresh;
-        static IEnumerator Shoot(Texture2D to, int x, int y, int w, int h, int big)
+        internal static IEnumerator Shoot(Texture2D to, int x, int y, int w, int h, int big)
         {
             yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(big); var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); float wide = t.height * (w / (float)h) / t.width; t.filterMode = FilterMode.Bilinear; Graphics.Blit(t, rt, new Vector2(Mathf.Min(1, wide), 1), new Vector2(Mathf.Max(0, (1 - wide) / 2), 0)); var o = RenderTexture.active; RenderTexture.active = rt; to.ReadPixels(new Rect(0, 0, w, h), x, y, false); RenderTexture.active = o; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.Destroy(t);
         }
-        static IEnumerator Wait(int n) { for (int i = 0; i < n; i++) yield return null; }
+        internal static IEnumerator Wait(int n) { for (int i = 0; i < n; i++) yield return null; }
         // the hero at a place with three patient enemies before her
-        static void Set(Vector3 at, float yaw)
+        internal static void Set(Vector3 at, float yaw)
         {
             var P = Fight.P; Fight.Shots.Clear(); Fx.Clear(); var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); var spots = new[] { new Vector3(0, 0, 3.5f), new Vector3(1.9f, 0, 4.9f), new Vector3(-1.7f, 0, 5.4f) }; if (Fight.Foes.Count != 3) { foreach (var f in Fight.Foes) f.Remove(); Fight.Foes.Clear(); foreach (var v in spots) Fight.Foes.Add(new Foe("grunt", at + q * v, 1) { passive = true, hp = 99999, max = 99999 }); fresh = true; } for (int i = 0; i < 3; i++) { Fight.Foes[i].pos = at + q * spots[i]; Fight.Foes[i].hp = 99999; } Fight.Active = true; Fight.Lock = null; P.pos = at; P.a = Cam.Yaw = yaw; Cam.Pitch = .12f; P.height = P.vy = 0; P.push = Vector3.zero; P.hp = 100; P.energy = 100; P.stamina = 100; P.peace = false; P.move = null;
         }
         static void Look(Vector3 at, float yaw, float far = 1) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); Cam.Watch = c => { c.transform.position = at + q * (new Vector3(5.2f, 2.5f, -2.6f) * far); c.transform.LookAt(at + q * new Vector3(0, 1.05f, 1.7f)); c.fieldOfView = 44; }; }
         // the camera goes along with her, and those who stroll by are left out
         static readonly HashSet<Renderer> away = new HashSet<Renderer>(); static int since;
-        static void Follow(Vector3 at, float yaw, float far) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); var g = Vector3.zero; Cam.Watch = c => { var P = Fight.P; var mid = P.pos - at; mid.y = 0; mid = Vector3.ClampMagnitude(mid * .85f, 7); g = Vector3.Lerp(g, mid, .09f); c.transform.position = at + g * .22f + q * (new Vector3(5.7f, 2.7f, -3.2f) * far); c.transform.LookAt(at + g + q * new Vector3(0, 1.1f, 1.5f * Mathf.Clamp01(1 - g.magnitude / 5))); c.fieldOfView = 46; if (since++ % 8 == 0) Alone(); }; }
+        internal static void Follow(Vector3 at, float yaw, float far) { var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); var g = Vector3.zero; Cam.Watch = c => { var P = Fight.P; var mid = P.pos - at; mid.y = 0; mid = Vector3.ClampMagnitude(mid * .85f, 7); g = Vector3.Lerp(g, mid, .09f); c.transform.position = at + g * .22f + q * (new Vector3(5.7f, 2.7f, -3.2f) * far); c.transform.LookAt(at + g + q * new Vector3(0, 1.1f, 1.5f * Mathf.Clamp01(1 - g.magnitude / 5))); c.fieldOfView = 46; if (since++ % 8 == 0) Alone(); }; }
+        internal static void Alone_() { if (since++ % 8 == 0) Alone(); }
         static void Alone()
         {
             foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude))
@@ -35,7 +36,7 @@ namespace SpireTest
                 foreach (var m in one.GetComponentsInChildren<Renderer>(true)) { m.forceRenderingOff = true; away.Add(m); }
             }
         }
-        static void Back() { foreach (var r in away) if (r) r.forceRenderingOff = false; away.Clear(); }
+        internal static void Back() { foreach (var r in away) if (r) r.forceRenderingOff = false; away.Clear(); }
         static float Last(string m) { MoveD d; var b = Blows.Find("dance", m); return b != null ? b.H[b.H.Length - 1] : DB.Moves.TryGetValue(m, out d) && d.hits.Length > 0 ? d.hits[d.hits.Length - 1].t : .4f; }
 
         public static IEnumerator Run(List<string> words, Action<string> say)
@@ -83,7 +84,7 @@ namespace SpireTest
             }
             Back(); Crimson.Style = Crimson.Default; Crimson.Never = false; Game.God = false; Lean.Still = was; Time.captureDeltaTime = cap; Weather.FixKind = -1; Weather.FixHour = -1; G.ToCity(true); yield return Wait(30); if (words.Count == 0) words.Add("99");
         }
-        static void Tidy() { Cam.Watch = null; Crimson.Never = false; foreach (var f in Fight.Foes) f.Remove(); Fight.Foes.Clear(); Fight.Active = false; Fight.Lock = null; }
+        internal static void Tidy() { Cam.Watch = null; Crimson.Never = false; foreach (var f in Fight.Foes) f.Remove(); Fight.Foes.Clear(); Fight.Active = false; Fight.Lock = null; }
     }
 }
 #endif

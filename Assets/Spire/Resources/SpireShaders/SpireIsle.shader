@@ -59,13 +59,8 @@ Shader "Spire/Isle"
         #endif
         }
         // a door that stands open (Inside.cs). 1: the eye is in the street, what lies behind the doorway gives way to the room. 2: the eye is in the room, only what lies beyond the doorway is seen
-        float4x4 _SpireDoorM; float4 _SpireDoorS;
-        void Doorway(float3 w)
-        {
-            if (_SpireDoorS.z < .5) return; float3 p = mul(_SpireDoorM, float4(w, 1)).xyz, c = mul(_SpireDoorM, float4(GetCameraPositionWS(), 1)).xyz; bool thru = false;
-            if ((c.z > 0) != (p.z > 0)) { float3 q = lerp(c, p, c.z / (c.z - p.z)); thru = abs(q.x) < _SpireDoorS.x && q.y > -.02 && q.y < _SpireDoorS.y; }
-            if (_SpireDoorS.z < 1.5 ? thru : _World > .5 && !(thru && p.z > 0)) discard;
-        }
+        #include "SpireDoorway.hlsl"
+        void Doorway(float3 w) { if (DoorCuts(w, GetCameraPositionWS(), _World > .5)) discard; }
         float Hash(float3 p) { p = frac(p * .3183099 + .1); p *= 17; return frac(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         float Noise(float3 x)
         {

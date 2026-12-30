@@ -15,14 +15,20 @@ namespace SpireTest
         static readonly int RaysId = Shader.PropertyToID("_SpireRays"), MirId = Shader.PropertyToID("_SpireMirror");
         public static void Turn(bool on)
         {
-            on &= Can; if (on == On) return; On = on; if (on)
+            on &= Can; if (on && rests) return; /* it comes back by itself */ if (on == On) return; On = on; if (on)
             {
                 if (!cs) cs = Resources.Load<ComputeShader>("SpireShaders/SpireRays"); if (!cs || !cs.IsSupported(cs.FindKernel("Trace"))) { On = false; Said = "the rays could not be built"; return; }
-                world = new RayTracingAccelerationStructure(new RayTracingAccelerationStructure.Settings(RayTracingAccelerationStructure.ManagementMode.Manual, RayTracingAccelerationStructure.RayTracingModeMask.Everything, ~0)); pass = new Pass(); keep = new KeepPass(); have = false; RenderPipelineManager.beginCameraRendering += Begin; Application.quitting += Off;
+                world = new RayTracingAccelerationStructure(new RayTracingAccelerationStructure.Settings(RayTracingAccelerationStructure.ManagementMode.Manual, RayTracingAccelerationStructure.RayTracingModeMask.Everything, ~0)); pass = new Pass(); keep = new KeepPass(); have = false; look = 0; RenderPipelineManager.beginCameraRendering += Begin; Application.quitting += Off;
             }
             else { RenderPipelineManager.beginCameraRendering -= Begin; Application.quitting -= Off; Shader.DisableKeyword("_SPIRE_RT"); if (world != null) world.Dispose(); world = null; if (last != null) last.Release(); last = null; have = false; }
         }
         static void Off() { Turn(false); }
+        // Whoever changes a mesh somebody can see (other triangles, another outfit, helmet or hair) says so here first: the graphics card stops for good when the rays look at a body that is being exchanged.
+        // So they are taken down for a few pictures and built anew. Several calls at once are one rest
+        static bool rests; static int until;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin0() { rests = false; until = 0; }
+        public static void Rest(int pictures = 6) { if (!Application.isPlaying) return; until = Mathf.Max(until, Time.frameCount + pictures); if (rests || !On) return; rests = true; Turn(false); Later.Do(pictures, Wake); }
+        static void Wake() { int left = until - Time.frameCount; if (left > 0) { Later.Do(left, Wake); return; } rests = false; if (Gfx.Ray) Turn(true); }
         public static int Count { get { return world == null ? 0 : (int)world.GetInstanceCount(); } } public static ulong Size { get { return world == null ? 0 : world.GetSize(); } }
 
         // everything near the eye, new for every picture: what stands still costs nothing to keep

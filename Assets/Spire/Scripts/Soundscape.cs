@@ -72,7 +72,7 @@ namespace SpireTest
             bool war = here > 0 && Fighting; if (war) hold = 4; else hold -= dt; if (Fight.Won || QuietLevel.On) hold = Mathf.Min(hold, .5f); bool loud = here > 0 && hold > 0; // it stays through the short breath between two waves
             float strong = Fight.Wave >= 4 ? 1 : Fight.Wave == 1 ? .8f : .9f;
             calmV = Mathf.MoveTowards(calmV, here == 0 ? 0 : loud ? .8f : 1, dt / 2.5f); fightV = Mathf.MoveTowards(fightV, loud ? strong : 0, dt / (loud ? 2 : 5)); roomV = Mathf.MoveTowards(roomV, here == 0 ? 0 : 1, dt / 2);
-            float m = Music * Sfx.Volume; calm.volume = calmV * m; fight.volume = fightV * m; room.volume = roomV * Room * Sfx.Volume;
+            float m = Music * Sfx.Volume * (1 - BossSong.In_); calm.volume = calmV * m; fight.volume = fightV * m; room.volume = roomV * Room * Sfx.Volume;
             if (here == 0) { if (calmV <= 0 && fightV <= 0 && roomV <= 0) Drop(); return; }
             next -= dt; if (next < 0)
             {

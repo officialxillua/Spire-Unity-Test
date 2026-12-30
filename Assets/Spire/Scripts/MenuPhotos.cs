@@ -61,6 +61,17 @@ namespace SpireTest
             }
             Time.captureDeltaTime = 0; Destroy(o.gameObject); G.ToCity(true); for (int i = 0; i < 40; i++) yield return null;
         }
+        // the dye table: every class in a few of its outfits, in white, black and many colours, then kept and worn in the city (DyePhotos.cs)
+        IEnumerator DyeTable()
+        {
+            var G = Game.I; int n = 0; foreach (var q in new[] { "shield_f_4", "blade_m_3", "wizard_f_10", "archer_m_6", "healer_f_0", "necro_m_9", "warlock_f_5", "brawl_f_5", "dance_f_3", "cleric_m_0", "druid_f_0", "ironfist_m_0" })
+            {
+                var e = q.Split('_'); G.Choose(System.Array.FindIndex(DB.Classes, c => c.id == e[0]), e[1] == "f"); G.ToCity(true); for (int i = 0; i < 40; i++) yield return null; int set = int.Parse(e[2]);
+                for (int look = 0; look < 4; look++) { Say(q + " " + Menus.DyeBench(set, look)); yield return Snap("dye_" + q + "_" + look, 30); }
+                Say(q + " " + Menus.DyeKeep()); yield return Snap("dye_" + q + "_hero", 40); Menus.DyeOut(); Cam.Watch = c => { var h = G.hero; var f = Quaternion.Euler(0, h.a * Mathf.Rad2Deg, 0); c.transform.position = h.pos + f * new Vector3(.9f, 1.3f, 3f); c.transform.LookAt(h.pos + new Vector3(0, .95f, 0)); c.fieldOfView = 40; }; yield return Snap("dye_" + q + "_city", 40); Cam.Watch = null; Menus.Preview(null); yield return null; n++;
+            }
+            Say("dye table: " + n + " classes");
+        }
         string as_ = "";
         IEnumerator Start()
         {
@@ -68,7 +79,7 @@ namespace SpireTest
             Game.I.ToCity(true); for (int i = 0; i < 60; i++) yield return null; var f = Dir + "/list.txt"; var all = File.Exists(f) ? File.ReadAllText(f).Split(new[] { ' ', '\n', '\r' }, System.StringSplitOptions.RemoveEmptyEntries) : Menus.Previews;
             foreach (var raw in all)
             {
-                string n = raw; if (n.StartsWith("as_")) { Game.I.Choose(System.Array.FindIndex(DB.Classes, c => c.id == n.Substring(3)), true); Game.I.ToCity(true); for (int i = 0; i < 60; i++) yield return null; as_ = n.Substring(3) + "_"; continue; } if (n == "move") { Move(); continue; } if (n == "heroes") { yield return Choice(); continue; } if (n == "flow") { yield return Flow(); continue; } if (n == "lords") { yield return Lords(); continue; } if (n.StartsWith("grade")) { Gfx.Take(n[5] - '0'); Set.Apply(false); Menus.Preview(null); for (int i = 0; i < 200; i++) yield return null; float t0 = Time.realtimeSinceStartup; for (int i = 0; i < 90; i++) yield return null; Say(n + ": " + ((Time.realtimeSinceStartup - t0) / 90 * 1000).ToString("0.00") + " ms a picture"); } else Menus.Preview(n);
+                string n = raw; if (n.StartsWith("as_")) { Game.I.Choose(System.Array.FindIndex(DB.Classes, c => c.id == n.Substring(3)), true); Game.I.ToCity(true); for (int i = 0; i < 60; i++) yield return null; as_ = n.Substring(3) + "_"; continue; } if (n == "move") { Move(); continue; } if (n == "heroes") { yield return Choice(); continue; } if (n == "flow") { yield return Flow(); continue; } if (n == "dyes") { yield return DyeTable(); continue; } if (n == "lords") { yield return Lords(); continue; } if (n.StartsWith("grade")) { Gfx.Take(n[5] - '0'); Set.Apply(false); Menus.Preview(null); for (int i = 0; i < 200; i++) yield return null; float t0 = Time.realtimeSinceStartup; for (int i = 0; i < 90; i++) yield return null; Say(n + ": " + ((Time.realtimeSinceStartup - t0) / 90 * 1000).ToString("0.00") + " ms a picture"); } else Menus.Preview(n);
                 for (int i = 0; i < 30; i++) yield return null; if (n.Contains("+")) yield return new WaitForSecondsRealtime(1.3f); yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(1); File.WriteAllBytes(Dir + "/" + as_ + n + ".jpg", t.EncodeToJPG(92)); Destroy(t); yield return null; Menus.Preview(null); yield return null;
             }
             Say("Finished. Errors: " + errors); UnityEditor.EditorApplication.isPlaying = false;

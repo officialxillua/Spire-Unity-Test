@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace SpireTest
 {
-    public class Rig
+    public partial class Rig
     {
         public readonly Transform root; public readonly Transform[] b = new Transform[17];
         public readonly float[] cur = new float[29]; readonly float[] vel = new float[29];
@@ -81,7 +81,7 @@ namespace SpireTest
         {
             if (stage > 0) { if (man != null && man.wear != null) man.wear.Shape(); stage = 0; root.gameObject.SetActive(true); }
             Lean.Lap(""); this.cls = cls; this.fem = fem; look = l; if (way == null) way = new Way(cls, fem); var who = Who != null ? Who() : People.From(l, fem); Lean.Lap("look"); string gown = Plain ? "" : !string.IsNullOrEmpty(Gown) ? Gown : Gowns.Of(cls, Outfit);
-            try { if (man == null) man = new Figure(who, root); else man.Wear(who); Lean.Lap(""); man.Dress(gown); man.held = man.walk != null; } catch (System.IO.FileNotFoundException e) { Debug.LogException(e); man = null; return false; }
+            try { if (man == null) man = new Figure(who, root); else man.Wear(who); Lean.Lap(""); man.Dress(gown); Dyes.On(man, Outfit); man.held = man.walk != null; } catch (System.IO.FileNotFoundException e) { Debug.LogException(e); man = null; return false; }
             Ends(); return true;
         }
         void Ends() { Lean.Lap("helmet"); foreach (var r in worn) looks.Remove(r); worn.Clear(); worn.AddRange(man.Renderers); looks.AddRange(worn); if (lit) foreach (var r in worn) r.SetPropertyBlock(block); Measure(); Lean.Lap("measure"); drawn = false; belt = null; if (!armed && tome != null) tome.skin.enabled = true; }
@@ -96,7 +96,7 @@ namespace SpireTest
             if (soonAt == Time.frameCount) return; soonAt = Time.frameCount; Lean.Lap("");
             try
             {
-                if (stage == 1) { string h = soonWho.hair; soonWho.hair = ""; try { man = new Figure(soonWho, root); } finally { soonWho.hair = h; } } else if (stage == 2) man.Wear(soonWho); else if (stage == 3) { int bar = soonGown.IndexOf('|'); if (!WearData.Warm(bar < 0 ? soonGown : soonGown.Substring(0, bar), fem)) return; man.Dress(soonGown, true); } else if (stage == 4) { if (man.wear != null) man.wear.Shape(); man.held = man.walk != null; }
+                if (stage == 1) { string h = soonWho.hair; soonWho.hair = ""; try { man = new Figure(soonWho, root); } finally { soonWho.hair = h; } } else if (stage == 2) man.Wear(soonWho); else if (stage == 3) { int bar = soonGown.IndexOf('|'); if (!WearData.Warm(bar < 0 ? soonGown : soonGown.Substring(0, bar), fem)) return; man.Dress(soonGown, true); Dyes.On(man, Outfit); } else if (stage == 4) { if (man.wear != null) man.wear.Shape(); man.held = man.walk != null; }
                 else { Ends(); if (soonDye != null) Dye(soonDye); stage = 0; return; } stage++;
             }
             catch (System.IO.FileNotFoundException e) { Debug.LogException(e); man = null; stage = 0; WearPlain(new Color(.45f, .35f, .5f), look.skin); }
@@ -127,7 +127,7 @@ namespace SpireTest
         /// lays the body over the skeleton: called at the end of every picture
         public void Drive(float dt)
         {
-            var f = man; if (f == null || !root) return; var J = f.J; var at = f.at; var rot = f.rot; float S = f.size; int n = J.Length; var back = Quaternion.Inverse(root.rotation); clock += dt; f.over = Mathf.Max(0, Up); Roll(dt); float k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; free += ((Free ? 1 : 0) - free) * k; steps += ((Free || Steps ? 1 : 0) - steps) * k; if (free < .004f) free = 0; if (steps < .004f) steps = 0; if (free > .996f) free = 1; if (steps > .996f) steps = 1;
+            var f = man; if (f == null || !root) return; WaltzIn(dt); var J = f.J; var at = f.at; var rot = f.rot; float S = f.size; int n = J.Length; var back = Quaternion.Inverse(root.rotation); clock += dt; f.over = Mathf.Max(0, Up); Roll(dt); float k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; free += ((Free ? 1 : 0) - free) * k; steps += ((Free || Steps ? 1 : 0) - steps) * k; if (free < .004f) free = 0; if (steps < .004f) steps = 0; if (free > .996f) free = 1; if (steps > .996f) steps = 1;
             // the recorded steps, if they have a say
             bool walks = steps > 0 || Free || Steps; if (walks) { if (nr == null || nr.Length != n) nr = new Quaternion[n]; float yaw = root.eulerAngles.y * Mathf.Deg2Rad; Lean.Steps.Begin(); f.walk.Tall = armed && cls == "warlock" && !Fighter.Old ? 1 : 0; f.walk.Follow(root.position - new Vector3(0, Up, 0), yaw, Up, UpV, Side, dt); Lean.Steps.End(); if (dt > 0 || !drawn) { System.Array.Copy(rot, nr, n); nHip = at[hips]; nHip.y -= Up / S; } }
             System.Func<int, Quaternion> T = i => back * b[i].rotation; System.Func<Vector3, Vector3> I = p => root.InverseTransformPoint(p) / S; Quaternion R0 = T(0), R1 = T(1), R2 = T(2); Vector3 H = I(b[0].position) + R0 * hipAt;
@@ -144,7 +144,7 @@ namespace SpireTest
                 if (free > 0) { int q = cla[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = arm[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = fore[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = hand[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); } f.Chain(arm[i]); f.Chain(fore[i]); f.Chain(hand[i]); b[w].position = root.TransformPoint((at[hand[i]] + rot[hand[i]] * palm[i]) * S); f.walk.Hold(1 - i, armed && arms.Count > 0 ? i == 0 || !freeLeft ? 1 : .85f : Air ? .5f : .38f, dt);
             }
             for (int i = 1; i < n; i++) if (f.walk.IsFinger(i)) { rot[i] = rot[f.body.up[i]] * f.walk.Bend(i); f.Chain(i); }
-            Rolled(dt); Strike(dt); if (tome != null) Hang(dt); Shape(); if (tome != null) Read(dt);
+            Rolled(dt); Strike(dt); WaltzOut(dt); if (tome != null) Hang(dt); Shape(); if (tome != null) Read(dt);
             if (tome != null) Leaf(dt);
             // hair keeps its own place in the world while the body moves on
             if (f.hair != null) { var v = atWas - root.position; if (!drawn || v.magnitude > 1.2f) f.hair.fresh = true; else f.hair.Carry(back * rootWas, back * v / S); } drawn = true; atWas = root.position; rootWas = root.rotation; f.Pose(dt, clock); Free = Steps = Side = false; Up = UpV = 0; Blow = null;
@@ -198,7 +198,7 @@ namespace SpireTest
         }
         void Leaf(float dt) { if (read != null && read.Weight > 0) { tome.Put(read.at, read.rot, man.size); return; } var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
         // put away, the book of the Warlock hangs at the hip (PeopleBelt.cs): it is never out of sight, as other weapons are
-        Belt belt; bool Seen(Renderer r) { return !none && (armed || tome != null && man != null && r == tome.skin); }
+        Belt belt; bool Seen(Renderer r) { return !none && (armed || tome != null && man != null && r == tome.skin || waltz != null && shownW); }
         /// nothing in his hands and nothing at his hip, whatever he does: for the page of the creator that shows the body without armour
         bool none; public bool Unarmed { set { if (none == value) return; none = value; foreach (var r in arms) if (r) r.enabled = Seen(r); } }
         void Hang(float dt)
@@ -252,7 +252,7 @@ namespace SpireTest
 
         public void Flash(Color c, float a) { if (a <= 0 && !lit) return; lit = a > 0; block.SetColor(Mats.Flash, new Color(c.r, c.g, c.b, a)); foreach (var r in looks) if (r) r.SetPropertyBlock(block); }
         bool lit; public void Show(bool on) { foreach (var r in looks) if (r) r.enabled = on && (Seen(r) || !arms.Contains(r)); }
-        public void Destroy() { if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
+        public void Destroy() { if (distant != null) distant.Free(); distant = null; if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
 
         float Leg(int i) { return ((thigh + .01f) * Mathf.Cos(cur[i]) + shin * Mathf.Cos(cur[i] + cur[i + 3])) * Mathf.Cos(cur[i + 2]); }
         void Turn(int i, float x, float y, float z) { b[i].localRotation = Quaternion.Euler(x * Deg, -y * Deg, -z * Deg); }
@@ -265,9 +265,10 @@ namespace SpireTest
         }
         // how much of this one is worked out just now (Lean): owed is the time that has gone by since the last time
         float owed, stepT; bool due = true, set_, plainWas, shadeWas = true; int shadeN; bool Mine { get { return Game.I != null && Game.I.hero != null && Game.I.hero.rig == this; } }
+        PeopleFar distant; // the simpler bodies for when one stands further off (PeopleFar.cs)
         void Weigh(Vector3 at, float dt)
         {
-            bool plain, shade; due = Lean.Due(!drawn && man != null || Mine, at, dt, ref owed, out plain, out shade); owed += dt; if (!due) return; stepT = owed; owed = 0; set_ = true;
+            if (man != null && stage == 0) { if (distant == null) distant = new PeopleFar(); distant.Tend(man, at, Mine); } bool plain, shade; due = Lean.Due(!drawn && man != null || Mine, at, dt, ref owed, out plain, out shade); owed += dt; if (!due) return; stepT = owed; owed = 0; set_ = true;
             if (man != null && plain != plainWas) { plainWas = plain; man.plain = plain; if (!plain) { man.soft.Still(); if (man.wear != null) man.wear.Still(); } }
             if (shade != shadeWas || --shadeN < 0 && !shade) { shadeWas = shade; shadeN = 40; var m = shade ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; foreach (var r in looks) if (r) r.shadowCastingMode = m; if (man != null) foreach (var r in man.Renderers) if (r) r.shadowCastingMode = m; }
         }

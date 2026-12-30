@@ -1,6 +1,7 @@
 // The helpers of the team as people of the city, with their names over their heads. Who is at work just now walks about the square and works, who is not rests: on a bench, by the fountain, dozing, reading, talking to a neighbour.
 // What they are doing comes from CrewNews, their places and poses from CrewPlaces. They start by themselves. Out of the city, in a photo run or a test there are none of them. They can neither be fought nor hurt.
 // They carry boxes, sweep and more. Who has finished something walks to Bebo and says so, and she goes to look at it (the visits, below).
+// Who builds a house stands at that house and hammers at its wall: which one it is stands in SpireData/works.txt, or newer in the file, and the places are in SpireData/worksites.txt.
 // A new helper needs nothing here: whoever stands in the file under an unknown id gets a plain look. For a look of their own, add a line to Known.
 using System;
 using System.Collections.Generic;
@@ -31,7 +32,9 @@ namespace SpireTest
                     new Kind { id = "abel", name = "Abel", job = "Abilities", gown = "wizard6", look = Person_(true, 1, "wavy", "#ffd36b", "#e8894a", "#8a5239", "#4be07a", "age=18 height=15"), work = CrewPlaces.Abel, seat = 1, sits = 3,
                         busy = new[] { "Stand a little to the left. No reason.", "It should feel good in the hand before it looks good in the air." }, idle = new[] { "No sparks today. My sleeves have to dry.", "Jimmy says I wave my arms too much. I call it spellwork." } },
                     new Kind { id = "gordo", name = "Gordo", job = "Sound and music", gown = "archer2", look = Person_(false, 6, "mlion", "#3a2620", "", "#c98a63", "#8a5a3c", "age=36 height=20 weight=45 muscle=25 shoulders=20"), work = CrewPlaces.Gordo, seat = 5, sits = 0,
-                        busy = new[] { "Shh. Hear that? The fountain is a little flat today.", "Every door in this city creaks in its own key. I am writing them all down." }, idle = new[] { "Quiet is a sound too. I am enjoying it.", "Terry snores in three quarter time. I may use it." } } });
+                        busy = new[] { "Shh. Hear that? The fountain is a little flat today.", "Every door in this city creaks in its own key. I am writing them all down." }, idle = new[] { "Quiet is a sound too. I am enjoying it.", "Terry snores in three quarter time. I may use it." } },
+                    new Kind { id = "tilda", name = "Tilda", job = "Buildings", gown = "tunic", look = Person_(true, 2, "braid", "#a5563a", "", "#e8b595", "#4c7fb0", "age=34 height=8 muscle=25 weight=8"), work = CrewPlaces.Tilda, seat = 6, sits = 0,
+                        busy = new[] { "Mind the nails. I have counted them, and I want them all back.", "If the window is on the outside, it is on the inside too. That is my whole secret." }, idle = new[] { "My ears still hear hammering. Lovely, really.", "Good walls in this city. A few of them are mine." } } });
             }
         }
         static PersonLook Person_(bool fem, int face, string hair, string colour, string tip, string skin, string eyes, string more) { var l = new PersonLook(fem); FaceLook.Of(fem)[face].Put(l); l.hair = hair; l.hairColor = colour; l.tipColor = tip; l.browColor = ""; l.skin = skin; l.eyeColor = eyes; l.makeup = fem ? 1 : 0; foreach (var s in more.Split(' ')) { var q = s.Split('='); l[q[0]] = int.Parse(q[1]); } return l; }
@@ -41,7 +44,7 @@ namespace SpireTest
         {
             int h = 17; foreach (char c in id) h = h * 31 + c; var R = new System.Random(h); const bool fem = false; /* Owen, 29 December: Abel and Bebo are women, everyone else is a man */ var hair = new[] { "short", "layer", "mside", "mpart", "mwave", "mback" };
             var l = Person_(fem, R.Next(8), hair[R.Next(hair.Length)], People.Hairs[R.Next(9)], "", People.Skins[R.Next(People.Skins.Length)], People.Eyes[R.Next(7)], "age=" + (10 + R.Next(50)) + " height=" + (R.Next(60) - 30)); int m = CrewPlaces.Any.Length;
-            return new Kind { id = id, name = id, job = "", gown = "tunic", look = l, seat = 6 + n % 6, sits = 3, work = new[] { CrewPlaces.Any[n % m], CrewPlaces.Any[(n + 3) % m], CrewPlaces.Any[(n + 6) % m] }, busy = anyBusy, idle = anyIdle };
+            return new Kind { id = id, name = id, job = "", gown = "tunic", look = l, seat = 7 + n % 5, sits = 3, work = new[] { CrewPlaces.Any[n % m], CrewPlaces.Any[(n + 3) % m], CrewPlaces.Any[(n + 6) % m] }, busy = anyBusy, idle = anyIdle };
         }
 
         // ---- one of them ----
@@ -49,13 +52,14 @@ namespace SpireTest
         class One
         {
             public Kind k; public int i, at, step, said, fails; public string name, under = "", now = ""; public bool says, soon; public int label = -1; public Rig rig; public Ph ph; public Vector2 p, drawn; public float yaw, sp, t, seed, talk, stuck, pass; public readonly List<Vector2> way = new List<Vector2>(40); public Spot spot;
-            public GameObject[] things; public string line = ""; public float until, lw, lh; public bool open; public Vector3 head; public float far;
+            public GameObject[] things; public string line = ""; public float on; /* how far the hammer has come up since one stands at the wall */ public float until, lw, lh; public bool open; public Vector3 head; public float far = 1e9f; public bool near; /* one of the few who may stand there just now (Crowd) */
             // boxes: what belongs to them, which one is in their arms, how far they are bent, and how long they still stand
             public Load load; public Box box; public float bend, low, hold; /// after a visit: a rest, whatever the file says
             public float pause; /// taking part in a visit: where one stands for it. 0 none, 1 says something, 2 listens, 3 waits for a turn
             public int visit; public bool speaks; public readonly CrewSpot own = new CrewSpot(0, 0, 0, 0, CrewAct.Look, 1e9f); public readonly List<CrewSpot> looks = new List<CrewSpot>(); /* what Bebo still has to look at */ public float shown = 1, peek; public bool seen = true;
             public bool works { get { return says && pause <= 0; } }
-            CrewSpot Work { get { var w = k.work[at % k.work.Length]; return w.haul >= 0 && load != null ? load.h.stand[load.from] : w; } }
+            /* the house one works at, and the trestle there */ public CrewSite site; public GameObject trestle; public float beat = -1; public CrewPlaces.Blow blow; public CrewSpot[] Jobs { get { return site != null ? site.jobs : k.work; } }
+            CrewSpot Work { get { var w = Jobs[at % Jobs.Length]; return w.haul >= 0 && load != null ? load.h.stand[load.from] : w; } }
             /// a box is always brought to its place first; then the visit, then something to look at, then the day's work
             public CrewSpot Spot_ { get { return box != null ? load.h.stand[1 - load.from] : visit > 0 ? own : looks.Count > 0 ? looks[0] : works ? Work : CrewPlaces.Water; } }
             public bool Daily { get { return box == null && visit == 0 && looks.Count == 0 && works; } } public bool Sit { get { return box == null && visit == 0 && looks.Count == 0 && !works && k.seat >= 0; } } public bool Seated { get { return ph == Ph.Sits || ph == Ph.Down || ph == Ph.Up; } }
@@ -76,8 +80,8 @@ namespace SpireTest
         void LateUpdate()
         {
             var G = Game.I; var H = G ? G.hero : null; if (whose != G) { Clear(); whose = G; } bool city = H != null && Game.Now == Mode.City && !Cave.On && new Vector2(H.pos.x, H.pos.z).magnitude < 90 && (!Robot || Show); if (!city) { if (all.Count > 0 || names.enabled) Clear(); return; }
-            if (!Robot && !Isle.Outside(H.pos)) CrewNews.Tick(); if ((look -= Time.unscaledDeltaTime) < 0) { look = 1; Listen(); } if (all.Count == 0) return; if (!Street) { foreach (var o in all) { if (o.rig != null && o.rig.root && o.rig.root.gameObject.activeSelf) o.rig.root.gameObject.SetActive(false); Boxed(o, false); } names.enabled = false; if (board) board.SetActive(false); return; }
-            float dt = Mathf.Min(Time.deltaTime, .05f); wait -= Time.unscaledDeltaTime; bool any = false; float best = 2.4f; One who = null; planned = false; Clips(); Visits(dt);
+            if (!Robot && !Isle.Outside(H.pos)) CrewNews.Tick(); if ((look -= Time.unscaledDeltaTime) < 0) { look = 1; Listen(); } if (all.Count == 0) return; if (!Street) { foreach (var o in all) { if (o.rig != null && o.rig.root && o.rig.root.gameObject.activeSelf) o.rig.root.gameObject.SetActive(false); Boxed(o, false); if (o.trestle && o.trestle.activeSelf) o.trestle.SetActive(false); } names.enabled = false; if (board) board.SetActive(false); return; }
+            float dt = Mathf.Min(Time.deltaTime, .05f); wait -= Time.unscaledDeltaTime; bool any = false; float best = 2.4f; One who = null; planned = false; Clips(); Crowd(H); Visits(dt);
             foreach (var o in all) { Tick(o, H, dt); if (o.rig == null || o.soon) continue; any = true; float d = o.far; if (d < best && !(cur != null && cur.stage > 0 && (o == cur.who || o == cur.host))) { best = d; who = o; } } names.enabled = any; if (board && !board.activeSelf) board.SetActive(true);
             // whoever gives quests, a door or a counter comes first
             if (who != null && Wild.Here == null && !Steed.Riding && !H.down && !Inside.Auto && !Hud.Open) { who.spot.p = new Vector3(who.drawn.x, 0, who.drawn.y); Wild.Here = who.spot; }
@@ -96,7 +100,7 @@ namespace SpireTest
                 // one who is no longer in the file and has no look of their own goes
                 for (int i = all.Count - 1; i >= 0; i--) if (Array.IndexOf(Known, all[i].k) < 0 && !l.Exists(s => s.id == all[i].k.id)) { Away(all[i]); all.RemoveAt(i); }
             }
-            foreach (var o in all) { var s = l == null ? null : l.Find(e => e.id == o.k.id); if (s != null) { o.name = s.name; if (s.job != "") o.k.job = s.job; if (CrewNews.Finished(s.id, s.finished, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())) Owe(s.id, s.finished); } o.says = Try > 0 || Try == 0 && s != null && s.working; o.now = s != null && s.working && s.now != "" ? s.now : ""; o.label = -1; o.spot.say = "Talk to " + o.name; }
+            foreach (var o in all) { var s = l == null ? null : l.Find(e => e.id == o.k.id); if (s != null) { o.name = s.name; if (s.job != "") o.k.job = s.job; if (CrewNews.Finished(s.id, s.finished, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())) Owe(s.id, s.finished); } int at = s != null && s.works > -2 ? s.works : CrewPlaces.WorksAt(o.k.id); var site = at < 0 ? null : CrewPlaces.SiteOf(at); if (site != o.site) { o.site = site; o.at = 0; if (o.trestle) Destroy(o.trestle); o.trestle = null; } /* no news: then what the game was made with */ o.says = Try > 0 || Try == 0 && (s != null ? s.working : l == null && site != null); o.now = s != null && s.working && s.now != "" ? s.now : ""; o.label = -1; o.spot.say = "Talk to " + o.name; }
         }
         static int tried; static One Find(string id) { foreach (var o in all) if (o.k.id == id) return o; return null; }
         static void Add(Kind k) { int i = 0; while (all.Exists(e => e.i == i)) i++; var o = new One { k = k, i = i, name = k.name, seed = i * 1.37f + .4f, soon = true }; o.spot = new Spot { r = 2.4f, say = "Talk to " + k.name, go = () => Speak(o) }; all.Add(o); }
@@ -107,7 +111,7 @@ namespace SpireTest
             Strollers.Each((n, fem, W, L, a, x, z) => { if (W == null) CrewPlaces.Stands.Add(new Vector3(x, z, .75f)); }); if (Menus.On) { MD.Load(); foreach (var g in MD.F.givers) { var p = Giver.Place(g); CrewPlaces.Stands.Add(new Vector3(p.x, p.z, 1.1f)); } }
         }
         // the line under the name
-        static void Label(One o) { int l = o.visit == 1 || o.visit == 3 ? 2 : o.works ? 1 : 0; if (l == o.label) return; o.label = l; o.under = (o.k.job == "" ? "" : o.k.job + ", ") + (l == 2 ? "ready for review" : l == 1 ? "working" : "resting"); }
+        static void Label(One o) { int l = o.visit == 1 || o.visit == 3 ? 2 : o.works ? 1 : 0; if (l == o.label) return; o.label = l; o.under = (o.k.job == "" ? "" : o.k.job + ", ") + (l == 2 ? "ready for review" : l == 1 ? o.site != null ? "at work on " + o.site.n : "working" : "resting"); }
 
         // ---- a visit: who has finished something tells Bebo, and Bebo herself tells Jerry Jr. One after the other ----
         class Debt { public string id; public long at; public float since; } static readonly List<Debt> owed = new List<Debt>();
@@ -146,24 +150,40 @@ namespace SpireTest
 
         // ---- every picture ----
         static bool planned;
+        // A person is a costly thing to draw, so only the nearest few of the crew stand there at a time (Owen, 30 December: they cost too many pictures a second). Whoever stands there already keeps the place until somebody is clearly nearer,
+        // and nobody goes while one looks at them from close by
+        const int Most = 4; const float Reach = 30; static int out_; static float sorted_; static readonly List<One> line_ = new List<One>();
+        static void Crowd(Hero H)
+        {
+            out_ = 0; foreach (var o in all) if (o.rig != null) out_++; if ((sorted_ -= Time.unscaledDeltaTime) > 0) return; sorted_ = .4f; line_.Clear();
+            foreach (var o in all) { o.near = false; if (BeboWalk.Out && o.k.id == "bebo") continue; var at = o.rig == null ? Home(o) : o.drawn; o.far = new Vector2(at.x - H.pos.x, at.y - H.pos.z).magnitude; if (o.far < Reach + (o.rig != null ? 6 : 0)) line_.Add(o); }
+            line_.Sort((a, b) => (a.far - (a.rig != null ? 5 : 0)).CompareTo(b.far - (b.rig != null ? 5 : 0))); for (int i = 0; i < line_.Count && i < Most; i++) line_[i].near = true;
+        }
+        static bool OnScreen(Vector2 p) { var c = Cam.C; if (!c) return false; var v = c.WorldToViewportPoint(new Vector3(p.x, 1, p.y)); return v.z > 0 && v.x > -.1f && v.x < 1.1f && v.y > -.2f && v.y < 1.2f; }
         static void Tick(One o, Hero H, float dt)
         {
             if (BeboWalk.Out && o.k.id == "bebo") { if (o.rig != null) Away(o); return; } // she is out on her rounds (BeboWalk.cs, dev only)
             var at = o.rig == null ? Home(o) : o.drawn; float D = new Vector2(at.x - H.pos.x, at.y - H.pos.z).magnitude; o.far = D;
-            if (o.rig == null) { if (D < 58 && wait <= 0 && Ready(o.k)) { wait = .35f; Make(o); } return; } if (D > 70 || !o.rig.root) { Away(o); return; }
+            if (o.rig == null) { if (o.near && wait <= 0 && out_ < Most && Ready(o.k)) { wait = .35f; Make(o); } return; } if (!o.rig.root || !o.near && (D > 18 || !OnScreen(o.drawn))) { Away(o); return; }
             o.soon = o.rig.Fitting(); var g = o.rig.root.gameObject; if (o.soon) { if (g.activeSelf) g.SetActive(false); return; } if (!g.activeSelf) { g.SetActive(true); o.rig.Still(); Boxed(o, true); }
-            o.t += dt; o.pause = Mathf.Max(0, o.pause - dt); Label(o); Peek(o, dt); o.talk = Mathf.Max(0, o.talk - dt); if (D > 7) o.talk = 0; Move(o, H, dt); if (o.rig != null) { Hold(o, H, dt); Stack(o, dt); Aside(o, H); }
+            o.t += dt; o.pause = Mathf.Max(0, o.pause - dt); Label(o); Peek(o, dt); o.talk = Mathf.Max(0, o.talk - dt); if (D > 7) o.talk = 0; Move(o, H, dt); if (o.rig != null) { Trestle(o, H); Hold(o, H, dt); Stack(o, dt); Aside(o, H); }
         }
         /// one of them once more, for somewhere else than the city, and the board to write on (BeboWalk.cs)
         public static Rig Likeness(string id) { var k = Array.Find(Known, e => e.id == id); if (k == null || !Ready(k)) return null; var r = new Rig("crew out " + id, 1, 1, Person.Rest); r.Gown = k.gown; r.Who = () => k.look; r.WearSoon("healer", k.look.female, Looks.Fresh("healer", k.look.female), null); r.Armed(false); r.cls = "healer"; Array.Copy(Person.Rest, r.cur, 29); return r; }
         public static GameObject Clipboard(Transform up) { var g = Thing(0, up); var f = g.GetComponent<MeshFilter>(); f.sharedMesh = Instantiate(f.sharedMesh); g.SetActive(false); return g; }
+        // planks on a trestle and the box of tools, by the house one works at. The hero walks round them
+        static void Trestle(One o, Hero H)
+        {
+            if (o.site == null || o.site.prop.w < .5f) return; var p = new Vector3(o.site.prop.x, 0, o.site.prop.y); if (!o.trestle) { o.trestle = Thing(10, null); o.trestle.transform.SetPositionAndRotation(p, Quaternion.Euler(0, o.site.prop.z, 0)); } if (!o.trestle.activeSelf) o.trestle.SetActive(true);
+            if (Steed.Riding || H.height > 1.2f) return; var t = o.trestle.transform; var q = t.InverseTransformPoint(new Vector3(H.pos.x, 0, H.pos.z)); float dx = .95f - Mathf.Abs(q.x), dz = .55f - Mathf.Abs(q.z); if (dx <= 0 || dz <= 0) return; if (dx < dz) q.x += q.x < 0 ? -dx : dx; else q.z += dz; /* always towards the street, never into the wall */ var w = t.TransformPoint(q); H.pos.x = w.x; H.pos.z = w.z;
+        }
         static Vector2 Home(One o) { return o.Sit ? CrewPlaces.Seats[o.k.seat].p : o.Spot_.p; }
         static bool Ready(Kind k) { int b = k.gown.IndexOf('|'); return WearData.Warm(b < 0 ? k.gown : k.gown.Substring(0, b), k.look.female); }
         static void Make(One o)
         {
             var k = o.k; var r = new Rig("crew " + k.id, 1, 1, Person.Rest); r.Gown = k.gown; r.Who = () => k.look; var R = new System.Random(o.i * 7 + 3); r.WearSoon("healer", k.look.female, Looks.Fresh("healer", k.look.female), k.gown == "tunic" ? Garb.Pick(R, k.look.female, null) : null); r.Armed(false); r.cls = "healer"; Array.Copy(Person.Rest, r.cur, 29); o.rig = r; o.soon = true; o.way.Clear(); o.sp = 0; o.t = 0; o.talk = 0; o.until = 0; o.visit = 0; o.looks.Clear(); o.hold = o.bend = 0; Boxes(o);
             // they are simply there, wherever they belong at this moment
-            if (o.Sit) { o.ph = Ph.Sits; o.p = CrewPlaces.Seats[k.seat].p; o.yaw = CrewPlaces.Seats[k.seat].yaw; } else { o.ph = Ph.Stands; if (o.works) for (int n = 0; n < k.work.Length && Taken(o, k.work[o.at % k.work.Length].p); n++) o.at++; o.p = o.Spot_.p; o.yaw = Toward(o.p, o.Spot_.to); } o.drawn = o.p; Things(o);
+            if (o.Sit) { o.ph = Ph.Sits; o.p = CrewPlaces.Seats[k.seat].p; o.yaw = CrewPlaces.Seats[k.seat].yaw; } else { o.ph = Ph.Stands; if (o.works) for (int n = 0; n < o.Jobs.Length && Taken(o, o.Jobs[o.at % o.Jobs.Length].p); n++) o.at++; o.p = o.Spot_.p; o.yaw = Toward(o.p, o.Spot_.to); } o.drawn = o.p; Things(o);
         }
         static float Toward(Vector2 a, Vector2 b) { return Mathf.Atan2(b.x - a.x, b.y - a.y); }
         static void Turn_(One o, float to, float k, float dt) { o.yaw += Mathf.DeltaAngle(o.yaw * Mathf.Rad2Deg, to * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-k * dt)); }
@@ -178,7 +198,7 @@ namespace SpireTest
                 case Ph.Stands:
                     {
                         if (o.hold > 0) { o.hold -= dt; o.bend = Mathf.Sin(Mathf.Clamp01((o.t - .5f) / 1.2f) * Mathf.PI); break; } if (o.talk > 0) { if (o.box != null || o.Spot_.act == CrewAct.Haul) o.t = 0; Turn_(o, Toward(o.p, new Vector2(H.pos.x, H.pos.z)), 5, dt); break; } if (sit) { Go(o, seat.front); break; } var s = o.Spot_; if ((s.p - o.p).sqrMagnitude > .04f) { if (o.Daily && Taken(o, s.p)) { o.at++; break; } Go(o, s.p); break; } Turn_(o, Toward(o.p, s.to), 4, dt); if (s.act == CrewAct.Haul) { Haul(o, dt); break; } if (o.visit == 0 && o.looks.Count > 0) { if (o.t > 12) { o.looks.RemoveAt(0); o.t = 0; } break; }
-                        if (o.Daily && o.t > s.wait + o.i) { o.t = 0; for (int n = 1; n < k.work.Length; n++) if (!Taken(o, k.work[(o.at + n) % k.work.Length].p)) { o.at += n; break; } } break;
+                        if (o.Daily && o.t > s.wait + o.i) { o.t = 0; for (int n = 1; n < o.Jobs.Length; n++) if (!Taken(o, o.Jobs[(o.at + n) % o.Jobs.Length].p)) { o.at += n; break; } } break;
                     }
                 case Ph.Walks:
                     {
@@ -243,10 +263,11 @@ namespace SpireTest
             else if (still && o.looks.Count > 0) { act = o.t < 6 ? CrewAct.Inspect : CrewAct.Notes; CrewPlaces.Pose(act, T, s, q); if (o.t >= 6) thing = 0; }
             else if (!still || !o.works) { Array.Copy(Person.Rest, q, 29); free = true; }
             else if ((act == CrewAct.Moves || act == CrewAct.Juggle) && Clip(act, o, dt, q, out lift, out off)) { legs = true; rate = 30; }
+            else if (act == CrewAct.Nail) { var sp = o.Spot_; o.blow = CrewPlaces.Nail(T, s, new Vector3(sp.p.x, 0, sp.p.y), Toward(sp.p, sp.to), sp.high, q); legs = true; rate = 18; thing = 2; }
             else { legs = CrewPlaces.Pose(act == CrewAct.Moves ? CrewAct.Stance : act == CrewAct.Juggle ? CrewAct.Spark : act, T, s, q); thing = act == CrewAct.List || act == CrewAct.Notes ? 0 : act == CrewAct.Read ? 1 : act == CrewAct.Hammer ? 2 : act == CrewAct.Cloth ? 3 : act == CrewAct.Sweep ? 4 : -1; }
             // the head follows whoever is close, as far as a neck goes
             if (o.far < 3.6f && !free && o.bend <= 0 && o.visit == 0 && !(o.ph == Ph.Sits && o.k.sits == 1 && o.talk <= 0) && (o.talk > 0 || o.ph == Ph.Sits)) { float a = Mathf.DeltaAngle(o.yaw * Mathf.Rad2Deg, Toward(o.drawn, new Vector2(H.pos.x, H.pos.z)) * Mathf.Rad2Deg) * Mathf.Deg2Rad; if (Mathf.Abs(a) < 1.7f) { q[8] = -Mathf.Clamp(a, -1.05f, 1.05f) * .85f; q[7] = 0; } }
-            r.Free = free; r.Steps = !legs; r.Busy = legs && o.ph == Ph.Stands; r.Set(new Vector3(o.drawn.x + off.x, lift, o.drawn.y + off.y), o.yaw, q, rate, dt); if (thing == 4) { CrewPlaces.Broom(T, new Vector3(o.drawn.x, 0, o.drawn.y), o.yaw, out broomAt, out broomTo); r.Reach(0, broomAt + broomTo * .16f, new Vector3(.7f, -.4f, -.6f)); r.Reach(1, broomAt + broomTo * .52f, new Vector3(-.7f, -.4f, -.6f)); } r.After(dt); o.head = new Vector3(o.drawn.x, o.Seated && o.ph == Ph.Sits ? 1.62f : 2.12f, o.drawn.y); Carry(o, thing); if (still && o.Daily && o.bend <= 0 && o.talk <= 0 && o.far < 26) Extra(o, act, T, dt);
+            r.Free = free; r.Steps = !legs; r.Busy = legs && o.ph == Ph.Stands; r.Set(new Vector3(o.drawn.x + off.x, lift, o.drawn.y + off.y), o.yaw, q, rate, dt); if (thing == 4) { CrewPlaces.Broom(T, new Vector3(o.drawn.x, 0, o.drawn.y), o.yaw, out broomAt, out broomTo); r.Reach(0, broomAt + broomTo * .16f, new Vector3(.7f, -.4f, -.6f)); r.Reach(1, broomAt + broomTo * .52f, new Vector3(-.7f, -.4f, -.6f)); } bool nails = thing == 2 && act == CrewAct.Nail; if (nails) { var B = o.blow; o.on = Mathf.MoveTowards(o.on, 1, dt * 2); float on = B.on * o.on; if (on > .001f) r.Reach(0, Vector3.Lerp(r.b[11].position, B.hand, on), new Vector3(.75f, -.6f, -.25f)); var brow = r.b[2].position + new Vector3(Mathf.Sin(o.yaw), 0, Mathf.Cos(o.yaw)) * .15f + Vector3.up * .13f + r.root.right * (.09f * Mathf.Sin(T * 2.4f)); float lf = Mathf.Max(B.left, B.brow) * o.on; if (lf > .001f) r.Reach(1, Vector3.Lerp(r.b[15].position, B.brow > .001f ? brow : B.other, lf), new Vector3(-.75f, -.6f, -.1f)); } else o.on = 0; r.After(dt); o.head = new Vector3(o.drawn.x, o.Seated && o.ph == Ph.Sits ? 1.62f : 2.12f, o.drawn.y); Carry(o, thing); if (still && o.Daily && o.bend <= 0 && o.talk <= 0 && o.far < 26) Extra(o, act, T, dt);
         }
         static Vector3 broomAt, broomTo;
         static void Bench(One o, Hero H, float T)
@@ -277,7 +298,7 @@ namespace SpireTest
         static void Block(Wild.Clay c, float x, float y, float z, float w, float h, float d, string low, string high = null, float rx = 0, float ry = 0, float rz = 0) { c.Turn(new[] { .0001f, 0, .7071f, 0, .7071f, .02f, .7071f, .98f, .7071f, 1, .0001f, 1 }, 4, Matrix4x4.TRS(new Vector3(x, y, z), Quaternion.Euler(rx, ry, rz), new Vector3(w, h, d)) * Matrix4x4.Rotate(Quaternion.Euler(0, 45, 0)), low, high); }
         static Mesh Shape(int i)
         {
-            if (meshes == null) meshes = new Mesh[10]; if (meshes[i]) return meshes[i]; var c = new Wild.Clay();
+            if (meshes == null) meshes = new Mesh[11]; if (meshes[i]) return meshes[i]; var c = new Wild.Clay();
             if (i == 0) { Block(c, 0, 0, 0, .20f, .012f, .28f, "#6b4630", "#8a5c3a"); Block(c, 0, .012f, -.005f, .175f, .006f, .245f, "#f3ead2", "#fff8e6"); Block(c, 0, .014f, .125f, .07f, .014f, .025f, "#c98a2b", "#ffd36b"); for (int k = 0; k < 6; k++) Block(c, -.015f + .012f * (k % 2), .0185f, .075f - k * .032f, .11f - .02f * (k % 3), .0012f, .006f, "#6a6076"); }
             else if (i == 1) { foreach (int s in new[] { -1, 1 }) { Block(c, s * .088f, .012f, 0, .176f, .010f, .25f, "#7a2f3a", "#a33b48", 0, 0, s * 9); Block(c, s * .082f, .022f, 0, .160f, .016f, .23f, "#e9dcc0", "#fff6e0", 0, 0, s * 9); } }
             else if (i == 2) { c.Turn(new[] { .012f, 0, .014f, .14f, .012f, .30f }, 8, M(0, 0, -.06f, 90, 0, 0), "#7a4a28", "#b07a48"); Block(c, 0, -.055f, .235f, .045f, .11f, .045f, "#6f7488", "#b9c0d2"); }
@@ -288,6 +309,14 @@ namespace SpireTest
             else if (i == 6) { Block(c, 0, .01f, 0, .39f, .39f, .39f, "#7d5a3a", "#a9794c"); foreach (int s in new[] { -1, 1 }) { foreach (int u in new[] { -1, 1 }) Block(c, s * .19f, 0, u * .19f, .055f, .42f, .055f, "#94694a", "#c4945f"); foreach (float y in new[] { 0, .36f }) { Block(c, 0, y, s * .195f, .34f, .06f, .035f, "#a9794c", "#d0a06a"); Block(c, s * .195f, y, 0, .035f, .06f, .34f, "#a9794c", "#d0a06a"); } Block(c, 0, .18f, s * .200f, .34f, .05f, .02f, "#94694a", "#c4945f"); } }
             else if (i == 7) { Block(c, 0, 0, 0, .42f, .41f, .40f, "#c99a3e", "#f0cf7a"); foreach (int s in new[] { -1, 1 }) Block(c, s * .11f, -.003f, 0, .035f, .418f, .412f, "#7a4a28", "#a06a3c"); }
             else if (i == 8) { Block(c, 0, 0, 0, .41f, .20f, .39f, "#35506e", "#4c779e"); Block(c, 0, .18f, 0, .425f, .03f, .405f, "#c98a2b", "#ffd36b"); foreach (int s in new[] { -1, 1 }) foreach (int u in new[] { -1, 1 }) { string l = s * u > 0 ? "#45c9a8" : "#ff9f6b", h = s * u > 0 ? "#c4ffe9" : "#ffe0b8"; c.Ball(new Vector3(s * .098f, .27f, u * .092f), new Vector3(.075f, .085f, .075f), l, h); Block(c, s * .098f, .34f, u * .092f, .06f, .05f, .06f, "#7a4a28", "#b07a48"); } }
+            // two legs of a trestle with planks over them, a box of tools, and a few planks more on the ground
+            else if (i == 10)
+            {
+                foreach (int s in new[] { -1, 1 }) { foreach (int u in new[] { -1, 1 }) Block(c, s * .48f, 0, u * .17f, .055f, .62f, .055f, "#6b4a32", "#94694a", -u * 13); Block(c, s * .48f, .56f, 0, .08f, .06f, .34f, "#7d5a3a", "#a9794c"); }
+                Block(c, .02f, .62f, -.07f, 1.62f, .035f, .16f, "#c4945f", "#e0b57c", 0, 1.5f); Block(c, -.05f, .62f, .10f, 1.50f, .035f, .15f, "#b98553", "#d6a76e", 0, -2); Block(c, .10f, .655f, -.05f, 1.20f, .035f, .14f, "#c99a66", "#e6bf8a", 0, 4);
+                Block(c, -.42f, .655f, .06f, .30f, .13f, .17f, "#35506e", "#4c779e"); Block(c, -.42f, .82f, .06f, .24f, .022f, .025f, "#c98a2b", "#ffd36b"); foreach (int s in new[] { -1, 1 }) Block(c, -.42f + s * .11f, .775f, .06f, .02f, .06f, .025f, "#c98a2b", "#ffd36b"); Block(c, -.36f, .75f, .09f, .02f, .12f, .02f, "#b5473c", "#d96a55", 0, 0, -14);
+                Block(c, .06f, 0, .02f, 1.30f, .04f, .15f, "#b98553", "#d6a76e", 0, 3); Block(c, -.02f, .04f, -.02f, 1.22f, .04f, .14f, "#c4945f", "#e0b57c", 0, -4);
+            }
             // a hand cart: a bed on two wheels, two legs and two shafts
             else if (i == 9)
             {
@@ -309,15 +338,16 @@ namespace SpireTest
         // the palms are where the body has them; what lies in them is laid level to the eyes
         static void Carry(One o, int which)
         {
-            for (int i = 0; i < 5; i++) { var g = o.things[i]; if (g && g.activeSelf != (i == which)) g.SetActive(i == which); } if (which < 0 || !o.things[which]) return; Vector3 R = o.rig.b[11].position, L = o.rig.b[15].position; var y = Quaternion.Euler(0, o.yaw * Mathf.Rad2Deg, 0); var t = o.things[which].transform;
-            if (which == 0) t.SetPositionAndRotation(L + y * new Vector3(.05f, .035f, .06f), y * Quaternion.Euler(-38, 8, 0)); else if (which == 1) t.SetPositionAndRotation((L + R) / 2 + y * new Vector3(0, .02f, .04f), y * Quaternion.Euler(-42, 0, 0)); else if (which == 2) t.SetPositionAndRotation(R, o.rig.b[11].rotation); else if (which == 4) t.SetPositionAndRotation(broomAt, Quaternion.FromToRotation(Vector3.down, broomTo));
+            for (int i = 0; i < 5; i++) { var g = o.things[i]; if (g && g.activeSelf != (i == which)) g.SetActive(i == which); } if (which == 2 && !o.things[2]) o.things[2] = Thing(2, o.rig.root); if (which < 0 || !o.things[which]) return; Vector3 R = o.rig.b[11].position, L = o.rig.b[15].position; var y = Quaternion.Euler(0, o.yaw * Mathf.Rad2Deg, 0); var t = o.things[which].transform;
+            if (which == 0) t.SetPositionAndRotation(L + y * new Vector3(.05f, .035f, .06f), y * Quaternion.Euler(-38, 8, 0)); else if (which == 1) t.SetPositionAndRotation((L + R) / 2 + y * new Vector3(0, .02f, .04f), y * Quaternion.Euler(-42, 0, 0)); else if (which == 2) t.SetPositionAndRotation(R, o.on > 0 ? Quaternion.Slerp(o.rig.b[11].rotation, o.blow.turn, o.blow.on * o.on) : o.rig.b[11].rotation); else if (which == 4) t.SetPositionAndRotation(broomAt, Quaternion.FromToRotation(Vector3.down, broomTo));
             else { var d = R - L; float w = d.magnitude; if (w < .02f) { d = y * Vector3.right; w = .02f; } t.SetPositionAndRotation((L + R) / 2 + Vector3.up * .02f, Quaternion.LookRotation(Vector3.Cross(d, Vector3.up).sqrMagnitude > 1e-6f ? Vector3.Cross(d, Vector3.up) : y * Vector3.forward, Vector3.up)); t.localScale = new Vector3(w + .04f, 1, 1); }
         }
         // a little light and noise with it
-        static readonly Color Mint = new Color(.45f, .95f, .80f), Amber = new Color(1, .72f, .32f), Rose = new Color(1, .50f, .62f); static float beatWas = -1;
+        static readonly Color Mint = new Color(.45f, .95f, .80f), Amber = new Color(1, .72f, .32f), Rose = new Color(1, .50f, .62f); static readonly Color Dust = new Color(.80f, .66f, .46f); static float beatWas = -1;
         static void Extra(One o, CrewAct act, float T, float dt)
         {
             if (act == CrewAct.Hammer) { float u = CrewPlaces.Beat(T, o.seed); if (u >= .78f && beatWas < .78f && beatWas >= 0) { var p = o.rig.b[11].TransformPoint(0, 0, .22f); Fx.Bits(p, 3, Amber, 1.2f, 4, .3f, .022f); if (o.far < 11) Sfx.Play("tick", .30f, .75f, p); } beatWas = u; }
+            else if (act == CrewAct.Nail) { float u = o.blow.hit; if (u == 0 && o.beat > .9f && o.blow.on > .9f && o.on > .9f) { if (o.far < 20) Fx.Bits(o.blow.wall, 2, Dust, .8f, 4, .3f, .018f); if (o.far < 11) Sfx.Play("tick", .22f, .72f + .05f * Mathf.Sin(T * 3), o.blow.wall); } o.beat = u; }
             else if (act == CrewAct.Spark) { float k = CrewPlaces.Flare(T, o.seed); var p = o.rig.b[11].position + Vector3.up * (.12f + .10f * k); var c = Color.Lerp(Mint, Amber, .5f + .5f * Mathf.Sin(o.seed + T * .5f)); if (k > .03f) { Fx.Dot(p, .05f + .12f * k, c, .55f * k); Fx.Star(p, .05f + .09f * k, T * 3, c, .9f * k); if (k > .5f && UnityEngine.Random.value < dt * 5) Fx.Bits(p, 1, c, .6f, -.6f, .7f, .022f); } }
             else if (act == CrewAct.Juggle && clips != null) { float u = Mathf.Repeat(o.t, 7.6f); if (u > .5f && u < 5.4f) { float s = Mathf.Sin(o.yaw), z = Mathf.Cos(o.yaw); var f = new Vector3(s, 0, z); var r = new Vector3(z, 0, -s); for (int i = 0; i < 3; i++) { float k = Mathf.Repeat(u * 1.1f + i / 3f, 1); Fx.Star(new Vector3(o.drawn.x, 1.25f + 2.4f * k * (1 - k), o.drawn.y) + f * .35f + r * Mathf.Lerp(-.3f, .3f, k), .13f, T * 6, i == 0 ? Mint : i == 1 ? Amber : Rose, .95f); } } }
         }
@@ -328,9 +358,9 @@ namespace SpireTest
         // ---- a word ----
         static void Speak(One o)
         {
-            var l = o.works ? o.k.busy : o.k.idle; bool tells = o.works && o.now != ""; int n = l.Length + (tells ? 1 : 0), i = o.said++ % n; o.line = tells ? i == 0 ? "Right now: " + o.now : l[i - 1] : l[i]; o.lw = 0; o.talk = 5.5f; o.until = Time.unscaledTime + 5.5f; foreach (var e in all) if (e != o && e.visit == 0) e.until = 0; Sfx.Play("tick", .4f, 1.2f);
+            var l = o.works ? o.k.busy : o.k.idle; if (o.works && o.site != null) l = new[] { "This is " + o.site.n + ". Give me a while and you will not know it again." , l[0], l[1] }; bool tells = o.works && o.now != ""; int n = l.Length + (tells ? 1 : 0), i = o.said++ % n; o.line = tells ? i == 0 ? "Right now: " + o.now : l[i - 1] : l[i]; o.lw = 0; o.talk = 5.5f; o.until = Time.unscaledTime + 5.5f; foreach (var e in all) if (e != o && e.visit == 0) e.until = 0; Sfx.Play("tick", .4f, 1.2f);
         }
-        static void Away(One o) { if (o.load != null) { foreach (var b in o.load.boxes) if (b.g) Destroy(b.g); if (o.load.cart) Destroy(o.load.cart); } o.load = null; o.box = null; o.visit = 0; o.speaks = false; o.looks.Clear(); if (o.rig != null) o.rig.Destroy(); o.rig = null; o.things = null; o.soon = true; o.way.Clear(); o.until = 0; o.talk = 0; }
+        static void Away(One o) { if (o.load != null) { foreach (var b in o.load.boxes) if (b.g) Destroy(b.g); if (o.load.cart) Destroy(o.load.cart); } if (o.trestle) Destroy(o.trestle); o.trestle = null; o.on = 0; o.beat = -1; o.load = null; o.box = null; o.visit = 0; o.speaks = false; o.looks.Clear(); if (o.rig != null) o.rig.Destroy(); o.rig = null; o.things = null; o.soon = true; o.way.Clear(); o.until = 0; o.talk = 0; }
         void Clear() { cur = null; foreach (var o in all) Away(o); all.Clear(); if (names) names.enabled = false; if (board) Destroy(board); board = null; if (meshes != null) foreach (var m in meshes) if (m) Destroy(m); meshes = null; clips = null; opening = null; gone = false; known = null; dirty = true; look = 0; CrewPlaces.Stands.Clear(); CrewNews.Drop(); }
 
         // ---- names over their heads, and what they say. Drawn like the names of the other players (NetPlay) ----

@@ -9,6 +9,9 @@ Shader "Spire/Wear"
         _Rank ("Metal of a rank", Vector) = (0,0,0,0)
         _Flash ("Flash", Vector) = (1,1,1,0)
         _Line ("Outline width", Float) = 0.0027
+        [NoScaleOffset] _Dyes ("Dyes (Dyes.cs)", 2D) = "black" {}
+        _Dyed ("Dyed", Float) = 0
+        _DyeShow ("A spot that shines, how much", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -18,12 +21,12 @@ Shader "Spire/Wear"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float4 _MainTex_ST, _Tint, _Rank, _Flash; float _Pic, _Line;
+            float4 _MainTex_ST, _Tint, _Rank, _Flash; float _Pic, _Line; float _Dyed; float4 _DyeShow;
         CBUFFER_END
         float4 _SpireShade, _SpireAir, _SpireRim; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
-        // p and n come bent by the bones already. t: the way of the ink line. r: paint (xy), and z: 0 cloth, 1 leather, 2 metal, 3 feathers, 4 a stone; and 8 for cloth that hangs, 24 for a cape. w: the way to the hem, see IsFine
+        // p and n come bent by the bones already. t: the way of the ink line. r: paint (xy), and z: 0 cloth, 1 leather, 2 metal, 3 feathers, 4 a stone; and 8 for cloth that hangs, 24 for a cape, and 32 for each seat of the dyes (Dyes.cs). w: the way to the hem, see IsFine
         struct A { float4 p : POSITION; float3 n : NORMAL; float4 t : TANGENT; float4 r : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-        struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float4 r : TEXCOORD2; UNITY_VERTEX_OUTPUT_STEREO };
+        struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float4 r : TEXCOORD2; nointerpolation float s : TEXCOORD3; UNITY_VERTEX_OUTPUT_STEREO }; // s: r.z as it was written, the same all over a triangle
         // the paint thinks in screen colours
         float3 ToScreen(float3 c)
         {
@@ -44,16 +47,38 @@ Shader "Spire/Wear"
         // the ink line: a little outside the skin, and a little behind it, so that it only shows round the figure
         V Ink(A i, float3 way, float line_, float behind)
         {
-            V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); float3 c = GetCameraPositionWS(); o.w = TransformObjectToWorld(i.p.xyz); o.n = TransformObjectToWorldNormal(way); o.w += o.n * line_ * clamp(distance(c, o.w) * .24, .45, 3.4); o.pos = TransformWorldToHClip(o.w + normalize(o.w - c) * behind); o.r = i.r; return o;
+            V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); float3 c = GetCameraPositionWS(); o.w = TransformObjectToWorld(i.p.xyz); o.n = TransformObjectToWorldNormal(way); o.w += o.n * line_ * clamp(distance(c, o.w) * .24, .45, 3.4); o.pos = TransformWorldToHClip(o.w + normalize(o.w - c) * behind); o.r = i.r; o.s = i.r.z; return o;
         }
         // hanging cloth lies a little before the skin, a cape a little before both, so that nothing flickers through
-        float4 Fore(float3 w, float m, float line_) { float f = m > 7 ? 1 : 0, c = m > 15 ? 1 : 0; return TransformWorldToHClip(w + normalize(w - GetCameraPositionWS()) * (line_ > 0 ? .007 + .030 * f : -.012 * f - .045 * c)); }
-        V vert(A i) { V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); o.w = TransformObjectToWorld(i.p.xyz); o.pos = Fore(o.w, i.r.z, 0); o.n = TransformObjectToWorldNormal(i.n); o.r = i.r; return o; }
-        TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
-        float3 Cloth(float4 r, out int m)
+        float4 Fore(float3 w, float m, float line_) { m -= floor(m / 32) * 32; float f = m > 7 ? 1 : 0, c = m > 15 ? 1 : 0; return TransformWorldToHClip(w + normalize(w - GetCameraPositionWS()) * (line_ > 0 ? .007 + .030 * f : -.012 * f - .045 * c)); }
+        V vert(A i) { V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); o.w = TransformObjectToWorld(i.p.xyz); o.pos = Fore(o.w, i.r.z, 0); o.n = TransformObjectToWorldNormal(i.n); o.r = i.r; o.s = i.r.z; return o; }
+        TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex); TEXTURE2D(_Dyes);
+        // ---- dyes: the paint in other colours, folds and shadows as they are painted. Nothing of this runs for whoever is not dyed ----
+        // how the finder of the spots feels a colour (DyeFinder.Feel): hue and strength count more than light, for a fold is only darker
+        float3 Feel(float3 b) { float l = dot(b, float3(.30, .59, .11)), q = 1 / (l + .16); return float3((b.r - b.b) * q * .62, (b.g - (b.r + b.b) * .5) * q * .9, l * 1.15); }
+        // one spot in its dye. k: the colour it was painted in, and how light. d: the dye, and in a twice the spot and one more if it is dyed
+        float3 InDye(float3 b, float4 k, float4 d)
+        {
+            float spot = floor(d.a * .5 + .01); float3 o = b; if (d.a - spot * 2 > .5)
+            {
+                float y = dot(b, float3(.30, .59, .11)), t = max(1 + (y - k.a) / max(k.a, .30), .12); o = t < 1 ? d.rgb * lerp(float3(.10, .09, .16), 1, t) : lerp(d.rgb, float3(1, .99, .97), (1 - 1 / t) * .55); // darker folds run into cool shadow, lights towards white, so that white and black keep their folds too
+                o = saturate(o + (t - 1) * .05 * (1 - dot(d.rgb, float3(.30, .59, .11))) + (b - k.rgb * (y / max(k.a, .02))) * .12);
+            }
+            if (spot + 1 == _DyeShow.x) o = lerp(o, float3(1, .93, .66), _DyeShow.y); return o;
+        }
+        // s: seat and material. The keys that may lie there are tried, the nearest wins, and between two there is a soft edge. soft: the paint a little blurred, against specks
+        float3 InDyes(float3 b, float3 soft, float s, int m)
+        {
+            int at = (int)(s / 32) * 8 + m; float4 c[2]; c[0] = LOAD_TEXTURE2D_LOD(_Dyes, int2(at, 0), 0); c[1] = LOAD_TEXTURE2D_LOD(_Dyes, int2(at, 1), 0); float3 f = Feel(lerp(b, soft, .7)); float near = 9, next = 9; int a = -1, z = -1;
+            [loop] for (int i = 0; i < 8; i++) { int k = (int)(c[i / 4][i % 4] + .5) - 1; if (k < 0) break; float q = distance(f, Feel(LOAD_TEXTURE2D_LOD(_Dyes, int2(k, 2), 0).rgb)) * (i > 0 ? 1.25 : 1); if (q < near) { next = near; z = a; near = q; a = k; } else if (q < next) { next = q; z = k; } }
+            if (a < 0) return b; float3 o = InDye(b, LOAD_TEXTURE2D_LOD(_Dyes, int2(a, 2), 0), LOAD_TEXTURE2D_LOD(_Dyes, int2(a, 3), 0)); float w = z < 0 ? 0 : .5 - .5 * saturate((next - near) / .10);
+            if (w > 0) o = lerp(o, InDye(b, LOAD_TEXTURE2D_LOD(_Dyes, int2(z, 2), 0), LOAD_TEXTURE2D_LOD(_Dyes, int2(z, 3), 0)), w); return o;
+        }
+        float3 Cloth(float4 r, float s, out int m)
         {
             m = (int)(r.z + .5); m = m - (m / 8) * 8; float3 b = _Pic > .5 ? SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, r.xy).rgb : float3(.8, .8, .8); if (_Tint.a > 0) { float g = dot(b, float3(.30, .59, .11)); b = lerp(b, saturate(_Tint.rgb * (.18 + g * 1.0)), _Tint.a * (m == 0 ? 1 : 0)); }
-            if (_Rank.a > 0 && (m == 2 || m == 1)) { float q = dot(b, float3(.30, .55, .15)), st = max(b.r, max(b.g, b.b)) - min(b.r, min(b.g, b.b)); b = lerp(b, _Rank.rgb * (.28 + q * 1.05), _Rank.a * (m == 2 ? 1 - smoothstep(.45, .8, st) * .5 : .35)); } return b;
+            if (_Rank.a > 0 && (m == 2 || m == 1)) { float q = dot(b, float3(.30, .55, .15)), st = max(b.r, max(b.g, b.b)) - min(b.r, min(b.g, b.b)); b = lerp(b, _Rank.rgb * (.28 + q * 1.05), _Rank.a * (m == 2 ? 1 - smoothstep(.45, .8, st) * .5 : .35)); }
+            [branch] if (_Dyed > .5) b = InDyes(b, SAMPLE_TEXTURE2D_BIAS(_MainTex, sampler_MainTex, r.xy, 2).rgb, s, (int)(s + .5) % 8); return b;
         }
         // fine clothes (so far the Warlock's, see Hem in PeopleWear.cs): r.w is 2 + ten times the way to the hem in metres. Everything else has 0 or 1 there and looks as it always did
         bool IsFine(float4 r) { return r.w > 1.5; }
@@ -91,7 +116,7 @@ Shader "Spire/Wear"
             #include "SpireRay.hlsl"
             half4 frag(V i) : SV_Target
             {
-                int m; float3 b = Cloth(i.r, m), n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); bool fine = IsFine(i.r); Light l = GetMainLight(TransformWorldToShadowCoord(fine ? i.w + n * .012 : i.w)); /* fine clothes lie in layers a few millimetres apart: these do not shade each other */ float dot_ = fwidth(i.r.w); if (fine) b = HemLine(b, i.r, dot_, m);
+                int m; float3 b = Cloth(i.r, i.s, m), n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); bool fine = IsFine(i.r); Light l = GetMainLight(TransformWorldToShadowCoord(fine ? i.w + n * .012 : i.w)); /* fine clothes lie in layers a few millimetres apart: these do not shade each other */ float dot_ = fwidth(i.r.w); if (fine) b = HemLine(b, i.r, dot_, m);
                 #if defined(_SPIRE_RT)
                 float2 seen_ = RaySeen(i.pos); if (distance(GetCameraPositionWS(), i.w) < 180) l.shadowAttenuation = seen_.x;
                 #endif
@@ -124,7 +149,7 @@ Shader "Spire/Wear"
             #pragma vertex line_
             #pragma fragment frag
             V line_(A i) { V o = Ink(i, i.n, _Line, .007); o.pos = Fore(o.w, i.r.z, 1); return o; }
-            half4 frag(V i) : SV_Target { int m; float3 b = Cloth(i.r, m); return half4(ToScreen(lerp(b * float3(.27, .22, .36), _Flash.rgb, _Flash.a * .7)), 1); }
+            half4 frag(V i) : SV_Target { int m; float3 b = Cloth(i.r, i.s, m); return half4(ToScreen(lerp(b * float3(.27, .22, .36), _Flash.rgb, _Flash.a * .7)), 1); }
             ENDHLSL
         }
         Pass

@@ -104,7 +104,7 @@ namespace SpireTest
         }
 
         // ---- the people ----
-        class Guest { public string n, k; public bool fem; public int j; public float u, w, y, a, ph, sp, was; public float[] W; public Person who; public Transform thing, second; public string plays; }
+        class Guest { public string n, k; public bool fem; public int j; public float u, w, y, a, ph, sp, was, rest, go, key, owed; public Quaternion laid; public readonly Vector3[] fist = new Vector3[2]; public readonly float[] turn = new float[2]; public float[] W; public Person who; public Transform thing, second; public string plays; }
         static readonly List<Guest> all = new List<Guest>(); static float wait; static readonly Dictionary<string, Mesh> things = new Dictionary<string, Mesh>();
         static void Folks()
         {
@@ -126,9 +126,11 @@ namespace SpireTest
         static float Hash(float a, float b) { float v = Mathf.Sin(a * 127.1f + b * 311.7f + 3.7f) * 43758.547f; return v - Mathf.Floor(v); } static float Bell(float a, float b, float c, float d, float t) { return Mathf.SmoothStep(0, 1, (t - a) / (b - a)) * Mathf.SmoothStep(0, 1, (d - t) / (d - c)); }
         static float[] Clap(float[] p, float beat, float k) { float o = .5f + .5f * Mathf.Cos(beat * Mathf.PI * 2); p[10] = Mathf.Lerp(p[10], -.95f, k); p[14] = Mathf.Lerp(p[14], -.95f, k); p[13] = Mathf.Lerp(p[13], -1.15f, k); p[17] = Mathf.Lerp(p[17], -1.15f, k); p[11] = Mathf.Lerp(p[11], .62f - .34f * o, k); p[15] = Mathf.Lerp(p[15], -.62f + .34f * o, k); return p; }
         static float[] Easy(float T, float ph) { var p = (float[])Person.Rest.Clone(); float s = Mathf.Sin(T * 1.6f + ph), l = Mathf.Sin(T * .37f + ph); p[0] = -.006f * (1 + s); p[3] = .03f * l; p[4] = .02f + .02f * s; p[6] = -.03f * l; p[8] = .25f * l; return p; }
+        /// how far a body on its springs (Rig.Set, pace 9) is behind what is asked of it; so the beat is read that much ahead
+        const float Lag = .11f;
         static void Pose(Guest g, float T, bool near, out float drink, out float[] p)
         {
-            drink = 0; bool on = Beat >= 0, quick = on && tune.quick; float bo = on ? Mathf.Cos(Beat * Mathf.PI * 2) : 0, sw = on ? Mathf.Sin(Beat * Mathf.PI * .5f) : 0; if (g.k == "sit")
+            drink = 0; bool on = Inn.Beat >= 0; float Beat = on ? Inn.Beat + Lag / tune.B : -1; bool quick = on && tune.quick; float bo = on ? Mathf.Cos(Beat * Mathf.PI * 2) : 0, sw = on ? Mathf.Sin(Beat * Mathf.PI * .5f) : 0; if (g.k == "sit")
             {
                 p = Folk.Sit(g.y > 1 ? .47f : g.j >= 5 ? .54f : .50f, T, g.ph); float t = T + g.ph, u = Mathf.Repeat(t, 7.3f); int n = Mathf.FloorToInt(t / 7.3f); float k = Hash(g.j * 7 + 1, n % 997); if (quick && k < .34f) { Clap(p, Beat, Bell(.2f, .8f, 6, 7, u)); p[4] += .05f; } else if (k < .52f) { float w = Bell(.3f, .8f, 3.4f, 4.2f, u), h = Mathf.Sin(t * 27) * w; p[4] += -.10f * w + .025f * h; p[7] += -.18f * w - .03f * h; p[9] += .06f * Mathf.Sin(t * 3) * w; }
                 else if (k < .82f) { drink = Bell(.6f, 1.4f, 3.0f, 3.9f, u); p[10] = Mathf.Lerp(p[10], -1.15f, drink); p[13] = Mathf.Lerp(p[13], -1.95f, drink); p[11] = Mathf.Lerp(p[11], .30f, drink); p[7] -= .16f * drink; } return;
@@ -137,13 +139,75 @@ namespace SpireTest
             if (g.k == "bar") { float w = Bell(.5f, 1.3f, 2.8f, 3.6f, Mathf.Repeat(T + g.ph, 9)); drink = w; p[4] = .12f; p[14] = -.75f; p[17] = -1.0f; p[15] = -.2f; p[10] = Mathf.Lerp(-.75f, -1.15f, w); p[13] = Mathf.Lerp(-1.0f, -1.95f, w); p[11] = .25f; p[7] = -.12f * w; p[8] = .25f * Mathf.Sin(T * .4f + g.ph); return; }
             if (g.k == "dance") { if (on) { float h = Mathf.Abs(Mathf.Sin(Beat * Mathf.PI)); p[0] = .035f * h - .03f; p[4] = -.04f; p[6] = .06f * sw; p[9] = -.05f * sw; p[18] = -.42f * Mathf.Max(0, sw); p[21] = .75f * Mathf.Max(0, sw); p[22] = -.42f * Mathf.Max(0, -sw); p[25] = .75f * Mathf.Max(0, -sw); p[10] = Mathf.Lerp(-.55f, -1.25f, g.was); p[14] = Mathf.Lerp(-.55f, -1.25f, g.was); p[13] = p[17] = -.7f; p[12] = Mathf.Lerp(-.55f, -.15f, g.was); p[16] = -p[12]; } else Clap(p, T, near ? 0 : .5f + .5f * Mathf.Sin(T * .6f + g.ph)); return; }
             // the band: nods with the beat, and the hands follow the notes that are written
-            p[0] -= .010f * (1 + bo); p[3] += .03f * sw; p[4] += .025f * bo; p[6] -= .035f * sw; p[7] += .05f * bo; if (g.plays == "voc") { Clap(p, Beat / 2, quick ? .9f : 0); if (on && !quick) { p[10] = p[14] = -.3f; p[13] = p[17] = -.6f; } p[8] = .25f * Mathf.Sin(T * .37f + 1); return; }
-            float s, d, key; int i = Note(g.plays == "fid" ? 0 : g.plays == "flt" ? 1 : g.plays == "lut" ? 2 : 3, out s, out d, out key); bool play = on && i >= 0; if (g.plays == "fid") { float e = Mathf.Clamp01(s / Mathf.Max(.1f, d)), dir = (i & 1) == 1 ? 1 : -1, am = Mathf.Clamp(.12f + d * .5f, .14f, .4f); g.was = Mathf.Lerp(g.was, play ? dir * am * (e - .5f) * 2 : 0, .35f); p[7] += .10f; p[8] = -.30f; p[9] = -.12f; p[14] = -1.28f; p[15] = -.05f; p[16] = .42f; p[17] = -.95f - .1f * Mathf.Clamp01((key - 62) / 24); p[10] = -1.02f; p[11] = .30f; p[12] = -.62f; p[13] = -1.25f + g.was; }
-            else if (g.plays == "flt") { p[7] += .04f; p[8] = .22f; float f = play ? .04f * Mathf.Sin(i * 2.4f) : 0; p[10] = -1.12f; p[11] = -.05f; p[12] = -.62f; p[13] = -1.72f + f; p[14] = -1.20f; p[15] = -.42f; p[16] = .1f; p[17] = -1.55f - f; }
-            else if (g.plays == "lut") { float st = play ? Mathf.Exp(-s * 11) : 0; p[7] += .12f; p[8] = -.16f; p[10] = -.50f + .05f * st; p[11] = .42f; p[12] = -.35f; p[13] = -1.35f + .28f * st * ((i & 1) == 0 ? 1 : -1); p[14] = -.78f; p[15] = -.08f; p[16] = .38f; p[17] = -1.45f; }
-            else { float st = play ? Mathf.Exp(-s * 9) : 0; p[7] += .08f; p[10] = -.72f; p[11] = .45f; p[12] = -.25f; p[13] = -1.55f + .42f * st; p[14] = -.70f; p[15] = -.22f; p[16] = .12f; p[17] = -1.25f; }
+            p[0] -= .010f * (1 + bo); p[3] += .03f * sw; p[4] += .025f * bo; p[6] -= .035f * sw; p[7] += .05f * bo; if (g.plays == "voc") { Clap(p, Beat / 2, quick ? .9f : 0); if (on && !quick) { float o = .5f + .5f * Mathf.Cos(Beat * Mathf.PI); /* a slow tune: she sways, one hand on the other wrist, and marks every second beat */ p[3] += .04f * sw; p[6] -= .05f * sw; p[10] = -.42f - .10f * o; p[11] = .34f; p[13] = -1.05f - .12f * o; p[14] = -.42f; p[15] = -.38f; p[17] = -1.0f; } p[8] = .25f * Mathf.Sin(T * .37f + 1); return; }
+            // head and back of whoever plays. The arms are led by Play, below. Who has nothing to play in this part of the tune takes the bow, the flute or the beater down, and is ready again just before the next note
+            int part = Part(g); g.rest = Mathf.MoveTowards(g.rest, (on ? !Pause(part) : Soon(part)) ? 0 : 1, Time.deltaTime * 1.35f); float re = Mathf.SmoothStep(0, 1, g.rest); p[10] = p[14] = -.5f; p[13] = p[17] = -1.2f;
+            if (part == 0) { p[7] += .10f; p[8] = -.30f * (1 - re); p[9] = -.12f; } else if (part == 1) { p[7] += .04f; p[8] = .22f * (1 - re); } else if (part == 2) { p[7] += .12f; p[8] = -.16f; } else p[7] += .08f;
         }
-        // ---- what they hold: placed from the hands every step, so that it stays in them ----
+        static int Part(Guest g) { return g.plays == "fid" ? 0 : g.plays == "flt" ? 1 : g.plays == "lut" ? 2 : 3; }
+
+        // ---- the hands of the band. An instrument has its place at the body, and the hands go to where it is held. What a hand does at a note is worked out from the notes on both sides of it, so it is there when the note sounds ----
+        static void Player(Guest g, float[] p, float dt)
+        {
+            var r = g.who.rig; if (r.Fitting()) { r.root.gameObject.SetActive(false); Show(g, false); return; } if (!r.root.gameObject.activeSelf) { r.root.gameObject.SetActive(true); r.Still(); }
+            r.Set(g.who.p, g.who.a, p, 9, dt); g.owed += dt; if (g.plays != "voc" && !g.laid.Equals(r.b[4].localRotation)) { Show(g, true); Play(g, r, g.owed); g.owed = 0; g.laid = r.b[4].localRotation; } /* the same as before: further away not every picture is worked out (Lean) */ r.After(dt);
+        }
+        static void Show(Guest g, bool on) { if (g.plays == "voc") return; if (!g.thing) { g.thing = Give(g, g.plays); if (g.plays == "fid") g.second = Give(g, "bow"); if (g.plays == "drm") g.second = Give(g, "bea"); } g.thing.gameObject.SetActive(on); if (g.second) g.second.gameObject.SetActive(on); }
+        // the middle of a fist to a place. pole: where the elbow points to; thumb: along what the fist holds, on the side of the thumb; fist: how far it is closed
+        static void Arm(Guest g, Rig r, float dt, int side, Vector3 to, Vector3 pole, Vector3 thumb, float fist)
+        {
+            Vector3 was = r.b[1].TransformDirection(g.fist[side]), now = was; float pace = g.turn[side]; Transform A = r.b[3 + 2 * side], E = r.b[4 + 2 * side], H = r.b[side == 0 ? 11 : 15]; pole = r.root.InverseTransformDirection(pole - A.position); var at = to; for (int n = 0; n < 2; n++)
+            {
+                r.Reach(side, at, pole); Vector3 u = (E.position - A.position).normalized, f = (H.position - E.position).normalized, z = f - u * Vector3.Dot(f, u); if (z.sqrMagnitude > 1e-4f) A.rotation = Quaternion.LookRotation(z, -u); now = Round(was, thumb, f, dt, g.turn[side], out pace); E.rotation = Quaternion.LookRotation(now, -f);
+                at = to + E.right * (side == 0 ? Palm : -Palm); // the arm ends in the back of the hand, and what it holds lies in the palm
+            }
+            g.fist[side] = r.b[1].InverseTransformDirection(now); g.turn[side] = pace; if (r.man != null && r.man.walk != null) r.man.walk.Hold(1 - side, fist, 1);
+        }
+        // the side of the thumb, square to the forearm f. Where what is held lies nearly along the forearm (the bow at the hip), that side can change all at once; the fist then turns there within about 0.3 s, gently at both ends
+        static Vector3 Round(Vector3 was, Vector3 thumb, Vector3 f, float dt, float v, out float pace)
+        {
+            const float Most = 9, Push = 90; Vector3 z = thumb - f * Vector3.Dot(thumb, f); was -= f * Vector3.Dot(was, f); bool old = was.sqrMagnitude > 1e-4f, aim = z.sqrMagnitude > 1e-4f; pace = 0;
+            if (!old) { if (!aim) { z = Vector3.Cross(f, Vector3.up); if (z.sqrMagnitude < 1e-4f) z = Vector3.forward - f * f.z; } return z.normalized; } was.Normalize(); if (!aim || dt <= 0) return was;
+            z.Normalize(); Vector3 k = Vector3.Cross(f, was); float a = Mathf.Atan2(Vector3.Dot(k, z), Vector3.Dot(was, z)), m = Mathf.Min(Most, Mathf.Sqrt(2 * Push * Mathf.Abs(a))); pace = Mathf.MoveTowards(v, Mathf.Clamp(a / dt, -m, m), Push * dt); float s = pace * dt; return (was * Mathf.Cos(s) + k * Mathf.Sin(s)).normalized;
+        }
+        const float Palm = .024f;
+        static float Ease(float x) { return Mathf.SmoothStep(0, 1, x); }
+        // where the bow turns at a note, counted from the bridge to the hand
+        static float Turned(float[] N, int i) { int n = N.Length / 3; Func<int, float> a = k => Mathf.Clamp(.10f + N[Mathf.Clamp(k, 0, n - 1) * 3 + 1] * .25f, .10f, .26f); return .275f - ((i & 1) == 1 ? 1 : -1) * (a(i - 1) + a(i)) * .25f; }
+        static void Play(Guest g, Rig r, float dt)
+        {
+            Transform c = r.b[1]; Func<float, float, float, Vector3> At = (x, y, z) => c.TransformPoint(new Vector3(x, y, z)), Way = (x, y, z) => c.TransformDirection(new Vector3(x, y, z)).normalized; bool on = Beat >= 0; int part = Part(g); float s, d, key; int i = Note(part, hand_, out s, out d, out key); var N = tune != null ? tune.N[part] : new float[0];
+            float next = on && (i + 1) * 3 < N.Length ? N[(i + 1) * 3] - hand_ : 99, gap = s + next, re = Ease(g.rest); if (!on) i = -1; if (part == 0 || part == 2) g.key = Mathf.Lerp(g.key, i < 0 ? .3f : Mathf.Clamp01((key - (part == 0 ? 62 : 45)) / 26), 1 - Mathf.Exp(-14 * dt));
+            if (part == 0)
+            {
+                // the fiddle lies on the shoulder, the bow goes over the bridge and turns when a note begins
+                Vector3 o = At(-.115f, .385f, .065f), u = Way(-.55f, .03f, .83f); Hold(g.thing, o, u, Vector3.up + c.forward * .1f); Vector3 f = g.thing.forward, k = Vector3.Cross(f, u).normalized, bridge = o + u * .185f + f * .062f;
+                float to = !on || N.Length < 3 ? .275f : i < 0 ? Turned(N, 0) : Mathf.Lerp(Turned(N, i), Turned(N, i + 1), .5f - .5f * Mathf.Cos(Mathf.PI * Mathf.Clamp01(s / Mathf.Max(.05f, Mathf.Min(gap, d + .5f))))); g.go = Mathf.MoveTowards(g.go, to, 2.5f * dt);
+                Vector3 h = Vector3.Lerp(bridge + k * g.go, At(.27f, -.13f, .12f), re), way = Vector3.Slerp(-k, Way(.05f, -.65f, .75f), re); Hold(g.second, h, way, Vector3.up); Arm(g, r, dt, 0, h, Vector3.Lerp(At(.50f, .12f, .10f), At(.45f, .05f, -.25f), re), way, .62f); Arm(g, r, dt, 1, o + u * (.42f - .06f * g.key), At(-.20f, -.20f, .25f), u, .55f);
+            }
+            else if (part == 1)
+            {
+                // the flute at the lips, or lowered before the belly; both hands stay on it
+                Vector3 o = Vector3.Lerp(r.b[2].TransformPoint(new Vector3(0, .068f, .134f)), At(-.17f, .12f, .27f), re), u = Vector3.Slerp(Way(.93f, -.16f, .30f), Way(.93f, -.24f, .10f), re); g.go = Mathf.MoveTowards(g.go, i >= 0 ? .035f * Mathf.Sin(i * 2.4f) : 0, .35f * dt); Hold(g.thing, o, u, Vector3.up);
+                Arm(g, r, dt, 0, o + u * .37f, At(.42f, -.02f + g.go, .02f), -u, .5f); Arm(g, r, dt, 1, o + u * .17f, At(-.36f, -.05f - g.go, .20f), -u, .5f);
+            }
+            else if (part == 2)
+            {
+                // the lute before the belly. The right hand is on the other side of the strings after every note, the left one goes down the neck for the high ones
+                Vector3 o = At(.05f, .05f, .235f), u = Way(-.80f, .50f, .10f); Hold(g.thing, o, u, Way(.05f, .30f, 1)); Vector3 f = g.thing.forward, k = g.thing.right; float w = Mathf.Clamp(gap * .45f, .001f, .07f), to = ((i & 1) == 0 ? .022f : -.022f) * Mathf.Sin(Mathf.PI / 2 * Mathf.Min(Mathf.Clamp01(s / w), Mathf.Clamp01(next / w))); g.go = Mathf.MoveTowards(g.go, on ? to : .022f, 1.6f * dt);
+                Arm(g, r, dt, 0, o + u * .03f + f * .060f + k * g.go + Way(.85f, .25f, .1f) * .055f, At(.50f, .12f, .30f), c.up, .6f); Arm(g, r, dt, 1, o + u * (.47f - .11f * g.key), At(-.40f, -.10f, .10f), u, .6f);
+            }
+            else
+            {
+                // the drum in the left hand, its skin to the right. The beater touches the skin when the beat sounds, and is lifted before the next
+                Vector3 o = At(-.13f, .17f, .30f), w = Way(.80f, .05f, .60f), e = Vector3.ProjectOnPlane(Way(-.25f, -1, -.1f), w).normalized, t = Vector3.Cross(w, e); Hold(g.thing, o, w, Vector3.up);
+                float to = Mathf.Clamp(gap * .30f, .035f, .12f) * Ease(s / Mathf.Clamp(gap * .55f, .001f, .26f)) * Ease(next / Mathf.Clamp(gap * .42f, .001f, .17f)); g.go = Mathf.MoveTowards(g.go, on ? to : .08f, 2.6f * dt);
+                Vector3 way = (-w * (.42f - 3.2f * g.go) - (t * .85f + e * .45f).normalized * .9f).normalized, h = o + w * (Skin + g.go) + e * .05f - way * .155f; h = Vector3.Lerp(h, At(.25f, -.12f, .15f), re); way = Vector3.Slerp(way, Way(0, -.4f, .8f), re); Hold(g.second, h, way, Vector3.up); Arm(g, r, dt, 0, h, At(.42f, -.05f, -.05f), way, .8f); Arm(g, r, dt, 1, o + e * .222f, At(-.40f, -.10f, .05f), -t, .75f);
+            }
+        }
+        /// from the middle of the drum to the middle of the beater's head when it lies on the skin
+        const float Skin = .054f;
+        // ---- what they hold ----
         static Mesh Thing(string n)
         {
             Mesh m; if (things.TryGetValue(n, out m) && m) return m; var brown = new Color(.65f, .38f, .18f); var dark = new Color(.42f, .24f, .15f); var parts = new List<CombineInstance>(); Action<Mesh, Vector3, Vector3> A = (q, at, size) => parts.Add(new CombineInstance { mesh = q, transform = Matrix4x4.TRS(at, Quaternion.identity, size) });
@@ -151,7 +215,7 @@ namespace SpireTest
             {
                 case "fid": A(Geo.Ball(1, brown), new Vector3(0, .10f, 0), new Vector3(.105f, .115f, .035f)); A(Geo.Ball(1, brown), new Vector3(0, .265f, 0), new Vector3(.082f, .09f, .033f)); A(Geo.Ball(1, dark), new Vector3(0, .185f, 0), new Vector3(.062f, .08f, .034f)); A(rod(.013f, .011f, .30f, .60f, dark), Vector3.zero, Vector3.one); break;
                 case "bow": A(rod(.006f, .005f, 0, .64f, dark), Vector3.zero, Vector3.one); A(rod(.003f, .003f, 0, .62f, new Color(.95f, .92f, .82f)), new Vector3(0, 0, -.018f), Vector3.one); break;
-                case "flt": A(rod(.013f, .013f, -.10f, .52f, new Color(.78f, .82f, .85f)), Vector3.zero, Vector3.one); break;
+                case "flt": A(rod(.013f, .013f, -.10f, .52f, new Color(.72f, .50f, .28f)), Vector3.zero, Vector3.one); break;
                 case "lut": A(Geo.Ball(1, new Color(.79f, .56f, .29f)), new Vector3(0, .02f, -.04f), new Vector3(.155f, .205f, .10f)); A(Geo.Ball(1, new Color(.90f, .77f, .55f)), new Vector3(0, .02f, .004f), new Vector3(.150f, .198f, .06f)); A(Geo.Ball(1, new Color(.2f, .13f, .12f)), new Vector3(0, .07f, .058f), new Vector3(.04f, .04f, .012f)); A(rod(.024f, .019f, .19f, .56f, dark), Vector3.zero, Vector3.one); break;
                 case "drm": A(Geo.Lathe(new[] { new Vector2(0, -.035f), new Vector2(.20f, -.035f), new Vector2(.215f, -.03f), new Vector2(.215f, .03f), new Vector2(.20f, .036f), new Vector2(0, .036f) }, 22, new Color(.90f, .82f, .66f)), Vector3.zero, Vector3.one); A(Geo.Lathe(new[] { new Vector2(.216f, -.04f), new Vector2(.224f, -.04f), new Vector2(.224f, .04f), new Vector2(.216f, .04f) }, 22, brown), Vector3.zero, Vector3.one); break;
                 case "bea": A(rod(.007f, .007f, -.03f, .15f, dark), Vector3.zero, Vector3.one); A(Geo.Ball(.018f, new Color(.95f, .89f, .75f)), new Vector3(0, .155f, 0), Vector3.one); break;
@@ -163,9 +227,8 @@ namespace SpireTest
         static void Hold(Transform o, Vector3 at, Vector3 along, Vector3 face) { if (along.sqrMagnitude < 1e-6f) return; along.Normalize(); var f = Vector3.ProjectOnPlane(face, along); if (f.sqrMagnitude < 1e-5f) f = Vector3.ProjectOnPlane(Vector3.up, along); o.SetPositionAndRotation(at, Quaternion.LookRotation(f, along)); }
         static void Hands(Guest g, float drink)
         {
-            var r = g.who.rig; bool seen = r.root.gameObject.activeSelf; string n = g.k == "band" ? g.plays : g.k == "sit" || g.k == "bar" ? "mug" : null; if (n == null || n == "voc") return; if (!g.thing) { g.thing = Give(g, n); if (n == "fid") g.second = Give(g, "bow"); if (n == "drm") g.second = Give(g, "bea"); }
-            g.thing.gameObject.SetActive(seen && (n != "mug" || drink > .12f)); if (g.second) g.second.gameObject.SetActive(seen); if (!seen) return; Vector3 R = r.b[4].TransformPoint(new Vector3(0, -.29f, .02f)), L = r.b[6].TransformPoint(new Vector3(0, -.29f, .02f)), fw = r.b[1].forward, side = r.b[1].right, chest = r.b[1].TransformPoint(new Vector3(-.11f, .47f, .10f)), mouth = r.b[2].TransformPoint(new Vector3(0, .06f, .12f));
-            switch (n) { case "mug": g.thing.SetPositionAndRotation(R + fw * .03f, r.root.rotation * Quaternion.Euler(-55 * drink, 0, 0)); break; case "fid": Hold(g.thing, chest, L - chest, Vector3.up + fw * .3f); { var bridge = chest + (L - chest).normalized * .18f + Vector3.up * .05f; Hold(g.second, R, bridge - R, Vector3.up); } break; case "flt": Hold(g.thing, mouth + side * .02f, (R + L) / 2 - mouth, Vector3.up); break; case "lut": { var belly = r.b[1].TransformPoint(new Vector3(.07f, .10f, .20f)); Hold(g.thing, belly, L - belly, fw); } break; case "drm": { var way = (R - L).normalized; Hold(g.thing, L + way * .05f + Vector3.up * .12f, way, Vector3.up); Hold(g.second, R, L + Vector3.up * .12f - R, Vector3.up); } break; }
+            if (g.k != "sit" && g.k != "bar") return; var r = g.who.rig; bool seen = r.root.gameObject.activeSelf; if (!g.thing) g.thing = Give(g, "mug"); g.thing.gameObject.SetActive(seen && drink > .12f); if (!seen) return;
+            g.thing.SetPositionAndRotation(r.b[4].TransformPoint(new Vector3(0, -.29f, .02f)) + r.b[1].forward * .03f, r.root.rotation * Quaternion.Euler(-55 * drink, 0, 0));
         }
         static void Send(Guest g) { if (g.who != null) g.who.Destroy(); g.who = null; if (g.thing) UnityEngine.Object.Destroy(g.thing.gameObject); if (g.second) UnityEngine.Object.Destroy(g.second.gameObject); g.thing = g.second = null; }
         public static void Reset() { foreach (var g in all) Send(g); all.Clear(); wait = .5f; if (box) UnityEngine.Object.Destroy(box.gameObject); box = null; mine = -1; me_ = false; level = 0; }
@@ -179,7 +242,7 @@ namespace SpireTest
                 else if (g.k == "dance") { float x, z, f, near_; bool on = Beat >= 0; Reel(on ? Beat * (tune.quick ? 1 : .5f) : 0, g.j, out x, out z, out f, out near_); g.u = 2.5f + x; g.w = .35f + z; g.was = Mathf.Lerp(g.was, near_, .1f); a = g.a = f; }
                 var at = World(g.u, g.w, g.y); if (g.who == null) { if (wait > 0 || !Person.Ready(g.n, g.fem, g.k == "keep" ? "tavern" : null)) continue; wait = .22f; g.who = new Person(g.n, g.fem, g.k == "keep" ? "tavern" : null, at, Yaw(a)); }
                 var q = g.who; q.p = at; float d = (P.pos - at).magnitude; bool close = d < 2.4f; float want = close && (g.k == "keep" || g.k == "bar") || close && g.k == "walk" && !go ? Mathf.Atan2(P.pos.x - at.x, P.pos.z - at.z) : Yaw(a); q.a += Mathf.DeltaAngle(q.a * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-(g.k == "dance" ? 14 : 6) * dt));
-                float drink = 0; if (g.k == "walk") { q.sp = Mathf.Lerp(q.sp, sp, 1 - Mathf.Exp(-6 * dt)); q.Tick(dt, close && !go); } else { float[] p; Pose(g, T, close, out drink, out p); q.Pose(p, dt); } Hands(g, drink);
+                float drink = 0; if (g.k == "walk") { q.sp = Mathf.Lerp(q.sp, sp, 1 - Mathf.Exp(-6 * dt)); q.Tick(dt, close && !go); } else { float[] p; Pose(g, T, close, out drink, out p); if (g.k == "band") Player(g, p, dt); else q.Pose(p, dt); } Hands(g, drink);
                 // nobody is walked through
                 if (Folk.Sitting == null && !Steed.Riding && P.height < 1 && Mathf.Abs(P.pos.y - at.y) < 1) { var v = P.pos - at; v.y = 0; float m = v.magnitude; if (m < .5f && m > .01f) P.pos += v / m * (.5f - m) * .6f; }
             }
@@ -188,7 +251,7 @@ namespace SpireTest
         static void Swing(Hero P, bool want, float dt) { if (!leaf[0]) return; open = Mathf.MoveTowards(open, want ? 1 : 0, dt / .55f); float a = Mathf.SmoothStep(0, 1, open) * 102; leaf[0].localRotation = Quaternion.Euler(0, a, 0); leaf[1].localRotation = Quaternion.Euler(0, -a, 0); }
 
         // ---- the band's tunes: recorded beforehand (SpireSound/lute0 to lute3), their notes in SpireData/band. Every hundred seconds the next one begins ----
-        class Tune { public string n; public float L, B; public bool quick; public float[][] N; } static Tune[] tunes; static Tune tune; static float Beat = -1, at_; static int mine = -1; static AudioSource box; static AudioLowPassFilter wall; static ResourceRequest asked;
+        class Tune { public string n; public float L, B; public bool quick; public float[][] N; } static Tune[] tunes; static Tune tune, after; static float Beat = -1, at_, hand_, left = 99; static int mine = -1; static AudioSource box; static AudioLowPassFilter wall; static ResourceRequest asked;
         static readonly int[] Day = { 0, 1, 3, 2, 1, 0, 3, 1 }, Night = { 2, 0, 2, 3, 2, 1, 2, 0 };
         static void Read()
         {
@@ -196,14 +259,20 @@ namespace SpireTest
         }
         static float F(string s) { return float.Parse(s, CultureInfo.InvariantCulture); }
         // the note of a part that has begun: how long ago, how long it is, its key
-        static int Note(int part, out float s, out float d, out float key) { s = 9; d = 1; key = 60; if (tune == null || Beat < 0) return -1; var N = tune.N[part]; int a = 0, b = N.Length / 3 - 1; if (b < 0 || at_ < N[0]) return -1; while (a < b) { int m = (a + b + 1) / 2; if (N[m * 3] <= at_) a = m; else b = m - 1; } s = at_ - N[a * 3]; d = N[a * 3 + 1]; key = N[a * 3 + 2]; return a; }
+        static int Note(int part, float at, out float s, out float d, out float key) { s = 9; d = 1; key = 60; if (tune == null || Beat < 0) return -1; var N = tune.N[part]; int a = 0, b = N.Length / 3 - 1; if (b < 0 || at < N[0]) return -1; while (a < b) { int m = (a + b + 1) / 2; if (N[m * 3] <= at) a = m; else b = m - 1; } s = at - N[a * 3]; d = N[a * 3 + 1]; key = N[a * 3 + 2]; return a; }
+        // nothing to play for a while: the last note is over and the next one is not close
+        static bool Pause(int part) { float s, d, key; int i = Note(part, hand_, out s, out d, out key); var N = tune == null ? null : tune.N[part]; if (N == null) return true; int n = (i + 1) * 3; float next = n < N.Length ? N[n] - hand_ : 99; return next > .85f && (i < 0 || s > d + .9f); }
+        // the next tune begins with the next hundred seconds; who plays from its first beat on is ready then
+        static bool Soon(int part) { var N = after == null ? null : after.N[part]; return N != null && N.Length > 0 && left + N[0] < .85f; }
+        // the sound card tells its time in small jumps; the hands count on by themselves and are drawn after it
+        static void Hear(bool near) { hand_ += Time.deltaTime; float off = at_ - hand_; if (Mathf.Abs(off) > .15f) hand_ = at_; else hand_ += off * (1 - Mathf.Exp(-5 * Time.deltaTime)); }
         static void Clock(bool near, float u, float w)
         {
-            if (tunes == null) Read(); if (tunes.Length == 0) { Beat = -1; return; } double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; long n = (long)Math.Floor(now / 100); int h = DateTime.Now.Hour; var O = h >= 7 && h < 20 ? Day : Night; int k = O[(int)(n % O.Length)] % tunes.Length; tune = tunes[k]; at_ = (float)(now - n * 100.0); Beat = at_ < tune.L ? at_ / tune.B : -1; if (SpireTest.In.Robot || !Application.isPlaying) return;
-            if (!near) { if (box) box.volume = Mathf.MoveTowards(box.volume, 0, Time.unscaledDeltaTime); if (box && box.volume <= 0 && box.isPlaying) box.Stop(); return; }
+            if (tunes == null) Read(); if (tunes.Length == 0) { Beat = -1; return; } double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; long n = (long)Math.Floor(now / 100); int h = DateTime.Now.Hour; var O = h >= 7 && h < 20 ? Day : Night; int k = O[(int)(n % O.Length)] % tunes.Length; tune = tunes[k]; after = tunes[O[(int)((n + 1) % O.Length)] % tunes.Length]; at_ = (float)(now - n * 100.0); left = 100 - at_; Beat = at_ < tune.L ? at_ / tune.B : -1; if (SpireTest.In.Robot || !Application.isPlaying) { hand_ = at_; return; }
+            if (!near) { if (box) box.volume = Mathf.MoveTowards(box.volume, 0, Time.unscaledDeltaTime); if (box && box.volume <= 0 && box.isPlaying) box.Stop(); hand_ = at_; return; }
             if (!box) { box = new GameObject("The band").AddComponent<AudioSource>(); box.playOnAwake = false; box.loop = false; box.spatialBlend = 0; box.volume = 0; wall = box.gameObject.AddComponent<AudioLowPassFilter>(); wall.cutoffFrequency = 900; mine = -1; }
             if (mine != k) { mine = k; box.Stop(); box.clip = null; asked = Resources.LoadAsync<AudioClip>("SpireSound/lute" + k); } if (asked != null && asked.isDone) { box.clip = asked.asset as AudioClip; asked = null; if (!box.clip) Debug.LogWarning("Spire: the tune of the tavern is missing (Resources/SpireSound/lute" + k + ")"); }
-            if (box.clip && box.clip.loadState == AudioDataLoadState.Loaded) { if (Beat < 0 || at_ > box.clip.length - .1f) { if (box.isPlaying && at_ > box.clip.length) box.Stop(); } else if (!box.isPlaying) { box.time = at_; box.Play(); } else if (Mathf.Abs(box.time - at_) > .25f) box.time = at_; }
+            if (box.clip && box.clip.loadState == AudioDataLoadState.Loaded) { if (Beat < 0 || at_ > box.clip.length - .1f) { if (box.isPlaying && at_ > box.clip.length) box.Stop(); } else if (!box.isPlaying) { box.time = at_; box.Play(); } else if (Mathf.Abs(box.time - at_) > .25f) box.time = at_; if (box.isPlaying && Beat >= 0) { at_ = box.time; Beat = at_ / tune.B; } /* the hands follow what is heard, not the clock */ } Hear(near);
             // inside it is clear; outside it comes through the door, and through the wall when that is shut
             float d = me_ ? 0 : new Vector2(u, Mathf.Max(0, w - Dz)).magnitude; if (!me_ && w < Dz) d = Mathf.Max(0, new Vector2(u, w).magnitude - 6); float far = Mathf.Clamp01(1 - d / 30), clear = me_ ? 1 : (.12f + .5f * open) * far, v = (me_ ? .62f * Mathf.Lerp(1, .72f, Mathf.Clamp01(new Vector2(u - 4.1f, w - 3.4f).magnitude / 14)) : (.22f + .16f * open) * far * far) * Sfx.Volume; box.volume = Mathf.MoveTowards(box.volume, v, Time.unscaledDeltaTime * .8f); wall.cutoffFrequency = Mathf.Lerp(wall.cutoffFrequency, Mathf.Lerp(650, 21000, clear * clear), 1 - Mathf.Exp(-6 * Time.unscaledDeltaTime));
             float u4 = me_ ? 4.1f : 0, w4 = me_ ? 3.4f : Dz; var to = World(u4, w4) - (Fight.P != null ? Fight.P.pos : Vector3.zero); to.y = 0; float D = to.magnitude; box.panStereo = Mathf.Clamp(Mathf.Sin(Mathf.Atan2(to.x, to.z) - Cam.Yaw) * Mathf.Min(1, D / 6), -.7f, .7f) * .7f;

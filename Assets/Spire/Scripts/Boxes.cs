@@ -66,7 +66,7 @@ namespace SpireTest
         /// goes up with every change, for whoever keeps a list of what lies in the boxes
         public static int Turned; public static IEnumerable<string> Moves(Hero h) { for (int i = 0; i < N; i++) { string m = On(h, i); if (m != "" && !m.StartsWith("pet:")) yield return m; } }
         public static void Fill(Hero h, int i, string what) { if (i < 0 || i >= N) return; Mine(h); on[i] = what; Turned++; PlayerPrefs.SetString(Where + "." + cls, string.Join(",", on)); PlayerPrefs.Save(); }
-        public static void Fill(Hero h, int i, int skill) { if (skill >= 0 && skill < h.c.skills.Length && h.own[skill] >= 0) Fill(h, i, h.c.skills[skill].move); }
+        public static void Fill(Hero h, int i, int skill) { if (skill >= 0 && skill < h.c.skills.Length && h.own[skill] >= 0 && !DoubleJump.Is(h.c.skills[skill])) Fill(h, i, h.c.skills[skill].move); }
         /// its picture. While somebody tries abilities out in the editor they lie in other places than their pictures
         public static Texture2D Pic(Hero h, int i)
         {

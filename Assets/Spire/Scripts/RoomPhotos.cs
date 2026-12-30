@@ -100,6 +100,7 @@ namespace SpireTest
             var G = Game.I; int cls = System.Array.FindIndex(DB.Classes, c => c.id == "dance"); G.Choose(cls, true); G.ToCity(true); yield return Wait(90); Time.captureDeltaTime = 1 / 30f; var I = Inside.I; if (!I) { Say("no doors"); yield break; } Menus.Force = true;
             Lean.Still = true; if (words.Remove("load")) Say("pictures kept " + Kept.Taken + ", made " + Kept.Made); Say((Isle.I ? Isle.I.Report : "") + "\n" + Game.Woke);
             if (words.Remove("films")) { yield return StartCoroutine(Films(words)); if (words.Count == 0) words.Add("99"); }
+            if (words.Exists(w => w.StartsWith("waltz"))) yield return StartCoroutine(WaltzPhotos.Run(words, Say)); // how the Blade Dancer moves
             if (words.Exists(w => w.StartsWith("dancered") || w.StartsWith("dancefilm"))) yield return StartCoroutine(CrimsonPhotos.Run(words, Say)); // black and red, Blade Dancer
             if (words.Remove("skills")) { yield return StartCoroutine(Skills_(words)); if (words.Count == 0) words.Add("99"); }
             if (words.Remove("mirror"))
@@ -299,6 +300,18 @@ namespace SpireTest
                 Bag.Bench(new BagS { m = 10, w = new[] { 0, Gear.Code(1, 0), Gear.Code(2, 0), Gear.Code(3, 0), Gear.Code(4, 0), 0, Gear.Code(6, 2), 0, 0 } }, G.hero.c.id); var spots = new[] { new Vector4(0, 12, 0, .12f), new Vector4(0, -112, Mathf.PI, .05f) }; string[] what = { "6.5 0", "8 0", "12 1", "18.6 0", "19.6 0", "23 0", "13 2", "13 3", "9 4", "12 5", "22 3", "21 5" };
                 for (int n = 0; n < what.Length; n++) { var q = what[n].Split(' '); Weather.FixHour = float.Parse(q[0], System.Globalization.CultureInfo.InvariantCulture); Weather.FixKind = int.Parse(q[1]); for (int p = 0; p < 2; p++) { var o = spots[p]; G.hero.pos = new Vector3(o.x, 0, o.y); if (p == 1) G.hero.pos.y = Isle.Ground(o.x, o.y); Cam.Yaw = G.hero.a = o.z; Cam.Pitch = o.w; yield return Wait(p == 0 ? 170 : 90); yield return Snap("sky_" + n + (p == 0 ? "a" : "b")); } Say(q[0] + " " + Weather.Kinds[Weather.Kind] + " night " + Weather.Night.ToString("0.00") + " rain " + Weather.Rain.ToString("0.00") + " snow " + Weather.Snow.ToString("0.00") + " white " + Weather.White.ToString("0.00") + " wind " + Weather.Wind.ToString("0.0") + " waves " + Water.Waves.ToString("0")); }
                 Weather.FixHour = Weather.FixKind = -1; if (words.Count == 0) words.Add("99");
+            }
+            if (words.Remove("hoodhair"))
+            {
+                // long hair under hoods, close from the front: one hood to a picture, standing and then running on the spot
+                G.Enter(3); yield return Wait(30); Fight.Foes.ForEach(f => f.Remove()); Fight.Foes.Clear(); Fight.Active = false; Weather.FixKind = 0; Weather.FixHour = 11; G.hero.pos = new Vector3(0, 0, -30); Time.captureDeltaTime = 1 / 60f; int nh = 0;
+                foreach (var g in new[] { "dance:dance3", "dance:sdance", "necro:snecro", "dance:dance8" }) foreach (var set in new[] { "oneside,rule,long,plumb,broad,strands", "fan,wavy,steps,bunfall,forelocks,twoplait" })
+                {
+                    var rigs = new List<Rig>(); var e = g.Split(':'); var st = set.Split(','); for (int k = 0; k < st.Length; k++) { string id = st[k]; var c = System.Array.Find(DB.Classes, x => x.id == e[0]); var r = new Rig("model", 1, 1, c.stance); r.Gown = e[1] + "|" + e[1]; int kk = k; r.Who = () => { var l = PeopleStage.Of(e[0], true); return new PersonLook(true) { skin = l.skin, eyeColor = l.eyeColor, hair = id, hairColor = Looks.Hairs[(kk * 5 + 3) % 12] }; }; r.WearHero(c.id, true, Looks.Fresh(c.id, true)); r.Armed(false); rigs.Add(r); }
+                    Cam.Watch = C => { C.transform.position = new Vector3(0, 1.45f, -3.9f); C.transform.LookAt(new Vector3(0, 1.36f, 0)); C.fieldOfView = 25; };
+                    for (int go = 0; go < 2; go++) { for (int w = 0; w < 80; w++) { for (int k = 0; k < rigs.Count; k++) { rigs[k].Set(new Vector3((k - 2.5f) * .62f, 0, 0), Mathf.PI + .15f, Person.Rest, 5, 1 / 60f); rigs[k].After(1 / 60f); if (go == 1) rigs[k].root.rotation = Quaternion.Euler(0, 180 + 35 * Mathf.Sin(w * .12f), 0); } yield return null; } yield return Snap("hood_" + e[1] + "_" + nh % 2 + (go == 0 ? "" : "t")); } foreach (var r in rigs) r.Destroy(); nh++; yield return null;
+                }
+                Time.captureDeltaTime = 0; Weather.FixKind = -1; Weather.FixHour = -1; Cam.Watch = null; G.ToCity(true); if (words.Count == 0) words.Add("99");
             }
             if (words.Remove("hairs"))
             {
