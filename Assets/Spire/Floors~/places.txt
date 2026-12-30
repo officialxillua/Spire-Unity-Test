@@ -1,0 +1,773 @@
+# floor | kind | x | y | name | text. x and y from 0 to 1 over the map part of the sheet. Made by Jerry Jr from the layouts of Owen and Dalton; a name that is missing here does not light up
+2|town|0.4789|0.1531|The First Furrow|Where you arrive: camp of the soldiers, smith, healer, orders of the day.
+2|town|0.3715|0.2412|Underloft|A village under a broken windmill: bread, beds, rumours.
+2|town|0.5546|0.3810|Bell-in-the-Field|Farmers who never left; they sell food and buy tools.
+2|town|0.1824|0.7169|Kettle Fen|Eel boats on the rust marsh; fishing and potions.
+2|town|0.7816|0.5848|Marrowgate|Free folk in a giant skull; rare goods, no questions.
+2|land|0.4587|0.2215|The Long Stubble|
+2|land|0.1916|0.5423|The Capfields|
+2|land|0.1731|0.6083|The Rust Marsh|
+2|land|0.5487|0.5339|The Burnt Mile|
+2|land|0.7930|0.3013|The Slag Hills|
+2|land|0.4108|0.8116|The Tooth|
+3|town|0.4962|0.5861|Dryfoot|Where you arrive, at the foot of the tower: harbour, boats, provisions.
+3|town|0.6985|0.6497|Great Haul|The big town: fish, rope, auctions.
+3|town|0.4843|0.2332|Tether|A town of boats, tied together; it moves in the night.
+3|town|0.3071|0.2862|Wadeby|Houses on stilts; wood and medicine.
+3|town|0.3071|0.2862|Ladderby|White cliffs full of ladders; feathers and maps.
+3|town|0.1939|0.5532|Whelkham|Built around one very large shell; jewellers.
+3|town|0.3082|0.6963|Panswick|Salt makers on black sand.
+3|town|0.4745|0.7097|Greenrope|Kelp farmers; potions.
+3|town|0.7975|0.4799|Upturn|Every roof was a boat; shipwrights.
+3|town|0.1873|0.3944|Grumble Light|A lighthouse. It has not stopped raining.
+3|town|0.7658|0.7686|Lastrope|They pull boats back from the edge.
+3|land|0.3194|0.2265|The Soakwood|
+3|land|0.7810|0.2547|The White Stacks|
+3|land|0.4936|0.7598|The Kelp Rows|
+3|land|0.0698|0.8693|The deeps|
+3|sight|0.3417|0.4698|The Plughole|A whirlpool in the deepest water. Nobody has asked where it goes.
+3|sight|0.8309|0.4116|Forty Keels|A field of wrecks, all of them pointing the same way.
+3|sight|0.1757|0.5750|The Long Pour|The widest waterfall in the rim.
+4|town|0.6052|0.5529|Lowbough|Where you arrive: inn and bed, basket porters, first repairs, the board of picking jobs, bank.
+4|town|0.2486|0.4208|Pithering|Armour workshop, stone cutter, trader of pits and seeds, school of climbing, smith, guild hall, market.
+4|town|0.6330|0.6456|Danglewick|Rope and hook seller, swing stables, a fence who asks nothing.
+4|dungeon|0.3869|0.2696|The Long Core|The inside of the oldest apple tree, eaten into spiral galleries; every third seed chamber drops.
+4|dungeon|0.4232|0.7119|Rootcellar Nine|A cellar dug through the island until it had no floor; rope work and stored jars that rattle.
+4|boss|0.5962|0.2318|Grandmother Bramley|World boss. A walking tree that shakes herself when crowded; stand between her fruit and her own roots.
+4|boss|0.7975|0.5401|The Dentmaker|World boss. A boar the size of a barn who has learned to butt the trunks.
+4|land|0.4291|0.4482|The Low Boughs|Level 23. Pip rollers, Basket crabs.
+4|land|0.7943|0.4261|Plumfall Terraces|Levels 23 to 24. Dent boars, Plum wasps.
+4|land|0.2200|0.3431|The Pear Stairs|Level 24. Ladder goats, Stem adders.
+4|land|0.4371|0.6091|The Root Hang|Levels 24 to 25. Root swingers, Sky moles.
+4|land|0.5138|0.2596|Old Core|Levels 24 to 25. Cider bears, Drowse bees.
+5|town|0.4740|0.5682|Mittenwick|Where you arrive: inn and bed, sled stable, wool trader, warm-coat fitting, notice board, cavern guide and lamps.
+5|town|0.1924|0.5493|Potsteam|Capital: bank, guild hall, great baths that restore warmth for an hour, kitchen, healer.
+5|town|0.5985|0.2506|Shelfham|Milestone smith, forge heated by spring pipe, armour repairs, trader of seal leather, bandages and last supplies.
+5|dungeon|0.2656|0.2360|The Bellied Hall|A cavern the shape of a sleeping whale; light the pipes and walls melt into new paths.
+5|dungeon|0.2856|0.5448|Below the Plug|Hot rooms and cold rooms in turn; carry warmth from one to open the other.
+5|land|0.4020|0.4407|The Doorstep Snows|Level 26. Snow ferrets, Shovel elk.
+5|land|0.2106|0.3110|Blueceiling|Level 26. Drip spiders, Glass bats.
+5|land|0.2114|0.5191|The Warm Under|Levels 26 to 27. Steam newts, Moss yaks.
+5|land|0.2661|0.3632|The Creak|Level 27. Crack eels, Pale rams.
+5|land|0.7321|0.6398|Last Cold|Level 27. Frost lanternmen, White haulers.
+6|town|0.5060|0.5719|Tautline|Where you arrive: inn with hammocks, kite maker and glider hire, smith, bank in a counterweight box, bridge tolls, weapon charms, map of the wind hours, herbs.
+6|dungeon|0.2599|0.1930|The Flute Shaft|A hollow needle; close the right holes and the draught lifts you floor by floor.
+6|dungeon|0.7699|0.6149|Undertow Bridge|A bridge village hung under the cliff, where every room swings.
+6|boss|0.7627|0.3396|The Slack King|World boss. A vast torn kite with a crown of bridge rope who steals the bridges to mend himself.
+6|land|0.5127|0.6154|The Kitefields|Levels 28 to 29. Tuft hares, Reel birds.
+6|land|0.2496|0.4104|The Needles|Levels 28 to 29. Whistle lizards, Hole martins.
+6|land|0.7545|0.4433|Overblow|Levels 29 to 30. Gust cats, Stone gliders.
+7|town|0.5257|0.5583|Candlestrand|Where you arrive: inn on a moored ferry, lamp seller, oil, ferry tickets, boat builder, ferries to every shore.
+7|town|0.5979|0.3184|Stiltmarket|Market town: bank, smith, glassworks for lamps and vials, reed trader, guild.
+7|town|0.3520|0.7416|Lastmatch|Bed behind a ring of fire, repairs, flares, prayers for the superstitious.
+7|dungeon|0.7920|0.5961|The Root Parlour|Rooms among the drowned roots where the walls step back from blue light and close in on amber.
+7|dungeon|0.2441|0.2946|The Ferry That Left|A long ferry adrift in the fog, more decks inside than out.
+7|boss|0.2271|0.3262|The Heron Bailiff|World boss. A fog heron on legs like masts who collects lamps, with or without owners.
+7|boss|0.7584|0.6254|Granny Knees|World boss. The oldest root troll, who mistakes the living for firewood.
+7|land|0.6116|0.4158|The Shallows|Level 31. Lamp frogs, Mud curlews.
+7|land|0.6026|0.2382|Glowreed|Level 31. Reed walkers, Ember midges.
+7|land|0.2620|0.4291|The Pale Water|Levels 31 to 32. Fog herons, Blind pike.
+7|land|0.7541|0.5351|Knee Wood|Level 32. Knee trolls, Moss lynx.
+7|land|0.4551|0.6776|The Unlit|Level 32. Snuffers, Peat hounds.
+8|town|0.5775|0.5591|Quarterpast|Where you arrive: inn with beds by the hour, bank with a time lock, turning-timetable sellers, notice board, courier post, work for hire.
+8|town|0.6930|0.4444|Cogsleigh|Smith, repairs, windup-beast stable, trader of springs and keys.
+8|town|0.3023|0.4798|Overslept|Quiet beds that restore more, wool and oil trader, tales, healer.
+8|dungeon|0.4154|0.3094|The Movement|Down among the running gears, where every platform is on its way somewhere.
+8|dungeon|0.8324|0.5831|The Long Case|A fallen grandfather clock the length of a street, its pendulum still swinging sideways.
+8|boss|0.5667|0.2464|The Overwound|World boss. A brass bull with a jammed key: every blow winds it faster, until it must be dodged and not struck.
+8|boss|0.7873|0.4221|Stiffneck|World boss. A stopped giant who wakes on the hour, furious about the time.
+8|land|0.4839|0.5290|Heather Escapement|Level 33. Windup sheep, Spring adders.
+8|land|0.3173|0.3704|The Turning Downs|Level 33. Key hounds, Coil rams.
+8|land|0.4205|0.2623|Mainspring Moor|Levels 33 to 34. Spring bulls, Pendulum owls.
+8|land|0.7237|0.5266|The Idle Works|Level 34. Rust ticks, Unwound giants.
+8|land|0.4137|0.6614|The Late Fields|Level 34. Scare-clocks, Minute mice.
+9|town|0.3420|0.5195|Sailrest|Where you arrive: inn under canvas, water seller, sand-skiff harbour, sun-cloak tailor, bank of water shares, healer.
+9|town|0.5249|0.7645|Shadegate|Mount stable, last shade before the basin, bandages, bounty board, rumours, last bed.
+9|dungeon|0.7019|0.7270|The Bubble|A house-sized glass bubble with a cellar of older bubbles inside it.
+9|boss|0.5196|0.6011|The Noon Lion|World boss. A mane of light with six false lions round it; only one has a shadow.
+9|boss|0.2390|0.5978|Dunewife|World boss. A giant sand spider, house-proud, who sweeps her glass and hates footprints.
+9|land|0.2045|0.4437|The Sandward|Level 35. Glass scorpions, Dune hens.
+9|land|0.3909|0.3105|The Melt|Levels 35 to 36. Pane skates, Mirror foxes.
+9|land|0.2407|0.5499|Mirage Row|Level 36. Not-camels, Thirst singers.
+9|land|0.3782|0.6509|Shardwood|Level 36. Shard cats, Prism wasps.
+9|land|0.6419|0.6923|The Kilnlee|Levels 36 to 37. Bubble crabs, Glare hawks.
+10|town|0.3221|0.5304|Threshold|Where you arrive: inn with beds on both sides, flip-post gate, boot maker for soles that stick, first repairs.
+10|town|0.3084|0.2992|Plumb|Upper capital: bank, guild hall, auction, tailor, courts, flat hunting, food market, healer.
+10|town|0.2583|0.6699|Bobble|Hanging capital: milestone smith, armour, lamp trader, the thieves' polite guild, last bed, rope, bandages.
+10|dungeon|0.8260|0.4597|The Middle Floor|The crawl space between the two cities, with furniture on every wall.
+10|dungeon|0.5857|0.6936|The Stolen Street|One whole street of Plumb, hung neatly in a cellar.
+10|dungeon|0.6954|0.2458|Bank of Both|A vault with its lock above and its door below; two groups work it at once.
+10|boss|0.6856|0.3403|The Marrow Colonel|World boss. A prize vegetable, medalled and out of patience.
+10|boss|0.7399|0.5427|Big Chandelier|World boss. A crystal lamp-beast walking on its candle arms.
+10|land|0.5718|0.4791|The Hinge|Level 38. Stair pugs, Gutter imps.
+10|land|0.4042|0.2755|Rightside|Level 38. Roof cats, Statue wardens.
+10|land|0.6879|0.3010|The Allotments|Levels 38 to 39. Turnip knights, Hedge pigs.
+10|land|0.2311|0.5833|Wrongside|Levels 38 to 39. Ceiling cats, Lamp bats.
+10|land|0.8207|0.5710|The Droop|Level 39. Drip deer, Sinker swans.
+10|land|0.5856|0.6545|Cellar Sky|Level 39. Chute stokers, Anchor rats.
+10|sight|0.2315|0.5610|Two-Way Oak|One trunk with a crown at each end; both cities claim the shade.
+11|town|0.5482|0.5711|Gillingbed|Where you arrive: inn and bed, bounce-cap post, spore masks, mushroom market, notice board, smith, climbing gear.
+11|town|0.5825|0.3016|Lakelamp|Bank in a sunk glass bell, alchemist, light trader, healer, boats of dried cap.
+11|town|0.8074|0.4399|Puffington Row|Repairs, bounce racing, potions that lift, last bed before Old Rot.
+11|dungeon|0.4474|0.7337|The Quiet Compost|Warm tunnels where each beaten foe grows back in the next room; choose what to beat, and where.
+11|dungeon|0.3014|0.2137|Lampcellar|Halls under the lake with a roof of glowing water; put a light out above and a path appears below.
+11|dungeon|0.1652|0.3659|The Unopened Page|Two folds that have grown together; cut slowly, for what is between them was put there.
+11|boss|0.6527|0.2429|Duchess Morel|World boss. A walking honeycombed cap in a train of spores, who curtsies before each stamp.
+11|boss|0.2093|0.2625|The Second Helping|World boss. A hog that has been beaten so often that it has grown back as large as a mill.
+11|boss|0.6072|0.4126|The Long Roll|World boss. A centipede in forty small drums who keeps perfect time; step off the beat and it finds you.
+11|land|0.4805|0.5362|The Stalk|Level 40. Button hogs, Crumb beetles.
+11|land|0.2099|0.4324|Bracket Wood|Level 40. Shelf goats, Ruffle bats.
+11|land|0.4766|0.1894|The Glowmere|Levels 40 to 41. Glow snails, Lure newts.
+11|land|0.7242|0.4766|Puffball Commons|Levels 40 to 41. Pufframs, Spore larks.
+11|land|0.4994|0.6938|Old Rot|Level 41. Thread weavers, Mould bailiffs.
+11|land|0.7484|0.3085|Drumhead Downs|Level 41. Tambour toads, Skin skaters.
+11|land|0.1995|0.2884|The Wet Gills|Levels 40 to 41. Fold eels, Drip curates.
+12|dungeon|0.5166|0.2011|The Unread Drawer|A chest of drawers buried in a hill; fold the rooms so that the doors meet.
+12|dungeon|0.7970|0.3109|First Draft|An older version of Dogear, crossed out, whose people have only half their sentences.
+12|dungeon|0.5858|0.3552|The Pop-Up Court|A castle that stands up only while the page is open; keep somebody at the hinge.
+12|boss|0.5606|0.6502|The Royal Crumple|World boss. Something huge, screwed up and thrown away, that has been trying ever since to be a swan.
+12|boss|0.7279|0.3865|The Great Seal|World boss. A seal, the swimming kind, cast in red wax, who presses its own likeness into whoever stands still.
+12|land|0.2908|0.3971|The Blots|Levels 42 to 43. Blot toads, Quill herons.
+12|land|0.6625|0.4614|Scrap Heights|Levels 43 to 44. Paper tigers, Shredder wasps.
+12|land|0.4016|0.3582|The Margin Woods|Levels 42 to 43. Tab squirrels, Crane drakes.
+12|land|0.7825|0.3403|Waxfield|Levels 43 to 44. Seal bulls, Ribbon snakes.
+13|town|0.3615|0.5938|Ohmsby|Where you arrive: inn with rubber beds, herd post, smith for insulated grips, notice board.
+13|town|0.1992|0.3895|Coppering|Rod foundry, armour, bank in an iron cage, trader of copper and jars, guild, storm calendar, jarred lightning.
+13|town|0.7775|0.6246|Fuseby|Healer, removal of curses and charge, quiet beds, clay armour repair.
+13|dungeon|0.1802|0.6963|Split Hollow|The inside of the tree that is struck every day; its rooms swap charge with each bolt.
+13|dungeon|0.6029|0.6346|The Jar House|A cellar of bottled storms on shaking shelves; choose which to open.
+13|dungeon|0.7877|0.2686|The Short Circuit|A round of eleven rooms in which only the first and the last are safe, and they take turns.
+13|boss|0.3706|0.2935|Old Cumulus|World boss. The lead bull of the cloud herd, wide as a village green, who rains when he is hurt.
+13|boss|0.1282|0.5602|The Pylon Hermit|World boss. A walking rod of iron lattice who collects lightning and will not share.
+13|boss|0.4128|0.7027|Fat Leyden|World boss. A jar the size of a mill that has never once been emptied and has begun to feel it.
+13|land|0.5711|0.5177|Lee Pastures|Level 45. Static sheep, Wall stoats.
+13|land|0.2068|0.4644|The Rodfield|Level 45. Rod storks, Spark hares.
+13|land|0.5465|0.2822|Thunderbrow|Levels 45 to 46. Cloud cattle, Rumble dogs.
+13|land|0.8065|0.5603|The Earthing|Levels 45 to 46. Clay badgers, Chain adders.
+13|land|0.5952|0.6157|The Jar Beds|Level 45. Jar crabs, Glow gnats.
+13|land|0.2684|0.6568|The Struck Wood|Level 46. Fork cats, Pale drovers.
+13|sight|0.7860|0.3925|The Unfinished Bolt|A bolt of lightning that struck forty years ago and has not finished; sheep graze by its light.
+13|sight|0.4214|0.6617|Humming Stones|Nine stones that keep one chord between them; stand in the middle and your hair joins in.
+14|town|0.4213|0.5872|Prompt Corner|Where you arrive: inn in the dressing rooms, costume tailor, tide tables, notice board, gondolas.
+14|town|0.2530|0.5092|Row Q|Healer, cushion inns with the best sleep on the floor, trader of velvet.
+14|town|0.7261|0.5235|Hornhaven|Smith, instrument maker for charm weapons, bank in a drum, fish market, skill teachers, guild of voices.
+14|dungeon|0.2966|0.2541|The Whispering Box|Caves that say your last word back a bar later; the right word at the right time opens them.
+14|dungeon|0.4563|0.7432|Under the Trap|The machine rooms below the stage, where scenery rises and sinks to a tune.
+14|dungeon|0.1687|0.3359|The Tacet|A flooded hall where any sound but music wakes the players.
+14|boss|0.6719|0.6371|The Understudy|World boss. A costume rack that plays whichever hero it saw last, moves and all.
+14|boss|0.8414|0.3990|Grand Tubby|World boss. A sea snail in a tuba, whose low note empties the shoals.
+14|boss|0.4603|0.6352|Drop Cloth|World boss. A forty-yard painted storm that has come off its roller and means it.
+14|land|0.5387|0.5639|The Boards|Level 47. Prop crabs, Curtain moths.
+14|land|0.2897|0.5658|The Wet Stalls|Levels 47 to 48. Velvet eels, Usher gulls.
+14|land|0.4041|0.2789|Echo Boxes|Level 48. Echo bats, Whisper clams.
+14|land|0.7243|0.4403|The Brass Shoals|Levels 48 to 49. Tuba snails, Reed pipers.
+14|land|0.7335|0.3063|The Gods|Levels 48 to 49. Critic crows, Gilt gargoyles.
+14|land|0.2463|0.3841|The Sunken Pit|Levels 47 to 48. Bow eels, Stand herons.
+14|land|0.5104|0.6581|Paint Dock|Levels 47 to 48. Flat hounds, Size snails.
+15|town|0.3216|0.4197|Settle Green|Arrival, house and shop office, bank, furniture makers, dyers, moving carts, notice board for parties.
+15|town|0.5809|0.2037|Oarlock|Boats of all sizes, lake post, garden plants and young trees, lanterns.
+16|town|0.1138|0.3166|Topshelf|Mount stable for book moths, climbing gear, trader of leather and gilt.
+16|town|0.7077|0.3542|Quietus|Skill teachers, healer, scroll maker, guild hall, a kitchen where nobody clatters, remover of curses, last bed.
+16|dungeon|0.7823|0.6854|The Restricted Aisle|Chained volumes that must be borrowed in the right order, for each opens the case of the next.
+16|dungeon|0.2137|0.6702|Chapter Missing|A story you walk through with its middle torn out; act the lost part and it holds.
+16|dungeon|0.3578|0.2631|The Fold in the Map|Two places that are far apart by foot and next door by crease; the crease is lived in.
+16|boss|0.1692|0.7087|The Unabridged|World boss. A nine-volume serpent that must be put in order, first to ninth, before it can be shut.
+16|boss|0.7978|0.3530|Mother Moth|World boss. Wings printed on both sides; the fight goes the way they read.
+16|boss|0.8409|0.4319|The Serial|World boss. It ends each fight at the best moment and must be found again for the next part.
+16|land|0.3940|0.0702|The Returns|Level 50. Bookmark snakes, Dust sheep.
+16|land|0.1736|0.4057|Fiction Cliffs|Level 50. Book moths, Ladder apes.
+16|land|0.2618|0.5899|The Margins|Levels 50 to 51. Pencil storks, Footnotes, which follow you.
+16|land|0.7068|0.2532|The Hush|Levels 50 to 51. Lipless hounds, Wax sentries.
+16|land|0.2711|0.2633|The Atlas Terraces|Levels 50 to 51. Compass larks, Contour adders.
+16|land|0.8418|0.3917|The Periodicals|Level 51. Weekly wasps, Column crabs.
+17|town|0.6762|0.5921|Palmrest|Where you arrive, capital: bank in a closed fist, guild hall, auction by nods, inns with the finest beds of the tower, stable, milestone smith, storage, quest hub for dream hunts.
+17|town|0.5318|0.2848|Eyebrough|Woodworker, bow maker, birch syrup kitchen, repairs, mount hire, inn.
+17|town|0.2772|0.6795|Lullaby Bend|Healer, charm music that deepens sleep, school of quiet blows, herb trader.
+17|town|0.1956|0.3456|Tiptoe|Last bed, felt gear, bandages, watch over the eyelid.
+17|dungeon|0.7186|0.7047|The Inner Ear|A winding passage where every sound is heard by the owner.
+17|dungeon|0.8005|0.3714|Dream of the Second|Entered by falling asleep in the right place; furniture, weather and size belong to someone else.
+17|dungeon|0.5895|0.2211|Heartstair|Steps cut round something that beats every nine minutes.
+17|dungeon|0.1141|0.7110|Under the Covers|Warm striped tunnels where someone else has the torch.
+17|boss|0.7944|0.6133|The Snore|World boss. A beast of dust and wind that lives between two breaths; it can be struck only while the giant breathes in.
+17|boss|0.7189|0.3189|Crick|World boss. A spiteful stone goblin the size of a barn, wedged between two boulders of the spine, whom the giant would thank you for removing.
+17|boss|0.1207|0.4761|Lady Lichen|World boss. A slow walking curtain of orange lichen who dines on names cut into rocks.
+17|boss|0.2947|0.5942|The Bolster Bear|World boss. It is mostly stuffing; hit the seams, and stand clear of the sneeze.
+17|land|0.5740|0.5374|The Shared Pillow|Level 52. Dream moles, Cushion bears.
+17|land|0.5865|0.3306|Brow of Oldest|Level 52. Brow rams, Nostril swallows.
+17|land|0.8694|0.3975|The Turned Back|Levels 52 to 53. Ivy bulls, Knuckle goats.
+17|land|0.7764|0.6387|Kneefold|Levels 52 to 53. Fern stalkers, Pebble imps.
+17|land|0.2484|0.7344|The Blanket Hills|Levels 52 to 53. Moth calves, Fringe snakes.
+17|land|0.1589|0.4975|The Mutter|Levels 52 to 53. Sleep hares, Murmur wolves.
+17|land|0.2148|0.2607|The Light Sleeper|Level 53. Startle cats, Lid watchers.
+17|sight|0.5391|0.6915|The Slow Hand|An open stone hand as big as a village green; it closes a finger every hundred years, and people picnic in it.
+17|sight|0.3950|0.2734|Two Warm Caves Nostrils.|Swallows ride the breath out and wait for the breath in.
+18|town|0.5446|0.5757|Brinewell|Where you arrive: inn, bank in a sealed salt block, camel yard, trader for all floors, smith, water seller, armourer, teacher of mirrored fighting.
+18|dungeon|0.6635|0.4291|The Tide Table|A drowned dining hall; the dry half is laid for you and the wet half for the other.
+18|boss|0.4546|0.2877|The Even Camel|World boss. A caravan leader of white crust with a rider above and a rider below; unseat both within one breath.
+18|boss|0.7096|0.3686|The Late Moon|World boss. A white disc that rises from the water an hour after everybody has stopped waiting.
+18|land|0.5314|0.3518|The Rime Pans|Levels 54 to 55. Pan flamingos, Brine beetles.
+18|land|0.3250|0.3513|Second Moon Bay|Levels 55 to 56. Moon rays, Hush pelicans.
+19|town|0.5240|0.5138|Windlass|Where you arrive: the great lift, inn, bank as counterweight chest, rope and grip gear, notice board.
+19|town|0.5776|0.2645|Bloomhanger|Dye and seed trader, healer, honey market, tailor, guild.
+19|town|0.4897|0.6928|Hold Fast|Smith, last bed, axes, firewood, rescue ropes, climbing school, weapon oiler.
+19|dungeon|0.7635|0.5694|The Broken Lift|A shaft of forty stopped baskets, each at the wrong height, to be balanced floor against floor.
+19|dungeon|0.2172|0.6136|House of Green|A mansion carried off by vines and set down in the wrong order, on its side.
+19|dungeon|0.1501|0.3572|The Root Cellar Upwards|A cellar that climbs, since the roots did not care which way was down.
+19|boss|0.4363|0.2184|The Pruner|World boss. A stork of iron shears who tidies whatever hangs, climbers included.
+19|boss|0.2289|0.6369|Aunt Creeper|World boss. A slow green hand of vine that shuts one finger at a time; cut the ropes she uses as sinews.
+19|boss|0.8806|0.4957|The Waller|World boss. A giant of loose stone that builds itself out of your cover.
+19|land|0.5486|0.4317|The Curl|Level 57. Snail carts, Trowel moles.
+19|land|0.5887|0.3031|Basket Walls|Level 57. Basket spiders, Petal hawks.
+19|land|0.2901|0.2219|The Greenfall|Levels 57 to 58. Fern geckos, Drip monkeys.
+19|land|0.2963|0.6600|Vinehold|Levels 57 to 58. Vine lynx, Strangle figs.
+19|land|0.7149|0.6599|The Last Ledge|Level 58. Ledge rams, Drop vultures.
+19|land|0.1366|0.3897|Orchid Overhang|Levels 57 to 58. Slipper mantids, Bucket bees.
+19|land|0.8412|0.5252|The Dry Stone Walk|Level 58. Wall lizards in pairs, Thyme goats.
+20|town|0.5460|0.5521|Clinker|Where you arrive, capital: milestone smith, bank in a safe that survived the crash, guild hall, auction, three inns, airship tickets, market for goods of all floors, storage.
+20|town|0.2358|0.5989|Halfkeel|Shipyard: your own small airship, repairs, carpenter, engine parts, rope, sails, armour from plate.
+20|town|0.5696|0.2548|Mooring Nine|High harbour to other floors, weather office, lookout, bounty board, last bed before the raid ship, weapon upgrades.
+20|town|0.1439|0.4395|Woolwreck|Quiet beds, wool for gasbags, healer, tales of the crash.
+20|dungeon|0.6936|0.4050|The Ship Below|The thing that made the crater is still down there, moored, and its lamps are lit.
+20|dungeon|0.8001|0.4224|Hulk Number Seven|A breaker's hull in which the bulkheads close to the rhythm of the shears.
+20|dungeon|0.3077|0.2361|The Long Chain|Inside the links of the great mooring chain, over nothing.
+20|dungeon|0.2144|0.7119|Unclaimed Freight|A warehouse maze of crates that have been trading among themselves.
+20|dungeon|0.7244|0.6656|Tank Six|It goes down and down inside, and the lid is on its way after you.
+20|boss|0.3151|0.3302|The Unmanned|World boss. An airship that flies alone and rams what it dislikes; board it and find who is steering.
+20|boss|0.8824|0.5040|Magnet Meg|World boss. A crane that broke loose, throwing whole hulls, and most drawn to whoever wears the most iron.
+20|boss|0.0829|0.5940|Barnabus Barnacle|World boss. A sky snail as big as an inn, stuck to three wrecks, and very attached.
+20|boss|0.7937|0.7372|The Third Class|World boss. Four hundred tin mugs on one long chain, demanding to see somebody.
+20|land|0.6270|0.4289|The Dead Crater|Level 59. Crater hares, Slag snails.
+20|land|0.3590|0.5600|Slipway Shore|Levels 59 to 60. Rivet crabs, Yard dogs.
+20|land|0.5459|0.2831|The Mooring Heights|Level 60. Ring gulls, Chain apes.
+20|land|0.3578|0.6898|The Larboard Quays|Levels 59 to 60. Bilge cats, Bale thieves.
+20|land|0.8609|0.3800|The Starboard Breakers|Level 60. Scrap boars, Magnet moths.
+20|land|0.1542|0.4775|Keelmoor|Levels 60 to 61. Keel wolves, Wreck sheep.
+20|land|0.7624|0.6304|The Foundry Rows|Levels 60 to 61. Foundry hounds, Steam wraiths.
+20|sight|0.3735|0.3549|The Longest Furrow|One straight line of black glass and poppies from the edge to the crater; nobody has asked it to be moved.
+20|sight|0.7903|0.6915|The Slow Lamp|A lighthouse for ships that fall upwards; it shines at its own feet.
+21|town|0.6934|0.5856|Lastsheaf|Where you arrive: inn, bank in a grain loft, market, smith of scythes, mask lender, notice board, cook, repairs.
+21|town|0.2211|0.5209|Maskery|Mask workshop: Boar, Fox and Owl; guild hall, teacher of roles, paint and lacquer.
+21|town|0.5120|0.2426|Wickfall|Healer, spirit lanterns, tales, removal of haunts, quiet inn.
+21|dungeon|0.5777|0.6532|The Thirteenth Barn|A barn dance that has gone on too long; change masks with the music or be asked to stay.
+21|dungeon|0.5530|0.2365|Rootlight|Hollow roots where lanterns lead, and one of them lies.
+21|dungeon|0.3447|0.6896|The Hundred-and-Oner|Inside the oldest conker there is, still in play.
+21|boss|0.2632|0.4624|The Leaf Pile|World boss. You jumped in it as a child; now it jumps back.
+21|boss|0.7773|0.5404|Squire Stubble|World boss. A scarecrow lord on stilts whose crows do the fighting.
+21|boss|0.8195|0.3028|Old Slow Match|World boss. A fuse of plaited straw as long as a street; decide together where it ends.
+21|land|0.5128|0.5601|Linden Row|Level 62. Leaf foxes, Rake hens.
+21|land|0.2559|0.4267|The Scarlet Wood|Level 62. Drift boars, Maple owls.
+21|land|0.7380|0.6275|Stookfield|Levels 62 to 63. Stook men, Crow aldermen.
+21|land|0.6109|0.2829|Lantern Hollow|Level 63. Lantern moths, Hollow deer.
+21|land|0.3360|0.6425|Conker Common|Level 62. Husk hedgehogs, String wasps.
+21|land|0.7599|0.3305|Bonfire Reach|Level 63. Spark hedge-hens, Smoke geese.
+21|sight|0.6212|0.3437|The Slow Leaf|One leaf that has been falling since the first warm evening; it is now at knee height.
+21|sight|0.5218|0.6282|Cider Steps|Nine flat stones across the outflow, brown, sweet and slightly alcoholic.
+22|town|0.4012|0.6203|Underturf|Where you arrive, capital: inns below ground, bank, guild hall, smith, burrow gate to all towns, mounts: harnessed warren hounds, tunnel tools.
+22|town|0.8035|0.5643|Eyebright|Skill teachers, lens and charm maker, healer, archive of whale songs, music.
+22|town|0.1961|0.3705|Slatebrush|Fossil trader, armour of shell and slate, last bed, museum.
+22|dungeon|0.5002|0.6201|The Heart Chamber|A hall under the ribs where the walls still move, if you wait a day.
+22|dungeon|0.2779|0.2545|What Else Fell|A dig that goes too deep, to somebody who was riding on the whale.
+22|dungeon|0.7694|0.4490|Behind the Wisdom Tooth|A stair in the root, with something down there that has been aching for ages.
+22|boss|0.5569|0.7046|Old Drumfoot|World boss. A hare as high as a windmill who stamps the ground into waves.
+22|boss|0.2100|0.6716|The Acorn Colossus|World boss. A barnacle that has decided to walk, and has forty feet it never told anyone about.
+22|land|0.5824|0.5362|The Great Ribs|Level 64. Meadow burrowers, Rib larks.
+22|land|0.8454|0.4988|The Skull Downs|Levels 64 to 65. Chalk badgers, Socket owls.
+22|land|0.5993|0.3020|Baleen Marsh|Levels 64 to 65. Comb frogs, Baleen snipe.
+22|land|0.5698|0.6669|The Sandsole Warrens|Levels 64 to 65. Warren hounds, Sand sappers.
+22|land|0.7899|0.2258|Whistlebone Rise|Levels 64 to 65. Finger goats, Whistle shrikes.
+22|land|0.2999|0.3063|The Slate Digs|Level 65. Slate worms, Stone nautili.
+22|land|0.2369|0.6306|The Ambergris Flats|Levels 64 to 65. Musk crabs, Wax seals.
+22|sight|0.7246|0.4747|The Smile|Two long jaws lying open in the grass like harbour walls, with thrift growing in the gaps.
+22|sight|0.7326|0.3324|Comb Water|The evening wind plays the baleen here, always the same four notes, and the frogs know the fifth.
+23|town|0.4680|0.6189|Second Cup|Where you arrive: inn, tea house where brews strengthen you, bank with a cloakroom for loot, smith, notice board, school of parrying, healer, charms.
+23|dungeon|0.2654|0.3370|Nine Bows|A stair of nine gates, each kept by a better fencer who only wants a decent greeting.
+23|dungeon|0.1794|0.5545|The Elephant Room|A china shop of nine floors with one occupant, who is trying very hard.
+23|boss|0.7078|0.5179|Grandmaster Toad|World boss. A kettle-bellied toad who takes one step, waits for yours, and is never the first to be rude.
+23|land|0.5791|0.5492|The Low Cones|Levels 66 to 67. Tea hares, Cone snails.
+23|land|0.7562|0.4607|The Pour|Levels 66 to 67. Mist cranes, Kettle toads.
+23|land|0.2911|0.3593|Handle Ridge|Levels 67 to 68. Pine monkeys, Bowing bears.
+23|land|0.1885|0.4332|The Chipped Saucer|Levels 67 to 68. Shard cranes, Crumb pigeons.
+24|town|0.3981|0.4446|Hourgate|Where you arrive: inn, tide clock and daily map seller, bank that opens at low water only, smith, notice board.
+24|town|0.8244|0.6575|Bargeham|Canal barges to all quays, market, boat repairs, trader of the outer floors.
+24|town|0.1412|0.3316|Yewsden|Blades and shears, healing herbs, guide hire, tales, healer, last bed.
+24|dungeon|0.8530|0.2312|The Room That Is Early|Its doors open an hour before the tide that should open them; plan backwards.
+24|dungeon|0.5936|0.6903|The Drain|The great pipe under the maze, dry for eleven minutes, and echoing.
+24|dungeon|0.1945|0.7133|The Wheel Within|A mill inside a mill inside a mill, all turning at different hours.
+24|boss|0.7142|0.4805|The Bore|World boss. A wave with a horse's neck that gallops through the canals at the turn of the tide.
+24|boss|0.1715|0.5052|Topiarch|World boss. A green lion clipped by nobody, who grows where cut and shrinks where watered.
+24|boss|0.1815|0.4682|The Odd One Out|World boss. A pear tree that was never in the plan and has begun to walk back into it.
+24|land|0.5202|0.5503|The Middle Green|Level 69. Topiary cats, Lawn turtles.
+24|land|0.1559|0.2613|High Hedge|Level 69. Hedge minotaurlets, Yew wrens.
+24|land|0.8075|0.4911|Lockside|Levels 69 to 70. Lock otters, Gate pikes.
+24|land|0.6046|0.6575|The Slack|Levels 69 to 70. Arrow crabs, Mud waders.
+24|land|0.6703|0.2060|The Unmapped Corner|Level 70. Signpost thieves, Drowned gardeners.
+24|land|0.2138|0.4363|The Quincunx|Levels 69 to 70. Pattern hares, Espalier apes.
+24|land|0.2342|0.6352|Weirwold|Level 70. Sluice salmon, Paddle beetles.
+25|town|0.5498|0.5905|Underlamp|Where you arrive, capital: bank with silver minted while you wait, guild hall, milestone smith, auction, inns, rail station for three lines, healer, gem cutter, alchemist.
+25|town|0.7903|0.3028|Headframe|Engine smith, cart builder, armour, rail yard.
+25|town|0.5429|0.6518|Ninth Prop|Last bed, timber, bandages, a wall for names, all of them living and proud of it.
+25|dungeon|0.4495|0.7782|Shift Twelve|A crew that never clocked off, digging in good humour toward something; take over their shift.
+25|dungeon|0.8922|0.2098|Mother Engine|Inside the largest pumping engine, between strokes.
+25|dungeon|0.6171|0.7354|The Assay|A maze of scales, where each door weighs what you carry and what you did.
+25|dungeon|0.5407|0.7004|The Flooded Shift|Galleries of black water where the air pocket moves, and one must move with it.
+25|boss|0.4022|0.3643|Pit Pony Colossus|World boss. The first pony, turned silver and as tall as a headframe, who only wants the harness off.
+25|land|0.6610|0.0349|The Hollow|Level 71. Pit finches, Lamp ponies gone wild.
+25|land|0.3272|0.4532|Old Seam|Level 71. Prop beetles, Shaft goats.
+25|land|0.6013|0.4689|Tinkle Fell|Levels 71 to 72. Scree foxes, Chime adders.
+25|land|0.1637|0.3542|The Wash|Levels 71 to 72. Clay sows, Flume newts.
+25|land|0.8542|0.3431|Crank Ridge|Levels 71 to 72. Cable apes, Boiler bugs.
+25|land|0.4659|0.6114|The Weight|Level 72. Load bearers, Dust kings.
+25|land|0.2431|0.3462|The Spoil Tips|Level 71. Tip toads, Coke crows.
+25|land|0.5085|0.7318|The Cold Drift|Level 72. Sump pike, Prop bats.
+26|town|0.5776|0.5781|Scumble|Where you arrive: inn, pigment market, bank that takes paintings, dye pots for weapons, smith, notice board, dyes in red and yellow, tailor.
+26|town|0.8507|0.5738|Woadham|Blue dye, painted boats, healer, guild hall, quiet beds, cook.
+26|town|0.4693|0.7290|Bareboard|Last bed, solvents, brushes, teacher of the finishing stroke.
+26|dungeon|0.1909|0.5193|The Back of the Canvas|Go through a tear and see the floor from behind, props, notes and all.
+26|dungeon|0.6544|0.2623|Seven Layers|A cliff painted over again and again; scrape down to the picture where the door stands open.
+26|dungeon|0.1914|0.4543|The Empty Frames|Step through nine frames in turn; each shows the room behind you as it might have been.
+26|boss|0.6607|0.5129|The Wet Beast|World boss. All colours at once, and different at each touch; dry it with bellows before it reaches brown.
+26|boss|0.2895|0.2601|Still Life with Teeth|World boss. A table of fruit forty steps long that dislikes being looked at.
+26|boss|0.7051|0.6801|The Acid Drake|World boss. It draws its own shape on the ground first; stand where the lines are not.
+26|land|0.6617|0.7651|The Primed Ground|Level 73. Sketch rabbits, Eraser gulls.
+26|land|0.7595|0.3206|Madder Cliffs|Levels 73 to 74. Madder rams, Drip crabs.
+26|land|0.7969|0.4837|Woad Bay|Levels 73 to 74. Vat seals, Blue herons-to-be.
+26|land|0.2648|0.2861|Weld Heath|Levels 74 to 75. Ochre bulls, Dust bees.
+26|land|0.4031|0.6576|The Unfinished Shore|Levels 74 to 75. Underpaintings, Turpentine hounds.
+26|land|0.7927|0.6150|Verdigris Sound|Level 74. Patina seals, Etch eels.
+26|land|0.1542|0.3754|The Gilt Edge|Levels 74 to 75. Leaf wagtails, Frame lions.
+27|town|0.5062|0.5595|Aperitif|Arrival, house and shop office, bank, potters, weavers, long tables in the square, moving donkeys.
+28|town|0.4937|0.5711|Hedgegate|Where you arrive: inn, bank behind three hedges, smith of shears and lances, hare stable, notice board, healer, tailor for thorn-proof cloth.
+28|town|0.4104|0.3817|Rosamere Keep|Capital: tilting yard, guild hall, armour, bank, auction, school of the lance, lance and bow wood.
+28|town|0.8264|0.3454|Pale Rose|Armour repairs, relic keeper, last bed, chapel of quiet.
+28|dungeon|0.7144|0.2002|The Bower|A sleeping court overgrown at table; cut toward each sleeper, but the way behind you closes.
+28|dungeon|0.2409|0.5926|The Lists Below|A buried tilting yard where knights still ride, every course little faster.
+28|dungeon|0.7172|0.6201|Root of the Quarrel|Red root and white root, knotted; follow both at once.
+28|dungeon|0.8261|0.1925|The Wedding Breakfast|A table laid for two hundred, frozen at the moment someone objected.
+28|boss|0.6222|0.5284|Sir Bramble Without|World boss. An empty suit of armour ridden by a bush, on a horse that is also a bush.
+28|boss|0.4014|0.4782|The Berry Bear|World boss. As large as a barn, purple to the ears, and asleep across the only lane.
+28|boss|0.2859|0.5019|Mother Pip|World boss. A walking thicket that throws her children, who throw theirs.
+28|land|0.4373|0.4363|The Cut Lanes|Level 76. Hook sparrows, Bramble hogs.
+28|land|0.6242|0.4192|Rosekeep Vale|Level 76. Petal knights, Rose stags.
+28|land|0.2951|0.6106|The Briar March|Levels 76 to 77. Lance shrikes, Briar wolves.
+28|land|0.4142|0.6285|Hipwood|Levels 76 to 77. Hip foxes, Thorn dormice.
+28|land|0.1380|0.6940|Oldstem|Level 77. Bark beetles in mail, Sapling squires.
+28|land|0.8481|0.3985|The Hooked Crown|Level 77. Widowed knights, Thorn drakelings.
+28|land|0.6737|0.5568|Nettlebank|Level 76. Sting calves, Dock doctors.
+28|land|0.2393|0.5198|Sloeblack|Levels 76 to 77. Sloe magpies, Prick boars.
+29|town|0.5107|0.2551|Strikewell|Where you arrive: inn and beds with feather ear-stoppers, bank in the old bell vault, quest board, main stop of the rope swings.
+29|town|0.8092|0.2440|Pourhaven|Smith and repairs; bells are cast to order and hung on weapons; trade in tin, copper and beeswax.
+29|town|0.4535|0.5697|Mumwick|Teacher of silent walking and of hearing where a thing is; healer; felt boots; people come here to have a tale written down instead of told.
+29|dungeon|0.9210|0.2056|The Sump of Mistakes|A cellar of badly cast bells; doors open only to a false note, which has to be found by ear.
+29|dungeon|0.3471|0.4842|Under the Finger|Tunnels below the heath where nobody may make a sound louder than a step; the traps are squeaky boards.
+29|dungeon|0.6386|0.1890|The Beat Between|Two notes that nearly agree make the walls throb; walk on the throb.
+29|boss|0.3998|0.2862|The Dawdling Peal|World boss. Forty wild bells rolling together like a herd; stop them in the order of the scale or they start again.
+29|boss|0.1765|0.1931|Big Bass Bertram|World boss. A bell that has grown legs and is looking for its tower; stand in the silence under it.
+29|land|0.5883|0.3083|The Hundred Belfries|Levels 78 to 79. rope-tailed shrew that swings from belfry to belfry, moss ringer, a slow ram with a cracked bell for a skull.
+29|land|0.2315|0.3077|Greentongue Slopes|Levels 78 to 79. bellmouth toad, which lives in the ponds and shouts, verdigris heron.
+29|land|0.8133|0.2920|The Casting Yards|Level 79. mould crab wearing half a casting, sandbox mole, the size of a cart.
+29|land|0.5327|0.5048|The Long Shush|Levels 79 to 80. hearkener, a long-eared stalker with no eyes, felt fox that steps where you stepped.
+29|land|0.4987|0.7160|The Crown Loop|Level 80. yoke vulture, the leftover echo, a shape of rings that repeats your last blow.
+29|land|0.3864|0.3031|Peal Orchard|Levels 78 to 79. Clapper bats, Ding doves.
+29|land|0.7274|0.2174|The Tuning Hills|Level 79. File snakes, Pitch pipits.
+29|land|0.1473|0.2497|The Undertone|Level 79. Drone toads, Hum rays.
+30|town|0.4448|0.6245|Skaithe|The sledge station for the whole floor; smith who grinds blades and skates; fish and furs.
+30|dungeon|0.2893|0.2860|The Prize Cellar|The store of unclaimed prizes since the first fair; giant plush things with real appetite.
+30|dungeon|0.2591|0.6724|Seven Under the Ice|A drowned sledge road where the ceiling is the skating rink and the skaters are heard above.
+30|dungeon|0.6830|0.7126|The Slow Waterfall|A frozen fall that is still falling, an inch a day, with rooms behind it.
+30|boss|0.3238|0.5231|The Snowroller|World boss. A snowball with a grudge that grows with everything it rolls over, players included; steer it into the lantern posts.
+30|boss|0.1544|0.2506|Auntie Rime|World boss. A tall lady of frost who insists on a dance; keep step or be frozen in it.
+30|land|0.1627|0.4981|Candlefir Wood|Level 81. wick owl, sapfoot elk with dripping antlers.
+30|land|0.3382|0.6175|The Skating Reach|Levels 81 to 82. curling badger, which throws itself, thin-ice pike that comes up through the floor.
+30|land|0.3981|0.5416|Hob's Flank|Level 82. tick of the frost, broad as a table, comb wind, a gust with teeth.
+30|land|0.2056|0.3263|The Wax Works|Levels 81 to 82. Taper stoats, Drip bishops.
+30|land|0.5877|0.5887|Bluehollow|Levels 81 to 82. Echo seals, Crevasse swifts.
+30|land|0.8626|0.3608|Thaw Corner|Level 82. Snowdrop calves, Mud larks.
+31|town|0.5408|0.3008|Fanmarket|Great market for fish, pearls and dye; auction; guild hall; ray stables for the whole floor, buyer of materials.
+31|town|0.8217|0.3366|Glimmershelf|Smith who sets pearls and lights into gear; repairs; lamps for the trench.
+31|dungeon|0.8989|0.3948|Mother-of-Pearl Stair|A giant shell wound inwards; each turn is smaller than the last and the hermit wants it back.
+31|dungeon|0.2490|0.6880|Nine Doors Down|The old holes of the moray, linked inside the rock; the draught tells which one she is in.
+31|boss|0.2281|0.2850|Tatterfin|World boss. A sail-finned hunter that only comes down at high tide; ride a ray to reach her.
+31|boss|0.1072|0.4745|The Big Limpet|World boss. Holds on; must be turned over within one tide or it holds on again.
+31|land|0.4104|0.5607|The Holdfast|Level 83. hermit hopper in a teapot-sized shell, drifting jelly lamp.
+31|land|0.1052|0.5069|Bleachbone Bank|Level 83. chalk urchin that rolls downhill and up again, pale lurefish.
+31|land|0.3131|0.3283|The Swaying Kelp|Levels 83 to 84. ribbon eel, forty steps long, mostly polite, kelp stoat.
+31|land|0.6071|0.2621|Shoalway|Levels 83 to 84. hammer ray, the shoal called Everybody, one mind in nine hundred fish.
+31|land|0.8085|0.2755|Lantern Terraces|Level 84. plate lobster, lamp angler with a light shaped like a door.
+31|land|0.3866|0.7102|The Emptied Deep|Level 84. trench spider crab, slowmouth, a fish that is mainly mouth.
+31|sight|0.8985|0.4011|The Stand-In|A lagoon of thick bright air that behaves like water, falls off the edge like water and has never been wet; divers practise in it, and bow to it.
+31|sight|0.5455|0.3523|Everybody at Dusk|The great shoal turns here each evening, nine hundred fish and one opinion.
+32|town|0.3665|0.3958|Encore|Where you arrive: inn under the balcony, bank in the ticket booth, guild hall, quest board that is a playbill, teacher of string cutting, smith of hinges and joints, costume maker.
+32|dungeon|0.2251|0.5160|The Trap Room|A hatch in the paper sand, and under it the cellar where all discarded endings of the play are still being acted.
+32|dungeon|0.7427|0.3239|Forty Sandbags Up|A climb up the hung mountains by ropes and counterweights; what you cut loose lands on somebody, so look first.
+32|dungeon|0.7860|0.5364|The Quick Change|A run of dressing rooms between the black firs; leave each as somebody else.
+32|boss|0.4342|0.2719|The Pantomime Mammoth|World boss. Eight players under one rug; cut the strings in the wrong order and it sits down on you.
+32|boss|0.5622|0.6277|The Chandelier|World boss. It hangs over the meadow from a very high cloud, and has been waiting for its moment through nine hundred performances.
+32|land|0.5146|0.5487|Front of House|Levels 85 to 86. seat snapper, a folding chair with a temper, plywood goose, flat from the side.
+32|land|0.3072|0.2809|The Painted Country|Levels 86 to 87. two-man bull, whose halves disagree, prop wolf stitched from old coats.
+32|land|0.4238|0.0723|The Paper Shore|Levels 86 to 87. Canvas sharks, Cardboard gulls.
+32|land|0.7770|0.5900|The Wingwood|Level 87. Cue cats, Flat thieves.
+32|sight|0.6625|0.6598|The Prompter's Oak|A hollow tree in which every line of the play is whispered a moment too early.
+32|sight|0.5928|0.2478|The Tin Moon|It is let down on two ropes at dusk, and squeaks.
+33|town|0.5565|0.3543|Pitchett|Where you arrive: bank in a hollow root, guild hall, two inns, quest board, seller of oiled boots; armorer who coats plate in resin.
+33|town|0.7270|0.3723|Tacksley|Boatyard, resin and gum trade, food market, healer who gets you out of things, silk for bowstrings from the moth keepers of the Outer Drip.
+33|town|0.3608|0.2426|Longpause|Appraiser of finds, buyer of materials, jeweller who sets amber into gear.
+33|town|0.2344|0.4404|Fifth Storey|Beetle stables for the whole floor, last smith before the Gumfall, bow maker, rope and nets, quiet beds with a view.
+33|dungeon|0.5269|0.2243|The Picnic of 1140|A block of amber large enough to walk about in, where a whole afternoon has been kept, guests included.
+33|dungeon|0.3856|0.3602|Under the Marker Post|The old town, five resin floors below the new one; each storey was the ground once.
+33|dungeon|0.5348|0.6357|The Gutterworks|Channels and sluices high in the trunks: steer the flow to seal one door and free another.
+33|dungeon|0.2407|0.5208|Row Upon Row|Inside the longest trunk: beetle galleries as orderly as streets, and with rents.
+33|dungeon|0.5995|0.5443|Vein Work|The channels in one great leaf, flooded floor by floor as the late rain comes down.
+33|boss|0.5047|0.2097|The Paperweight|World boss. A scorpion set in a ball of amber that has learned to roll: crack the ball and you have cracked the good part of it.
+33|boss|0.7849|0.4816|Mistress Tangle|World boss. A glue spider as wide as a barn, who mends the net faster the more politely you struggle.
+33|boss|0.4384|0.4928|King Weevil|World boss. A snouted beetle in bark regalia, who bores through the ground and comes up under the last person to speak.
+33|boss|0.5580|0.5634|The Long Drip|World boss. One drop of gold the size of a mill that has been about to fall for a century; do not be under it.
+33|land|0.4988|0.6926|The Gumfall|Level 89. gutter mantis in a varnished coat, weeping boar, tusks stuck together.
+33|land|0.7370|0.3085|Sapwade|Level 88. wader gnat on six-foot legs, treacle otter.
+33|land|0.4687|0.1796|The Keepsakes|Levels 88 to 89. the half-set, a beetle whose front end is awake, polishing slug.
+33|land|0.1566|0.4160|Barkstair Woods|Level 88. bark flounder that lies flat on the trunk, trumpet wasp.
+33|land|0.5634|0.4076|Heartwood Clearing|Level 88. leafcutter porter, always carrying the wrong leaf, drip gecko.
+33|land|0.9277|0.5471|The Outer Drip|Level 89. dangling sloth with a hook for a tail, glue spider that spins one thread and waits.
+33|land|0.3947|0.5190|Nurse Log Hills|Level 89. log bear with a garden on it, borer grub, wide as a cellar.
+33|land|0.6722|0.5144|The Upper Leaves|Level 89. leaf skater, sail bug that sulks in still air.
+33|land|0.1930|0.3079|Old Pour|Levels 88 to 89. ice-pick stork, works in amber, glint shrew.
+33|sight|0.5159|0.2766|The Surprised Heron|One amber block on a rise of its own; at sunset it lights up from within and the heron looks slightly less surprised.
+33|sight|0.5593|0.5893|Nine-Day Curtain|A fall of resin a hundred yards wide which takes nine days to reach the ground.
+33|sight|0.0751|0.5580|The Little Drip|A second drop of land on a neck of root, sagging a hand deeper every year, with a bench on it for the brave.
+33|sight|0.1968|0.3783|Beetle Rest|A glade where cast wing cases stand in the moss like green and black sails.
+34|town|0.3221|0.6665|Bubblewick|Food and cloth from the domes, healer, smith for sealed armor, guild room.
+34|town|0.7343|0.2348|Farlamp|Last camp before the horn ends: lamp oil, bandages, weapon balance, maps of the missing piece.
+34|dungeon|0.2204|0.5245|The Hollow Side|The inside of the moon, ribbed like a cheese that was never told the joke; jump between the ribs in the dark.
+34|dungeon|0.1747|0.4983|The Silent Belfry|Ring bells no one can hear and read the answers in the dust.
+34|dungeon|0.2025|0.2857|Hill, Untied|Rooms in a hill that has drifted off; get to the anchor before it is out of sight.
+34|boss|0.2259|0.4359|The Ballast King|World boss. A shaggy giant who wears lead; steal his weights one by one and hold on when he goes up.
+34|land|0.1991|0.6282|The Dust Seas|Levels 90 to 91. dust skate, sleeper whelk under a perfect circle.
+34|land|0.3832|0.5997|The Domes|Level 91. moonmelon, ripe and offended, airlock ferret.
+34|land|0.6100|0.6655|Upper Horn|Levels 91 to 92. drift goat that forgot to come down, shard owl.
+34|land|0.6809|0.2689|Lower Horn|Levels 91 to 92. moon hound with no bark, as there is hardly any air, lamp thief, a long pale hand on legs.
+34|land|0.1294|0.3517|Pumice Downs|Level 91. airy ram, tied down by its shepherd, pumice weevil.
+34|land|0.5262|0.7518|The Glass Pox|Levels 91 to 92. star snail, slow but bright, mirror fly.
+34|sight|0.5790|0.1797|The Long Wave|A dust wave three houses high which has been rolling in for eleven years.
+35|town|0.2078|0.4974|Fort Hearsay|Western capital: milestone smith, bank, barracks where companies are formed, siege workshop for rams and bridges, war office with daily orders, stables.
+35|town|0.8068|0.4927|Fort Grudge|Eastern capital: rival smith with the other half of every pattern, armor hall, auction, training yard, horses, banner maker for your guild.
+35|town|0.4589|0.5646|Middling|Where you arrive: common inn, healer for both colours in one white barn, market used by both sides at different hours, quest board with a line down the middle.
+35|town|0.7565|0.3262|Overdue Post|Last smith before the finale, contraband, campaign maps, beds in a fallen tower.
+35|dungeon|0.3606|0.4889|The Countermine|Two tunnels dug at each other for sixty years, which missed; walk both and dig the last wall.
+35|dungeon|0.2021|0.6797|Magazine Nine|A store under a grass mound where every lamp must stay out, full of things that glow when annoyed.
+35|dungeon|0.8132|0.2642|The Bridge to Nothing|A drawbridge that lowers onto whatever battlefield it remembers.
+35|dungeon|0.8048|0.6139|Echo of the Parade|A drill hall where the orders come a minute before the voice; obey in advance.
+35|dungeon|0.3707|0.7250|Water Gate|Seven moats to drain, one into another, with the pike moving house each time.
+35|dungeon|0.5199|0.2879|The Unnoticed Fort|A third fortress, complete and manned, that neither side has ever put on a map.
+35|boss|0.1870|0.2811|Aunt Ballista|World boss. A giant crossbow on legs which picks one target and tells everyone; that player runs, the rest unscrew.
+35|boss|0.9074|0.3793|The Marching Hill|World boss. A hill taken and retaken so often that it got up and left; three companies must hold its three slopes at once.
+35|boss|0.7359|0.6792|Colonel Feathers|World boss. A crane in full dress who commands the band, whose tunes are orders to you as well.
+35|boss|0.8473|0.6594|Big Drill|World boss. A gravel giant from the drill square who does everything in four counts, and falls over if someone shouts "halt" on three.
+35|boss|0.7433|0.7250|Moat Margaret|World boss. An eel who lifts drawbridges from below, usually occupied ones.
+35|land|0.5744|0.5587|Nobody's Acre|Level 93. trench duck that marches in step, lost messenger pigeon on foot.
+35|land|0.1793|0.4234|Vane's Glacis|Levels 93 to 94. drill ram, stake boar in a stolen helmet.
+35|land|0.2524|0.7010|Powder Wood|Levels 93 to 94. squib thrush, keg boar, rolls when cross.
+35|land|0.2792|0.2496|Gabion Flats|Level 94. loose catapult, gone feral, sapper worm with its own shovel.
+35|land|0.5539|0.7046|The Wet Ditch|Level 94. moat pike with a pennant, periscope heron.
+35|land|0.8747|0.4078|Crake's Counterscarp|Levels 93 to 94. garrison goose, a sergeant, wall lizard in blue livery.
+35|land|0.8151|0.5759|The Muster Meads|Levels 93 to 94. tent snail that brings its own tent, bugle crane.
+35|land|0.7647|0.2301|The Old Lines|Level 94. the regiment of empty coats, siege mammoth, still reporting for duty.
+35|land|0.5524|0.2530|The Armistice Woods|Level 94. deserter dog, very friendly to begin with, the sentry oak.
+35|sight|0.5358|0.4957|The Wicket|The one square of perfect turf in the whole war, guarded by a sentry of each colour.
+35|sight|0.8136|0.4027|Hill Nobody Wants|The only hillock without a monument; it has the best view and wet feet.
+35|sight|0.3960|0.4329|The White Barns|A field hospital with a green heart over each door; apple trees, forty empty beds, one goose on the mend.
+35|sight|0.3399|0.7512|Ninety Winters|Ninety snowmen in uniform, one for each year, kept in the ice house.
+35|sight|0.7412|0.6564|Truce Water|The mere between the armies, fished by both sides from opposite ends of the same boat.
+36|town|0.3958|0.2800|Stopperton|Where you arrive: inn that smells of toast, bank, quest board, scent bar where you choose what you smell of; armor steamed and mended.
+36|town|0.6820|0.4548|Musk Corner|Weapon smith, trap maker, dog and bee stables, buyer of petals, last beds before Rankweed.
+36|town|0.2017|0.4881|Quillbark|Spice bombs, cook, hot baths, dyes, bags of pepper for emergencies.
+36|dungeon|0.4453|0.6343|Bed of the Great Lily|A flower one storey deep, warm, comfortable and closing.
+36|dungeon|0.1761|0.5627|The Pepper Mill|A turning tower that grinds; whoever sneezes calls the miller.
+36|boss|0.3655|0.4427|The Beekeeper's Mistake|World boss. Nine swarms wearing one veil and one pair of gloves, and all nine have to be lured apart by scent.
+36|boss|0.2130|0.5252|Sir Snuff|World boss. A knight of brown powder who sneezes himself to bits and gathers again downwind.
+36|land|0.7385|0.4876|The Sweet Side|Level 95. sniffing dormouse with a great deal of nose, sugar snake, which only wants to be petted, once.
+36|land|0.6813|0.5242|The Glazed Rows|Levels 95 to 96. bottle imp of wild soap, steam orchid that bites the hand that waters.
+36|land|0.5317|0.6360|Rankweed|Level 96. rank stag, visible for miles with the eyes shut, stench bear, really very shy, lily with a waiting list.
+36|land|0.2979|0.5560|The Clove Beds|Levels 95 to 96. nutmeg beetle, grates, cinnamon hen.
+36|land|0.6283|0.2728|Drowsy Bank|Level 96. lullaby moth, wingspan of a bedsheet, nap cat, contagious.
+36|sight|0.3485|0.4855|The Bee Cathedral|Hives grown together to a dome forty feet high; it hums a chord, and visitors take their hats off.
+37|town|0.6493|0.3903|Axlebury Halt|Where you arrive: wagon inn, bank on wheels, guild fire, quest board, and the breaking pen where you win your first mount.
+37|town|0.2742|0.5768|Spannerdance|Weapon and armor smith who works with parts from the herds, charged bottles from the thorn trees, repairs, dance on Saturdays.
+37|town|0.2417|0.3255|Slickwick|Oils and coatings for blades, healer with steady thumbs, buyer of materials, fuel for mounts.
+37|town|0.8143|0.4798|Turnoff|Maps, rumours, contraband spare parts, last beds and last smith.
+37|dungeon|0.2603|0.6687|The Belly of Number Nine|A harvester that swallowed a barn, still running: walk against the belt, sort yourself out before the sieve.
+37|dungeon|0.6846|0.4684|The Unbuilt Junction|Ramps and bridges leading over and under each other to one parked car with its lights on.
+37|dungeon|0.8256|0.2936|Deep Furrow|A cut so deep that a second, older field lies at the bottom, with its own weather.
+37|dungeon|0.8693|0.7137|Party Line|Travel inside a conversation from pole to pole, and leave before they hang up.
+37|dungeon|0.0631|0.7297|First Coat|Down through the layers of colour, each with the machines of its year.
+37|boss|0.3285|0.4641|Mother Baler|World boss. She rolls up whoever she catches in straw and sets them down, neatly, in a row; cut her twine, then her temper.
+37|boss|0.7288|0.6662|The Bull Dozer|World boss. He sleeps, as the name says, until his seat is touched, and then moves a hill in your direction.
+37|boss|0.8324|0.2516|Best in Show|World boss. A chrome bull polished so well that every blow slides off; muddy it first.
+37|boss|0.0664|0.2394|Old Tow|World boss. A winch crab with a mile of cable that pulls you, your friends and finally itself.
+37|land|0.5202|0.5636|The Long Stubble|Levels 97 to 98. nippermower, always in flocks, rooster with a wind gauge for a comb.
+37|land|0.3068|0.5596|Hubcap Kopje|Levels 97 to 98. jackdaw of all trades, hill roller, asleep until somebody parks.
+37|land|0.7121|0.5809|Thornplug|Level 98. spark giraffe, neck like a crane arm, coil gazelle.
+37|land|0.2699|0.3613|Sumpwater|Level 98. dredger croc, which is mostly bucket, leak heron.
+37|land|0.7243|0.5046|The Hard Shoulder|Levels 98 to 99. convoy ants, bumper to bumper, amber-eyed roadblock.
+37|land|0.7495|0.3289|The Breaking Ground|Levels 98 to 99. plough rhino with three shares, thresher cat, striped yellow and black, the hitch, a long empty trailer looking for a driver.
+37|land|0.0761|0.6937|Paintflake Gorge|Levels 98 to 99. enamel lizard, rust hawk that eats nails.
+37|land|0.8933|0.7409|The Singing Wires|Levels 98 to 99. wire monkey in rubber gloves, hum, a thing heard and then felt.
+37|land|0.1190|0.2020|Low Gear Fen|Levels 98 to 99. bog hauler, a winch with a temper, tube frog.
+37|land|0.8682|0.2120|The Showfield|Level 99. champion heifer in chrome, judge, a hat and a very sharp pencil.
+37|sight|0.5315|0.6374|A Thousand Windpumps|A thousand little steel windmills on one hill, no two turning alike; from the top it looks like applause.
+37|sight|0.7646|0.6172|The Porcelain Tree|The oldest thorn tree, hung with white insulators that chime, lit from inside at noon.
+37|sight|0.5002|0.3407|The Warm Haystack|A hill of old hay that has been gently steaming for forty years; animals of all sizes sleep against it.
+37|sight|0.6090|0.4957|Billboard Mesa|A flat rock painted with an advertisement for something wonderful, too faded to say what.
+39|town|0.6742|0.4016|Quite Nicely|The same shops, open when the first are shut; prices one penny different; healer, bow maker, beds.
+39|town|0.4111|0.5284|Nicely Once|Last repairs, honest news, strong tea, a dog that barks at the right people.
+39|dungeon|0.2429|0.5001|Number Forty-One|A cottage with the rooms of all the others inside, each correct but for one thing; leave each room as it ought to be.
+39|dungeon|0.5366|0.6116|Under the Lawn|The green rolls up like a rug, and below it lies the drawing for the village, with pencil notes.
+39|dungeon|0.3411|0.2663|Spare Parts for a Tuesday|A shed among the trees with racks of hedges, birdsong in jars, and half a neighbour on the bench.
+39|boss|0.6915|0.3071|The Welcoming Committee|World boss. Six smiles, six cakes, one shadow between them; five are copies and all six insist on a second slice.
+39|boss|0.2474|0.3950|Neighbourhood Watch|World boss. Eighty net curtains sewn together, with an eye behind each; it moves only while you are being interesting.
+39|land|0.3792|0.4451|The Green and Around|Level 100. postbox on short legs, back by collection time, lawn that moves up when nobody looks.
+39|land|0.3717|0.2872|Woods for a Stroll|Levels 100 to 101. squirrel number nine, picnic that closes round you.
+39|land|0.8064|0.3676|The Second Green|Level 101. duck at an unequal distance, deputy lawn.
+39|sight|0.7018|0.3063|The Lane Round the Bend|A pretty lane that leads away from the village, round three bends, and into the village.
+40|town|0.3615|0.4280|Saddlerise|Where you arrive, capital: milestone smith, bank under a sleeping dragon, guild tower, two inns, kites and gliders, and the hall where a dragon looks you over.
+40|town|0.5920|0.6156|Eggwater|Hatchery: choose, warm and raise your own young drake; feed, healer for beasts, blankets.
+40|town|0.1903|0.3767|Sloughby|Armor hall for scale and hide, tailor, healer, buyer of materials, weekly market.
+40|town|0.8047|0.7355|Coldclaw|Weapon smith, flight school for storms, hot soup, last bed on the heights.
+40|town|0.3670|0.3589|Emptynest|Lore, lamp oil, bandages, final repairs before the boss, a guest book.
+40|dungeon|0.5969|0.4614|The Hoard of Small Things|A dragon's cave with no gold in it, only spoons, letters and left shoes; everything here is missed by somebody.
+40|dungeon|0.4994|0.5752|Shellwork|The inside of an egg that never hatched, grown to the size of a cathedral, with a heartbeat.
+40|dungeon|0.8762|0.7540|The Ribbed Stair|Climb a frozen waterfall in the dark while three hail drakes play catch above.
+40|dungeon|0.2297|0.2671|Winter Quarters|The sealed halls of the first riders, where the saddles are made for something bigger.
+40|dungeon|0.2431|0.4732|Cave of Polite Echoes|Every shout comes back as a riddle, every answer opens a wall.
+40|dungeon|0.7241|0.7502|Under the Salt Stone|White galleries licked smooth, patrolled by something with a rough tongue.
+40|dungeon|0.9388|0.5653|The Snag|Wreckage of a hundred old kites and gliders wedged in one crack, climbed from the inside.
+40|boss|0.1751|0.4294|Brass Hatty|World boss. A very old drake in a rider's helmet, who dives three times and always from the sun.
+40|boss|0.5943|0.6762|The Clutch Mother|World boss. She counts her eggs aloud; every time you break her count she starts again, angrier.
+40|boss|0.6806|0.5692|Squall and Son|World boss. Two hail drakes, one of them learning; the elder shows each attack once and the younger gets it slightly wrong.
+40|boss|0.4448|0.3282|Ember Aunt Philomel|World boss. A drake who holds her breath for the sake of the ferns, and grows rounder as she does; do not be in front when she gives up.
+40|boss|0.8323|0.6069|The Loft Wind|World boss. A dragon made of nothing but updraught, seen only by the leaves it carries.
+40|land|0.4430|0.5052|The Lower Perches|Level 102. goat of the second helping, very nervous, perch jackal that lives on dropped lunches.
+40|land|0.1002|0.2844|Shedskin Moor|Levels 102 to 103. skin tent, walking, scale beetle in borrowed armor.
+40|land|0.6770|0.5456|Dewwing Reach|Level 103. dewdrake, which breathes drizzle, cloud pup, half dog, half fog.
+40|land|0.5712|0.6739|The Clutchlands|Level 103. egg borrower, a polite thief on stilts, nest wyrm, half awake and twice as rude.
+40|land|0.7409|0.5973|Farspar|Levels 103 to 104. ridge stooper, a hawk with a dragon's habits, rider's regret, an empty saddle that flies.
+40|land|0.7206|0.4653|Thermal Steps|Level 103. bask drake, forty yards of nap, vent otter.
+40|land|0.3023|0.3127|The Vacant Roost|Levels 103 to 104. shadow whelp without a mother, grey sentinel, stone until sunset.
+40|land|0.2249|0.5036|The Belfry Rocks|Levels 102 to 103. echo wyvern, quotes others, crag tapir.
+40|land|0.5731|0.3719|Smokeless Wood|Levels 102 to 103. fern basker, singed stag.
+40|land|0.6057|0.7574|Highest Meadow|Levels 103 to 104. gentian ram, cloud otter, dives in fog.
+40|land|0.8448|0.5405|Wingtip Isles|Levels 103 to 104. slab harrier, knife swallow.
+40|sight|0.6945|0.5386|The Mended Wing|A rib of rock splinted long ago with whole pine trees and good intentions.
+40|sight|0.6133|0.3480|Sleeping Bay|Forty large hollows of warm gravel side by side, one of them always occupied.
+40|sight|0.3480|0.5724|The Quiet Falls|A waterfall that turns to mist halfway and never arrives.
+40|sight|0.1379|0.3177|Old Claw Mark|Four parallel valleys.
+40|sight|0.3668|0.4386|The First Saddle|A stone saddle on a stone back; riders sit in it once and wish.
+41|town|0.5570|0.3080|Comma|Where you arrive: inn, bank, quest board, coach stand, washhouse where ink is taken off and white chalk put on.
+41|town|0.2193|0.5091|Underline|Trade in ink, stone and paper charms, market, guild hall, tailor of two-coloured cloaks.
+41|town|0.2023|0.2814|Vesper Sucker|Cathedral quarter: blessings, spell teacher, choir school, archive of tides, quiet beds with a drain.
+41|dungeon|0.6119|0.5179|The Dry Font|The white streets below the sea, kept dry by nobody knows whom; the ink overhead is the only sky.
+41|dungeon|0.3715|0.3710|Beneath the Tiles|Dry halls under a black crust; what you break off overhead lets in drops, then light, then more than drops.
+41|dungeon|0.4700|0.6029|The Long Margin|One straight white passage where a black line runs along beside you and must not get ahead.
+41|boss|0.6636|0.4477|Old Indelible|World boss. A black whale without edges; the only parts that can be struck are those somebody has chalked.
+41|boss|0.3156|0.4069|Blottesque|World boss. A thirsty grey giant that soaks up ink and grows, and is only slow when full.
+41|land|0.5570|0.3309|Comma Causeway|Level 105. dab hand, a crab that leaves signatures, dipper bird with a black bib.
+41|land|0.7359|0.4661|Longfright|Level 106. jet eel, the thing that is only its outline.
+41|land|0.4380|0.6587|The Unwritten Side|Level 106. blank hound, seen only against the sea, marginal, a shape that keeps to the edge of your sight.
+41|land|0.4261|0.4031|The Drying Flats|Levels 105 to 106. tile skate, crack wren.
+41|land|0.6014|0.2803|Whale Paper|Levels 105 to 106. sheet ray, reader gull, turns its head at each line.
+41|sight|0.7304|0.5052|The Tidemark Wall|A white cliff with three horizontal black lines on it, one for each year of the fright.
+41|sight|0.5076|0.3318|Comma Bridge|A white arch with a tail; ferrymen touch it for luck.
+41|sight|0.2811|0.3275|The Rose Rock|A window of coloured glass standing alone in the surf; its light is the only red thing for miles.
+41|sight|0.5344|0.1623|Two Rowing Boats|One black, one white, tied together so that each can always be seen.
+42|town|0.6901|0.6116|Heddle|Cloth armor and sets woven to order, guild hall, dyes for gear, great tapestry hall, shuttle station.
+42|town|0.1414|0.3237|Mothing|Healer, silk traders, night guides, beds under nets.
+42|town|0.8311|0.6848|Castoff|Last smith and mender: gear repaired for good, ropes, provisions.
+42|dungeon|0.5813|0.6793|Behind the Tapestry|The reverse of the land: the same valley in loose ends and knots, where every colour is the wrong one.
+42|dungeon|0.1060|0.2164|The Moth Ballroom|A hall eaten out of one block of felt; dance with the lamps, since the guests follow them.
+42|dungeon|0.5828|0.4059|Eye of the Needle|A stair inside a hollow needle, with the thread coming up past you, and something on the end of it.
+42|dungeon|0.3129|0.5601|The Knot|A tangle as large as a village; it can be undone from within, end by end.
+42|boss|0.3733|0.5201|Three Bags Full|World boss. Three giant rams on one thread, who share every bruise and none of the blame.
+42|boss|0.6889|0.5446|Bobbin Jenny|World boss. A runaway spool as tall as a mill that winds in anybody standing on the wrong thread.
+42|boss|0.8128|0.7442|The Unpicker|World boss. A long grey hand of loose threads that takes your armor apart stitch by stitch, folding it nicely.
+42|land|0.3200|0.2980|Dyer's Brook|Level 107. bobbin adder, wound up tight, skein goose that flies in a single thread.
+42|land|0.3507|0.3908|The Long Warp|Levels 107 to 108. heddle spider in felt boots, loom shuttle that has got out.
+42|land|0.1459|0.1810|Holey Moor|Level 108. moth footman, clothes grub, dressed in what it ate.
+42|land|0.4817|0.5809|Raw Edge|Level 108. fray cat that pulls one thread and waits, knot giant, tied by someone in a hurry.
+42|land|0.3631|0.5804|Tangle Dale|Levels 107 to 108. snarl boar, knit newt.
+42|land|0.6195|0.3688|Pincushion Tor|Levels 107 to 108. pin badger, thimble tortoise.
+42|sight|0.5905|0.4856|The Dropped Stitch|One round hole in the hills, neat as a coin, with sky in it; shepherds steer round it by habit.
+42|sight|0.4060|0.2314|The Washing Line|A line between two hills with a giant's shirt on it, taken in when it rains, nobody knows by whom.
+42|sight|0.6730|0.7027|Lamp Hill|On windless nights every moth of the moor comes and sits round one lamp, wings closed, in rows.
+43|town|0.4081|0.5501|Humble|Where you arrive: inn with padded doors, bank, quest board, lens shop where the colour you wear is chosen.
+43|town|0.7722|0.5712|Clearly|Weapon smith for crystal edges, guild hall, market of cut stones, light-charm teacher.
+43|town|0.1817|0.6120|Resting Bar|Armorer, healer, tea, beds in complete silence.
+43|town|0.4216|0.2523|Sotto Station|Last beds below the clear mountains, repairs, felt slippers, lenses of clear glass, tickets to a concert that has not ended in eighty-one years.
+43|dungeon|0.0802|0.5701|The Practice Rooms|Thirty small rooms, each with somebody forever stuck on the same difficult bar; help them past it.
+43|dungeon|0.3619|0.2241|Inside the Prism|One white corridor that is seven different corridors, depending on your lens; the party splits and meets again.
+43|dungeon|0.3967|0.6892|Pedal Point|One long low note holds up the ceiling; keep it going, in turns.
+43|boss|0.8204|0.6284|Big Facet|World boss. A crystal bull with twelve sides of three colours, who shows you the one you cannot touch.
+43|boss|0.2342|0.6850|The Page Turner|World boss. A tall thin creature in tails with one enormous hand; at every sweep all colours on the field change places.
+43|boss|0.7387|0.3078|The Encorist|World boss. A many-handed crowd of one that claps, whistles and stamps, each with a different shape of blast.
+43|land|0.3934|0.4690|The Tinkling Meadow|Levels 109 to 110. chime hare, glint beetle, two carats.
+43|land|0.2511|0.5263|The Alto Wood|Level 110. facet stag, refraction fox, standing slightly to one side of itself.
+43|land|0.8098|0.5157|The Descant|Levels 110 to 111. shiver bat, needle porcupine that is mostly chandelier.
+43|land|0.3467|0.6457|The Clear Reach|Levels 110 to 111. pane golem, thin as a window, hush owl that swallows sound.
+43|land|0.8028|0.3307|The Ten Thousand Seats|Level 111. the usher, a long finger to a missing lip, programme moth.
+43|land|0.4925|0.7084|The Low Hum|Level 110. hum toad, bass worm, felt before it is seen.
+43|sight|0.1190|0.6623|Grandfather Chime|The oldest crystal, honey-brown, twelve people round; lay an ear on it and your thoughts slow down.
+43|sight|0.6957|0.6449|The Glass Bramble|Violet canes a hundred feet high, each thorn with a spark in it.
+43|sight|0.8727|0.4851|Rainbow Ford|Where the stream runs through a broken prism and comes out in seven streams.
+43|sight|0.5684|0.3601|The Held Note|A lake that has been ringing softly since the last concert; the rings on it never quite reach the shore.
+44|town|0.4246|0.3683|Crackley|Where you arrive: bank, guild hall, inn with shutters in the floor, smith who heats iron over a crack in the road.
+44|town|0.6890|0.3490|Counterlight|The shadow exchange: buy, sell or pawn a shadow, or be fitted with another's; tailor, auction, black market.
+44|town|0.2810|0.3224|Stooks End|Bread, beer, healer, beds; seller of parasols worn at the ankle.
+44|town|0.2260|0.4597|Raywick|Lamps and light charms, weapon enchanter, buyer of materials.
+44|town|0.7536|0.4470|Dimchurch Corner|Last repairs, bandages, a register of lost shadows, unbroken sleep.
+44|dungeon|0.6134|0.4801|Cellar of the Sun|Down the widest crack into halls of light so thick that you wade; here every object's shadow is above it.
+44|dungeon|0.6867|0.2871|The Pawnroom|Ten thousand folded shadows on shelves, and something that has been trying them on.
+44|dungeon|0.8058|0.5196|Hour of the Long Man|A ridge that must be crossed inside one moving shadow, together with whoever else is using it.
+44|dungeon|0.3116|0.4364|Wax Works|Halls of candle wax that soften as you bring light in; see well or keep the stairs, not both.
+44|dungeon|0.5486|0.2277|Ten Thousand Windows|Close the right shutters and the light draws you a bridge.
+44|boss|0.7760|0.3567|Nobody's Regiment|World boss. Eighty shadows with no one to throw them; carry lamps so that they fall upon each other.
+44|boss|0.6182|0.5180|Snuffbottle Jack|World boss. A lank figure with a lid for a hat, who puts out lamps, and whoever is holding them.
+44|boss|0.3610|0.4041|The Tallow Bull|World boss. A wax bull that softens as it rages and must be hit before it sets.
+44|land|0.5755|0.4075|The Warm Crust|Level 112. crack lizard on tiptoe, loaf tortoise, browned on the underside.
+44|land|0.2660|0.2677|Afterglow Fields|Level 112. sunflower that bows and bites, gleam mole in dark glasses.
+44|land|0.6782|0.2132|Long Shade|Levels 112 to 113. shadow cat without the cat, loitering dark, pickpocket of outlines.
+44|land|0.2378|0.4958|Western Rays|Levels 112 to 113. ray skimmer, ember-eyed ibex that casts no shadow.
+44|land|0.4699|0.6010|Noonspike|Level 113. glare harpy, furnace beetle, a lamp with legs.
+44|land|0.8473|0.3049|Eastern Rays|Level 113. orphan shadow, looking for feet, the long man, a hundred steps from hat to heel.
+44|land|0.3509|0.4624|The Melting Orchard|Level 112. taper fox, burns at one end, drip starling.
+44|land|0.4940|0.1950|Shuttergate Cliffs|Levels 112 to 113. sill goat, curtain bat, opens and closes.
+44|land|0.7240|0.5060|Penumbra|Level 113. double hare, undecided wolf.
+44|sight|0.4435|0.5140|The Bright Crack|The widest crack in the land, a street of light half a mile long; people of all ages warm their hands over it.
+44|sight|0.5062|0.6718|The Gnomon|A needle of rock that throws its shadow upward onto the clouds, where it tells the time.
+44|sight|0.7001|0.2454|Shadow Oak|Only the shadow of an oak, very fine, with a bench under it; cool all day.
+44|sight|0.9205|0.3413|The Last Sill|The place where the light ends; one step on is ordinary night.
+45|town|0.4749|0.5777|Cloakham|Where you arrive, capital: milestone smith, bank, guild hall, inn, healer for ankles; mask maker who fits you with the face of a house.
+45|town|0.2454|0.4608|Fanwick|Dance school, which here means combat school; fashion market, armor dyed to a house's colours, letters written, sealed and intercepted.
+45|town|0.7949|0.5426|Rumourbridge|Weapon smith for slender blades, secrets bought and sold, wine house, black market.
+45|town|0.7787|0.6327|Understair|Cook, repairs, spare keys to every door, mount and pet house next to the kitchens, the true news.
+45|town|0.7832|0.3001|Aigrette|Last beds, best enchanter of the floor, opera on nights before a raid.
+45|dungeon|0.6622|0.6000|The Cloakroom|Miles of hanging coats, some still occupied; find yours by its ticket.
+45|dungeon|0.5384|0.3274|Mirror Quadrille|A ball in which every couple is yourself and someone else, and the steps must match on both sides of the glass.
+45|dungeon|0.7913|0.4710|Four Suppers|Be at four tables at once, each house at its own; the soup is the timer.
+45|dungeon|0.3728|0.7119|The Prompted Heart|A balcony play with real feelings; deliver other people's declarations to the right window.
+45|dungeon|0.5695|0.7354|Four Hundred Doors|Each opens onto the back of another; the way through is to be shown out.
+45|dungeon|0.2248|0.2890|The Long Game|A game of chess that was begun by two gardeners, on foot, with you as a knight.
+45|dungeon|0.1429|0.5389|The Night Feeding|A round through the open cages with a bucket and a lantern; the animals have ordered from a menu.
+45|boss|0.1234|0.3873|The Uninvited|World boss. A huge guest in a coat of refused invitations; it can only be hurt by those who are on the list, and the list is on its back.
+45|boss|0.5379|0.7268|Lord Fourstep|World boss. A marble dancer who drags the whole garden into a waltz and stamps on every fifth beat, which he does not know exists.
+45|boss|0.8291|0.4941|Madam Peruke|World boss. A wig as big as a haystack with several small families in it, armed.
+45|boss|0.4888|0.2753|Queen's Gambit|World boss. A hedge queen forty feet high, who moves in any direction and as far as she likes, but only in turn.
+45|boss|0.7537|0.6992|The Running Door|World boss. Throw it open while it charges and it runs into itself.
+45|land|0.1647|0.4301|The Scrollwork Lawns|Levels 114 to 115. lapdog the size of a sofa, gossip wren, repeats it wrong.
+45|land|0.8701|0.5813|The Rosedark|Levels 114 to 115. duelling hedgehog, compliment, a sweet mist with a sting.
+45|land|0.1632|0.5921|The Open Menagerie|Levels 114 to 115. peacock with real eyes, zebra in a dinner jacket, for whom it was cut.
+45|land|0.6321|0.7008|The Unused Wing|Level 115. dust-sheet dancer, chandelier squid, butler with no master.
+45|land|0.7923|0.3357|The Golden Rise|Level 115. quill guard, plume strider on stilts.
+45|land|0.4384|0.2958|The Clipped Forest|Levels 114 to 115. pawn hedge, moves one step, bishop heron, strictly diagonal.
+45|sight|0.5031|0.6338|The Lovers' Balcony|A balcony over the great lake, where lovers say what the lake has heard before.
+45|sight|0.6632|0.4746|The Dry Fountain|A stone river god who gave up in mid-gesture; people leave their excuses in the basin.
+45|sight|0.1480|0.6856|Sofa Hill|A green hill upholstered long ago and left out; it has gone to seed very comfortably.
+45|sight|0.6625|0.2298|The Cloud Opera|The pavilion on the golden summit, open to the sky; on still evenings it can be heard from the tower.
+45|sight|0.2616|0.3271|The Unfinished Aunt|Ninety feet of box hedge, half a hat, a formidable expression.
+46|town|0.4068|0.4802|Carapace Green|Rides the tortoise Old Prudence and halts here from bell six to bell nine: arrival inn, bank, quest board, timetable office.
+46|town|0.7583|0.5793|Larry Market|Rides Constance; halts on the east shore from bell nine to bell twelve: market, armorer, food, the famous slow post.
+46|town|0.3233|0.6498|Plodmoor|Rides Uncle Weight, who stops at the lake to drink from bell two to bell five: healer, warm baths, dyes, pond fish.
+46|town|0.7879|0.3503|Latecomb|Rides Little Hesitance, the smallest, who sleeps here from bell eight until she has finished: smith, last supplies, betting on nothing.
+46|dungeon|0.2272|0.4148|Beneath Old Prudence|The cellars between shell and skin, warm and slowly rocking, with roots, lost luggage and a pulse once a minute.
+46|dungeon|0.6635|0.7049|Pond Number Sixty|Under the lilies a footprint goes down further than a foot should.
+46|dungeon|0.2136|0.2899|Left Luggage|Nine hundred years of bags that missed the tortoise, stacked, tagged and lonely.
+46|boss|0.8998|0.5394|Sir Overtake|World boss. A knight on a racing snail who must be in front of everyone, and is beaten by being let past.
+46|boss|0.5118|0.7256|The Puddle Duke|World boss. A toad as broad as his pond, crowned with lilies, who jumps from print to print.
+46|land|0.5697|0.4941|Startline Meadow|Levels 116 to 117. clover tick, polite until sat on, path hen that nests in footprints.
+46|land|0.4726|0.6580|Puddle Country|Levels 116 to 117. puddle pike in a pond of four strides, footprint heron, lily turtle, a distant and much smaller cousin.
+46|land|0.1504|0.5776|Halfway|Level 117. milestone crab, seconds, small quick things that get away.
+46|land|0.7926|0.2939|Nearly|Levels 117 to 118. stand boar, a loyal supporter, lap ghost, on its nine hundredth round.
+46|land|0.8577|0.5610|The Yellow Verge|Levels 117 to 118. verge viper, hates dawdling, bramble marshal with a flag.
+46|land|0.2614|0.3448|Milestone Wood|Level 118. wood that has moved up a place, cheering jay.
+46|sight|0.7021|0.6507|The Lettuce|One giant wild lettuce, hedged about with warning signs in the tortoises' eyeline.
+46|sight|0.1390|0.5447|Lone Bench|One seat in the sand facing the road; whoever sits here sees every town in the world, given a day.
+46|sight|0.1816|0.3591|Milestone Nought|Where the counting starts, and has started again nine hundred times.
+47|town|0.5823|0.3665|Under the Elephant|Where you arrive: inn between the four feet, bank, quest board, guild room, stairs up to the howdah.
+47|town|0.3759|0.5429|Lee of Shields|Smith and armor hall, repairs, study of blows from every side, sale of nothing taken from the field.
+47|town|0.6234|0.6765|Volley End|Bowyer, herbs, healer, moss beds below the arrows.
+47|town|0.1676|0.6534|Stillhorse|Stables, saddler, riding lessons at a standstill, provisions.
+47|town|0.8222|0.4598|Parley|Last camp: potions, bandages, maps of who will hit whom, peace and quiet.
+47|dungeon|0.8473|0.5261|The Falling Tower|A siege stair caught halfway to the ground; climb it at a slant, and do not lean on the one stone that holds.
+47|dungeon|0.1520|0.5810|Inside the Charge|A lane between galloping bodies, one palm wide, two hundred horses long.
+47|dungeon|0.8219|0.3900|The Splash|A stretch of river leapt into and still in the air, with rooms between the drops.
+47|dungeon|0.6685|0.7275|The Supply Line|Four hundred wagons nose to tail, walked through from inside, one jolt from moving on.
+47|dungeon|0.1457|0.3520|Eye of the Downpour|Climb a stopped storm from drop to drop to the dry hall in the middle of it.
+47|boss|0.7492|0.5585|The Forlorn Hope|World boss. Forty first-over-the-wall fighters fused by dust into one, who come alive a limb at a time as the fight touches them.
+47|boss|0.3256|0.2724|Old Sour Bugle|World boss. A marsh giant with a bugle for a throat; every note sets something loose, so choose where it stands when it blows.
+47|boss|0.1793|0.3210|The Rainmaker's Bull|World boss. A bull of black cloud held by a single drop on its horn.
+47|land|0.4925|0.5590|The Held Breath|Level 119. gap crow, which nests in open visors, mote moth.
+47|land|0.6319|0.7444|Arrowshade|Level 119. fletch squirrel, builds in arrows, shade boar with a saddle no one sits in.
+47|land|0.1806|0.5461|The Cavalry Downs|Levels 119 to 120. stray gallop, all hooves and no horse, pennon snake.
+47|land|0.6278|0.3829|Elephant Rise|Level 120. tusk swift, landslide, waiting for its turn.
+47|land|0.8618|0.5981|The Meeting Line|Level 120. spark lynx, the unswung, a shadow with an axe, echo of an order, rank and file, a caterpillar in forty helmets.
+47|land|0.3978|0.2373|Banner Fen|Level 120. standard eel, bead rail, drinks standing drops.
+47|land|0.8494|0.2680|The Loosened Field|Levels 119 to 120. second-hand hawk, plough ox who starts over.
+47|land|0.1921|0.3730|Cloudburst Ridge|Level 120. stilled thunderbird, bolt lizard.
+47|sight|0.2060|0.2792|The Standing Bolt|A stroke of lightning you can walk round; it is quite warm, and hums.
+47|sight|0.5334|0.3699|The Hat|It has been about to land for three hundred years; bets are still open.
+47|sight|0.1970|0.7074|The Wave of Horses|Three hundred manes from the side, at sunset; painters come up two floors for it.
+47|sight|0.4204|0.3058|Rain Curtain|A wall of standing drops with a door that people have walked in it.
+47|sight|0.8917|0.3038|The First Poppy|The only thing on the field that moves in the wind.
+48|town|0.1985|0.3213|Potting-on|Where you arrive: inn above the boiler, bank in the seed drawers, quest board, guild shed, smith for tools and other sharp things.
+48|town|0.6248|0.3608|Thermostat|Clothes for every climate, healer, potions, keys to the first eleven houses.
+48|town|0.6794|0.6675|Slip and Graft|Sets joined from two old sets, upgrades, buyer of materials, last beds.
+48|town|0.3924|0.5746|Overwinter|Snow gear, light smith for cold steel, soup, beds that are booked by the season, seeds of rare plants.
+48|dungeon|0.5850|0.5031|The Boiler's Dream|A furnace-room of warm pipes that carries a memory of every floor below, slightly overcooked.
+48|dungeon|0.3482|0.2835|Under the Tree Ferns|Warm wet caves of root and pipe, where the light is whatever you have annoyed.
+48|dungeon|0.7212|0.5266|Midnight Rounds|Follow the warden's lantern through the dark house, exactly one flower behind.
+48|boss|0.3817|0.4649|Hot and Cold|World boss. Two serpents of pipework, one steaming and one frosted, who may only be struck while they are knotted.
+48|boss|0.6043|0.4524|Head of Cabbage|World boss. Exactly that; peel it leaf by leaf, each leaf with the law of different house.
+48|boss|0.5059|0.3289|Trellis Tom|World boss. A scarecrow of canes and string who trains whatever he catches to grow upright.
+48|boss|0.7826|0.5486|The Bouquet|World boss. Nine great flowers in one ribbon, each with the temper of its own house.
+48|land|0.2134|0.2592|The Potting Yard|Levels 121 to 122. barrow hound, compost bear, warm to the touch.
+48|land|0.4426|0.5570|The Cool Houses|Levels 121 to 122. snowdrop in clogs, condensation, an animal of drops.
+48|land|0.4138|0.4007|The Middle Aisle|Levels 121 to 122. pipe dachshund, nine yards, thermometer stork, label moth, eats the names.
+48|land|0.6875|0.5669|The Hot Houses|Levels 122 to 123. pot tiger, repotted yearly, glass vine that has learned latches.
+48|land|0.8395|0.7051|The House Without a Label|Levels 122 to 123. pane breaker, warden gone to seed, nameless, a green animal in no catalogue.
+48|land|0.4093|0.3150|The Fern Court|Level 122. fiddlehead snake, unrolls, moss tortoiseshell.
+48|land|0.4584|0.5736|The Salt House|Level 122. brine scorpion, pane crane.
+48|land|0.8080|0.5971|The Night House|Levels 122 to 123. moonflower that follows you round, pollen owl.
+48|sight|0.3326|0.3525|The Seed Clock|A flower bed forty yards across that opens hour by hour; it is right, except in fog.
+48|sight|0.7830|0.6621|The Broken Pane|The hole in the great roof, with a leaf through it the size of a sail.
+48|sight|0.7790|0.5767|Queen of One Night|A bud three storeys high, which has been going to open tonight since anyone can remember.
+48|sight|0.5850|0.4300|The Iron Rose Walk|Half a mile of climbing roses, no two of the same smell.
+49|town|0.5153|0.6122|Cushion Bridge|Boats, skates, wool and carpets, garden plants, party lanterns, moving sledges.
+49|sight|0.1863|0.4406|Granny Redwood|A tree with a wedding hall in its hollow; the acoustics are kind.
+49|sight|0.6236|0.6654|The Footstool|A flat warm rock in the lake outflow, big enough for a whole party's feet.
+49|sight|0.7943|0.4272|Moonrise Tarn|A small round tarn in which the moon is always full.
+50|town|0.4925|0.5134|Lashing|Where you arrive: inn with beds that swing the right way, bank, quest board, pilot school, and the slip where you are given your first nutshell.
+50|town|0.3465|0.3874|Countwell|Capital: great smith, bank, guild tower, auction, courts, crew hiring, and the Chart House, where every line of this sea is drawn and one is not.
+50|town|0.2092|0.5002|Corkney|Food, sail cloth, healer for sea-sickness and worse, ship's animals, floats and rafts; beds that rock you whether you like it or not.
+50|town|0.6178|0.2638|Hammerlee|The best weapon and armor forge of the floor, driven by the big wave: one blow every seventh wave, so there is a queue; anchors, harpoons, ship's iron.
+50|town|0.5311|0.6395|Fathom Row|Under the rock: diving gear, nutshell repairs, air by the bottle, enchanter for lamps, last beds before the deep.
+50|dungeon|0.8113|0.2776|The Hollow Crest|Inside Greenhalt: green halls under a stone wave, where the roar it stopped in the middle of is still going round.
+50|dungeon|0.5276|0.6792|Below Number Thirty|The chain goes on after the last house of Fathom Row, and the houses below are lit as well.
+50|dungeon|0.6546|0.7565|Giants' Customs House|The drowned halls of the Old Quay, with counters forty feet high and something still inspecting luggage.
+50|dungeon|0.4330|0.2234|The Visitor's Hold|Blue ice galleries round a frozen fleet; the iceberg turns over at each seventh wave, and the ceiling is the floor.
+50|dungeon|0.1364|0.6582|The Ship That Grew|A warship planted as an acorn and never cut loose, thirty decks up in the pines and still putting out cabins.
+50|dungeon|0.6015|0.5880|Wreck of the Punctual|A great clock-white ferry lying on its side across the reef; the tide of the count fills it by one deck each time.
+50|dungeon|0.3187|0.2895|The Trough|A road along the bottom of the sea, dry for as long as the sixth wave stands; then find a door.
+50|boss|0.5341|0.3424|Old Number Four|World boss. A wave with a grudge, grey, square-shouldered, always fourth; it follows one ship through the whole fight and can only be hurt from its crest.
+50|boss|0.1983|0.6073|Mother Ballast|World boss. A turtle with a reef for a back and eleven wrecks on the reef; board her, cut the wrecks loose, and she floats up by herself, delighted.
+50|boss|0.3167|0.2828|The Tall Lady of the Trough|World boss. A white ridge crab as high as a lighthouse, who stands in the valleys and picks boats off the slopes like fruit.
+50|boss|0.5084|0.7584|Gulper John|World boss. A mouth from the Under-Dark that opens round the whole fleet; the fight takes place inside, by the light of what else is in there.
+50|boss|0.9227|0.3427|The Rearing Tide|World boss. Forty green mares in one breaker; ride one to stop the rest.
+50|land|0.4385|0.0551|The Count|Level 124. skipping mullet that jumps on the odd numbers, tally gull, shouts a number, usually the wrong one.
+50|land|0.3031|0.6884|The Glimmer|Level 124. spark ray, wake hound, runs along behind any ship, lamplit cuttle.
+50|land|0.1492|0.5168|Cork Drift|Level 124. weed ox, wades with its nose out, bung eel.
+50|land|0.3982|0.2534|The Long Swell|Levels 124 to 125. valley shark, waits in the trough, snow petrel in a temper, ridge walker, a crab as tall as a mast.
+50|land|0.7506|0.2652|The Overhang|Level 125. roof diver, falls upwards first, green mare, a horse of water with stones for teeth, barrel ape.
+50|land|0.6804|0.4949|The Crockery Sound|Levels 124 to 125. saucer crab, splinter sailfish.
+50|land|0.5433|0.7091|The Under-Dark|Level 125. lamp mother, eighty lights and one appetite, anchor mimic, the drowned choir of buoys.
+50|sight|0.4034|0.4442|The Counting Stone|A pillar in mid-sea with seven notches; each wave wets it to its own, and nobody has ever seen the seventh notch dry afterwards.
+50|sight|0.8454|0.3464|The Green Window|A place where the light falls through the hanging wave on to calm water, and fish swim overhead.
+50|sight|0.2614|0.5530|Five Chains|The moorings of Cork Island, links as large as houses, garden plots on the slack ones.
+50|sight|0.3461|0.5828|Lemon Wall|The high white wall of Lemon Rock, painted by every crew that ever passed it safely.
+50|sight|0.6364|0.6978|The Lamp Road|Thirty windows going down into the dark in a straight line; on calm nights one can count twenty-six.
+50|sight|0.2465|0.5941|The Edge of the Map|A row of buoys with "nothing further" on them, in twelve languages and one handwriting.
