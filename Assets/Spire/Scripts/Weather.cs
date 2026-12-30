@@ -13,8 +13,10 @@ namespace SpireTest
         public static float FixHour = -1; public static int FixKind = -1; public static float FixStrong = 1;
         public static float Hour { get; private set; } = 12; public static float Night { get; private set; } public static float Wind { get; private set; } = 1; public static int Kind { get; private set; } public static float Rain, Snow, Gloom, Wet, White, Fog; public static bool On { get; private set; }
         static float storm, flash, boltT, nextBolt = 6, waves = 27, sunAt = -9, lampK; static Vector3 off; static Vector3 vel; static readonly List<Vector3> lamps = new List<Vector3>(); static Mesh drops; static Material mat; static readonly List<KeyValuePair<Vector3, float>> rings = new List<KeyValuePair<Vector3, float>>(); static float ringT; static Vector3[] bolt; static bool set;
-        public static void Reset() { FixHour = -1; FixKind = -1; Rain = Snow = Gloom = Wet = White = Fog = storm = flash = 0; Wind = 1; Night = 0; sunAt = -9; rings.Clear(); bolt = null; set = false; Off(); }
+        public static void Reset() { ahead = 0; FixHour = -1; FixKind = -1; Rain = Snow = Gloom = Wet = White = Fog = storm = flash = 0; Wind = 1; Night = 0; sunAt = -9; rings.Clear(); bolt = null; set = false; Off(); }
 
+        /// somebody has slept at an inn: his own sky is that many seconds ahead until he leaves the game. Rain and snow stay those of the world
+        static double ahead; public static void Sleep() { float to = Night > .5f ? 6.5f : 20.5f; ahead += ((to - Hour + 24) % 24) / 24 * Day; Hour = to; Night = to > 12 ? 1 : 0; }
         static double Now { get { return (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; } }
         static float Hash(long n) { ulong x = (ulong)n * 0x9E3779B97F4A7C15UL; x ^= x >> 31; x *= 0xBF58476D1CE4E5B9UL; x ^= x >> 29; return (x >> 40) / 16777216f; }
         /// what the weather is in a stretch of the world's clock
@@ -33,7 +35,7 @@ namespace SpireTest
         /// called once a picture while one is in the city or out on the island. thin: how thick the air is on a clear day
         public static void Tick(Vector3 eye, float thin, float dt)
         {
-            bool still = In.Robot && FixHour < 0 && FixKind < 0; double now = Now; float day = (float)(now % Day / Day); Hour = still ? 12 : FixHour >= 0 ? FixHour % 24 : (6 + day * 24) % 24; float th = (Hour - 6) / 24 * Mathf.PI * 2, e = Mathf.Sin(th) * .86f + .24f; Night = 1 - S(-.20f, .06f, e); On = true;
+            bool still = In.Robot && FixHour < 0 && FixKind < 0; double now = Now; float day = (float)((now + ahead) % Day / Day); Hour = still ? 12 : FixHour >= 0 ? FixHour % 24 : (6 + day * 24) % 24; float th = (Hour - 6) / 24 * Mathf.PI * 2, e = Mathf.Sin(th) * .86f + .24f; Night = 1 - S(-.20f, .06f, e); On = true;
             // the weather, and the one before it as long as it has not gone
             long slot = (long)Math.Floor(now / Turn); float into = (float)(now - slot * (double)Turn); Kind = still ? 0 : FixKind >= 0 ? FixKind : At(slot); float strong = FixKind >= 0 ? FixStrong : .7f + .3f * Hash(slot + 7777); float k = set ? 1 - Mathf.Exp(-dt * (FixKind >= 0 ? 1.2f : .035f)) : 1; set = true;
             float[] W = { 0, 0, 0, .95f, 1, 1.25f, 1, 1.75f, 1, 3.6f, .85f, .35f, .55f, .95f }; Func<int, float> f = i => Kind == i ? strong : 0;

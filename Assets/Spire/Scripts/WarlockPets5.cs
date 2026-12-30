@@ -9,7 +9,7 @@ namespace SpireTest
     {
         const string CinderId = "wlpet_cinder";
 #if UNITY_EDITOR
-        static bool? cinderNow; public static bool CinderOn { get { if (cinderNow == null) cinderNow = PlayerPrefs.GetInt("spire.dev.cinder", 1) == 1; return cinderNow.Value; } }
+        static bool? cinderNow; public static bool CinderOn { get { if (ClassQuests.PetsOn && !ClassQuests.EveryPet) return true; if (cinderNow == null) cinderNow = PlayerPrefs.GetInt("spire.dev.cinder", 1) == 1; return cinderNow.Value; } }
         const string CinderMenu = "Spire/Warlock/Cinder instead of Nettle";
         [UnityEditor.MenuItem(CinderMenu, priority = 140)] public static void CinderTurn()
         {
@@ -18,7 +18,7 @@ namespace SpireTest
         }
         [UnityEditor.MenuItem(CinderMenu, true)] static bool CinderTick() { UnityEditor.Menu.SetChecked(CinderMenu, CinderOn); return true; }
 #else
-        public static bool CinderOn { get { return Chosen.Contains(CinderId); } }
+        public static bool CinderOn { get { return ClassQuests.PetsOn || Chosen.Contains(CinderId); } }
 #endif
         /// the name of pet 1, how tall it is and where its bar hangs: said anew whenever one is called
         static void PetNames() { bool c = CinderOn; Pets[1].name = c ? "Cinder" : "Nettle"; Pets[1].size = c ? 1.45f : 1.25f; BarOver[1] = c ? 2.1f : 1.35f; }

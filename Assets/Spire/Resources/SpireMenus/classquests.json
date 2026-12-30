@@ -1,7 +1,8 @@
 {
- "_": "The class quests: one that opens the two other columns of the skill tree (level 15) and one for the mount (level 18), for each class. Written by Billy. Read by ClassQuests.cs. The two switches: columns, once the one big tree is in the game; mounts, once the twelve mounts can be ridden.",
+ "_": "The class quests: one that opens the two other columns of the skill tree (level 15) and one for the mount (level 18), for each class, and four for the pets of the Warlock (9, 16, 28, 40). Written by Billy. Read by ClassQuests.cs. The three switches: columns, once the one big tree is in the game; mounts, once the twelve mounts can be ridden; pets, once Owen wants the pets to be learned in quests.",
  "columns": false,
  "mounts": false,
+ "pets": false,
  "quests": [
   {
    "cls": "blade",
@@ -286,7 +287,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Swear the oath a guard swears (K: The oath)",
+        "l": "Swear the guard oath (K: The oath)",
         "e": "emote",
         "w": [
          "The oath"
@@ -810,7 +811,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Show it what you can do (K: Juggle stars)",
+        "l": "Show it something (K: Juggle stars)",
         "e": "emote",
         "w": [
          "Juggle stars"
@@ -3529,7 +3530,7 @@
         "l": "Ask at Loom & Madder",
         "e": "shop",
         "w": [
-         "weaver"
+         "Loom & Madder"
         ],
         "n": 1,
         "c": "",
@@ -3593,7 +3594,7 @@
       "ch": []
      },
      {
-      "t": "Three curses, tied by somebody careless, and one whelp who has held them shut with its teeth for a week. It is asleep on your foot. Tansy says that it is yours, and that she is not coming any closer. Bring it something to eat. Both ways are open to you now. Where do you begin?",
+      "t": "Three curses, tied by somebody careless, and one whelp who has held them shut with its teeth for a week. It is asleep on your foot. Tansy says that it is yours, and that she is not coming any closer. It will live in your house, by the fire. Until you have one it sleeps in the basket. Bring it something to eat. Both ways are open to you now. Where do you begin?",
       "tm": 0,
       "nh": 0,
       "o": [
@@ -4622,6 +4623,1568 @@
      "how": "say",
      "lines": [
       "Tansy: \"Peppermint? Ask the one who drew you the map.\""
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "warlock",
+   "kind": "pet_cinder",
+   "lv": 9,
+   "mount": "",
+   "q": {
+    "n": "The fire that would not burn",
+    "t": "The fire in the forge has gone purple. It is very polite, and it melts nothing.",
+    "g": "Smith Halda",
+    "x": 420,
+    "m": 130,
+    "lv": 9,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "ember 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Since last night the fire in Ironwake Forge is purple. It is warm, it is polite, and it melts nothing. Halda has called it several things. It leans away from her, and towards you.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Hold out your hand to the fire",
+        "e": "cq",
+        "w": [
+         "pet_cinder_0_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Smith Halda",
+        "t": "Look at that. Purple. I put iron in, and it hands the iron back to me."
+       },
+       {
+        "n": "Smith Halda",
+        "t": "It does not like me near it. You are a warlock. Ask it what it wants."
+       }
+      ]
+     },
+     {
+      "t": "It sits on your palm now, and points south. At Rust Kettle camp the goblins have a small gold cage, no larger than an apple, and use it to keep an onion. The fire would like to have it back. It has one rule: nobody may come close. Two of them are small and quick; let neither stand beside you when he falls. The big one only wants his peace. Step back, then strike.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Beat goblins, none of them beside you",
+        "e": "kill",
+        "w": [
+         "Red goblin",
+         "Goblin spearman"
+        ],
+        "n": 2,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": []
+       },
+       {
+        "l": "Take the small gold cage",
+        "e": "cq",
+        "w": [
+         "pet_cinder_1_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": [],
+        "seq": 1
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Smith Halda",
+        "t": "It let you hold it? Me it bit. Politely. And leave the big one at the camp be: lure the small ones away from him."
+       }
+      ]
+     },
+     {
+      "t": "The fire has moved in and shut the door behind it. Now it wants to be seen. In the field before Hollowmere stand three old fire bowls, cold for years. Light all three, before the first one goes out again. It is no question of strength. Look at the way first, and then be quick.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Light the southern bowl",
+        "e": "cq",
+        "w": [
+         "pet_cinder_2_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 15,
+        "z": -599,
+        "at": "The southern bowl",
+        "nd": []
+       },
+       {
+        "l": "Light the western bowl",
+        "e": "cq",
+        "w": [
+         "pet_cinder_2_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -20,
+        "z": -560,
+        "at": "The western bowl",
+        "nd": []
+       },
+       {
+        "l": "Light the eastern bowl",
+        "e": "cq",
+        "w": [
+         "pet_cinder_2_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 28,
+        "z": -566,
+        "at": "The eastern bowl",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": []
+     },
+     {
+      "t": "Three purple fires, and between them somebody who was not there before: a grown woman with the horns of a ram, a long braid, and a staff with nothing on top. \"I left a light on,\" she says, \"to see who would carry it well. Most people squeeze.\" Her name is Cinder. Give her the cage.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Give Cinder the cage",
+        "e": "cq",
+        "w": [
+         "pet_cinder_3_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 8,
+        "z": -575,
+        "at": "The field before Hollowmere",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Because I know when to step back",
+        "t": "You have shown her that already.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "Because you laughed at me first",
+        "t": "She did. In the forge.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [],
+      "q": "The cage clicks onto the staff, and the flame turns round in it and settles. \"I throw fire from far away, and I do not like to be crowded,\" says Cinder. \"Whoever walks with me has to be able to live with that. So. Why should it be you?\""
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "use",
+     "r": 5,
+     "press": "Hold out your hand",
+     "lines": [
+      "It steps onto your palm, looks round, and makes itself at home."
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "far",
+     "r": 2.4,
+     "t": 1,
+     "no": "He stood too close. The fire sulks. Step back first, then strike",
+     "say": "The fire goes up a little higher. That is applause."
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "use",
+     "r": 7,
+     "press": "Take the small gold cage",
+     "lines": [
+      "You take the onion out. The fire climbs in, and shuts the door itself."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "use",
+     "r": 3.2,
+     "t": 22,
+     "press": "Light the bowl",
+     "lines": [
+      "It burns, tall and purple. Now run."
+     ],
+     "no": "One bowl has gone out again. It waited as long as it could"
+    },
+    {
+     "part": 2,
+     "goal": 1,
+     "how": "use",
+     "r": 3.2,
+     "t": 22,
+     "press": "Light the bowl",
+     "lines": [
+      "It burns. The others can see it from here."
+     ],
+     "no": "One bowl has gone out again. It waited as long as it could"
+    },
+    {
+     "part": 2,
+     "goal": 2,
+     "how": "use",
+     "r": 3.2,
+     "t": 22,
+     "press": "Light the bowl",
+     "lines": [
+      "It burns. Somebody laughs, quite near."
+     ],
+     "no": "One bowl has gone out again. It waited as long as it could"
+    },
+    {
+     "part": 2,
+     "goal": 100,
+     "how": "bowls",
+     "pts": [
+      15,
+      -599,
+      -20,
+      -560,
+      28,
+      -566
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 99,
+     "how": "bowls",
+     "pts": [
+      15,
+      -599,
+      -20,
+      -560,
+      28,
+      -566
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 101,
+     "how": "see",
+     "pts": [
+      8,
+      -575
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "use",
+     "r": 5,
+     "press": "Hold out the cage",
+     "lines": [
+      "She takes it with two fingers, as one takes a cup of tea."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 200,
+     "how": "learn",
+     "lines": [
+      "\"You do. I was watching.\" She walks beside you, but not too near.",
+      "\"You were holding a fire and asking it questions. Of course I laughed.\" She comes along."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "warlock",
+   "kind": "pet_hush",
+   "lv": 16,
+   "mount": "",
+   "q": {
+    "n": "The rest between two notes",
+    "t": "Something is missing in the mornings, and nobody can say what. It is always a sound.",
+    "g": "Mirrorkeeper Ilse",
+    "x": 900,
+    "m": 240,
+    "lv": 16,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "elixir 1"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "A mask hangs on Ilse's wall that nobody made. It has two eyes, and no mouth. Every night it is gone, and every morning a sound is missing somewhere. The frogs of Clover pond have stopped. The mill of Barleymoor turns, and does not creak. Go there, keep quite still, and listen to what is not there.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Keep still by Clover pond",
+        "e": "cq",
+        "w": [
+         "pet_hush_0_0"
+        ],
+        "n": 15,
+        "c": "",
+        "city": 0,
+        "x": -61,
+        "z": -138,
+        "at": "Clover pond, the south bank",
+        "nd": []
+       },
+       {
+        "l": "Keep still by the mill",
+        "e": "cq",
+        "w": [
+         "pet_hush_0_1"
+        ],
+        "n": 15,
+        "c": "",
+        "city": 0,
+        "x": -294,
+        "z": 41,
+        "at": "Barleymoor, below the mill",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Mirrorkeeper Ilse",
+        "t": "I have ten faces that say something. This one listens."
+       },
+       {
+        "n": "Mirrorkeeper Ilse",
+        "t": "I did not carve it. It hangs there, and it is a little damp in the mornings."
+       }
+      ]
+     },
+     {
+      "t": "It does not steal. It collects: one croak, one creak, laid side by side with great care. Between them it has left a space. Somebody is trying to make something, and has no way to ask how it goes.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Think about the space (K: Think)",
+        "e": "emote",
+        "w": [
+         "Think"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "A trap",
+        "t": "Something is lured with sounds.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "A tune",
+        "t": "And a rest between the notes.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": "You try it under your breath: a croak, a rest, a creak. It is a tune, or it wants to be one."
+       },
+       {
+        "l": "A weapon",
+        "t": "Silence is dangerous.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [
+       {
+        "n": "Mirrorkeeper Ilse",
+        "t": "It was here again. It hung a little crooked, as if it had been thinking."
+       }
+      ],
+      "q": "A croak, a space, a creak. What is somebody making there?"
+     },
+     {
+      "t": "There is one tune on this island that broke off in the middle: the call of the old bell. Its three notes are still in the stones of the Humming Crack. Play them, low, middle, high. And then do what nobody does after a tune: nothing.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Play the tune in the Humming Crack",
+        "e": "tune",
+        "w": [
+         "crack"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -483,
+        "z": -1356,
+        "at": "The Humming Crack",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": []
+     },
+     {
+      "t": "Between two notes of the bell there was always a short silence. It belonged to the tune like the notes. When the bell fell, the notes went into the lake. The silence had nowhere to go. It is shy, it likes the dark, and it only ever comes from behind. Stand among the Golden Birches at night, look ahead, and do not turn round.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Look ahead, and do not turn round",
+        "e": "cq",
+        "w": [
+         "pet_hush_3_0"
+        ],
+        "n": 6,
+        "c": "night",
+        "city": 0,
+        "x": -432,
+        "z": -1408,
+        "at": "The Golden Birches",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": []
+     },
+     {
+      "t": "Now you may turn round. A torn shape hangs in the air behind the mask, without feet, and pale light runs out of her sleeves. She cannot tell you what she wants. So she shows you something, and waits to see if you understand.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Answer Hush",
+        "e": "cq",
+        "w": [
+         "pet_hush_4_0"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 0,
+        "x": -432,
+        "z": -1402,
+        "at": "The Golden Birches",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Stay silent, and nod",
+        "t": "She has never had so good an answer.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "\"You belong between my steps\"",
+        "t": "One step, a rest, another step.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [],
+      "q": "The frogs have begun again, very far away. She has let go of all of it. She hangs quite still, and the eyes of the mask look at you. She is asking something."
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "still",
+     "press": "Say something",
+     "lines": [
+      "The water moves. It makes no sound.",
+      "You can hear your own heart. It is a little too loud for this.",
+      "One frog, very far off. Then the silence again, and it is nearer."
+     ],
+     "no": "You said something. The silence flinches, and has to begin again",
+     "say": "Something pale is mirrored in the pond. It is behind you. You look round, and nobody is there."
+    },
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "still",
+     "press": "Hum a little",
+     "lines": [
+      "The wheel turns. It ought to creak.",
+      "Somebody has taken the creak, and left everything else in its place.",
+      "There is somebody where you are not looking."
+     ],
+     "no": "You hum. Something draws back behind the mill, and waits",
+     "say": "In the mud by the wheel lies a small piece of cloth, torn, and as light as nothing."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "A trap wants to be stepped into. This one goes away as soon as somebody comes. Look at the space again."
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "wrong",
+     "say": "A weapon would be louder. Look at the space again."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "The third note fades. In the rest after it, somebody breathes in."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "back",
+     "t": 4,
+     "lines": [
+      "The leaves stop rustling, one birch after the other.",
+      "There is light on the grass that does not come from the moon.",
+      "Your shadow lies in front of you. A moment ago you had none.",
+      "It smells of rain, and of old curtains.",
+      "A sleeve, at the edge of what you see. Do not look.",
+      "Somebody stands behind you, and is not afraid any more."
+     ],
+     "no": "You turned round. Leaves, and nobody. She needs a moment",
+     "say": "Something lays itself on your shoulder, as light as a breath."
+    },
+    {
+     "part": 4,
+     "goal": 104,
+     "how": "see",
+     "pts": [
+      -432,
+      -1408
+     ]
+    },
+    {
+     "part": 4,
+     "goal": 0,
+     "how": "copy",
+     "t": 14,
+     "lines": [
+      "She lifts one long hand, and moves it slowly from side to side.",
+      "She lays a finger where a mouth would be.",
+      "She bends forward, deep, until the mask nearly touches the grass.",
+      "She does nothing at all. She does it very well."
+     ],
+     "moves": [
+      "Wave",
+      "",
+      "Bow",
+      ""
+     ],
+     "no": "She tilts the mask. That was not it. She shows you once more",
+     "say": "Light runs up both her sleeves. That must be laughing."
+    },
+    {
+     "part": 4,
+     "goal": 200,
+     "how": "learn",
+     "lines": [
+      "She drifts to your side, a little behind you. It is very quiet there.",
+      "She counts your steps, and fits herself in between."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "warlock",
+   "kind": "pet_cairn",
+   "lv": 28,
+   "mount": "",
+   "q": {
+    "n": "The heap that keeps the door",
+    "t": "Every morning they clear a heap of stones away. Every night it is back.",
+    "g": "Gatewarden Osric",
+    "x": 2600,
+    "m": 480,
+    "lv": 28,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "salve 2"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "A heap of stones lies in the doorway of the broken tower. Every morning somebody clears it away, and every night it is back in the doorway. Osric has stood at doors for thirty years, and he says: no heap does that by accident. Go and look at it properly. Look which way it lies.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Put your hand on the heap",
+        "e": "cq",
+        "w": [
+         "pet_cairn_0_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -10,
+        "z": -166,
+        "at": "The broken tower",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "It wants to get in",
+        "t": "It has had time enough.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "The wind brings it",
+        "t": "It is a windy corner.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "It is keeping the door",
+        "t": "With its back to the tower.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": "It is on guard. It has been on guard since the tower broke, and nobody has ever told it to go home."
+       }
+      ],
+      "say": [
+       {
+        "n": "Gatewarden Osric",
+        "t": "I know a guard when I see one. That one has not been relieved for a very long time."
+       },
+       {
+        "n": "Gatewarden Osric",
+        "t": "Do not kick it. Somebody did. The heap did not mind. The foot did."
+       }
+      ],
+      "q": "The stone is warm. All of it lies with its back to the tower and its face to the road. What is a heap of stones doing in a doorway?"
+     },
+     {
+      "t": "When the tower came down he stood under the doorway and held it up until the last one was out. Then it came down on him. Pieces of him have rolled away over the meadow. Bring three of them back. They are heavy: you will walk, and not ride, and if you jump about or somebody hits you, you will drop them.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Carry the shoulder back to the heap",
+        "e": "cq",
+        "w": [
+         "pet_cairn_1_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -75,
+        "z": -171,
+        "at": "In the grass, west of the tower",
+        "nd": []
+       },
+       {
+        "l": "Carry the foot back to the heap",
+        "e": "cq",
+        "w": [
+         "pet_cairn_1_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 45,
+        "z": -177,
+        "at": "In the grass, east of the tower",
+        "nd": []
+       },
+       {
+        "l": "Carry the hand back to the heap",
+        "e": "cq",
+        "w": [
+         "pet_cairn_1_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -21,
+        "z": -225,
+        "at": "In the grass, south of the tower",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Gatewarden Osric",
+        "t": "Carry it close to you. Bend your knees. I say that to all the young ones."
+       }
+      ]
+     },
+     {
+      "t": "One piece is missing, his brow. At Rust Kettle camp a bruiser uses it as a seat, and he will not get up for you. Do now what he would do: stand. Let them come, turn their blows aside, and do not dodge a single one.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Parry blows, and do not dodge",
+        "e": "parry",
+        "w": [],
+        "n": 4,
+        "c": "",
+        "city": 0,
+        "x": 99.3,
+        "z": -607.9,
+        "at": "Rust Kettle camp",
+        "nd": []
+       },
+       {
+        "l": "Beat the bruiser, and do not dodge",
+        "e": "kill",
+        "w": [
+         "Goblin bruiser"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 99.3,
+        "z": -607.9,
+        "at": "Rust Kettle camp",
+        "nd": []
+       },
+       {
+        "l": "Take the brow out from under the furs",
+        "e": "cq",
+        "w": [
+         "pet_cairn_2_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 100.8,
+        "z": -609.8,
+        "at": "Rust Kettle camp",
+        "nd": [],
+        "seq": 1
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Gatewarden Osric",
+        "t": "Standing is simple. One only has to not go away. Hardly anybody can do it."
+       }
+      ]
+     },
+     {
+      "t": "Now put him together. What carries the rest goes first. A hand needs a shoulder to hang from. And the brow goes last: a guard whose head wakes before his feet are ready gets up at once, and falls over.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Lay the hand",
+        "e": "cq",
+        "w": [
+         "pet_cairn_3_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -6,
+        "z": -166,
+        "at": "The heap by the broken tower",
+        "nd": []
+       },
+       {
+        "l": "Lay the brow",
+        "e": "cq",
+        "w": [
+         "pet_cairn_3_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -10,
+        "z": -162,
+        "at": "The heap by the broken tower",
+        "nd": []
+       },
+       {
+        "l": "Lay the shoulder",
+        "e": "cq",
+        "w": [
+         "pet_cairn_3_2"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -10,
+        "z": -170,
+        "at": "The heap by the broken tower",
+        "nd": []
+       },
+       {
+        "l": "Lay the foot",
+        "e": "cq",
+        "w": [
+         "pet_cairn_3_3"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -14,
+        "z": -166,
+        "at": "The heap by the broken tower",
+        "nd": []
+       }
+      ],
+      "ch": [],
+      "say": []
+     },
+     {
+      "t": "He gathers himself up, the head last. He is a giant, and crooked, roots have grown through him, and two halves of his face never belonged together. That is why he looks a little sorry. On the right his chest is open, and something shines in it. It wants a door. Four bars of iron will do.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Bend a cage for what shines in him",
+        "e": "cq",
+        "w": [
+         "pet_cairn_4_0"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": -10,
+        "z": -166,
+        "at": "The broken tower",
+        "nd": [
+         "bar 4"
+        ]
+       }
+      ],
+      "ch": [
+       {
+        "l": "Me",
+        "t": "It is smaller than a tower, and it moves about.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "Whoever stands behind me",
+        "t": "He nods. It takes a while.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [],
+      "q": "The bars fit as if they had always been missing. Cairn, for that is his name, looks at the doorway, and then at what is behind it: grass. He looks for a long time. Then he looks at you. His watch is over. Whom shall he guard now?"
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "use",
+     "r": 4,
+     "press": "Put your hand on the heap",
+     "lines": [
+      "It is warm. And it is a little out of breath."
+     ]
+    },
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "wrong",
+     "say": "To get in? It has had every night for that. It lies with its back to the tower. Look again."
+    },
+    {
+     "part": 0,
+     "goal": 1,
+     "how": "wrong",
+     "say": "Then the wind has very strong arms, and a sense of order. Look again."
+    },
+    {
+     "part": 0,
+     "goal": 99,
+     "how": "stones",
+     "pts": [
+      -10,
+      -166,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 99,
+     "how": "stones",
+     "pts": [
+      -10,
+      -166,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "load",
+     "r": 3,
+     "press": "Lift the shoulder",
+     "pts": [
+      -75,
+      -171,
+      -10,
+      -166
+     ],
+     "lines": [
+      "It is heavier than you, and it is trying to help.",
+      "The heap makes room for it."
+     ],
+     "no": "It slips from your arms, and rolls all the way back to where it lay"
+    },
+    {
+     "part": 1,
+     "goal": 1,
+     "how": "load",
+     "r": 3,
+     "press": "Lift the foot",
+     "pts": [
+      45,
+      -177,
+      -10,
+      -166
+     ],
+     "lines": [
+      "It would rather walk. It only does not know how.",
+      "The foot turns itself until it points to the road."
+     ],
+     "no": "It slips from your arms, and rolls all the way back to where it lay"
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "load",
+     "r": 3,
+     "press": "Lift the hand",
+     "pts": [
+      -21,
+      -225,
+      -10,
+      -166
+     ],
+     "lines": [
+      "Three fingers. They hold on to you, very carefully.",
+      "It lets go of you, one finger after the other."
+     ],
+     "no": "It slips from your arms, and rolls all the way back to where it lay"
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "nododge",
+     "no": "You got out of the way. He would not have. Begin again",
+     "lines": [
+      "You are still standing where you stood."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 1,
+     "how": "nododge",
+     "no": "You got out of the way. He would not have. Begin again",
+     "lines": [
+      "He sits down hard, and you have not gone back one step."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 2,
+     "how": "use",
+     "r": 7,
+     "press": "Take the brow",
+     "lines": [
+      "A broad, mossy stone. It frowns."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 100,
+     "how": "stones",
+     "pts": [
+      -10,
+      -166,
+      -6,
+      -166,
+      -10,
+      -162,
+      -10,
+      -170,
+      -14,
+      -166
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "use",
+     "order": 3,
+     "r": 2.2,
+     "press": "Lay the hand",
+     "lines": [
+      "The hand closes, and opens. It has not forgotten how."
+     ],
+     "no": "That does not hold. He falls apart again, and looks a little sorry"
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "use",
+     "order": 4,
+     "r": 2.2,
+     "press": "Lay the brow",
+     "lines": [
+      "The ground shakes a little. Step back."
+     ],
+     "no": "He wakes, gets up on nothing, and falls over. From the beginning"
+    },
+    {
+     "part": 3,
+     "goal": 2,
+     "how": "use",
+     "order": 2,
+     "r": 2.2,
+     "press": "Lay the shoulder",
+     "lines": [
+      "It settles with a sigh. That was a long time to lie in the grass."
+     ],
+     "no": "That does not hold. He falls apart again, and looks a little sorry"
+    },
+    {
+     "part": 3,
+     "goal": 3,
+     "how": "use",
+     "order": 1,
+     "r": 2.2,
+     "press": "Lay the foot",
+     "lines": [
+      "It stands. Everything else can stand on that."
+     ],
+     "no": "That does not hold. He falls apart again, and looks a little sorry"
+    },
+    {
+     "part": 4,
+     "goal": 103,
+     "how": "see",
+     "pts": [
+      -10,
+      -166
+     ]
+    },
+    {
+     "part": 4,
+     "goal": 0,
+     "how": "use",
+     "r": 5,
+     "press": "Bend the cage",
+     "lines": [
+      "He holds very still. He is good at that."
+     ]
+    },
+    {
+     "part": 4,
+     "goal": 200,
+     "how": "learn",
+     "lines": [
+      "Something falls off him. He puts it back on, and stands beside you.",
+      "He takes his place, half a step before you, where the blows come from."
+     ]
+    }
+   ]
+  },
+  {
+   "cls": "warlock",
+   "kind": "pet_grudge",
+   "lv": 40,
+   "mount": "",
+   "q": {
+    "n": "One blow owed",
+    "t": "A letter has come for the warlock. It is made of iron.",
+    "g": "Duelmaster Ren",
+    "x": 4600,
+    "m": 900,
+    "lv": 40,
+    "tm": 0,
+    "nh": 0,
+    "i": [
+     "elixir 3"
+    ],
+    "o": [],
+    "p": [
+     {
+      "t": "Ren has a letter for you. It is made of black iron, and it has left dents in the steps of the ring. It says: \"THREE EACH. YOU HAD THREE. I HAD TWO. I HAVE TIME.\" Ren has read it four times. He says it is not a threat. It is a sum.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Think it over (K: Think)",
+        "e": "emote",
+        "w": [
+         "Think"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 0,
+        "x": 0,
+        "z": 0,
+        "at": "",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "Money",
+        "t": "Somebody wants to be paid.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "His turn",
+        "t": "Three, and two.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": "He wants his turn. No more than that, and certainly no less."
+       },
+       {
+        "l": "Revenge",
+        "t": "It sounds angry enough.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [
+       {
+        "n": "Duelmaster Ren",
+        "t": "It is addressed to \"the warlock\". I think that he does not mind which one."
+       },
+       {
+        "n": "Duelmaster Ren",
+        "t": "Good hand. Very even. Somebody has practised that sentence."
+       }
+      ],
+      "q": "\"Three each. You had three. I had two.\" What does he want?"
+     },
+     {
+      "t": "There was a contest once, before the great tower: a warlock and a demon, three blows each, taking turns. Everybody remembers it, and everybody remembers something else. Ask three people, and count for yourself.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Speak to Old Caro",
+        "e": "talk",
+        "w": [
+         "Old Caro"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 36.2,
+        "z": -34.7,
+        "at": "Old Caro",
+        "nd": []
+       },
+       {
+        "l": "Speak to Gatewarden Osric",
+        "e": "talk",
+        "w": [
+         "Gatewarden Osric"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 14.6,
+        "z": -19.4,
+        "at": "Gatewarden Osric",
+        "nd": []
+       },
+       {
+        "l": "Speak to Smith Halda",
+        "e": "talk",
+        "w": [
+         "Smith Halda"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "None. She called it even",
+        "t": "She said so herself.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "One",
+        "t": "The last one.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": "One. He has carried it about with him for twenty-five years."
+       },
+       {
+        "l": "Three",
+        "t": "All of his.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [
+       {
+        "n": "Old Caro",
+        "t": "I drew it. She struck first, and he did not step back. He never does."
+       },
+       {
+        "n": "Old Caro",
+        "t": "Then it was his turn, and she had to sit down for a while."
+       },
+       {
+        "n": "Gatewarden Osric",
+        "t": "I saw the second round. She hit him, and he grew. I mean it. Every blow that he took made his own harder."
+       },
+       {
+        "n": "Gatewarden Osric",
+        "t": "Then he gave it back to her. Fairly. He waited until she was ready."
+       },
+       {
+        "n": "Smith Halda",
+        "t": "Her third blow broke his axe. He looked at it, and lifted what was left. It was his turn."
+       },
+       {
+        "n": "Smith Halda",
+        "t": "And then the bell stopped, and the gate fell shut, and she said: \"Let us call it even.\" And went home."
+       }
+      ],
+      "q": "She struck, he struck. She struck, he struck. She struck, and then the bell stopped. How many blows does a warlock still owe him?"
+     },
+     {
+      "t": "He gave every blow back, and each one that he had taken made him stronger. Find out if you can do that. A goblin will not teach you anything any more. Go up in the Spire to the fifth level or higher, where a blow is still worth something, and let them hit you, five times. Do not dodge. Only then is it your turn.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Take blows on level 5 or higher",
+        "e": "struck",
+        "w": [
+         "high"
+        ],
+        "n": 5,
+        "c": "",
+        "city": 1,
+        "x": 10,
+        "z": -22.8,
+        "at": "Spire gate",
+        "nd": []
+       },
+       {
+        "l": "Now give them back, and do not dodge",
+        "e": "kill",
+        "w": [
+         "grunt",
+         "skirm",
+         "caster"
+        ],
+        "n": 4,
+        "c": "",
+        "city": 1,
+        "x": 10,
+        "z": -22.8,
+        "at": "Spire gate",
+        "nd": [],
+        "seq": 1
+       }
+      ],
+      "ch": [],
+      "say": [
+       {
+        "n": "Duelmaster Ren",
+        "t": "Taking a blow is half of the art. Nobody pays to learn that half."
+       }
+      ]
+     },
+     {
+      "t": "The edge of his axe flew over the wall that night, and fell into the Spire, into the Ember Forge on the fifth level. Cindermaw has been trying to melt it ever since. It spits out what it cannot melt. Fetch it, and ask Halda if it can be mended.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Relieve Cindermaw, level 5",
+        "e": "kill",
+        "w": [
+         "Cindermaw"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": 10,
+        "z": -22.8,
+        "at": "Spire gate",
+        "nd": []
+       },
+       {
+        "l": "Have Halda look at the edge",
+        "e": "cq",
+        "w": [
+         "pet_grudge_3_1"
+        ],
+        "n": 1,
+        "c": "",
+        "city": 1,
+        "x": -40.3,
+        "z": 19.9,
+        "at": "Smith Halda",
+        "nd": [
+         "bar 4",
+         "ember 1"
+        ],
+        "seq": 1
+       }
+      ],
+      "ch": [],
+      "say": []
+     },
+     {
+      "t": "It would not weld. \"It does not forgive that quickly,\" said Halda. \"You will have to hold it together yourself.\" He is waiting before the great tower: taller than a door, black iron and violet cloth. He looks at the edge for a long time. Then he draws a line in the dust. \"FROM THE BEGINNING,\" says Grudge. \"THREE EACH.\" Strike when the light reaches the end of the edge. When it is his turn, stand.",
+      "tm": 0,
+      "nh": 0,
+      "o": [
+       {
+        "l": "Three blows each, taking turns",
+        "e": "cq",
+        "w": [
+         "pet_grudge_4_0"
+        ],
+        "n": 6,
+        "c": "",
+        "city": 0,
+        "x": 12,
+        "z": -782,
+        "at": "Before the great tower",
+        "nd": []
+       }
+      ],
+      "ch": [
+       {
+        "l": "\"Walk with me\"",
+        "t": "He looks at the tower. Then he picks up his axe.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       },
+       {
+        "l": "\"Now I owe you one\"",
+        "t": "Nobody has ever said that to him.",
+        "m": 0,
+        "i": [],
+        "pet": "",
+        "r": ""
+       }
+      ],
+      "say": [],
+      "q": "His last blow stopped a hair's breadth from your nose. He breathes out. He has been holding that breath for twenty-five years. The light with which you held the edge has run into the cracks of his iron, and it stays there. \"EVEN,\" says Grudge. And then he does not know what to do."
+     }
+    ]
+   },
+   "play": [
+    {
+     "part": 0,
+     "goal": 0,
+     "how": "wrong",
+     "say": "Then there would be a number on it, and an address. Read it again."
+    },
+    {
+     "part": 0,
+     "goal": 2,
+     "how": "wrong",
+     "say": "Revenge does not count so exactly, and it does not stop at one. Read it again."
+    },
+    {
+     "part": 1,
+     "goal": 0,
+     "how": "wrong",
+     "say": "She called it even. He did not. It takes two for that."
+    },
+    {
+     "part": 1,
+     "goal": 2,
+     "how": "wrong",
+     "say": "Two of them he has had. He says so himself, and he is very exact. Count again."
+    },
+    {
+     "part": 2,
+     "goal": 0,
+     "how": "nododge",
+     "no": "You got out of the way. That one does not count, and neither do the others",
+     "lines": [
+      "Five. You are warm all over, and your hands have stopped asking. Now you."
+     ]
+    },
+    {
+     "part": 2,
+     "goal": 1,
+     "how": "nododge",
+     "no": "You got out of the way. From the beginning",
+     "lines": [
+      "So that is what he feels."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 0,
+     "how": "say",
+     "lines": [
+      "Something black flies out of the ashes, and sticks in the wall beside your ear."
+     ]
+    },
+    {
+     "part": 3,
+     "goal": 1,
+     "how": "use",
+     "r": 5,
+     "press": "Lay the edge on the anvil",
+     "lines": [
+      "Halda hammers for an hour. The iron looks at her, and stays as it is."
+     ]
+    },
+    {
+     "part": 4,
+     "goal": 102,
+     "how": "see",
+     "pts": [
+      12,
+      -782
+     ]
+    },
+    {
+     "part": 4,
+     "goal": 0,
+     "how": "blows",
+     "moves": [
+      "yours",
+      "his",
+      "yours",
+      "his",
+      "yours",
+      "his"
+     ],
+     "lines": [
+      "He does not step back. \"ONE,\" he says, and is pleased.",
+      "The ground jumps. You are still there. \"ONE.\"",
+      "The cracks in his iron grow brighter. \"TWO. GOOD.\"",
+      "That one you will feel tomorrow. \"TWO,\" he says, and waits until you are ready.",
+      "It was the third that broke his axe. This time it holds. You are holding it. \"THREE.\"",
+      "The blow that he has waited for. It comes down like a gate."
+     ],
+     "no": "Too early. He shakes his head, and waits. He is good at waiting",
+     "say": "The axe hangs in the air, a hair's breadth before your nose. It is quite steady."
+    },
+    {
+     "part": 4,
+     "goal": 200,
+     "how": "learn",
+     "lines": [
+      "He walks half a step beside you, and begins to count something new. It might be steps.",
+      "He begins a new list. At the top stands one word, and it is not a bad one."
      ]
     }
    ]

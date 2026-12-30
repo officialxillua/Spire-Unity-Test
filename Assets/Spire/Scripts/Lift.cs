@@ -10,10 +10,12 @@ namespace SpireTest
     public static class Lift
     {
         static readonly List<KeyValuePair<MeshFilter, Mesh>> made = new List<KeyValuePair<MeshFilter, Mesh>>();
+        /// a copy that somebody made before this one (Grow.cs): thrown away with the others as soon as nobody uses it
+        public static void Made(MeshFilter f, Mesh m) { made.Add(new KeyValuePair<MeshFilter, Mesh>(f, m)); }
         // before the trees, plants and water of the city take their own copies
         public static void City(Transform city)
         {
-            made.Clear(); var t = Resources.Load<TextAsset>("SpireGeo/lift"); if (!t || !city) { if (!t) Debug.LogWarning("Spire: SpireGeo/lift is missing, so some surfaces of the city flicker"); return; } var d = t.bytes; if (d.Length < 8 || BitConverter.ToInt32(d, 0) != 0x5946494c) { Debug.LogError("Spire: lift.bytes is damaged"); return; }
+            var t = Resources.Load<TextAsset>("SpireGeo/lift"); if (!t || !city) { if (!t) Debug.LogWarning("Spire: SpireGeo/lift is missing, so some surfaces of the city flicker"); return; } var d = t.bytes; if (d.Length < 8 || BitConverter.ToInt32(d, 0) != 0x5946494c) { Debug.LogError("Spire: lift.bytes is damaged"); return; }
             var at = new Dictionary<string, MeshFilter>(); foreach (var f in city.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh && !at.ContainsKey(f.name)) at[f.name] = f; int o = 8;
             for (int k = BitConverter.ToInt32(d, 4); k > 0; k--)
             {

@@ -47,7 +47,7 @@ namespace SpireTest
             string key = Boxes.Name(box < 10 ? box : Boxes.First + box - 10); int pet = PetNo(m); if (pet >= 0) { if (box < 10) { Say("A pet needs an added box. U, then Add an ability box"); return; } Boxes.Fill(P, box - 10, m); Say(WarlockWays.Pets[pet].name + " is on " + key); Sfx.Play("tick"); return; }
             int k = Array.FindIndex(P.c.skills, s => s.move == m); bool mine = k >= 0 && k < P.own.Length && P.own[k] >= 0; string n = k >= 0 ? P.c.skills[k].name : m;
 #if UNITY_EDITOR
-            if (!FirstTree && (DevTree.Playing || OtherTree || k < 0))
+            if (DevTree.Playing || OtherTree || k < 0)
             {
                 if (DevTree.Skill(m) == null) { Say("Not made yet"); return; } if (DevTree.One && (DevTree.Tree == null || DevTree.Tree.Rank(m) < 1)) { Say("Learn it first"); return; } n = DevTree.Skill(m).name;
                 if (box < 10) DevTree.Put(box, m); else { if (!DevTree.Playing) for (int i = 0; i < 10; i++) if (DevTree.On(i) != "") { DevTree.Put(i, DevTree.On(i)); break; } Boxes.Fill(P, box - 10, m); } Say(n + " is on " + key); Sfx.Play("tick"); return;
@@ -99,8 +99,8 @@ namespace SpireTest
             {
                 var K = WarlockWays.Pets[k]; float x = X + (k - 1) * (w + g), cx = x + w / 2, r = WarlockWays.PetRests(k); bool ok = WarlockWays.PetOk(k), here = o == k; Mx.Card(x, y, w, h, here ? new Color(.14f, .30f, .40f, .96f) : new Color(.08f, .17f, .25f, .96f)); if (here) Mx.CardRim(x, y, w, h, Mx.Gold); Mx.KeyCap(x + 16, y + 16, "R", 28); Mx.KeyCap(x + 22 + Mx.CapW("R"), y + 16, k.ToString(), 28);
                 if (ok) Mx.Img("glow", cx - 100, y + 30, 200, 200, Mx.Of(WarlockWays.PetCoat(k), .55f)); Mx.Img("disc", cx - 60, y + 70, 120, 120); Mx.Sign("paw", cx - 32, y + 98, 64, ok ? Mx.Lit(WarlockWays.PetCoat(k)) : Mx.Faint); if (ok) Grab(cx - 66, y + 64, 132, 132, "pet:" + k);
-                Mx.Head(x, y + 206, w, K.name, 27, here ? Mx.Gold : Mx.Cream, TextAnchor.UpperCenter); Mx.Text(x + 20, y + 250, w - 40, h - 400, k == 1 && K.name == "Cinder" ? "Damage. A fire caster who keeps her distance and throws purple flames." : PetWhat[Mathf.Min(k, PetWhat.Length - 1)], 19, Mx.Soft, TextAnchor.UpperCenter, null, true);
-                Mx.Text(x, y + h - 136, w, 26, !ok ? "Not in the game yet" : r > 0 ? "Rests for " + Mathf.CeilToInt(r) + " s" : "Health " + Mathf.RoundToInt(WarlockWays.PetHealth(k) * 100) + "%", 18, r > 0 ? Mx.Rose : Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x + 30, y + h - 102, w - 60, 9, !ok ? 0 : WarlockWays.PetHealth(k), Mx.Mint); if (Mx.Btn(x + 30, y + h - 74, w - 60, 48, here ? "Send home" : "Call", !here, ok, 20)) WarlockWays.Call(here ? -1 : k);
+                Mx.Head(x, y + 206, w, K.name, 27, here ? Mx.Gold : ok ? Mx.Cream : Mx.Faint, TextAnchor.UpperCenter); Mx.Text(x + 20, y + 250, w - 40, h - 400, k == 1 && K.name == "Cinder" ? "Damage. A fire caster who keeps her distance and throws purple flames." : PetWhat[Mathf.Min(k, PetWhat.Length - 1)], 19, Mx.Soft, TextAnchor.UpperCenter, null, true);
+                if (!ok && ClassQuests.PetsOn) Mx.Text(x + 14, y + h - 176, w - 28, 66, ClassQuests.PetSay(k), 18, Mx.Soft, TextAnchor.MiddleCenter, Mx.Bold, true); else Mx.Text(x, y + h - 136, w, 26, !ok ? "Not in the game yet" : r > 0 ? "Rests for " + Mathf.CeilToInt(r) + " s" : "Health " + Mathf.RoundToInt(WarlockWays.PetHealth(k) * 100) + "%", 18, r > 0 ? Mx.Rose : Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x + 30, y + h - 102, w - 60, 9, !ok ? 0 : WarlockWays.PetHealth(k), Mx.Mint); if (Mx.Btn(x + 30, y + h - 74, w - 60, 48, here ? "Send home" : "Call", !here, ok, 20)) WarlockWays.Call(here ? -1 : k);
             }
         }
     }

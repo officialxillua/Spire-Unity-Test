@@ -9,13 +9,19 @@ namespace SpireTest
     [Serializable] public class ItemD { public string k, n, t, kind; public int v, b, h, s, bf, r, ic; }
     [Serializable] public class RecipeD { public string o; public int n, f; public string[] i, k; }
     [Serializable] public class ShopD { public string n, k, t, keeper; public int town, face; public float x, z; public string[] s, buys, gear; public int[] lamps; }
-    // l what the screen says, e what happens, w which, n how many, c only at night or by day, at/x/z where, nd what has to be brought
-    [Serializable] public class GoalD { public string l, e, c, at; public string[] w, nd; public int n, city; public float x, z; }
-    [Serializable] public class ChoiceD { public string l, t, pet; public int m; public string[] i; }
-    [Serializable] public class PartD { public string t; public int tm, nh; public GoalD[] o; public ChoiceD[] ch; }
-    [Serializable] public class QuestD { public string n, t, g; public int x, m, lv, tm, nh; public string[] i; public GoalD[] o; public PartD[] p; }
+    // l what the screen says, e what happens, w which, n how many, c only at night or by day, at/x/z where, r how near (0: nine metres), nd what has to be brought
+    [Serializable] public class GoalD { /* near: counts only beside this creature, or with a piece of rank 5 on (worn 5); soft: whoever is beaten here lives on, 1 trots off, 2 lies down and sleeps; roam: this hunt leads from camp to camp */ public string near; public int soft, roam; /* seq: waits for the steps above it */ public int seq; /* say: the last words of whoever is led there */ public string say; public string l, e, c, at; public string[] w, nd; public int n, city; public float x, z, r; }
+    // what somebody says while a part runs: n who, t the line, when under which condition (Quests.Is). WordD: how somebody greets for good afterwards, c after which answer (0: any)
+    [Serializable] public class LineD { public string n, t, when; }
+    /// somebody who only stands there while a part of a chapter runs, and says a few things (QuestThings.cs)
+    [Serializable] public class FolkD { public string n, trade; public int fem; public float x, z; public string[] t; }
+    [Serializable] public class WordD { public string n, t, when, till; public int c; }
+    // r: what is answered to a choice
+    [Serializable] public class ChoiceD { public string l, t, pet, r; public int m; public string[] i; }
+    [Serializable] public class PartD { /* sad: counts only in the saddle; fx, fz: where the clock starts, else it starts with the first step */ public int sad; public float fx, fz; /* keep: the choice of this part is a real one and stays, though the quest goes on */ public int keep; /* q: what the page asks when all steps are done and one has to decide */ public string q; public LineD[] say; public FolkD[] folk; public string t; public int tm, nh; public GoalD[] o; public ChoiceD[] ch; }
+    [Serializable] public class QuestD { /* of: which old one these are the new words for */ public int of; /* id: the name by which other quests ask for it; after: what has to be done first; nw: a new one, off for players until "newq" at the top of the file is true; end: a last word when it is over */ public string end; /* hid: nobody gives it, it begins when this happens ("look well"); gf: furniture as a reward; v: the versions of a job, the day says which */ public string hid; public string[] gf; public PartD[] v; public string id; public string[] after; public WordD[] res; public string n, t, g; public int nw, x, m, lv, tm, nh; public string[] i; public GoalD[] o; public PartD[] p; }
     [Serializable] public class FeatD { public string n, t, e; public string[] w; public int[] s; public float b; }
-    [Serializable] public class GiverD { public string n, say; public int[] s, l; public int d, face; public float x, z; }
+    [Serializable] public class GiverD { public string n, say; public int[] s, l; public int d, face, nw, fem; public float x, z; }
     [Serializable] public class WearD { public string id, weapon, off; public string[] sets, texts, pics; public int[] have; }
     [Serializable] public class FishD { public string k, n, t, water, when; public int lo, hi, r, v; }
     [Serializable] public class PoleD { public string n, t, x; public int b; }
@@ -27,7 +33,7 @@ namespace SpireTest
     [Serializable] public class NewsD { public string v, at; public string[] s; }
     [Serializable] public class MenuFile
     {
-        public ItemD[] items; public RecipeD[] recipes; public ShopD[] shops; public QuestD[] story, jobs, tales; public FeatD[] feats; public int[] featX, featM; public GiverD[] givers;
+        public bool newq; public ItemD[] items; public RecipeD[] recipes; public ShopD[] shops; public QuestD[] story, jobs, tales, talesNew, jobsNew, storyNew; public FeatD[] feats; public int[] featX, featM; public GiverD[] givers;
         public string[] plain, parts, plainT, ash, lampN, lampT, comPics; public WearD[] wear; public FishD[] fish; public PoleD[] poles; public HorseD[] horses; public string[] cloths, clothC, horseNames; public PetD[] pets; public HomeD[] homes; public FurnD[] furn; public string[] furnCats, dyes, dyeNames, emotes; public LifeD[] skills; public NewsD[] log;
     }
 
@@ -36,7 +42,7 @@ namespace SpireTest
         public static MenuFile F; static readonly Dictionary<string, ItemD> by = new Dictionary<string, ItemD>(); static readonly Dictionary<string, WearD> wear = new Dictionary<string, WearD>(); static readonly Dictionary<string, int> pic = new Dictionary<string, int>();
         public static void Load()
         {
-            if (F != null) return; var t = Resources.Load<TextAsset>("SpireMenus/menus"); if (t == null) throw new Exception("Spire: menus.json is missing from Resources/SpireMenus"); F = JsonUtility.FromJson<MenuFile>(t.text);
+            if (F != null) return; var t = Resources.Load<TextAsset>("SpireMenus/menus"); if (t == null) throw new Exception("Spire: menus.json is missing from Resources/SpireMenus"); F = JsonUtility.FromJson<MenuFile>(t.text); if (!F.newq && !Quests.Editor) F.givers = Array.FindAll(F.givers, g => g.nw == 0);
             foreach (var i in F.items) by[i.k] = i; foreach (var w in F.wear) { wear[w.id] = w; for (int i = 0; i < w.pics.Length; i++) pic[w.id + "_" + w.pics[i]] = i; } for (int i = 0; i < F.comPics.Length; i++) pic["com_" + F.comPics[i]] = i;
         }
         public static ItemD Item(string k) { Load(); ItemD i; return by.TryGetValue(k, out i) ? i : null; }

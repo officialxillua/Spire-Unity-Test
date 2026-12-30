@@ -107,9 +107,9 @@ namespace SpireTest
             if (S == Ph.Idle || (S == Ph.Got || S == Ph.Lost) && t > .7f) Cast(); else if (S == Ph.Wait && t > .4f) { S = Ph.Idle; t = 0; Menus.Say("Too soon"); Plop(.5f); } else if (S == Ph.Bite) { if (UnityEngine.Random.value >= Pole.s) Bag.Take(bait); S = Ph.Reel; t = 0; ten = .42f; dst = 1; pull = false; pullT = UnityEngine.Random.Range(.8f, 1.5f); slack = 0; Sfx.Play("strap", .8f); Plop(1.4f); }
         }
         static void Plop(float k) { var p = at.p + Vector3.up * .05f; Fx.Add(.7f, u => Fx.Ring(p, .7f * k * u, .7f * k * u + .06f, new Color(.8f, .97f, 1), .1f * (1 - u), .9f * (1 - u))); Fx.Bits(p, Mathf.CeilToInt(10 * k), new Color(.75f, .95f, 1), 2.6f * k, 9, .5f, .045f); Sfx.Play("drip", .5f * k, 1, null); Sfx.Play("ice", .12f * k, .6f); }
-        static KindF Pick()
+        static int asked; static KindF Pick()
         {
-            bool n = Quests.Night; float luck = Pole.q * (n ? Pole.qn : 1); var B = Array.Find(F.baits, b => b.k == bait); var w = new float[5]; float s = 0; for (int i = 0; i < 5; i++) { w[i] = (at.gold && i > 1 ? B.r[i] * 2.2f : B.r[i]) * (i > 1 ? luck * at.w.lk : 1); s += w[i]; } float x = UnityEngine.Random.value * s; int r = 0; while (r < 4 && (x -= w[r]) > 0) r++;
+            bool n = Quests.Night; var T = Array.FindAll(F.fish, f => (f.w & at.w.k) != 0 && (f.d == 0 || (f.d == 2) == n) && Quests.Asks("fish", f.k)); if (T.Length > 0 && (++asked > 2 || UnityEngine.Random.value < .34f)) { asked = 0; return T[UnityEngine.Random.Range(0, T.Length)]; } /* a fish that a quest waits for is one of the next three */ float luck = Pole.q * (n ? Pole.qn : 1); var B = Array.Find(F.baits, b => b.k == bait); var w = new float[5]; float s = 0; for (int i = 0; i < 5; i++) { w[i] = (at.gold && i > 1 ? B.r[i] * 2.2f : B.r[i]) * (i > 1 ? luck * at.w.lk : 1); s += w[i]; } float x = UnityEngine.Random.value * s; int r = 0; while (r < 4 && (x -= w[r]) > 0) r++;
             for (; r >= 0; r--) { var L = Array.FindAll(F.fish, f => f.r == r && (f.w & at.w.k) != 0 && (f.d == 0 || (f.d == 2) == n)); if (L.Length > 0) return L[UnityEngine.Random.Range(0, L.Length)]; } return F.fish[0];
         }
         static void Lose(string s) { S = Ph.Lost; t = 0; Menus.Say(s); Sfx.Play("cork", .6f, .8f); }

@@ -148,11 +148,15 @@ namespace SpireTest
         static bool planned;
         static void Tick(One o, Hero H, float dt)
         {
+            if (BeboWalk.Out && o.k.id == "bebo") { if (o.rig != null) Away(o); return; } // she is out on her rounds (BeboWalk.cs, dev only)
             var at = o.rig == null ? Home(o) : o.drawn; float D = new Vector2(at.x - H.pos.x, at.y - H.pos.z).magnitude; o.far = D;
             if (o.rig == null) { if (D < 58 && wait <= 0 && Ready(o.k)) { wait = .35f; Make(o); } return; } if (D > 70 || !o.rig.root) { Away(o); return; }
             o.soon = o.rig.Fitting(); var g = o.rig.root.gameObject; if (o.soon) { if (g.activeSelf) g.SetActive(false); return; } if (!g.activeSelf) { g.SetActive(true); o.rig.Still(); Boxed(o, true); }
             o.t += dt; o.pause = Mathf.Max(0, o.pause - dt); Label(o); Peek(o, dt); o.talk = Mathf.Max(0, o.talk - dt); if (D > 7) o.talk = 0; Move(o, H, dt); if (o.rig != null) { Hold(o, H, dt); Stack(o, dt); Aside(o, H); }
         }
+        /// one of them once more, for somewhere else than the city, and the board to write on (BeboWalk.cs)
+        public static Rig Likeness(string id) { var k = Array.Find(Known, e => e.id == id); if (k == null || !Ready(k)) return null; var r = new Rig("crew out " + id, 1, 1, Person.Rest); r.Gown = k.gown; r.Who = () => k.look; r.WearSoon("healer", k.look.female, Looks.Fresh("healer", k.look.female), null); r.Armed(false); r.cls = "healer"; Array.Copy(Person.Rest, r.cur, 29); return r; }
+        public static GameObject Clipboard(Transform up) { var g = Thing(0, up); var f = g.GetComponent<MeshFilter>(); f.sharedMesh = Instantiate(f.sharedMesh); g.SetActive(false); return g; }
         static Vector2 Home(One o) { return o.Sit ? CrewPlaces.Seats[o.k.seat].p : o.Spot_.p; }
         static bool Ready(Kind k) { int b = k.gown.IndexOf('|'); return WearData.Warm(b < 0 ? k.gown : k.gown.Substring(0, b), k.look.female); }
         static void Make(One o)
@@ -217,7 +221,7 @@ namespace SpireTest
         // is a house between the eye and the head? The city has no colliders to send a ray at, so the line is walked over its ground plan, as the camera does. Three times a second for each
         static void Peek(One o, float dt)
         {
-            if ((o.peek -= dt) < 0 && Cam.C) { o.peek = .3f + .02f * o.i; var c = Cam.C.transform.position; var d = c - o.head; float n = new Vector2(d.x, d.z).magnitude; o.seen = true; if (n < 45) { for (float m = .5f; m < n - 1.2f; m += .9f) { var p = o.head + d * (m / n); p.y = 0; if ((Game.CityFit(p, .6f) - p).sqrMagnitude > .01f) { o.seen = false; break; } } if (o.seen && Inn.Free(o.head, d) < .97f) o.seen = false; } } o.shown = Mathf.MoveTowards(o.shown, o.seen ? 1 : 0, dt * 4);
+            if ((o.peek -= dt) < 0 && Cam.C) { o.peek = .3f + .02f * o.i; var c = Cam.C.transform.position; var d = c - o.head; float n = new Vector2(d.x, d.z).magnitude; o.seen = true; if (n < 45) { for (float m = .5f; m < n - 1.2f; m += .9f) { var p = o.head + d * (m / n); p.y = 0; if ((Game.Walls(p, .6f) - p).sqrMagnitude > .01f) { o.seen = false; break; } } if (o.seen && Inn.Free(o.head, d) < .97f) o.seen = false; } } o.shown = Mathf.MoveTowards(o.shown, o.seen ? 1 : 0, dt * 4);
         }
         // round the hero, not through him; and the hero not through them
         static void Place(One o, Hero H, float dt)

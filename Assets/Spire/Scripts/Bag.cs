@@ -27,13 +27,13 @@ namespace SpireTest
         public static BagS Me { get { if (me == null || at != Id) Load(); return me; } }
         static string Key(string id) { return Who.P + "spire.unity." + id + ".bag"; }
         static BagS Read(string id) { MD.Load(); BagS b = null; var s = PlayerPrefs.GetString(Key(id), ""); if (s != "" && !In.Robot) try { b = JsonUtility.FromJson<BagS>(s); } catch (Exception) { } if (b != null) Jewel.Together(b); return b ?? Fresh(id); }
-        static void Load() { at = Id; me = Read(at); if (me.w == null || me.w.Length != 12) me.w = Fresh(at).w; if (me.sp == null || me.sp.Length != 5) me.sp = new int[5]; if (me.hs == null) me.hs = new HouseS[0]; if (me.home >= 0 && me.home < 3 && me.hs.Length == 0) { me.hs = new[] { new HouseS { d = Home.Lots[me.home].room } }; me.home = -1; } }
+        static void Load() { at = Id; me = Read(at); if (me.w == null || me.w.Length != 12) me.w = Fresh(at).w; if (me.sp == null || me.sp.Length != 5) me.sp = new int[5]; if (me.hs == null) me.hs = new HouseS[0]; if (me.home >= 0 && me.home < 3 && me.hs.Length == 0) { me.hs = new[] { new HouseS { d = Home.Lots[me.home].room } }; me.home = -1; } Commons.Join(me, at); }
         // a new hero: the outfit of the class, an ash weapon, forty marks and something to eat
         public static BagS Fresh(string id) { var b = new BagS(); for (int s = 0; s < 6; s++) if (Gear.Has(id, 0, s)) b.w[s] = Gear.Code(s, 0); b.w[7] = Gear.Code(7, 1); b.w[8] = Gear.Code(8, 1); b.k = new[] { "bread", "tonic" }; b.n = new[] { 3, 1 }; return b; }
         public static BagS Other(string id) { return id == at && me != null ? me : Read(id); }
-        public static void Save() { if (me == null || In.Robot || Who.Between || Menus.Showing || !Heroes.Has(at)) return; int[] w, e, c; Jewel.Apart(me, out w, out e, out c); string s; try { s = JsonUtility.ToJson(me); } finally { me.w = w; me.e = e; me.c = c; me.jw = me.je = me.jc = null; } PlayerPrefs.SetString(Key(at), s); PlayerPrefs.Save(); }
+        public static void Save() { if (me == null || In.Robot || Who.Between || Menus.Showing || !Heroes.Has(at)) return; int[] w, e, c; Jewel.Apart(me, out w, out e, out c); string s; try { s = JsonUtility.ToJson(me); } finally { me.w = w; me.e = e; me.c = c; me.jw = me.je = me.jc = null; } PlayerPrefs.SetString(Key(at), s); Commons.Save(me, at); PlayerPrefs.Save(); }
         // for the photos: a bag that is never saved
-        public static void Bench(BagS b, string id) { Jewel.Together(b); me = b; at = id; bench = null; } public static void Forget() { me = null; at = ""; until.Clear(); }
+        public static void Bench(BagS b, string id) { Jewel.Together(b); me = b; at = id; bench = null; } public static void Forget() { me = null; at = ""; until.Clear(); Commons.Forget(); }
 
         // ---- goods ----
         public static int Count(string k) { var b = Me; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
@@ -72,7 +72,7 @@ namespace SpireTest
         public static int Free { get { int n = StatPerLevel * HeroLevel; foreach (int v in Me.sp) n -= v; return Mathf.Max(0, n); } }
         public static void Spend(int i, int n) { n = Mathf.Min(n, Mathf.Min(Free, StatMost - Me.sp[i])); if (n < 1) return; Me.sp[i] += n; Save(); } public static void Back() { Me.sp = new int[5]; Save(); }
         // what gear, points and draughts are worth: "armour" points; "health", "energy", "stamina" and "damage" as factors (1.1 is a tenth more); "taken" is what is left of a blow; "food", "walk" as factors; "room" places
-        public static float Bonus(string stat) { return Bonus_(stat) * Crafts.Of(stat); }
+        public static float Bonus(string stat) { return Bonus_(stat) * Crafts.Of(stat) * OneTree.Worth(stat); }
         static float Bonus_(string stat)
         {
             var p = Me.sp; switch (stat) { case "armour": return Sum(0); case "health": return 1 + .01f * p[0]; case "energy": return 1 + .01f * p[1]; case "stamina": return 1 + .01f * p[2]; case "taken": return (Left("salve") > 0 ? .8f : 1) / (1 + .0065f * Sum(0)) / (1 + .005f * p[3]); case "damage": return (1 + .005f * p[4]) * (1 + Sum(4) / 100) * (Left("ember") > 0 ? 1.15f : 1); case "food": return 1 + Sum(1) / 100; case "walk": return 1 + Sum(2) / 100; case "room": return Sum(3); case "speed": { float o = 0; foreach (int c in Me.w) o += Jewel.Speed(c); return 1 + o / 100; } case "flat": { float o = 0; foreach (int c in Me.w) o += Jewel.Flat(c); return o; } }
