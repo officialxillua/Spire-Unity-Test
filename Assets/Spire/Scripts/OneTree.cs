@@ -113,14 +113,14 @@ namespace SpireTest
         }
 
         // ---- ranks into numbers ----
-        static bool Same(ModD a, ModD b) { return Near(a.R, b.R) && Near(a.D, b.D) && Near(a.T, b.T) && Near(a.C, b.C) && Near(a.L, b.L) && Near(a.k, b.k) && Near(a.num, b.num) && Near(a.x, b.x) && Near(a.g, b.g) && Near(a.b, b.b) && Near(a.s, b.s) && Near(a.H, b.H) && Near(a.i, b.i) && Near(a.v, b.v) && Near(a.h, b.h) && Near(a.l, b.l) && Near(a.u, b.u); }
+        static bool Same(ModD a, ModD b) { return Near(a.R, b.R) && Near(a.D, b.D) && Near(a.T, b.T) && Near(a.C, b.C) && Near(a.L, b.L) && Near(a.k, b.k) && Near(a.num, b.num) && Near(a.x, b.x) && Near(a.g, b.g) && Near(a.b, b.b) && Near(a.s, b.s) && Near(a.H, b.H) && Near(a.i, b.i) && Near(a.v, b.v) && Near(a.h, b.h) && Near(a.l, b.l) && Near(a.u, b.u) && Near(a.w, b.w); }
         static bool Near(float a, float b) { return Mathf.Abs(a - b) < .001f; }
         static float More(float v, float f) { return 1 + (v - 1) * f; }
         /// an upgrade at a rank: 0 nothing, 1 as it is today, 2 half as much again. One more of something, or something that is simply there, does not grow
         public static ModD Grown(ModD m, int rank)
         {
             if (rank < 1) return new ModD { n = m.n, t = m.t }; float f = rank > 1 ? 1 + Rules.half : 1; var r = Rules;
-            return new ModD { n = m.n, t = m.t, R = More(m.R, f), D = More(m.D, f), T = Least(m.T, f, r.waitLeast), C = Least(m.C, f, r.waitLeast), L = More(m.L, f), k = More(m.k, f), num = m.num, x = m.x, g = m.g * f, b = m.b * f, s = rank > 1 ? Mathf.Max(m.s, Mathf.Min(m.s * f, r.slowMost)) : m.s, H = m.H * f, i = m.i * f, v = m.v * f, h = m.h * f, l = m.l * f, u = m.u * f };
+            return new ModD { n = m.n, t = m.t, R = More(m.R, f), D = More(m.D, f), T = Least(m.T, f, r.waitLeast), C = Least(m.C, f, r.waitLeast), L = More(m.L, f), k = More(m.k, f), num = m.num, x = m.x, g = m.g * f, b = m.b * f, s = rank > 1 ? Mathf.Max(m.s, Mathf.Min(m.s * f, r.slowMost)) : m.s, H = m.H * f, i = m.i * f, v = m.v * f, h = m.h * f, l = m.l * f, u = m.u * f, w = m.w * f };
         }
         static float Least(float v, float f, float least) { return Mathf.Max(Mathf.Min(v, least), More(v, f)); }
         /// the ability with four parts: its upgrades as strong as their ranks, and the rank of the ability itself
@@ -130,7 +130,7 @@ namespace SpireTest
             if (n.rank == "last") own.L = 1 + r.last * up; else if (n.rank == "wait") own.T = 1 - r.wait * up; else own.D = 1 + r.hit * up;
             // the limits of one ability: together with its upgrades it is ready at most 40% sooner, and slows by no more than half. What it gives back of its damage is not made stronger twice
             float T = 1, sl = 0, H = 0; for (int i = 0; i < 4; i++) { T *= a[i].T; sl += a[i].s; H += a[i].H; } if (T < r.waitLeast) own.T *= r.waitLeast / T; if (sl > r.slowMost) own.s = r.slowMost - sl; if (own.D > 1) own.H = H * (1 / own.D - 1);
-            return new SkillD { name = s.name, move = s.move, desc = s.desc, cost = s.cost, cd = s.cd, lv = s.lv, hits = s.hits, mods = a };
+            return new SkillD { name = s.name, move = s.move, desc = s.desc, cost = s.cost, cd = s.cd, lv = s.lv, pic = s.pic, hits = s.hits, mods = a };
         }
         /// everything taken, when each has one bit
         public const int Whole = 15;
@@ -138,6 +138,10 @@ namespace SpireTest
         // ---- the hooks: four short calls in Hero.cs ----
         /// is the hero playing the tree now? Only the dev page says so
         public static bool On;
+        /// does this hero walk that way: on the big tree every way of which he has learned something, otherwise the one he has taken. Asked by WaySkills for what a way gathers (Weights, Gusts, Verses ...)
+        public static bool Walks(Hero h, int way) { return On && h == Fight.P ? h.path == way || Has[way] : h.path == way; }
+        /// set by whoever hands the tree to the hero (DevTree.cs)
+        public static readonly bool[] Has = new bool[3];
         /// Heal and HealQuiet: an ability of a higher rank heals more
         public static float Mends() { var x = On ? Fight.cx : null; return x == null || x.s == null || x.s.mods.Length < 4 ? 1 : x.s.mods[3].D; }
         /// Strike: everything on the hero and on his enemy that makes his blows harder, together at most half as much again

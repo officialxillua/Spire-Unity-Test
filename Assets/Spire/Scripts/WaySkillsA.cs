@@ -29,7 +29,7 @@ namespace SpireTest
         static void Gust(int n) { gusts = Mathf.Min(eyeT > T ? eyeMax : 6, gusts + n); gustT = T + 16; }
         static void Warm(float n) { if (n > 0 && bankT > T) n *= 1.5f; float a = heat; heat = Mathf.Clamp(heat + n, 0, 100); heatT = T + 2.5f; if (a < 100 && heat >= 100) { Pops.Say(P.pos + Up(2.4f), "White hot", Pops.Good); Fx.Burst(P.Chest, 20, Ember, 5, -2); } }
         static float Vent(float most) { float n = Mathf.Min(heat, most); heat -= n; return n; }
-        static void Doze(int n) { if (P.c.id != "brawl" || P.path != 2) return; sleepy = Mathf.Min(3, sleepy + n); sleepT = T + 12; }
+        static void Doze(int n) { if (P.c.id != "brawl" || !OneTree.Walks(P, 2)) return; sleepy = Mathf.Min(3, sleepy + n); sleepT = T + 12; }
         static int Woke() { int n = sleepy; sleepy = 0; return n; }
         // the sun goes up one step; at noon the blow that brought it there is the great one
         static bool Noon() { hour += summerT > T ? 2 : 1; hourT = T + 12; if (hour < 4) return false; hour = 0; Fx.Pillar(P.pos, .7f, Fx.Gold); Pops.Say(P.pos + Up(2.4f), "Noon", Pops.Good); return true; }
@@ -43,9 +43,9 @@ namespace SpireTest
         static Mesh BirdBody { get { return Shape("hawk", () => new Forge().Turn(new Color(.62f, .40f, .24f), 0, new Vector3(0, 0, -.30f), Quaternion.Euler(90, 0, 0), 10, .01f, 0, .07f, .08f, .13f, .25f, .11f, .42f, .08f, .50f).Ball(new Color(.95f, .86f, .72f), 0, new Vector3(0, .03f, .27f), .095f).Turn(gold, 0, new Vector3(0, .02f, .33f), Quaternion.Euler(105, 0, 0), 6, .045f, 0, .03f, .06f, 0, .13f).Slab(new Color(.46f, .28f, .18f), 0, new Vector3(0, .01f, -.42f), Quaternion.Euler(90, 0, 0), .03f, .01f, -.05f, .14f, .05f, .14f, .13f, -.14f, -.13f, -.14f)); } }
         static Mesh BirdWing(int s) { return Shape("wing" + s, () => new Forge().Slab(new Color(.56f, .35f, .21f), 0, Vector3.zero, Quaternion.Euler(90, 0, 0), .035f, .015f, 0, -.12f, s * .42f, -.20f, s * .92f, -.10f, s * .98f, .02f, s * .50f, .16f, 0, .13f).Slab(new Color(.93f, .82f, .62f), 0, new Vector3(0, -.012f, -.10f), Quaternion.Euler(90, 0, 0), .025f, .01f, s * .05f, -.08f, s * .60f, -.13f, s * .60f, .02f, s * .05f, .04f)); }
 
-        static void Store(float dt)
+        static void Store(float dt, int w)
         {
-            var c = P.c.id; int w = P.path; var g0 = P.pos + Up(P.height); if (weightT < T) weights = 0; if (gustT < T) gusts = 0; if (sleepT < T) sleepy = 0; if (hourT < T) hour = 0; if (verseT < T) { verses = 0; song = ""; }
+            var c = P.c.id; var g0 = P.pos + Up(P.height); if (weightT < T) weights = 0; if (gustT < T) gusts = 0; if (sleepT < T) sleepy = 0; if (hourT < T) hour = 0; if (verseT < T) { verses = 0; song = ""; }
             if (goneT > T) { P.rig.Flash(Mirage, .45f); if (UnityEngine.Random.value < dt * 20) Fx.Bits(P.Chest + UnityEngine.Random.insideUnitSphere * .7f, 1, Mirage, .5f, -1, .8f, .05f); }
             if (missT > T || swayT > T) { if (UnityEngine.Random.value < dt * 16) Fx.Bits(P.Chest + UnityEngine.Random.insideUnitSphere * .6f, 1, Honey, .4f, -1, .7f, .05f); }
             if (slipT > T && UnityEngine.Random.value < dt * 20) Fx.Bits(P.Chest + UnityEngine.Random.insideUnitSphere * .6f, 1, Moon, .4f, -1, .7f, .05f);
@@ -79,10 +79,10 @@ namespace SpireTest
         {
             if (quiet_) return; switch (P.c.id)
             {
-                case "blade": if (P.path == 2 && T > struckT) { struckT = T + .12f; Gust(1); } break;
-                case "shield": if (P.path == 1 && zealT > T) { f.Burn(zealC != null && zealC.x ? 7 : 3.5f); Fx.Burst(f.Chest, 6, Fx.Gold, 3); if (++zealN % 3 == 0) P.AddFaith(1); } break;
-                case "ironfist": if (P.path == 1) Warm(6); break;
-                case "druid": if (P.path == 2 && nightT > T) Scratch(f); break;
+                case "blade": if (OneTree.Walks(P, 2) && T > struckT) { struckT = T + .12f; Gust(1); } break;
+                case "shield": if (OneTree.Walks(P, 1) && zealT > T) { f.Burn(zealC != null && zealC.x ? 7 : 3.5f); Fx.Burst(f.Chest, 6, Fx.Gold, 3); if (++zealN % 3 == 0) P.AddFaith(1); } break;
+                case "ironfist": if (OneTree.Walks(P, 1)) Warm(6); break;
+                case "druid": if (OneTree.Walks(P, 2) && nightT > T) Scratch(f); break;
             }
         }
         static float struckT;
@@ -91,7 +91,7 @@ namespace SpireTest
         {
             if (doorT > T) { doorSum += dmg; Pops.Say(P.pos + Up(2), "Shut", Pops.Good); Fx.Flash(P.pos + P.Fwd * .9f + Up(1.3f), 1.4f, Fx.Gold); Sfx.Play("block", .9f); big = false; return 0; }
             if (raiseT > T) { dmg *= .3f; big = false; Weight(1); var d = f != null ? Dir(YawTo(f)) : P.Fwd; var q = P.pos + d * .8f + Up(1.25f); Fx.Flash(q, 1.6f, Iron); Fx.Toward(q, Mathf.Atan2(d.x, d.z), 14, Iron, 9); Sfx.Play("parry", .8f); Fight.Stop(.06f); } else if (fastT > T) big = false;
-            if (ringT > T && Dist(P.pos, ringAt) < ringR) { dmg *= .5f; ringSum += dmg; } if (P.path == 2 && P.c.id == "cleric") { Load(dmg * (wordT > T ? .9f : .5f)); } return dmg;
+            if (ringT > T && Dist(P.pos, ringAt) < ringR) { dmg *= .5f; ringSum += dmg; } if (P.c.id == "cleric" && OneTree.Walks(P, 2)) { Load(dmg * (wordT > T ? .9f : .5f)); } return dmg;
         }
 
         // ================ Two Hander ================

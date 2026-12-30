@@ -120,7 +120,7 @@ namespace SpireTest
             P = Fight.P; for (int i = 0; i < runs.Count; i++) { var r = runs[i]; r.t += dt; Fight.In(r.cx, () => r.f(dt)); if (i >= runs.Count) break; if (r.t >= r.l) { runs.Remove(r); i--; if (r.end != null) Fight.In(r.cx, r.end); } }
             for (int i = things.Count - 1; i >= 0; i--) { if (i >= things.Count) continue; var t = things[i]; if (t.g == null) { things.RemoveAt(i); continue; } t.t += dt; if (t.t >= t.l) { UnityEngine.Object.Destroy(t.g); t.g = null; things.Remove(t); continue; } if (t.f != null) t.f(t); if (t.g == null) continue; float k = Pop(t.t / Mathf.Max(.01f, t.grow)) * Ease((t.l - t.t) / Mathf.Max(.01f, t.shrink)); t.tr.localPosition = t.p; t.tr.localRotation = t.q; t.tr.localScale = t.size * Mathf.Max(.001f, t.s * k); if (t.r && Cam.C) t.r.shadowCastingMode = t.r.bounds.SqrDistance(Cam.C.transform.position) < 1.7f ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On; /* what stands right before the eye would hide the fight */ }
             if (P == null) return; foreach (var f in new List<Foe>(minds.Keys)) { if (!f.Alive || !Fight.Foes.Contains(f)) { if (f.st == "die") Fell(f, minds[f]); minds.Remove(f); continue; } if (f.Hittable) Brood(f, minds[f], dt); }
-            if (P.path > 0 && !P.down) Store(dt);
+            if (!P.down) for (int w = 1; w < 3; w++) if (OneTree.Walks(P, w)) Store(dt, w); // the big tree may walk both
         }
         public static void Clear() { veiledNow = false; foreach (var r in veil) if (r) r.enabled = true; veil.Clear(); foreach (var t in things) if (t.g != null) UnityEngine.Object.Destroy(t.g); things.Clear(); runs.Clear(); minds.Clear(); Empty(); }
         // where an enemy believes the hero to be
@@ -156,20 +156,20 @@ namespace SpireTest
         // ---- a blow of the hero: what the ways add to it ----
         public static float Deal(Foe f, float dmg, bool plain)
         {
-            var c = P.c.id; int w = P.path; Mind m; minds.TryGetValue(f, out m); if (m != null)
+            var c = P.c.id; Mind m; minds.TryGetValue(f, out m); if (m != null)
             {
                 if (m.caught > T) dmg *= 1.25f; if (m.feather > 0) dmg *= 1 + .08f * m.feather; if (m.wet > T && c == "wizard" && !plain) dmg *= 1.15f; if (m.seam > T) dmg *= 1.15f; if (m.crack > 0 && c == "ironfist") dmg *= 1 + .08f * m.crack; if (m.asleep > T && !gentle && f.st == "stun") { dmg *= 1.45f; m.asleep = 0; f.dur = Mathf.Min(f.dur, f.t + .15f); Pops.Say(f.pos + Up(2.6f * f.d.s), "Rudely awakened", Pops.Big); Fx.Burst(f.Chest, 18, Dream, 7); }
             }
-            if (c == "dance" && w == 1) { bool back = behind || Mathf.Abs(Mathf.DeltaAngle(f.a * Mathf.Rad2Deg, YawTo(P.pos, f.pos) * Mathf.Rad2Deg)) < 70 || Fooled(f); if (back) { dmg *= 1.33f; if (quietT > T && T > quietN) { quietN = T + .1f; P.Gain(quietBy); P.HealQuiet(2); } } if (goneT > T && first) { dmg *= 1.5f; if (!veiled && !unbroken) { first = false; L(.02f, () => { goneT = 0; }); } } }
+            if (c == "dance" && OneTree.Walks(P, 1)) { bool back = behind || Mathf.Abs(Mathf.DeltaAngle(f.a * Mathf.Rad2Deg, YawTo(P.pos, f.pos) * Mathf.Rad2Deg)) < 70 || Fooled(f); if (back) { dmg *= 1.33f; if (quietT > T && T > quietN) { quietN = T + .1f; P.Gain(quietBy); P.HealQuiet(2); } } if (goneT > T && first) { dmg *= 1.5f; if (!veiled && !unbroken) { first = false; L(.02f, () => { goneT = 0; }); } } }
             if (slipT > T) { slipT = 0; dmg *= 1.6f; Fx.Flash(f.Chest, 1.4f, Moon); } return dmg;
         }
         public static void Dealt(Foe f, float dmg, bool plain, bool big)
         {
-            var c = P.c.id; int w = P.path; Mind m; minds.TryGetValue(f, out m); if (m != null)
+            var c = P.c.id; Mind m; minds.TryGetValue(f, out m); if (m != null)
             {
                 if (m.stopT > T) m.stopSum += dmg; if (m.tieT > T && m.tie != null && !sharing) { sharing = true; try { foreach (var o in m.tie) if (o != f && Ok(o)) { o.Hurt(dmg * m.tieK, YawTo(f.pos, o.pos), 0, 0, false); Fx.Beam(() => f.Chest, () => o.Chest, Rose, .18f, .05f); } } finally { sharing = false; } }
             }
-            if (carrierT > T && !quiet_) Infect(f, 1); if (w == 0) return; if (plain) Struck(f, dmg, big); else if (c == "wizard" && w == 1) { }
+            if (carrierT > T && !quiet_) Infect(f, 1); if (plain && (OneTree.Walks(P, 1) || OneTree.Walks(P, 2))) Struck(f, dmg, big);
         }
         static bool sharing, gentle, behind, veiled, unbroken, first, quiet_; static float goneT, slipT, quietT, quietN, quietBy, carrierT; static Vector3 goneAt;
         static void Soft_(Action f) { gentle = true; try { f(); } finally { gentle = false; } }
@@ -184,10 +184,10 @@ namespace SpireTest
         static float missT, swayT; static bool missMany; static Action<Foe> missed;
         public static float Taken(Foe f, float dmg, ref bool big)
         {
-            Mind m; if (f != null && minds.TryGetValue(f, out m) && m.weakT > T) dmg *= m.weak; if (P.path == 0) return dmg; return Guarded(f, dmg, ref big);
+            Mind m; if (f != null && minds.TryGetValue(f, out m) && m.weakT > T) dmg *= m.weak; if (!OneTree.Walks(P, 1) && !OneTree.Walks(P, 2)) return dmg; return Guarded(f, dmg, ref big);
         }
         // an ordinary blow is on its way (Weathercock sends a cut along)
-        public static void Swing() { P = Fight.P; if (P.c.id == "blade" && P.path == 2 && cockT > T) { var c = cockC; Fight.In(c, () => Cut_(8, 0, 1.0f, .30f)); } }
+        public static void Swing() { P = Fight.P; if (P.c.id == "blade" && OneTree.Walks(P, 2) && cockT > T) { var c = cockC; Fight.In(c, () => Cut_(8, 0, 1.0f, .30f)); } }
         // a spade in the hand of a digger
         public static void Spade(Minion m) { var h = m.rig.Hand(.1f); Orbiter("spade" + m.GetHashCode(), Spade_, m.t < m.life - .1f, h, Quaternion.Euler(m.swing > 0 ? 70 * Mathf.Sin(m.swing * 6.28f) : 14, m.a * Mathf.Rad2Deg, 8), 1); }
         public static string Count { get { return things.Count + "/" + runs.Count + "/" + minds.Count; } }
