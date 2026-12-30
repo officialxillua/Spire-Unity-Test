@@ -45,7 +45,7 @@ namespace SpireTest
         static int Rgb(Color c) { Color32 q = c; return q.r << 16 | q.g << 8 | q.b; } static Color Rgb(int v) { return new Color32((byte)(v >> 16), (byte)(v >> 8), (byte)v, 255); } static int P(float v) { return Mathf.RoundToInt(Mathf.Clamp(v, -1, 1) * 100); }
         public static string Pack(Look l) { return string.Join(",", new[] { Rgb(l.skin), Rgb(l.hair), Rgb(l.eye), Rgb(l.tip), l.style, l.hat, l.eyes, l.brows, l.fade ? 1 : 0, P(l.fat), P(l.muscle), P(l.strong), P(l.curve), P(l.height), P(l.head), P(l.shoulders), P(l.chest), P(l.waist), P(l.hips), P(l.arms), P(l.legs), P(l.thighs), P(l.eyeSize), P(l.browHeight), P(l.browTilt), P(l.mouth) }); }
         // what is worn goes along behind the look, six more numbers
-        static string Full(Hero H) { return Pack(People.Short(PeopleStage.Of(H.c.id, H.female))) + "," + string.Join(",", Suit.Mine(H.c.id)); }
+        static string Full(Hero H) { return Pack(People.Short(PeopleStage.Of(H.c.id, H.female))) + "," + Dyes.Send(H.c.id, Suit.Mine(H.c.id), H.female); }
         static int[] Worn(string s, string cls) { var q = (s ?? "").Split(','); var o = Suit.Class(cls); if (q.Length != 32) return o; for (int i = 0; i < 6; i++) { int v; if (!int.TryParse(q[26 + i], out v) || v != 0 && (v < 0 || Gear.Place(i == 0 ? v & ~(Masks.NoMask | Masks.Only) : v) != i)) return Suit.Class(cls); o[i] = v; } return o; }
         public static Look Unpack(string s, string cls, bool fem)
         {
@@ -108,7 +108,7 @@ namespace SpireTest
         }
         static Rig Make(NetPeer p)
         {
-            ClassD c = null; foreach (var q in DB.Classes) if (q.id == p.cls) c = q; if (c == null) return null; var r = new Rig("other", 1, 1, c.stance); r.Outfit = Worn(p.look, p.cls); r.Gown = Masks.Gown(p.cls, r.Outfit); r.WearSoon(c.id, p.fem, Unpack(p.look, c.id, p.fem)); r.WearArms(Geo.Body("arm_" + c.id)); Sheath.On(r); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") r.freeLeft = true; r.Armed(false); return r;
+            ClassD c = null; foreach (var q in DB.Classes) if (q.id == p.cls) c = q; if (c == null) return null; var r = new Rig("other", 1, 1, c.stance); r.Outfit = Dyes.Heard(p.cls, Worn(p.look, p.cls), p.fem); r.Gown = Masks.Gown(p.cls, r.Outfit); r.WearSoon(c.id, p.fem, Unpack(p.look, c.id, p.fem)); r.WearArms(Geo.Body("arm_" + c.id)); Sheath.On(r); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") r.freeLeft = true; r.Armed(false); return r;
         }
         void Away(int id, bool show) { Figure f; if (!figures.TryGetValue(id, out f)) return; if (show && f.seen) Fx.Burst(f.at + Vector3.up, 16, Fx.Teal, 3, -3); f.rig.Destroy(); figures.Remove(id); bubbles.Remove(id); }
 

@@ -52,7 +52,7 @@ namespace SpireTest
 
         // ---- one figure ----
         class Side { public int s; public Renderer arm; public Mesh mesh; public Outline o; public Transform g, loop; public readonly Transform[] tie = new Transform[2]; public Renderer[] seen; public float x, k, room = .15f; public NativeArray<Spot> pts; public float belt; }
-        readonly Rig r; readonly Side[] two = { new Side { s = 1 }, new Side { s = -1 } }; float made; Figure of; bool fresh = true, shown; float swing, swingV, riseV, rise; int hips, leg;
+        readonly Rig r; readonly Side[] two = { new Side { s = 1 }, new Side { s = -1 } }; float made; Figure of; bool fresh = true, shown; float swing, swingV, riseV, rise; int hips, leg; int[] keep; static readonly List<int> keep_ = new List<int>(4000);
         Sheath(Rig r) { this.r = r; }
 
         static Renderer Arm(Transform hand) { for (int i = 0; i < hand.childCount; i++) { var c = hand.GetChild(i); if (!c.name.StartsWith("dance")) continue; var q = c.GetComponent<MeshRenderer>(); if (q) return q; } return null; }
@@ -60,7 +60,7 @@ namespace SpireTest
         void Tick(float dt)
         {
             var f = r.man; if (f == null || f.at == null || !r.root.gameObject.activeInHierarchy) { Show(false); fresh = true; return; } bool away = f.Skin && f.Skin.enabled && !r.Striking && Folk.Sitting == null | r.root.name != "hero"; foreach (var d in two) { if (!d.arm) d.arm = Arm(r.b[d.s > 0 ? 11 : 15]); if (!d.arm || d.arm.enabled) away = false; } if (!away) { Show(false); return; }
-            foreach (var d in two) Dress(d); Fit(f); Show(true); Sway(f, dt); if (!f.plain || fresh) Gather(f); foreach (var d in two) Lay(f, d, dt); fresh = false;
+            foreach (var d in two) Dress(d); Fit(f); Show(true); Sway(f, dt); if (!f.plain || fresh) Gather(f, keep); foreach (var d in two) Lay(f, d, dt); fresh = false;
         }
         // the sabre that the hand would hold, once more
         void Dress(Side d)
@@ -75,6 +75,8 @@ namespace SpireTest
             var w = f.wear; var v = f.Places; float sum = f.J[hips].y * 3 + f.J[leg].x * 7 + f.size * 11 + v[v.Length / 3].x * 5 + v[v.Length / 2].z * 13 + (w != null ? w.at[w.d.nw / 2].x * 17 + w.at[w.d.nw / 3].z * 19 + w.d.nw : 0); if (of == f && sum == made) return; of = f; hips = f.body.Bone("Hips"); leg = f.body.Bone("LeftUpperLeg"); made = f.J[hips].y * 3 + f.J[leg].x * 7 + f.size * 11 + v[v.Length / 3].x * 5 + v[v.Length / 2].z * 13 + (w != null ? w.at[w.d.nw / 2].x * 17 + w.at[w.d.nw / 3].z * 19 + w.d.nw : 0); fresh = true;
             bool[] cloth = null; if (w != null && w.hang) { cloth = new bool[w.d.nw]; foreach (int c in w.d.corner) cloth[w.d.weld[c]] = true; }
             int nb = f.J.Length; var kind = new int[nb]; for (int i = 0; i < nb; i++) { string n = f.body.names[i]; kind[i] = n == "Hips" || n == "Spine" || n == "Chest" ? 1 : n.EndsWith("UpperLeg") ? 2 : n.EndsWith("LowerLeg") ? 3 : n.EndsWith("Foot") || n.EndsWith("Toes") ? 4 : 0; }
+            // of the cloth only what hangs from the belt counts: wide sleeves, scarves and capes swing beside the sabres and must not push them off the hip
+            keep = null; if (w != null && w.hang) { keep_.Clear(); for (int i = 0; i < w.d.corner.Length; i++) { int c = w.d.corner[i]; if (kind[w.d.W[c].boneIndex0] != 0 && w.at[w.d.weld[c]].y < f.J[hips].y + .12f) keep_.Add(i); } keep = keep_.ToArray(); }
             foreach (var d in two)
             {
                 best.Clear(); cp.Clear(); cw.Clear(); cr.Clear(); d.belt = .10f; for (int i = 0; i < v.Length; i++) if (w == null || !w.d.hid[i]) Take(f, d, v[i], f.body.W[i], kind); if (w != null) for (int i = 0; i < w.d.nw; i++) { if (cloth == null || !cloth[i]) Take(f, d, w.at[i], w.d.W[w.d.rep[i]], kind); else Belt(f, d, w.at[i]); }
@@ -97,7 +99,7 @@ namespace SpireTest
             int n = Mathf.Max(1, Mathf.CeilToInt(dt * 90)); float h = dt / n; for (int i = 0; i < n; i++) { swingV += (-swing * 120 - swingV * 6.5f - a * .055f * 6) * h; swing += swingV * h; } swing = Mathf.Clamp(swing, -.13f, .13f);
         }
         static readonly float[] need = new float[NB], firm = new float[NB];
-        const float Slant = .72f;
+        const float Slant = .72f, Soft = .07f; /* so far at most cloth pushes them off the body: the rest of it lies over them */
         void Lay(Figure f, Side d, float dt)
         {
             float S = f.size; Quaternion R = Calm(f.rot[hips]); Vector3 e = R * new Vector3(d.s, 0, 0), fw = R * Vector3.forward, up = R * Vector3.up; float a = Slant + swing, ca = Mathf.Cos(a), sa = Mathf.Sin(a); Vector3 w = -(fw * ca + up * sa), u = up * ca - fw * sa;
@@ -112,7 +114,7 @@ namespace SpireTest
                 if (r.root.name == "hero" && Steed.Riding) for (int i = 0; i < NB; i++) if (First + i * Step > .15f) { need[i] = Mathf.Max(need[i], .34f); firm[i] = Mathf.Max(firm[i], .34f); }
                 // how far it has to stand off at its end, so that the hip end stays close
                 // The hip end leaves the hip as far as cloth that is always wide asks for, but no further when a scarf or a cape is only thrown about in a quick turn: the far end swings out instead
-                float bk = 0, bc = 1e9f; for (int j = -2; j <= 20; j++) { float k = j * .05f, all_ = Out(need, k), x = Mathf.Min(all_, Out(firm, k) + d.room), c = x + .25f * Mathf.Abs(k - .06f) + 5 * (all_ - x); if (c < bc) { bc = c; bk = k; } } d.k = fresh ? bk : Mathf.Lerp(d.k, bk, 1 - Mathf.Exp(-20 * dt)); float hard = Out(firm, d.k), over = Mathf.Max(.15f, Out(need, d.k) - hard + .02f); d.room = fresh ? over : Mathf.Lerp(d.room, over, 1 - Mathf.Exp(-(over > d.room ? 4 : 2) * dt)); float to = Mathf.Min(Out(need, d.k), hard + d.room); d.x = fresh ? to : Mathf.Max(hard, Mathf.Lerp(d.x, to, 1 - Mathf.Exp(-(to > d.x ? 60 : 7) * dt)));
+                for (int i = 0; i < NB; i++) need[i] = Mathf.Min(need[i], firm[i] > -8 ? firm[i] + Soft : Soft + .16f); float bk = 0, bc = 1e9f; for (int j = -2; j <= 7; j++) { float k = j * .05f, all_ = Out(need, k), x = Mathf.Min(all_, Out(firm, k) + d.room), c = x + .25f * Mathf.Abs(k - .06f) + 5 * (all_ - x); if (c < bc) { bc = c; bk = k; } } d.k = fresh ? bk : Mathf.Lerp(d.k, bk, 1 - Mathf.Exp(-20 * dt)); float hard = Out(firm, d.k), over = Mathf.Max(.15f, Out(need, d.k) - hard + .02f); d.room = fresh ? over : Mathf.Lerp(d.room, over, 1 - Mathf.Exp(-(over > d.room ? 4 : 2) * dt)); float to = Mathf.Min(Out(need, d.k), hard + d.room); d.x = fresh ? to : Mathf.Max(hard, Mathf.Lerp(d.x, to, 1 - Mathf.Exp(-(to > d.x ? 60 : 7) * dt)));
             }
             var way = (w + e * d.k).normalized; var at = O + e * d.x - way * Hold; d.g.localPosition = at; var turn = Quaternion.LookRotation(way, u); d.g.localRotation = turn;
             // two straps from the belt
@@ -141,17 +143,17 @@ namespace SpireTest
                 for (int i = c > 0 ? c - 1 : 0; i <= to; i++) if (h > form[i] - wide && h < form[NB + i] + wide && x + form[NB * 2 + i] > got[i]) got[i] = x + form[NB * 2 + i];
             }
         }
-        static NativeArray<Vector3> at_, net; static NativeArray<Quaternion> rot_; static NativeArray<float> form, got; static int cloth;
+        static NativeArray<Vector3> at_, net, raw; static NativeArray<Quaternion> rot_; static NativeArray<float> form, got; static int cloth;
         static void Room(ref NativeArray<Vector3> a, int n) { if (a.IsCreated && a.Length >= n) return; if (a.IsCreated) a.Dispose(); a = new NativeArray<Vector3>(n + n / 4, Allocator.Persistent); }
         // bones and cloth of this figure, for both sabres
-        static void Gather(Figure f)
+        static void Gather(Figure f, int[] keep)
         {
             int n = f.at.Length; Room(ref at_, n); if (!rot_.IsCreated || rot_.Length < n) { if (rot_.IsCreated) rot_.Dispose(); rot_ = new NativeArray<Quaternion>(at_.Length, Allocator.Persistent); } if (!form.IsCreated) { form = new NativeArray<float>(NB * 3, Allocator.Persistent); got = new NativeArray<float>(NB * 2, Allocator.Persistent); }
-            NativeArray<Vector3>.Copy(f.at, at_, n); NativeArray<Quaternion>.Copy(f.rot, rot_, n); cloth = 0; Room(ref net, 1024); if (f.plain || f.wear == null || !f.wear.hang || !f.wear.hang.enabled) return; using (var a = Mesh.AcquireReadOnlyMeshData(f.wear.Cloth)) { var m = a[0]; Room(ref net, m.vertexCount); cloth = m.vertexCount; m.GetVertices(net.GetSubArray(0, cloth)); }
+            NativeArray<Vector3>.Copy(f.at, at_, n); NativeArray<Quaternion>.Copy(f.rot, rot_, n); cloth = 0; Room(ref net, 1024); if (f.plain || f.wear == null || !f.wear.hang || !f.wear.hang.enabled || keep == null || keep.Length == 0) return; using (var a = Mesh.AcquireReadOnlyMeshData(f.wear.Cloth)) { var m = a[0]; Room(ref raw, m.vertexCount); Room(ref net, keep.Length); m.GetVertices(raw.GetSubArray(0, m.vertexCount)); foreach (int i in keep) if (i < m.vertexCount) net[cloth++] = raw[i]; }
         }
         void Drop() { foreach (var d in two) if (d.pts.IsCreated) d.pts.Dispose(); }
         /// the game ends
-        public static void Free() { foreach (var s in all) s.Drop(); all.Clear(); if (at_.IsCreated) at_.Dispose(); if (net.IsCreated) net.Dispose(); if (rot_.IsCreated) rot_.Dispose(); if (form.IsCreated) { form.Dispose(); got.Dispose(); } at_ = net = default(NativeArray<Vector3>); rot_ = default(NativeArray<Quaternion>); form = got = default(NativeArray<float>); }
+        public static void Free() { foreach (var s in all) s.Drop(); all.Clear(); if (at_.IsCreated) at_.Dispose(); if (net.IsCreated) net.Dispose(); if (raw.IsCreated) raw.Dispose(); if (rot_.IsCreated) rot_.Dispose(); if (form.IsCreated) { form.Dispose(); got.Dispose(); } at_ = net = raw = default(NativeArray<Vector3>); rot_ = default(NativeArray<Quaternion>); form = got = default(NativeArray<float>); }
 
 #if UNITY_EDITOR
         // ---- the test: does anything of body, outfit or cloth lie outside of a sabre? Rays go outwards from many spots of it ----

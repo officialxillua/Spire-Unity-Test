@@ -23,7 +23,7 @@ namespace SpireTest
         public static WearData Get(string id, bool fem)
         {
             string k = id + (fem ? "_f" : "_m"); WearData d; if (all.TryGetValue(k, out d)) return d; Early e; if (early.TryGetValue(k, out e)) { early.Remove(k); if (e.work != null) { try { d = e.work.Result; } catch (Exception x) { Debug.LogException(x); d = null; } return Keep(k, d); } } var b = Lie(id, fem); if (b == null) { all[k] = null; return null; }
-            return Keep(k, new WearData(id, b, People.Body(fem)));
+            return Keep(k, Dyes.Seat(new WearData(id, b, People.Body(fem)), People.Body(fem)));
         }
         static WearData Keep(string k, WearData d) { all[k] = d; if (d == null) return null; order.Add(k); if (order.Count > 24) { all.Remove(order[0]); order.RemoveAt(0); } return d; }
         // ahead of time: the file is fetched, unpacked on another core, and its picture brought in, while the game goes on. True: ready to be worn (or there is no such thing). Ask again in the next picture
@@ -31,7 +31,7 @@ namespace SpireTest
         public static bool Warm(string id, bool fem)
         {
             if (string.IsNullOrEmpty(id)) return true; string k = id + (fem ? "_f" : "_m"); Early e; early.TryGetValue(k, out e); WearData d; if (e == null) { if (all.TryGetValue(k, out d)) return true; List(); string g; if (!groups_.TryGetValue(id, out g)) return true; early[k] = new Early { file = Resources.LoadAsync<TextAsset>("SpireWear/pack_" + g + (fem ? "_f" : "_m")) }; return false; }
-            if (e.work == null) { if (!e.file.isDone) return false; var a = e.file.asset as TextAsset; if (!a) a = Resources.Load<TextAsset>("SpireWear/pack_" + groups_[id] + (fem ? "_f" : "_m")); /* another one out of the same file has just put it away */ if (!a) { early.Remove(k); return true; } var b = Cut(a, id); if (b == null) { early.Remove(k); return true; } var body = People.Body(fem); e.work = System.Threading.Tasks.Task.Run(() => { var q = new WearData(id, b, body); q.Soft(body); return q; }); return false; }
+            if (e.work == null) { if (!e.file.isDone) return false; var a = e.file.asset as TextAsset; if (!a) a = Resources.Load<TextAsset>("SpireWear/pack_" + groups_[id] + (fem ? "_f" : "_m")); /* another one out of the same file has just put it away */ if (!a) { early.Remove(k); return true; } var b = Cut(a, id); if (b == null) { early.Remove(k); return true; } var body = People.Body(fem); e.work = System.Threading.Tasks.Task.Run(() => { var q = Dyes.Seat(new WearData(id, b, body), body); q.Soft(body); return q; }); return false; }
             if (!e.work.IsCompleted) return false; if (e.work.IsFaulted) { early.Remove(k); return true; } d = e.work.Result; if (e.pic == null && !string.IsNullOrEmpty(d.paint)) { Texture2D t; if (!paints.TryGetValue(d.paint, out t) || !t) { e.pic = Resources.LoadAsync<Texture2D>("SpireWear/" + d.paint); return false; } } if (e.pic != null) { if (!e.pic.isDone) return false; paints[d.paint] = e.pic.asset as Texture2D; }
             early.Remove(k); Keep(k, d); return true;
         }

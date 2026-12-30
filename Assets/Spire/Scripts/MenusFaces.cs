@@ -29,7 +29,7 @@ namespace SpireTest
         {
             if (sheet == "heroes")
             {
-                if (i < 0 || i / 2 >= DB.Classes.Length) return; string cls = DB.Classes[i / 2].id; bool fem = i % 2 == 1; var l = PeopleStage.Of(cls, fem); var w = Worn(cls); string gown = Gowns.Of(cls, w); q.want = l.Save() + "/" + gown; q.who = () => { var f = new Figure(l); f.Dress(gown); float up = f.helm != null ? .40f : .34f; return new Sitter { f = f, low = -.36f, high = up, done = f.Destroy }; };
+                if (i < 0 || i / 2 >= DB.Classes.Length) return; string cls = DB.Classes[i / 2].id; bool fem = i % 2 == 1; var l = PeopleStage.Of(cls, fem); var w = Worn(cls); if (w.Length == 6) w = Dyes.With(cls, w, fem, Bag.Class == cls ? Bag.Me : In.Robot || !Menus.On ? null : Bag.Other(cls)); string gown = Gowns.Of(cls, w); q.want = l.Save() + "/" + gown + "/" + Suit.Sign(w); q.who = () => { var f = new Figure(l); f.Dress(gown); Dyes.On(f, w); float up = f.helm != null ? .40f : .34f; return new Sitter { f = f, low = -.36f, high = up, done = f.Destroy }; };
             }
             else if (sheet == "givers")
             {

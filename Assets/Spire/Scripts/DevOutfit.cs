@@ -9,7 +9,7 @@ namespace SpireTest
         public static int Set = -1, Dye; static string cls = ""; static int[] on;
         static DevOutfit I;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { Set = -1; Dye = 0; cls = ""; on = null; Suit.Try = null; if (I || Application.isBatchMode) return; var g = new GameObject("Dev outfit"); DontDestroyOnLoad(g); I = g.AddComponent<DevOutfit>(); }
-        public static void Wear(string c, int set, int dye) { cls = c; Set = set; Dye = dye; on = set < 0 ? null : Suit.Set(c, set, dye); Suit.Try = on; }
+        public static void Wear(string c, int set, int dye) { cls = c; Set = set; Dye = dye; on = set < 0 ? null : Dyes.With(c, Suit.Set(c, set, dye), Game.I.female, null); Suit.Try = on; }
         // every menu that opens or closes takes it off again: put it back, but never over what the tailor holds up
         void LateUpdate() { if (on == null || Game.I == null || Game.I.hero == null) return; if (Game.I.hero.c.id != cls) { Wear("", -1, 0); return; } if (Suit.Try == null) Suit.Try = on; }
     }

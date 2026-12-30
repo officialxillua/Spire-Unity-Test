@@ -13,7 +13,7 @@ namespace SpireTest
 #endif
         /// only for pictures of before and after
         public static bool Never;
-        public static bool Is(string cls, int path) { return !Never && Style >= 0 && cls == "dance" && path == 0; }
+        public static bool Is(string cls, int path) { return !Never && Style >= 0 && cls == "dance"; } /* all three of her ways */
         /// does the own hero cut in black and red just now?
         public static bool On { get { var P = Fight.P; return P != null && Is(P.c.id, P.path); } }
         public static Color Of(string cls, int path) { return Is(cls, path) ? Blood : Fx.Of(cls); }

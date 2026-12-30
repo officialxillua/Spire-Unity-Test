@@ -38,7 +38,7 @@ namespace SpireTest
         // the skill pictures of the game, cut out one by one so that they can have round corners
         public static Texture2D Skill(int row, int col)
         {
-            int k = row * 14 + col; Texture2D t; if (cut.TryGetValue(k, out t) && t) return t; if (!Looks.Icons) return Texture2D.whiteTexture; int w = Looks.Icons.width / 14, h = Looks.Icons.height / 13; t = new Texture2D(w, h, TextureFormat.RGBA32, true, Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; t.SetPixels(Looks.Icons.GetPixels(col * w, Looks.Icons.height - (row + 1) * h, w, h)); t.Apply(true, true); cut[k] = t; return t;
+            if (col == 10 && row >= 0 && row < DB.Classes.Length && DB.Classes[row].id == "dance") return DoubleJump.Icon(Linear); int k = row * 14 + col; Texture2D t; if (cut.TryGetValue(k, out t) && t) return t; if (!Looks.Icons) return Texture2D.whiteTexture; int w = Looks.Icons.width / 14, h = Looks.Icons.height / 13; t = new Texture2D(w, h, TextureFormat.RGBA32, true, Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; t.SetPixels(Looks.Icons.GetPixels(col * w, Looks.Icons.height - (row + 1) * h, w, h)); t.Apply(true, true); cut[k] = t; return t;
         }
         static Color Al(Color c) { c.a *= A; return c; }
         public static Color Of(Color c, float a) { return new Color(c.r, c.g, c.b, c.a * a); }

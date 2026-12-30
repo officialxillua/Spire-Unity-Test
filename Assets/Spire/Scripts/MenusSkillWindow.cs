@@ -53,7 +53,7 @@ namespace SpireTest
                 if (box < 10) DevTree.Put(box, m); else { if (!DevTree.Playing) for (int i = 0; i < 10; i++) if (DevTree.On(i) != "") { DevTree.Put(i, DevTree.On(i)); break; } Boxes.Fill(P, box - 10, m); } Say(n + " is on " + key); Sfx.Play("tick"); return;
             }
 #endif
-            if (!mine) { Say("Learn it first"); return; } if (box < 10) { P.Bind(box, k); Game.I.Save(); } else Boxes.Fill(P, box - 10, m); Say(n + " is on " + key); Sfx.Play("tick");
+            if (!mine) { Say("Learn it first"); return; } if (DoubleJump.Is(P.c.skills[k])) { Say("Needs no key: jump again in the air"); return; } if (box < 10) { P.Bind(box, k); Game.I.Save(); } else Boxes.Fill(P, box - 10, m); Say(n + " is on " + key); Sfx.Play("tick");
         }
         // the picture under the mouse, drawn last of all
         static void CarryDraw()

@@ -159,7 +159,8 @@ namespace SpireTest
         /// how far the recording itself carries the body forward in this picture (metres), where the game has no step of its own for the move
         public float Ahead;
         /// the move is over: the figure goes back to its own ways
-        public void End() { On = false; since = 0; Thrown = false; } public void Rest(float dt) { since += dt; if (book > 0) Tome(dt); }
+        public void End() { On = false; since = 0; Thrown = false; } /// somebody else has led the body since: the next blow begins from there
+        public void Forget() { On = false; since = 9; } public void Rest(float dt) { since += dt; if (book > 0) Tome(dt); }
 
         void Compose(float dt)
         {
