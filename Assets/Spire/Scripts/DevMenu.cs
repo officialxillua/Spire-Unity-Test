@@ -66,7 +66,8 @@ namespace SpireTest
             else if (Dev.Page == "Outfit") DevOutfits(P, X, ref y, ww); // DevOutfit.cs
             else if (Dev.Page == "Move")
             {
-                Title(X, ref y, "Flying"); int q = Row(X, ref y, ww, new[] { "On foot", "Fly", "No clip" }, Dev.Fly, 3); if (q >= 0) { Dev.Fly = q; Note(q > 0 ? "Space goes up, C goes down, Shift is faster" : "On foot", 2); }
+                int q = Row(X, ref y, ww, new[] { "Behind the hero", "First person (F6)" }, FirstEye.On ? 1 : 0, 2); if (q >= 0) FirstEye.Set(q == 1);
+                Title(X, ref y, "Flying"); q = Row(X, ref y, ww, new[] { "On foot", "Fly", "No clip" }, Dev.Fly, 3); if (q >= 0) { Dev.Fly = q; Note(q > 0 ? "Space goes up, C goes down, Shift is faster" : "On foot", 2); }
                 Slide(210, X, y, ww, "Flying speed", ref Dev.FlySpeed, 4, 80, 2, v => v.ToString("0") + " m/s"); y += 44; Slide(211, X, y, ww, "Running speed", ref Dev.Run, 1, 6, .5f, v => v.ToString("0.0") + "x"); y += 52;
                 Title(X, ref y, "Go to"); q = Row(X, ref y, ww, new[] { "The city", "Class and creator" }, -1, 2); if (q == 0) Game.Next = () => Game.I.ToCity(); if (q == 1) Game.Next = Game.I.ToPick;
                 Title(X, ref y, "Map of floor one"); q = Row(X, ref y, ww, new[] { "Fog of war", "No fog" }, MapView.NoFog ? 1 : 0, 2); if (q >= 0) MapView.NoFog = q == 1; q = Row(X, ref y, ww, new[] { "To the nearest old map", "Cover the map again" }, -1, 2); if (q == 0) Game.Next = () => { MapFinds.Go(); Show(Panel.None); }; if (q == 1) { MapFinds.Cover(); Note("The mist is back", 1.6f); }

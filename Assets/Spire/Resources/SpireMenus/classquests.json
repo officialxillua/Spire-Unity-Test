@@ -1684,7 +1684,7 @@
    "mount": "Lull",
    "q": {
     "n": "Please do not help",
-    "t": "A patient who gets worse with every kindness.",
+    "t": "A patient who gets paler with every kindness.",
     "g": "Herbwife Oda",
     "x": 1750,
     "m": 400,
@@ -1695,12 +1695,12 @@
     "o": [],
     "p": [
      {
-      "t": "In the roots of the Heart Oak hangs a cocoon as large as a cart. What comes out of such a thing can carry a healer over any road, Oda says, if it comes out at all. Half of Mossgate has been to help it. It looks worse after every visit.",
+      "t": "Over the roots of the Heart Oak hangs a patch of blue mist, with a ring of light on top. It is a horse, Oda says, or it will be: it is still practising. Once it can do it, it will carry a healer over any road. Half of Mossgate has been to help it. After every visit there is less of it.",
       "tm": 0,
       "nh": 0,
       "o": [
        {
-        "l": "Look at the cocoon",
+        "l": "Look at the mist",
         "e": "cq",
         "w": [
          "mount_0_0"
@@ -1717,7 +1717,7 @@
       "ch": []
      },
      {
-      "t": "Before you do anything about the cocoon, ask those who know. Everybody has advice, and everybody has brought something along to go with it.",
+      "t": "Before you do anything about the horse, ask those who know. Everybody has advice, and everybody has brought something along to go with it.",
       "tm": 0,
       "nh": 0,
       "o": [
@@ -1767,7 +1767,7 @@
       "ch": []
      },
      {
-      "t": "Shears, a warm skin, soup. All three mean it well, and all three would work, in a way. The cocoon creaks. You are the healer. What does it need?",
+      "t": "A bridle, a blanket, soup. All three mean it well, and all three would be right, for a horse. The mist has two ears again, and holds them very still. You are the healer. What does it need?",
       "tm": 0,
       "nh": 0,
       "o": [
@@ -1788,15 +1788,15 @@
       ],
       "ch": [
        {
-        "l": "Cut it free",
-        "t": "It would be out in a moment.",
+        "l": "Put the bridle on it",
+        "t": "It would have a front in a moment.",
         "m": 0,
         "i": [],
         "pet": ""
        },
        {
         "l": "Leave everything in the bag",
-        "t": "It is not stuck. It is pushing itself strong.",
+        "t": "It is not ill. It is making up its mind.",
         "m": 0,
         "i": [],
         "pet": ""
@@ -1804,7 +1804,7 @@
       ]
      },
      {
-      "t": "So this is the treatment: nothing. Stay under the Heart Oak for one night's work, a minute and a half. It will cry out. Your hands will want to help, and there will be a key for it. Do not press it.",
+      "t": "So this is the treatment: nothing. Stay under the Heart Oak for one night's work, a minute and a half. It will call you. Your hands will want to help, and there will be a key for it. Do not press it.",
       "tm": 0,
       "nh": 0,
       "o": [
@@ -1826,7 +1826,7 @@
       "ch": []
      },
      {
-      "t": "Pale wings, still wet, as wide as a sail. The moth has done it alone, and it looks to see if you were watching. Then it lies down flat, so that you can get on. It is called Lull. Oda says that \"did nothing, all night\" is the best report she has ever had.",
+      "t": "A white horse, the ring of light a little crooked over its ears. It has done it all alone, even the braids. And when it was ready, it took the bridle and the blanket out of your bag. Also the soup. It is called Lull. Oda says that \"did nothing, all night\" is the best report she has ever had.",
       "tm": 0,
       "nh": 0,
       "o": [
@@ -1854,15 +1854,15 @@
      "part": 0,
      "goal": 0,
      "how": "use",
-     "press": "Listen to it",
-     "say": "It pushes, stops, and shivers. Your hands are already glowing."
+     "press": "Hold out a hand",
+     "say": "For a moment there is an ear. You reach for it, and there is no ear. Your hands are already glowing."
     },
     {
      "part": 1,
      "goal": 0,
      "how": "say",
      "lines": [
-      "Halda gives you fine shears: \"Out with it, in one cut.\""
+      "Halda gives you a bridle, blue and silver: \"Then it knows where the front is.\""
      ]
     },
     {
@@ -1870,7 +1870,7 @@
      "goal": 1,
      "how": "say",
      "lines": [
-      "Dagny gives you a warm skin: \"It is cold, that is all.\""
+      "Dagny gives you a warm blanket: \"It is cold, that is all.\""
      ]
     },
     {
@@ -1885,7 +1885,7 @@
      "part": 2,
      "goal": 0,
      "how": "wrong",
-     "say": "You set the shears, and see a wing through the gap. It is soft as wet paper. It gets strong by pushing. You put the shears away."
+     "say": "You lift the bridle. The whole head flinches back into the mist, and the bridle falls on a root. You put it away."
     },
     {
      "part": 3,
@@ -1894,15 +1894,15 @@
      "press": "Help it",
      "lines": [
       "It is quiet. You are a good nurse. You have done nothing for a whole ten seconds.",
-      "It pushes. The root creaks.",
-      "It cries out, very softly. Your hands are warm.",
-      "It cries out again. Somebody ought to do something, and everybody has.",
-      "It has stopped. It is only resting. You think it is only resting.",
-      "There! A gap, as wide as a finger. It did that.",
-      "It pushes, and this time it does not stop."
+      "Two ears. They turn to you, to see if you are coming. You are not.",
+      "Four legs! No, five. It counts them again. Your hands are warm.",
+      "It whinnies, very softly. Somebody ought to do something, and everybody has.",
+      "Now there is only the ring of light. It is resting. You think it is only resting.",
+      "There! A hoof, on real moss, and a print under it. It did that.",
+      "It breathes out, and this time the mist does not blow away."
      ],
-     "no": "You help, only a little. It goes limp, and waits for more. You begin again from the start.",
-     "say": "The whole root is full of wings."
+     "no": "You help, only a little. It fades, and waits for more. You begin again from the start.",
+     "say": "Something white stamps its foot, and is very pleased with the noise."
     }
    ]
   },

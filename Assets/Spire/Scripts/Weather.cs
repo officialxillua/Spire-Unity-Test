@@ -12,7 +12,7 @@ namespace SpireTest
         // the dev menu: an hour (0 to 24) or a kind of weather that stays; -1 the clock of the world
         public static float FixHour = -1; public static int FixKind = -1; public static float FixStrong = 1;
         public static float Hour { get; private set; } = 12; public static float Night { get; private set; } public static float Wind { get; private set; } = 1; public static int Kind { get; private set; } public static float Rain, Snow, Gloom, Wet, White, Fog; public static bool On { get; private set; }
-        static float storm, flash, boltT, nextBolt = 6, waves = 27, sunAt = -9, lampK; static Vector3 off; static Vector3 vel; static readonly List<Vector3> lamps = new List<Vector3>(); static Mesh drops; static Material mat; static AudioSource patter, blow; static readonly List<KeyValuePair<Vector3, float>> rings = new List<KeyValuePair<Vector3, float>>(); static float ringT; static Vector3[] bolt; static bool set;
+        static float storm, flash, boltT, nextBolt = 6, waves = 27, sunAt = -9, lampK; static Vector3 off; static Vector3 vel; static readonly List<Vector3> lamps = new List<Vector3>(); static Mesh drops; static Material mat; static readonly List<KeyValuePair<Vector3, float>> rings = new List<KeyValuePair<Vector3, float>>(); static float ringT; static Vector3[] bolt; static bool set;
         public static void Reset() { FixHour = -1; FixKind = -1; Rain = Snow = Gloom = Wet = White = Fog = storm = flash = 0; Wind = 1; Night = 0; sunAt = -9; rings.Clear(); bolt = null; set = false; Off(); }
 
         static double Now { get { return (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; } }
@@ -44,7 +44,7 @@ namespace SpireTest
             var c = e > .42f ? noon : e > .16f ? Mix(gold, noon, S(.16f, .42f, e)) : e > .0f ? Mix(dusk, gold, S(.0f, .16f, e)) : Mix(dark, dusk, S(-.22f, .0f, e)); float g = Gloom, light = Mathf.Lerp(1, .30f, Night);
             var ash = new Color(.93f, .98f, 1.08f); c.low = Grey(c.low, ash, g * .85f); c.mid = Grey(c.mid, ash, g * .85f); c.high = Color.Lerp(Grey(c.high, ash, g * .8f), c.mid * .86f, g * .8f); c.air = Grey(c.air, ash, g * .85f); c.rim = Color.Lerp(c.rim, c.mid, g * .7f); float dim = 1 - (.13f * g + .11f * storm); c.tint = Grey(c.tint, new Color(.94f, .98f, 1.05f), g * .5f) * dim; c.air *= 1 - .22f * storm; c.low *= 1 - .20f * storm; c.mid *= 1 - .22f * storm; c.high *= 1 - .22f * storm;
             // lightning
-            flash = Mathf.Max(0, flash - dt * 3.2f); if (storm > .45f && !still) { nextBolt -= dt; if (nextBolt < 0) { nextBolt = UnityEngine.Random.Range(5f, 15f); Strike(eye); } } boltT -= dt; float fl = flash * flash * (.7f + .3f * Mathf.Sin(flash * 40)); if (fl > .01f) { c.tint += new Color(.55f, .60f, .75f) * fl; c.mid += new Color(.35f, .38f, .5f) * fl; c.low += new Color(.35f, .38f, .5f) * fl; c.air += new Color(.2f, .22f, .3f) * fl; }
+            flash = Mathf.Max(0, flash - dt * 3.2f); if (storm > .45f && !still) { nextBolt -= dt; if (nextBolt < 0) { nextBolt = UnityEngine.Random.Range(14f, 34f); Strike(eye); } } boltT -= dt; float fl = flash * flash * (.7f + .3f * Mathf.Sin(flash * 40)); if (fl > .01f) { c.tint += new Color(.55f, .60f, .75f) * fl; c.mid += new Color(.35f, .38f, .5f) * fl; c.low += new Color(.35f, .38f, .5f) * fl; c.air += new Color(.2f, .22f, .3f) * fl; }
             float up = Mathf.InverseLerp(40, 260, eye.y) + Mathf.InverseLerp(-6, -20, eye.y); var low = Color.Lerp(c.low, Color.Lerp(c.low, c.mid, .62f), up); float thick = thin * (1 + 2.2f * Rain + 1.5f * Snow + .8f * storm) + Fog * .030f + Rain * .0016f + Snow * .0030f;
             Shader.SetGlobalColor("_SpireLow", low); Shader.SetGlobalColor("_SpireMid", c.mid); Shader.SetGlobalColor("_SpireHigh", c.high); Shader.SetGlobalVector("_SpireShade", new Vector4(c.shade.r, c.shade.g, c.shade.b, 1)); var air = Fog > .01f ? Color.Lerp(c.air, c.low, Fog * .4f) : c.air; Shader.SetGlobalVector("_SpireAir", new Vector4(air.r, air.g, air.b, thick)); var rim = c.rim; rim.a = Mathf.Lerp(1, .55f, Mathf.Max(g, Night * .4f)); Shader.SetGlobalColor("_SpireRim", rim);
             Shader.SetGlobalVector("_SpireDay", new Vector4(c.tint.r - 1, c.tint.g - 1, c.tint.b - 1, Night)); Shader.SetGlobalVector("_SpireWet", new Vector4(Wet, White, g, 0)); Shader.SetGlobalVector("_SpireSky", new Vector4(0, Night * 1.1f, 0, 0)); Shader.SetGlobalVector("_SpireCloud", new Vector4(0, 0, 0, .8f * (1 - Mathf.Max(g, Night * .7f))));
@@ -58,7 +58,7 @@ namespace SpireTest
         /// somewhere else than on the island: nothing of all this is left on the light
         public static void Off()
         {
-            if (!On && !set) { Shader.SetGlobalVector("_SpireDay", Vector4.zero); Shader.SetGlobalVector("_SpireWet", Vector4.zero); } if (!On) return; On = false; Wind = 1; sunAt = -9; Shader.SetGlobalVector("_SpireDay", Vector4.zero); Shader.SetGlobalVector("_SpireWet", Vector4.zero); if (patter) patter.volume = 0; if (blow) blow.volume = 0; if (waves != 27) Water.Waves = waves = 27;
+            if (!On && !set) { Shader.SetGlobalVector("_SpireDay", Vector4.zero); Shader.SetGlobalVector("_SpireWet", Vector4.zero); } if (!On) return; On = false; Wind = 1; sunAt = -9; Shader.SetGlobalVector("_SpireDay", Vector4.zero); Shader.SetGlobalVector("_SpireWet", Vector4.zero); if (waves != 27) Water.Waves = waves = 27;
         }
 
         // ---- what falls ----
@@ -83,7 +83,7 @@ namespace SpireTest
         // ---- thunder ----
         static void Strike(Vector3 eye)
         {
-            float a = Cam.Yaw + UnityEngine.Random.Range(-1.5f, 1.5f), d = UnityEngine.Random.Range(130f, 420f); var at = new Vector3(eye.x + Mathf.Sin(a) * d, 0, eye.z + Mathf.Cos(a) * d); at.y = Isle.I ? Mathf.Max(-5, Isle.Ground(at.x, at.z)) : 0; if (float.IsNaN(at.y)) at.y = 0; bolt = new Vector3[17]; float h = 190; for (int i = 0; i < 17; i++) { float t = i / 16f, w = h * .11f * Mathf.Sin(t * Mathf.PI) + 3 * t; bolt[i] = at + new Vector3(UnityEngine.Random.Range(-w, w), h * t, UnityEngine.Random.Range(-w, w)); } flash = 1; boltT = .34f; if (Set.Weather > 0) Sfx.Play("thunder", Mathf.Lerp(1, .55f, d / 420) * Set.Weather / 100 * .7f, 1, null); if (d < 200) Post.Jolt(.12f);
+            float a = Cam.Yaw + UnityEngine.Random.Range(-1.5f, 1.5f), d = UnityEngine.Random.Range(130f, 420f); var at = new Vector3(eye.x + Mathf.Sin(a) * d, 0, eye.z + Mathf.Cos(a) * d); at.y = Isle.I ? Mathf.Max(-5, Isle.Ground(at.x, at.z)) : 0; if (float.IsNaN(at.y)) at.y = 0; bolt = new Vector3[17]; float h = 190; for (int i = 0; i < 17; i++) { float t = i / 16f, w = h * .11f * Mathf.Sin(t * Mathf.PI) + 3 * t; bolt[i] = at + new Vector3(UnityEngine.Random.Range(-w, w), h * t, UnityEngine.Random.Range(-w, w)); } flash = 1; boltT = .34f; StormSound.Thunder(d, Mathf.Sin(a - Cam.Yaw)); if (d < 200) Post.Jolt(.12f);
         }
         static void Bolt(Vector3 eye) { if (bolt == null || boltT <= 0) return; float k = Mathf.Clamp01(boltT / .20f) * (boltT % .09f > .02f ? 1 : .35f), w = Vector3.Distance(eye, bolt[0]) * .0065f; for (int i = 0; i < 16; i++) { Fx.Strip(bolt[i], bolt[i + 1], w * 2.6f, w * 2.6f, new Color(.55f, .62f, 1), .5f * k, .5f * k); Fx.Strip(bolt[i], bolt[i + 1], w * .8f, w * .8f, Color.white, k, k); if (i == 6 || i == 11) { var e = bolt[i] + new Vector3((bolt[i].x - bolt[0].x) * 1.6f + 14, -34, 9); Fx.Strip(bolt[i], e, w * .6f, w * .1f, new Color(.85f, .9f, 1), k, 0); } } }
         // ---- lamps ----
@@ -98,15 +98,9 @@ namespace SpireTest
         static readonly List<KeyValuePair<float, Vector3>> near = new List<KeyValuePair<float, Vector3>>(); static readonly Color[] Glows = { Color.black, new Color(1, .70f, .36f), new Color(1.1f, .80f, .42f), new Color(1, .56f, .66f), new Color(.46f, .74f, 1.1f), new Color(1.05f, 1, .82f) };
         static float F(string s) { return float.Parse(s, System.Globalization.CultureInfo.InvariantCulture); }
         // ---- sounds that go on ----
-        static AudioSource Loop(string n)
-        {
-            var g = new GameObject(n); g.transform.SetParent(Game.I.transform, false); var s = g.AddComponent<AudioSource>(); const int R = 32000, N = R * 5; var d = new float[N + R]; var r = new System.Random(n.Length); float a = 0, b = 0, c = 0; bool rain = n == "Rain";
-            for (int i = 0; i < d.Length; i++) { float x = (float)r.NextDouble() * 2 - 1; if (rain) { a += (x - a) * .42f; b += (x - b) * .05f; c = c * .985f + (r.NextDouble() < .0035 ? ((float)r.NextDouble() - .5f) * 1.6f : 0); d[i] = (a - b) * .34f + c * (float)(r.NextDouble() - .3) * .5f; } else { float t = i / (float)R, f = .010f + .008f * Mathf.Sin(t * 1.2566f) + .005f * Mathf.Sin(t * 3.77f); a += (x - a) * f; b += (a - b) * f; d[i] = b * 9 * (.75f + .25f * Mathf.Sin(t * 2.513f)); } }
-            var o = new float[N]; for (int i = 0; i < N; i++) o[i] = i < R ? Mathf.Lerp(d[N + i], d[i], i / (float)R) : d[i]; var k = AudioClip.Create(n, N, 1, R, false); k.SetData(o, 0); s.clip = k; s.loop = true; s.volume = 0; s.Play(); return s;
-        }
         /// rain, wind and thunder have a slider of their own in the settings
         static float Loud { get { return Sfx.Volume * Set.Weather / 100 * .7f; } }
-        static void Sounds(float dt) { if (In.Robot || !Application.isPlaying) return; if (Rain > .02f && !patter) patter = Loop("Rain"); if (Wind > 1.2f && !blow) blow = Loop("Wind"); float room = Roof ? .35f : 1; if (patter) patter.volume = Mathf.MoveTowards(patter.volume, Mathf.Clamp01(Rain * .11f) * room * Loud, dt); if (blow) blow.volume = Mathf.MoveTowards(blow.volume, Mathf.Clamp01((Wind - 1) * .30f) * (.5f + .7f * Breeze.At(Vector3.zero)) * room * Loud, dt); }
+        static void Sounds(float dt) { float room = Roof ? .35f : 1; StormSound.Go(Rain, Mathf.Clamp01(Rain * .11f) * room * Loud, Mathf.Clamp01((Wind - 1) * .30f) * (.5f + .7f * Breeze.At(Vector3.zero)) * room * Loud, Loud, Roof); }
         public static string Say { get { int h = (int)Hour, m = (int)(Hour % 1 * 60) / 5 * 5; return h.ToString("00") + ":" + m.ToString("00"); } }
     }
 }

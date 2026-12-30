@@ -133,7 +133,7 @@ namespace SpireTest
             }
             Tend(); OwnWords();
         }
-        static readonly Color[] Coat = { new Color(.55f, .52f, .85f), new Color(.95f, .32f, .50f), new Color(.82f, .36f, .68f), new Color(.60f, .65f, .86f), new Color(.56f, .72f, .98f) };
+        static readonly Color[] Coat = { new Color(.55f, .52f, .85f), new Color(.95f, .32f, .50f), new Color(1, .35f, .30f), new Color(.58f, .83f, .42f), new Color(.56f, .72f, .98f) };
         // closed: one small sign with the pet who is out. Open: all of them in a row over the abilities, each with its number
         static void PetSigns()
         {
