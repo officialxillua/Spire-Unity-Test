@@ -8,8 +8,8 @@ namespace SpireTest
     public partial class Reading
     {
         // ---- numbers to tune (seconds; lengths in metres on the body's own scale) ----
-        /// the pause between two flips at ease, from the end of one to the reach of the next, the shortest and the longest (so a flip comes every 6 1/2 to 12 seconds). Two pauses in a row differ by at least Unlike
-        static readonly float[] Gap = { 5.0f, 10.4f }; const float Unlike = .8f;
+        /// the pause between two flips at ease, from the end of one to the reach of the next, the shortest and the longest (so a flip comes every 10 to 21 seconds; Owen, 29 December: only now and then). Two pauses in a row differ by at least Unlike
+        static readonly float[] Gap = { 9.0f, 20.0f }; const float Unlike = .8f;
         /// after the last spell, blow or dodge: this long nothing happens, then a quick flick may come; so long it still counts as a fight
         const float Pause = 1.1f, Fighting = 7;
         /// how fast the hand is out of the way when something cuts in. In a spell it is also gone long before the hit
@@ -40,7 +40,7 @@ namespace SpireTest
         // how high the elbow is held, woman and man: high enough that a wide sleeve clears the right page
         static readonly float[] Elbow = { -.05f, -.70f };
 
-        int kind = -1, before = -1; float ft, tempo = 1, takeZ, gap = -1, gapWas, since = 99, lost, pageK, from_, out_, outFor; bool cut, taken; uint dice; static uint thrown; Vector3 touch, touchWas, let, letV, goalAt; Quaternion goalTurn = Quaternion.identity; float gazeK; Vector3 gaze;
+        int kind = -1, before = -1; float ft, tempo = 1, takeZ, gap = -1, gapWas, since = 99, lost, pageK, from_, out_, outFor; bool cut, taken; uint dice; int spells = 2; static uint thrown; Vector3 touch, touchWas, let, letV, goalAt; Quaternion goalTurn = Quaternion.identity; float gazeK; Vector3 gaze;
         /// a flip by hand is on; how far the hand belongs to it
         public bool Paging { get { return kind >= 0; } } public float PageHand { get { return pageK; } }
 
@@ -53,7 +53,7 @@ namespace SpireTest
         {
             if (gap < 0) { gapWas = 0; gap = Dice(2.5f, 6); }
             bool must = !d.armed || on > 0 || d.casts || d.tuck || d.hurt || d.guard || d.air || run || raw > 2.9f; lost = d.ready || walk ? 0 : lost + dt;
-            if (d.casts || d.tuck || d.hurt || d.guard) since = 0; else since += dt; if (fresh) gap = Mathf.Max(Pause, since > 0 || gap > 3 ? Dice(1.2f, 2.8f) : gap);
+            if (d.casts || d.tuck || d.hurt || d.guard) since = 0; else since += dt; if (fresh) gap = Mathf.Max(gap, Dice(3, 6)); /* a spell no longer calls for a flip after it */
             if (kind >= 0)
             {
                 if (!cut && (must || lost > .15f)) { cut = true; from_ = pageK; out_ = 0; outFor = d.casts ? Mathf.Clamp(d.hit * .6f, .06f, Away) : Away; tome.Free(false); }

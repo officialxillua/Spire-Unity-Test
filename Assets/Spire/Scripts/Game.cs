@@ -39,7 +39,7 @@ namespace SpireTest
             foreach (var name in Geo.Names("city_")) if (Geo.World(name, city.transform)) n++;
             if (n == 0) Geo.Put(Geo.Lathe(new[] { new Vector2(70, -.1f), new Vector2(0, 0) }, 48, new Color(.7f, .65f, .55f)), city.transform, Vector3.zero, false);
             BuildTower(city.transform, new Vector3(0, -40, -520), 8); }
-            Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
+            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
             portal = new GameObject("Portal"); portal.transform.SetParent(city.transform, false);
             spots.Add(new Spot { p = new Vector3(10.04f, 0, -22.79f), r = 3.4f, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) });
             spots.Add(new Spot { p = new Vector3(20.77f, 0, -7.18f), r = 3.2f, say = "Change character", go = ToPick });
@@ -89,6 +89,8 @@ namespace SpireTest
         static bool RingIn(Vector3 p, float cz, float r0, float r1, ref Vector3 best, ref float bd, float most = 9) { var d = new Vector3(p.x, 0, p.z - cz); float r = Mathf.Max(.001f, d.magnitude), a = Mathf.Atan2(d.x, d.z), A = Mathf.Clamp(a, -most, most), q = Mathf.Clamp(r, r0, r1); return Try(p, new Vector3(Mathf.Sin(A) * q, 0, cz + Mathf.Cos(A) * q), ref best, ref bd); }
         static bool WayIn(Vector3 p, float cz, float A, float l0, float l1, float w, ref Vector3 best, ref float bd) { float s = Mathf.Sin(A), c = Mathf.Cos(A), X = p.x, Z = p.z - cz, l = Mathf.Clamp(X * s + Z * c, l0, l1), o = Mathf.Clamp(X * c - Z * s, -w, w); return Try(p, new Vector3(s * l + c * o, 0, cz + c * l - s * o), ref best, ref bd); }
         static bool Try(Vector3 p, Vector3 q, ref Vector3 best, ref float bd) { float d = new Vector2(q.x - p.x, q.z - p.z).magnitude; if (d < bd) { bd = d; best = q; } return d < 1e-4f; }
+        /// the same with the houses that grew into the lawn (Grow.cs)
+        public static Vector3 Walls(Vector3 p, float g = 0) { return Grow.Fit(CityFit(p, g), Mathf.Max(.02f, .45f - g)); }
         public static Vector3 CityFit(Vector3 p, float g = 0)
         {
             Vector3 b = p; float d = 1e9f; if (RingIn(p, 0, 0, 30.3f + g, ref b, ref d) || RingIn(p, 0, 42.9f - g, 52.1f + g, ref b, ref d)) return p; for (int k = 0; k < 8; k++) if (WayIn(p, 0, k * Mathf.PI / 4, 29, k == 4 ? 62.3f : 43.5f, (k == 4 ? 6.7f : 3.3f) + g, ref b, ref d)) return p;
@@ -101,7 +103,7 @@ namespace SpireTest
             if (Now == Mode.City && !Cave.On && Inn.Keep(ref p)) return;
             if (Now == Mode.Duel) { Duel.Fit(ref p); return; }
             if (Now == Mode.Spire || Now == Mode.Practice) { float r = new Vector2(p.x, p.z).magnitude; if (r > 14.2f) { p.x *= 14.2f / r; p.z *= 14.2f / r; } p.y = 0; return; }
-            if (Isle.I && Isle.I.Keep(ref p)) return; p.y = 0; for (int k = 0; k < 2; k++) { foreach (var o in blocks) { float dx = p.x - o.x, dz = p.z - o.z, w = o.r + .32f, m = dx * dx + dz * dz; if (m < w * w && m > 1e-5f) { m = Mathf.Sqrt(m); p.x = o.x + dx / m * w; p.z = o.z + dz / m * w; } } p = CityFit(p); }
+            if (Isle.I && Isle.I.Keep(ref p)) return; p.y = 0; for (int k = 0; k < 2; k++) { foreach (var o in blocks) { float dx = p.x - o.x, dz = p.z - o.z, w = o.r + .32f, m = dx * dx + dz * dz; if (m < w * w && m > 1e-5f) { m = Mathf.Sqrt(m); p.x = o.x + dx / m * w; p.z = o.z + dz / m * w; } } p = Walls(p); }
             p.y = Mathf.Abs(p.x) < 7 && p.z > 153.9f ? Mathf.Clamp(Mathf.Floor((p.z - 153.9f) / .4f) + 1, 0, 18) * .2f : 0;
         }
 
@@ -217,7 +219,7 @@ namespace SpireTest
             at = Vector3.Lerp(at, P.pos + Vector3.up * (1.5f + Steed.Lift + Afloat.Lift + P.height * (Dev.Fly > 0 ? 1 : .55f)), (at - P.pos).magnitude > 8 ? 1 : 1 - Mathf.Exp(-14 * dt)); bool aim = In.Aim && !P.peace; float want = aim ? 3.3f : Dist + Steed.Lift * 2 + Afloat.Lift * 3.4f + (Steed.Riding ? Steed.Speed * .10f : 0); var rot = Quaternion.Euler(Pitch * Mathf.Rad2Deg, Yaw * Mathf.Rad2Deg, 0); var side = rot * Vector3.right * (aim ? .75f : .35f); var back = rot * Vector3.back * want; float k = 1;
             if (Game.Now == Mode.City && Isle.I && Isle.Outside(at)) k = Isle.I.Free(at, back);
             else if (Game.Now == Mode.Duel) k = Duel.See(at, back);
-            else if (Game.Now == Mode.City) { if (!Inn.In) for (int i = 1; i <= 12; i++) { var q = at + back * (i / 12f); q.y = 0; if (Isle.I && q.z < -57 && q.z > -100 && Mathf.Abs(q.x) < 5.4f) continue; if ((Game.CityFit(q, .5f) - q).magnitude > .02f) { k = (i - 1) / 12f; break; } } k = Mathf.Min(k, Inn.Free(at, back)); }
+            else if (Game.Now == Mode.City) { if (!Inn.In) for (int i = 1; i <= 12; i++) { var q = at + back * (i / 12f); q.y = 0; if (Isle.I && q.z < -57 && q.z > -100 && Mathf.Abs(q.x) < 5.4f) continue; if ((Game.Walls(q, .5f) - q).magnitude > .02f) { k = (i - 1) / 12f; break; } } k = Mathf.Min(k, Inn.Free(at, back)); }
             // the ten pillars round an arena never stand between the camera and the hero
             else if (Game.Now == Mode.Spire) for (int i = 1; i <= 16 && k == 1; i++) { var q = at + side * Mathf.Min(1, i / 4f) + back * (i / 16f); float r = Mathf.Sqrt(q.x * q.x + q.z * q.z); if (r < 15.8f || r > 20.6f) continue; float g = Mathf.DeltaAngle(Mathf.Round((Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg - 18) / 36) * 36 + 18, Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg); if (Mathf.Abs(g) * Mathf.Deg2Rad * r < 1.55f) k = (i - 1) / 16f; }
             near = k < near ? Mathf.Lerp(near, k, 1 - Mathf.Exp(-22 * dt)) : Mathf.Lerp(near, k, 1 - Mathf.Exp(-4 * dt)); var e = at + side + back * Mathf.Max(.18f, near); e.y = Mathf.Max(e.y, (Isle.I && Isle.Outside(e) ? Isle.I.Floor(e.x, e.z) : P.pos.y) + .25f); if (Isle.I && Afloat.Over(e.x, e.z)) e.y = Mathf.Max(e.y, Afloat.Level(e.x, e.z) + .35f); float s = Fight.trauma * Fight.trauma * .22f * SpireTest.Set.Shake / 100; var shake = new Vector3(Mathf.PerlinNoise(Time.unscaledTime * 25, 0) - .5f, Mathf.PerlinNoise(0, Time.unscaledTime * 25) - .5f, 0) * s;

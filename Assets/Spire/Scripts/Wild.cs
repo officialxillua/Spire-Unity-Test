@@ -38,17 +38,18 @@ namespace SpireTest
                     var c = d.f != null ? d.f.pos : d.c; float x = c.x - P.pos.x, z = c.z - P.pos.z, D = x * x + z * z; if (d.f == null) { if (D < fd && Time.time > d.back) { fd = D; first = d; } } else if (d.f.gone) { d.f = null; if (d.extra) d.back = 1e9f; }
                     else if (D > 98 * 98 && d.f.Alive) { d.f.Remove(); Fight.Foes.Remove(d.f); if (Fight.Lock == d.f) Fight.Lock = null; d.f = null; }
                 }
-                if (first != null && !Quiet) Wake(first);
+                if (first != null && !Quiet) { Vector3 to = Vector3.zero; if (Cave.On || first.extra || QuestCamps.Place(first.c, Spot_(first), P.pos, Cam.Yaw, out to)) Wake(first, !Cave.On && !first.extra ? to : (Vector3?)null); else first.back = Time.time + 1.5f; /* nowhere to come from without standing before his nose: a little later */ }
             }
             Gather(dt); Babies(); Rescue.Tick(dt); Stalls(dt); Angler.Tick(dt);
         }
-        public static void Wake(Den d) { var p = d.c + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * d.k.rm * .5f; if (Mathf.Abs(d.c.y - Y(p.x, p.z)) > 2) p = d.c; Game.I.Keep(ref p); d.f = d.k.m == "ogre" ? new Ogre(d, p) : d.k.Gob ? (Foe)new Gob(d, p) : new Animal(d, p); Fight.Foes.Add(d.f); }
+        static Vector3 Spot_(Den d) { var p = d.c + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * d.k.rm * .5f; if (Mathf.Abs(d.c.y - Y(p.x, p.z)) > 2) p = d.c; return p; }
+        public static void Wake(Den d, Vector3? at = null) { var p = at ?? Spot_(d); Game.I.Keep(ref p); d.f = d.k.m == "ogre" ? new Ogre(d, p) : d.k.Gob ? (Foe)new Gob(d, p) : new Animal(d, p); Fight.Foes.Add(d.f); }
         static void Leave() { On = false; Here = null; foreach (var d in Dens) if (d.f != null) { d.f.Remove(); d.f = null; } Fight.Foes.Clear(); Fight.Orbs.Clear(); Fight.Lock = null; if (Game.Now == Mode.City) { Fight.Active = false; if (P != null) { P.drawn = false; P.peace = true; } } foreach (var n in Nodes) if (n.g) n.g.SetActive(false); Rescue.Hide(); Angler.Stop(); if (wen != null) { wen.Destroy(); wen = null; } }
         /// what a dead one leaves behind
         public static void Pay(Den d, Foe f)
         {
             var k = d.k; d.back = d.extra ? 1e9f : Time.time + k.res * UnityEngine.Random.Range(.85f, 1.2f); int gap = P.level - k.lv; float w = gap <= -1 ? Mathf.Min(1.25f, 1 - .08f * gap) : new[] { 1, 1, 1, 1, .7f, .45f, .25f, .12f }[Mathf.Min(7, gap)]; P.GainXp(Mathf.Max(1, Mathf.RoundToInt(k.xp * .5f * w))); if (!Menus.On || In.Robot && !Loud) return;
-            int m = UnityEngine.Random.Range(k.m0, k.m1 + 1); if (m > 0) Bag.Marks(m); foreach (var l in k.ld) { var q = l.Split(' '); if (UnityEngine.Random.value < float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)) Bag.Put(q[0], UnityEngine.Random.Range(1, int.Parse(q[2]) + 1), true); } Quests.Do("kill", k.n);
+            if (Quests.Soft(k.n) > 0) { Pops.Say(f.pos + Vector3.up * (k.h + .5f), "It has had enough", Pops.Good); Quests.Do("kill", k.n); return; } int m = UnityEngine.Random.Range(k.m0, k.m1 + 1); if (m > 0) Bag.Marks(m); foreach (var l in k.ld) { var q = l.Split(' '); if (UnityEngine.Random.value < float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)) Bag.Put(q[0], UnityEngine.Random.Range(1, int.Parse(q[2]) + 1), true); } Quests.Do("kill", k.n);
         }
         public static bool Loud, Quiet;
         /// the hero fell out here: he wakes where the road begins
@@ -130,7 +131,7 @@ namespace SpireTest
     {
         readonly WildK k; readonly Den den; readonly Quad q; readonly Hen hen; readonly Stiff body; bool under; string mode = "home"; Vector3 goal; float wait, speed, tired, cry, poise, jumpH, dead, leash; WildAt now; int hit; bool warnedA, seen; public int trust; public float eats; public WildK K { get { return k; } }
         static KindD Of(WildK k) { return new KindD { s = Mathf.Max(.3f, k.h / 2), r = k.r }; } public override bool Hunting { get { return mode == "hunt"; } } public bool Calm { get { return mode == "home" && Alive; } }
-        public Animal(Den d, Vector3 at) { den = d; k = d.k; type = "beast"; this.d = Of(k); pos = at; a = UnityEngine.Random.value * 6.28f; r = k.r; hp = max = k.hp; st = "move"; poise = k.po; wait = UnityEngine.Random.Range(1f, 6f); if (k.m == "q7") hen = new Hen(); else if (k.m[0] == 'c') body = new Stiff(k); else { q = new Quad(k.m == "q2" ? "q1" : k.m); if (k.m == "q2") q.size *= 1.42f; if (!string.IsNullOrEmpty(k.id)) Coat(); q.Set("graze"); } goal = pos; }
+        public Animal(Den d, Vector3 at) { den = d; k = d.k; type = "beast"; this.d = Of(k); pos = at; a = UnityEngine.Random.value * 6.28f; r = k.r; hp = max = k.hp; st = "move"; poise = k.po; wait = UnityEngine.Random.Range(1f, 6f); if (k.m == "q7") hen = new Hen(); else if (k.m[0] == 'c') body = new Stiff(k); else { q = new Quad(k.m == "q2" ? "q1" : k.m); if (k.m == "q2") q.size *= 1.42f; if (!string.IsNullOrEmpty(k.id)) Coat(); q.Set("graze"); } goal = pos; if ((at - d.c).magnitude > k.rm + 3) { mode = "back"; a = Yaw(d.c - at); } /* walks in from the edge */ }
         // the furred ones of the caves: a known body in another coat and size
         void Coat() { switch (k.id) { case "K_BDG": q.size *= .52f; q.Dye(new Color(.62f, .62f, .66f), .9f, true); break; case "K_GLX": q.size *= 1.17f; q.Dye(new Color(.62f, .80f, 1), .62f); break; case "K_PBR": q.size *= 1.09f; q.Dye(new Color(.46f, .62f, .30f), .6f); break; case "K_WFX": q.Dye(new Color(.42f, .74f, .34f), .6f); break; } }
         /// words that stand where a blow does nothing; under the ground, or in its shell; the wind gone out of it
@@ -148,13 +149,15 @@ namespace SpireTest
         public void Anger() { if (mode == "hunt" || !Alive) return; mode = "hunt"; cool = UnityEngine.Random.Range(.2f, .9f); leash = 0; Cry(); }
         void Scare() { if (mode == "flee") return; mode = "flee"; tired = 9; Fx.Dust(pos, 5, 2, .5f); }
         void Cry() { if (Fight.T < cry) return; cry = Fight.T + 7; if (k.h > 1.3f && k.at.Length > 0) Sfx.Play("roar", .55f, k.h > 2 ? .85f : 1.25f, pos); }
-        void Die() { st = "die"; t = 0; hp = 0; now = null; jumpH = 0; mode = "dead"; if (Fight.Lock == this) Fight.Lock = null; Fight.Stop(.05f); if (q != null) q.Set("die"); Wild.Pay(den, this); }
+        // beaten for a chapter in which it lives on: 1 gets up and trots off, 2 lies down and sleeps for a while
+        int soft; void Off_(float A, float dt) { if (dead > 9) { Remove(); return; } Turn(A + Mathf.PI, 2.5f, dt); speed = Mathf.Lerp(speed, dead < 1 ? 0 : k.v * .6f, 1 - Mathf.Exp(-3 * dt)); pos += new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * speed * dt; Game.I.Keep(ref pos); q.pitch = Mathf.Lerp(q.pitch, Wild.Tilt(pos, a).eulerAngles.x, 1 - Mathf.Exp(-14 * dt)); if (Mathf.Abs(q.pitch) > 180) q.pitch = 0; q.nod = Mathf.Lerp(q.nod, .35f, 1 - Mathf.Exp(-4 * dt)); q.Flash(0, Color.white); q.Tick(pos, a, speed, dt); }
+        void Die() { soft = q == null ? 0 : Quests.Soft(k.n); st = "die"; t = 0; hp = 0; now = null; jumpH = 0; mode = "dead"; if (Fight.Lock == this) Fight.Lock = null; Fight.Stop(.05f); if (q != null && soft != 1) q.Set("die"); Wild.Pay(den, this); }
         void Turn(float A, float s, float dt) { a += Mathf.Clamp(Mathf.DeltaAngle(a * Mathf.Rad2Deg, A * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-s * dt)), -7 * dt, 7 * dt); }
         static float Yaw(Vector3 d) { return Mathf.Atan2(d.x, d.z); }
         public override void Tick(float dt)
         {
             var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Hurt(burnD * .5f, a + Mathf.PI, 0, 0, false); } } var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, pitch = 0, nod = 0; if (k.po > 0 && st != "stun") poise = Mathf.Min(k.po, poise + k.po * .04f * dt); bool blind = P.down || Steed.Riding && D > 6;
-            if (st == "die") { dead += dt; if (dead > 5.2f) { Remove(); return; } }
+            if (st == "die") { dead += dt; if (soft == 1) { Off_(A, dt); return; } if (soft == 2 && Mathf.Repeat(dead, 3.2f) < dt) Fx.Bits(Nose(), 3, new Color(.9f, .95f, 1), .3f, -.3f, 1.4f, .05f); if (dead > (soft == 2 ? 80 : 5.2f)) { Remove(); return; } }
             else if (st == "stun" || st == "hurt") { nod = st == "stun" ? .35f : -.25f * Mathf.Clamp01(1 - t / dur); if (t > dur) { st = "move"; t = 0; if (mode == "home") mode = "hunt"; } if (st == "stun" && UnityEngine.Random.value < dt * 10) Fx.Burst(pos + Vector3.up * k.h, 1, Fx.Gold, 1.5f, 1); }
             else if (now != null)
             {
@@ -173,7 +176,7 @@ namespace SpireTest
             else if (under) { v = 0; Turn(A, 2, dt); } else Think(P, to, D, A, blind, dt, ref v);
             speed = Mathf.Lerp(speed, v * slow, 1 - Mathf.Exp(-5 * dt)); if (st == "move" && speed > .05f) pos += new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * speed * dt; pos += new Vector3(vel.x, 0, vel.z) * dt; vel *= Mathf.Exp(-6 * dt);
             foreach (var o in Fight.Foes) if (o != this && o.Alive) { var g = pos - o.pos; g.y = 0; float m = g.magnitude, w = r + o.r + .15f; if (m < w && m > .01f) pos += g / m * (w - m) * .3f; } var keep = pos; Game.I.Keep(ref keep); if (mode == "flee" && (keep - pos).sqrMagnitude > .0004f) a += dt * 2.4f; pos = new Vector3(keep.x, Mathf.Lerp(pos.y, keep.y, 1 - Mathf.Exp(-12 * dt)), keep.z);
-            var draw = pos + Vector3.up * (jumpH - Mathf.Max(0, dead - 3.6f) * k.h * .5f) + (flash > 0 ? UnityEngine.Random.insideUnitSphere * .03f : Vector3.zero); if (hen != null) { hen.Tick(draw, a, speed, mode == "flee", st == "die" ? Mathf.Clamp01(dead * 3) : 0, eats > 0 || wait > 0, dt); return; } if (body != null) { body.Flash(flash > 0 ? .6f : 0, Color.white); body.Tick(draw, a, st == "die" ? 0 : speed, dt, st, now, t); return; } q.pitch = Mathf.Lerp(q.pitch, pitch + Wild.Tilt(pos, a).eulerAngles.x, 1 - Mathf.Exp(-14 * dt)); if (Mathf.Abs(q.pitch) > 180) q.pitch = 0; q.nod = Mathf.Lerp(q.nod, nod, 1 - Mathf.Exp(-16 * dt)); q.Flash(flash > 0 ? .6f : 0, Color.white); q.Tick(draw, a, st == "die" ? 0 : speed, dt);
+            var draw = pos + Vector3.up * (jumpH - Mathf.Max(0, dead - (soft == 2 ? 78.4f : 3.6f)) * k.h * .5f) + (flash > 0 ? UnityEngine.Random.insideUnitSphere * .03f : Vector3.zero); if (hen != null) { hen.Tick(draw, a, speed, mode == "flee", st == "die" ? Mathf.Clamp01(dead * 3) : 0, eats > 0 || wait > 0, dt); return; } if (body != null) { body.Flash(flash > 0 ? .6f : 0, Color.white); body.Tick(draw, a, st == "die" ? 0 : speed, dt, st, now, t); return; } q.pitch = Mathf.Lerp(q.pitch, pitch + Wild.Tilt(pos, a).eulerAngles.x, 1 - Mathf.Exp(-14 * dt)); if (Mathf.Abs(q.pitch) > 180) q.pitch = 0; q.nod = Mathf.Lerp(q.nod, nod, 1 - Mathf.Exp(-16 * dt)); q.Flash(flash > 0 ? .6f : 0, Color.white); q.Tick(draw, a, st == "die" ? 0 : speed, dt);
         }
         Vector3 Nose() { return pos + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * (r + .3f * k.h) + Vector3.up * k.h * .75f; }
         void Think(Hero P, Vector3 to, float D, float A, bool blind, float dt, ref float v)
@@ -208,7 +211,7 @@ namespace SpireTest
     {
         readonly WildK k; readonly Den den; bool angry; Vector3 goal; float wait, leash; float[] me; public override bool Hunting { get { return angry && Alive; } } static readonly Dictionary<string, KindD> shapes = new Dictionary<string, KindD>();
         static KindD Shape(WildK k) { KindD d; if (shapes.TryGetValue(k.n, out d) && d != null) return d; d = JsonUtility.FromJson<KindD>(JsonUtility.ToJson(DB.Kinds[k.m == "g4" ? "caster" : k.m == "g2" ? "skirm" : "grunt"])); d.s = k.h / 1.78f; d.r = k.r; d.sp = k.v * .78f; if (k.m == "g2") d.twin = 0; return shapes[k.n] = d; }
-        public Gob(Den d, Vector3 at) : base(d.k.m == "g4" ? "caster" : d.k.m == "g2" ? "skirm" : "grunt", Shape(d.k), at, Skin(d.k)) { den = d; k = d.k; hp = max = k.hp; name = k.n; power = 1; a = UnityEngine.Random.value * 6.28f; goal = pos; wait = UnityEngine.Random.Range(1f, 5f); st = "move"; paid = () => Wild.Pay(den, this); if (k.coat != null && rig.beast != null && !Own(k)) rig.Coat(Looks.Hex(k.coat), .55f); }
+        public Gob(Den d, Vector3 at) : base(d.k.m == "g4" ? "caster" : d.k.m == "g2" ? "skirm" : "grunt", Shape(d.k), at, Skin(d.k)) { den = d; k = d.k; hp = max = k.hp; name = k.n; power = 1; a = UnityEngine.Random.value * 6.28f; goal = pos; wait = UnityEngine.Random.Range(1f, 5f); st = "move"; if ((at - d.c).magnitude > k.rm + 3) { goal = d.c; wait = 0; a = Mathf.Atan2(d.c.x - at.x, d.c.z - at.z); } paid = () => Wild.Pay(den, this); if (k.coat != null && rig.beast != null && !Own(k)) rig.Coat(Looks.Hex(k.coat), .55f); }
         // those of the great tower have bodies of their own
         static readonly string[] Named = { "Goblin runt", "tw_runt", "Tunnel digger", "tw_digger", "Goblin knifer", "tw_knifer", "Goblin firepot", "tw_firepot", "Goblin hexer", "tw_hexer", "Goblin doorward", "tw_doorward", "Chained brute", "tw_brute" };
         static bool Own(WildK k) { return Array.IndexOf(Named, k.n) >= 0; } static string Skin(WildK k) { int i = Array.IndexOf(Named, k.n); return i >= 0 ? Named[i + 1] : k.m == "g3" ? "bruiser" : "goblin"; }
@@ -257,7 +260,7 @@ namespace SpireTest
     public static class Giver
     {
         class One { public GiverD d; public Vector3 p; public float yaw; public Person who; } static readonly List<One> all = new List<One>(); static float wait; static readonly HashSet<string> women = new HashSet<string> { "Mirrorkeeper Ilse", "Huntmaster Dagny", "Herbwife Oda", "Smith Halda", "Stablehand Juno", "Old Caro", "Keeper Tansy", "Reeve Sunniva", "Lampkeeper Ysra" }; static readonly Dictionary<string, string> trades = new Dictionary<string, string> { { "Smith Halda", "smith" }, { "Cook Bertil", "bakery" }, { "Tanner Roke", "tanner" }, { "Herbwife Oda", "alchemist" }, { "Stablehand Juno", "mounts" }, { "Smoker Torvald", "bakery" } };
-        static Person Make(GiverD d, Vector3 p, float yaw) { return new Person(d.n, women.Contains(d.n), trades.ContainsKey(d.n) ? trades[d.n] : null, p, yaw); }
+        static Person Make(GiverD d, Vector3 p, float yaw) { return new Person(d.n, women.Contains(d.n) || d.fem > 0, trades.ContainsKey(d.n) ? trades[d.n] : null, p, yaw); }
         /// the same person once more, far below the world, to be photographed (Faces)
         public static Person Likeness(GiverD d) { return Make(d, new Vector3(0, -900, 0), 0); }
         public static void Reset() { all.Clear(); wait = 1; }
@@ -297,7 +300,7 @@ namespace SpireTest
             if (key != id) { var had = who; var from = at; if (had != null && id.Substring(0, id.Length - 1) == key.Substring(0, key.Length - 1)) who = null; else had = null; Hide(); who = had; key = id; at = new Vector3(g.x, 0, g.z); at.y = Wild.Y(at.x, at.z); if (g.e == "free") Game.I.Keep(ref at); }
             if (g.e == "lead")
             {
-                if (who == null) { var p = P.pos - P.Fwd * 2; Game.I.Keep(ref p); who = new Person(W.n, W.fem, null, p, P.a); } who.Follow(P.pos, dt); who.Tick(dt); if (new Vector2(g.x - who.p.x, g.z - who.p.z).magnitude < 13 && (P.pos - who.p).magnitude < 14) { Menus.Say(W.n[0] == 't' ? "She is safe" : W.n + " is safe"); Speak(who.p, W.end, 5); Quests.Do("lead", n); } return;
+                if (who == null) { var p = P.pos - P.Fwd * 2; Game.I.Keep(ref p); who = new Person(W.n, W.fem, null, p, P.a); } who.Follow(P.pos, dt); who.Tick(dt); if (new Vector2(g.x - who.p.x, g.z - who.p.z).magnitude < 13 && (P.pos - who.p).magnitude < 14) { Menus.Say(W.n[0] == 't' ? "She is safe" : W.n + " is safe"); Speak(who.p, string.IsNullOrEmpty(g.say) ? W.end : g.say, 5); Quests.Do("lead", n); } return;
             }
             float D = new Vector2(at.x - P.pos.x, at.z - P.pos.z).magnitude; if (D > 84) { if (who != null || beast != null) Hide(); return; }
             if (guards.Count == 0 && W.by.Length > 0) { int o = 0; foreach (var b in W.by) { var q = at + Quaternion.Euler(0, 40 + o++ * 125, 0) * Vector3.forward * 4.6f; Game.I.Keep(ref q); var k = Wild.Kind(b); if (k == null) continue; var d = new Den { k = k, c = q, extra = true }; guards.Add(d); Wild.Dens.Add(d); Wild.Wake(d); } }

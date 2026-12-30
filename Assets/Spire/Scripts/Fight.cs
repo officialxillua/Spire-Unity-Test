@@ -36,7 +36,7 @@ namespace SpireTest
         static bool practice;
         public static void StartWave(int n)
         {
-            if (n > 1 && Menus.On && !SpireTest.In.Robot) Quests.Do("wave"); foreach (var f in Foes) f.Remove(); Foes.Clear(); Orbs.Clear(); Hazard.All.Clear(); Wave = n; var L = DB.Wave(Floor, n); var F = DB.Floors[Floor - 1];
+            if (n > 1 && Menus.On && !SpireTest.In.Robot && !Foes.Exists(f => f.Alive)) Quests.Do("wave"); /* whoever tries a wave again after a fall has not cleared one */ foreach (var f in Foes) f.Remove(); Foes.Clear(); Orbs.Clear(); Hazard.All.Clear(); Wave = n; var L = DB.Wave(Floor, n); var F = DB.Floors[Floor - 1];
             for (int i = 0; i < L.Length; i++) { float a = (i - (L.Length - 1) / 2f) * .5f; bool boss = L[i] == "boss"; Foes.Add(new Foe(L[i], new Vector3(Mathf.Sin(a) * 7, 0, boss ? 7 : Mathf.Min(12, Mathf.Cos(a) * 7 + (L[i] == "caster" ? 4 : 0))), Floor)); }
             Hud.Note(n == 1 ? "Level " + Floor + ": " + F.n : n == 4 ? F.boss : n == 2 ? "Wave two" : "Wave three", 2.4f); if (n == 4) Later(2.4f, () => Hud.Note(F.tip, 4.5f));
         }

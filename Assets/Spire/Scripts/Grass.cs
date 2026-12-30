@@ -25,7 +25,7 @@ namespace SpireTest
                 var q = squares[i] = new Square { first = BitConverter.ToInt32(d, o), count = BitConverter.ToInt32(d, o + 4), block = new MaterialPropertyBlock() }; Func<int, float> f = k => BitConverter.ToSingle(d, o + 8 + k * 4);
                 q.box.SetMinMax(new Vector3(f(0) - .4f, f(1) - .1f, f(2) - .4f), new Vector3(f(3) + .4f, f(4) + .9f, f(5) + .4f)); q.block.SetBuffer("_Tufts", tufts); q.block.SetInt("_First", q.first); q.block.SetInt("_Count", q.count);
             }
-            var raw = new uint[all * 4]; Buffer.BlockCopy(d, o, raw, 0, all * 16); tufts.SetData(raw); near = Tuft(12, 2, 3); mid = Tuft(7, 1, 5); far = Tuft(4, 1, 8);
+            var raw = new uint[all * 4]; Buffer.BlockCopy(d, o, raw, 0, all * 16); /* none where a house has grown into the lawn */ if (Grow.Any) { uint deep = BitConverter.ToUInt32(BitConverter.GetBytes(-60f), 0); for (int i = 0; i < all; i++) if (Grow.On(BitConverter.ToSingle(d, o + i * 16), BitConverter.ToSingle(d, o + i * 16 + 8), .34f)) raw[i * 4 + 1] = deep; } tufts.SetData(raw); near = Tuft(12, 2, 3); mid = Tuft(7, 1, 5); far = Tuft(4, 1, 8);
         }
         void OnDisable() { tufts?.Dispose(); tufts = null; squares = null; foreach (var u in new UnityEngine.Object[] { mat, near, mid, far }) if (u) Destroy(u); }
 

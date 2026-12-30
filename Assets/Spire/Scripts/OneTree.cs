@@ -12,7 +12,14 @@ namespace SpireTest
     public static class OneTree
     {
         // ---- trees.json ----
-        [Serializable] public class RulesD { public int first = 3, opens = 15, ranks = 3; public int[] rows; public float hit = .1f, last = .15f, wait = .1f, half = .5f, slowMost = .5f, damageMost = 1.5f, harmLeast = .5f, waitLeast = .6f; }
+        [Serializable] public class RulesD { public int first = 3, opens = 15, ranks = 3; public int[] rows; public float hit = .1f, last = .15f, wait = .1f, half = .5f, slowMost = .5f, damageMost = 1.5f, harmLeast = .5f, waitLeast = .6f; public StatD[] stats = new StatD[0]; }
+        /// a buff that only helps a stat: always on, needs no key. each: what one rank gives. In the tree it is a place called "+health.0": the stat, and the way it stands in
+        [Serializable] public class StatD { public string k, n, mana, t, say, mana_say, pic, color; public float each; }
+        public static StatD Stat(string move) { if (!IsStat(move)) return null; int d = move.IndexOf('.'); string k = move.Substring(1, (d < 0 ? move.Length : d) - 1); return Rules.stats == null ? null : Array.Find(Rules.stats, s => s.k == k); }
+        public static bool IsStat(string move) { return !string.IsNullOrEmpty(move) && move[0] == '+'; }
+        static readonly Dictionary<string, SkillD> statSkills = new Dictionary<string, SkillD>();
+        /// for the rules a stat buff is an ability without upgrades, price or hits
+        public static SkillD StatSkill(string move) { SkillD s; if (statSkills.TryGetValue(move, out s)) return s; var d = Stat(move); return statSkills[move] = d == null ? null : new SkillD { name = d.n, move = move, desc = d.t, hits = new HitD[0], mods = new ModD[0] }; }
         /// after: the ability above that has to be learned first. rank: what its ranks give (hit, last or wait). idle: upgrades that do nothing in this version of the game yet, 0 to 2
         [Serializable] public class NodeD { public string move, after, rank = "hit"; public int row, place; public int[] idle; }
         [Serializable] public class ColumnD { public int way; public NodeD[] skills; }
@@ -22,7 +29,7 @@ namespace SpireTest
         static FileD file; static FileD File_ { get { if (file == null) { var t = Resources.Load<TextAsset>("SpireData/trees"); file = t ? JsonUtility.FromJson<FileD>(t.text) : null; if (file == null) file = new FileD(); if (file.rules == null) file.rules = new RulesD(); if (file.rules.rows == null) file.rules.rows = new[] { 0 }; if (file.trees == null) file.trees = new TreeD[0]; } return file; } }
         public static RulesD Rules { get { return File_.rules; } }
         public static TreeD Of(string cls) { return Array.Find(File_.trees, t => t.cls == cls); }
-        public static void Forget() { file = null; On = false; Dev = null; }
+        public static void Forget() { file = null; On = false; Dev = null; Mine = null; statSkills.Clear(); }
 
         // ---- the quest that opens the second and the third column ----
         /// ONE place for it: the level is "opens" in trees.json, and whether it is done is asked here and nowhere else.
@@ -43,7 +50,9 @@ namespace SpireTest
             /// for each ability: its rank, then the ranks of its three upgrades
             public readonly Dictionary<string, int[]> picks = new Dictionary<string, int[]>(); public readonly string[] keys = new string[10];
             /// skill: the ability as the game has it, or null where it is not made yet
-            public Build(string cls, Func<string, SkillD> skill) { tree = Of(cls) ?? new TreeD { cls = cls, columns = new ColumnD[0] }; this.skill = skill; for (int i = 0; i < 10; i++) keys[i] = ""; }
+            public Build(string cls, Func<string, SkillD> skill) { tree = Of(cls) ?? new TreeD { cls = cls, columns = new ColumnD[0] }; this.skill = m => IsStat(m) ? StatSkill(m) : skill(m); for (int i = 0; i < 10; i++) keys[i] = ""; }
+            /// what the stat buffs of this hero give together: .06 is 6%
+            public float Gives(string stat) { float g = 0; foreach (var q in picks) if (IsStat(q.Key)) { var d = Stat(q.Key); if (d != null && d.k == stat) g += d.each * q.Value[0]; } return g; }
 
             public NodeD Node(string move, out int col) { for (col = 0; col < tree.columns.Length; col++) foreach (var n in tree.columns[col].skills) if (n.move == move) return n; col = -1; return null; }
             public bool Made(string move) { return skill(move) != null; }
@@ -71,7 +80,7 @@ namespace SpireTest
             }
             public bool Add(string move, int part = 0)
             {
-                if (Why(move, part) != null) return false; int[] p; if (!picks.TryGetValue(move, out p)) picks[move] = p = new int[4]; p[part]++; if (part == 0 && p[0] == 1 && Array.IndexOf(keys, move) < 0) { int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = move; } return true;
+                if (Why(move, part) != null) return false; int[] p; if (!picks.TryGetValue(move, out p)) picks[move] = p = new int[4]; p[part]++; if (part == 0 && p[0] == 1 && !IsStat(move) && Array.IndexOf(keys, move) < 0) { int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = move; } return true;
             }
             /// null: a rank can be given back. The last rank of an ability takes its upgrades with it
             public string WhyKeep(string move, int part = 0) { if (Rank(move, part) < 1) return "Nothing to take back"; var old = Copy(picks); Drop(move, part); string bad = Wrong(); picks.Clear(); foreach (var q in old) picks[q.Key] = q.Value; return bad; }
@@ -99,7 +108,7 @@ namespace SpireTest
                 }
                 for (int i = 0; i < 10; i++) if (keys[i] != "" && Rank(keys[i]) < 1) keys[i] = ""; return cut;
             }
-            public void Put(int key, string move) { if (Rank(move) < 1) return; int was = Array.IndexOf(keys, move); if (was >= 0) keys[was] = keys[key]; keys[key] = move; }
+            public void Put(int key, string move) { if (Rank(move) < 1 || IsStat(move)) return; int was = Array.IndexOf(keys, move); if (was >= 0) keys[was] = keys[key]; keys[key] = move; }
 
             // one line of text, for the dev file: "xk0:3202 xT5:1000|xk0,xT5,,"
             public string Say() { var a = new List<string>(); foreach (var q in picks) a.Add(q.Key + ":" + q.Value[0] + q.Value[1] + q.Value[2] + q.Value[3]); return string.Join(" ", a.ToArray()) + "|" + string.Join(",", keys); }
@@ -109,7 +118,7 @@ namespace SpireTest
                 if (h.Length > 1) { var k = h[1].Split(','); for (int i = 0; i < 10 && i < k.Length; i++) if (Array.IndexOf(keys, k[i]) < 0) keys[i] = k[i]; } Trim();
             }
             /// the ability as this hero has it. duel: only first ranks count
-            public SkillD Ranked(string move, bool duel) { int c; var n = Node(move, out c); int[] p; return n == null || skill(move) == null || !picks.TryGetValue(move, out p) ? null : Make(skill(move), n, p, duel); }
+            public SkillD Ranked(string move, bool duel) { int c; var n = Node(move, out c); int[] p; return n == null || skill(move) == null || !picks.TryGetValue(move, out p) ? null : Make(skill(move), n, p, duel, duel ? 1 : 1 - Gives("wait"), duel ? 1 : 1 + Gives("last")); }
         }
 
         // ---- ranks into numbers ----
@@ -124,10 +133,10 @@ namespace SpireTest
         }
         static float Least(float v, float f, float least) { return Mathf.Max(Mathf.Min(v, least), More(v, f)); }
         /// the ability with four parts: its upgrades as strong as their ranks, and the rank of the ability itself
-        public static SkillD Make(SkillD s, NodeD n, int[] p, bool duel)
+        public static SkillD Make(SkillD s, NodeD n, int[] p, bool duel, float wait = 1, float last = 1)
         {
             var r = Rules; int up = duel ? 0 : Mathf.Clamp(p[0], 1, r.ranks) - 1; var a = new ModD[4]; for (int i = 0; i < 3; i++) a[i] = i < s.mods.Length ? Grown(s.mods[i], duel ? Mathf.Min(1, p[i + 1]) : p[i + 1]) : new ModD(); var own = a[3] = new ModD { n = "Rank", t = "" };
-            if (n.rank == "last") own.L = 1 + r.last * up; else if (n.rank == "wait") own.T = 1 - r.wait * up; else own.D = 1 + r.hit * up;
+            if (n.rank == "last") own.L = 1 + r.last * up; else if (n.rank == "wait") own.T = 1 - r.wait * up; else own.D = 1 + r.hit * up; own.T *= wait; own.L *= last;
             // the limits of one ability: together with its upgrades it is ready at most 40% sooner, and slows by no more than half. What it gives back of its damage is not made stronger twice
             float T = 1, sl = 0, H = 0; for (int i = 0; i < 4; i++) { T *= a[i].T; sl += a[i].s; H += a[i].H; } if (T < r.waitLeast) own.T *= r.waitLeast / T; if (sl > r.slowMost) own.s = r.slowMost - sl; if (own.D > 1) own.H = H * (1 / own.D - 1);
             return new SkillD { name = s.name, move = s.move, desc = s.desc, cost = s.cost, cd = s.cd, lv = s.lv, pic = s.pic, hits = s.hits, mods = a };
@@ -142,8 +151,12 @@ namespace SpireTest
         public static bool Walks(Hero h, int way) { return On && h == Fight.P ? h.path == way || Has[way] : h.path == way; }
         /// set by whoever hands the tree to the hero (DevTree.cs)
         public static readonly bool[] Has = new bool[3];
+        /// the hero's tree, for its stat buffs. Set by whoever hands the tree to the hero (DevTree.cs)
+        public static Build Mine;
+        /// Bag.Bonus asks here: a factor, 1 when there is nothing. They do not count in duels, as gear does not
+        public static float Worth(string stat) { if (!On || Mine == null || Duel.On) return 1; switch (stat) { case "damage": case "health": case "energy": case "stamina": case "speed": return 1 + Mine.Gives(stat); case "taken": return 1 - Mine.Gives(stat); } return 1; }
         /// Heal and HealQuiet: an ability of a higher rank heals more
-        public static float Mends() { var x = On ? Fight.cx : null; return x == null || x.s == null || x.s.mods.Length < 4 ? 1 : x.s.mods[3].D; }
+        public static float Mends() { var x = On ? Fight.cx : null; return x == null || x.s == null || x.s.mods.Length < 4 ? 1 : x.s.mods[3].D * (Mine == null || Duel.On ? 1 : 1 + Mine.Gives("heal")); }
         /// Strike: everything on the hero and on his enemy that makes his blows harder, together at most half as much again
         public static float Fair(Hero h, Foe f) { if (!On) return 1; float m = 1; foreach (var b in h.buffs) m *= b.D; if (h.awake > Fight.T) m *= 1.4f; if (f != null && f.markUntil > Fight.T) m *= f.markD; return m > Rules.damageMost ? Rules.damageMost / m : 1; }
         /// TakeHit: everything that takes from a blow, together at most half of it

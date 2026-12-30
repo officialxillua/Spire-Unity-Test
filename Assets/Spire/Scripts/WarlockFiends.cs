@@ -28,7 +28,7 @@ namespace SpireTest
             switch (m)
             {
                 // Party piece
-                case "wl1_0": At(.4f, () => { var x = Fight.cx; if (Main == null) { if (PetOk(wish)) { Back(p, Pets[wish].name + " needs a rest"); return; } int k = PetOk(2) ? 2 : PetOk(1) ? 1 : -1; if (k < 0) { Back(p, "You have no pet"); return; } changeAt = 0; Call(k); if (Main == null) { Back(p, "No pet can come now"); return; } } heel = false; Fx.Shock(p.pos, 1.6f, Fx.Hex, .3f); Trick(p, 1, x); if (p.X) L(1.1f, () => Trick(p, .5f, x)); }); break;
+                case "wl1_0": At(.4f, () => { var x = Fight.cx; if (Main == null) { if (PetOk(wish)) { Back(p, Pets[wish].name + " needs a rest"); return; } int k = PetOk(2) ? 2 : PetOk(1) ? 1 : PetOk(3) ? 3 : PetOk(4) ? 4 : -1; if (k < 0) { Back(p, ClassQuests.PetsOn ? "You have no companion yet" : "You have no pet"); return; } changeAt = 0; Call(k); if (Main == null) { Back(p, "No pet can come now"); return; } } heel = false; Fx.Shock(p.pos, 1.6f, Fx.Hex, .3f); Trick(p, 1, x); if (p.X) L(1.1f, () => Trick(p, .5f, x)); }); break;
                 // Sic them
                 case "wl1_1":
                     At(.26f, () =>

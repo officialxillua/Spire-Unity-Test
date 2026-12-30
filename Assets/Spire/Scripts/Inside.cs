@@ -12,12 +12,17 @@ using UnityEngine.Rendering;
 
 namespace SpireTest
 {
-    [Serializable] public class RoomD { public string n, k; public float[] R, door, st, sb, B, B1, z0, z1, counter, lamps, hearth, F, at, leaf, IR, games; public float U, H, RH, zf; }
+    /// one floor of a house that has as many floors as it shows outside: its height, how high things may stand, the rectangle for furniture (left, right, front, back), where one walks, what stands in the way, the flight that leads up from it
+    /// (foot x, z, way up x, z, length, width, side of the room: 1, -1 or 0, height of a step), what must stay free of furniture, and which walls carry pictures (1 front, 2 right, 4 back, 8 left).
+    /// h: how high a thing may be at a place: planes a + b x + c z, the lowest counts, so that a roof can slope
+    [Serializable] public class LevelD { public string n; public float y, top; public float[] R, z, B, s, f, h, /* walls that go round: from x, z to x, z, the room on the left */ w; public int walls; }
+    [Serializable] public class RoomD { public LevelD[] lv; /* 1: the last part of the file is not drawn, it holds the eye: walls, floors, steps, no rails and beams */ public int eye; /* seats that belong to the house: x, z, height of its floor, which way one looks, how high one sits */ public float[] sit; /* where the whelp sleeps */ public float[] pet; public bool High { get { return lv != null && lv.Length > 0; } } public string n, k; public float[] R, door, st, sb, B, B1, z0, z1, counter, lamps, hearth, F, at, leaf, IR, games; public float U, H, RH, zf; }
     public class Inside : MonoBehaviour
     {
         public static Inside I; public static bool On { get { return I && I.state > 0; } } public static bool Auto { get { return I && I.way.Count > 0; } } public static int Place { get { return I ? I.state > 0 ? I.now : -1 : -1; } }
         // ---- the doors: where they are is known at once, the rooms are not ----
-        class Door { public int i, f; public string n; public Vector3 at, out_; public float w, h; public ShopD shop; } static List<Door> doors;
+        class Door { public int i, f; public string n; public Vector3 at, out_; public float w, h; public ShopD shop; } static List<Door> doors; /// doors inside the walls of the city: the first 32, and 200 to 399, the houses made to the measure of their outside
+        public static bool InCity(int i) { return i < 32 || i >= 200 && i < 400; }
         class Part { public Vector3[] p; public byte[] v; public int[] i; public int n; } class Raw { public RoomD d; public Part[] m; }
         int now = -1, state; Task<Raw> reading; Raw raw; GameObject room; Transform[] leaves; Mesh mesh; Task bake; MeshCollider wall; float open, want, level, camK = 5; readonly List<Vector3> way = new List<Vector3>(); bool goingIn; float autoT; Vector3 eye, look; Renderer[] street; bool streetOff; readonly Vector4[] LP = new Vector4[8], LC = new Vector4[8]; static readonly int DM = Shader.PropertyToID("_SpireDoorM"), DS = Shader.PropertyToID("_SpireDoorS");
         public static readonly List<Spot> Spots = new List<Spot>();
@@ -25,24 +30,24 @@ namespace SpireTest
         public static void Build(Transform city)
         {
             Shader.SetGlobalVector(DS, Vector4.zero); if (I) Destroy(I.gameObject); var t = Resources.Load<TextAsset>("SpireRooms/doors"); if (!t) return; doors = new List<Door>(); MD.Load(); var town = Array.FindAll(MD.F.shops, s => s.town == 0);
-            foreach (var l in t.text.Split('\n')) { var q = l.Trim().Split('|'); if (q.Length < 8) continue; Func<int, float> f = k => float.Parse(q[k], System.Globalization.CultureInfo.InvariantCulture); var d = new Door { i = int.Parse(q[0]), n = q[1], at = new Vector3(f(2), f(3), f(4)), out_ = new Vector3(f(5), 0, f(6)).normalized, w = f(7), h = f(8) }; d.f = q.Length > 9 ? (int)f(9) : d.i; d.shop = d.i < 32 ? Array.Find(town, s => s.n == d.n) : Array.Find(MD.F.shops, s => s.town > 0 && s.town < 3 && s.n == d.n); doors.Add(d); }
+            foreach (var l in t.text.Split('\n')) { var q = l.Trim().Split('|'); if (q.Length < 8) continue; Func<int, float> f = k => float.Parse(q[k], System.Globalization.CultureInfo.InvariantCulture); var d = new Door { i = int.Parse(q[0]), n = q[1], at = new Vector3(f(2), f(3), f(4)), out_ = new Vector3(f(5), 0, f(6)).normalized, w = f(7), h = f(8) }; d.f = q.Length > 9 ? (int)f(9) : d.i; d.shop = InCity(d.i) ? Array.Find(town, s => s.n == d.n) : Array.Find(MD.F.shops, s => s.town > 0 && s.town < 3 && s.n == d.n); doors.Add(d); }
             var g = new GameObject("Inside"); g.transform.SetParent(city.parent, false); I = g.AddComponent<Inside>();
         }
         // outside the walls the ground is not level
-        float Ground(Door d) { if (d.i < 32 || !Isle.I) return 0; var p = d.at + d.out_ * 1.7f; return Isle.I.Floor(p.x, p.z); }
+        float Ground(Door d) { if (InCity(d.i) || !Isle.I) return 0; var p = d.at + d.out_ * 1.7f; return Isle.I.Floor(p.x, p.z); }
         /// where the door of a shop is, for the map
         public static bool DoorOf(string shop, out Vector2 at) { at = Vector2.zero; var d = doors != null ? doors.Find(q => q.n == shop) : null; if (d == null) return false; at = new Vector2(d.at.x, d.at.z); return true; }
         /// the nearest door out in the land, if one stands before it
-        public static void NearDoor(Vector3 p, ref float best, ref int i, ref string n, ref Vector3 at) { if (doors == null || !I) return; foreach (var d in doors) { if (d.i < 32) continue; var v = p - d.at; if (Mathf.Abs(v.x) > 5 || Mathf.Abs(v.z) > 5) continue; v = p - d.at - d.out_ * 1.2f; v.y = 0; float m = v.magnitude; if (m < best) { best = m; i = d.i; n = d.n; at = d.at + d.out_ * 1.2f; } } }
+        public static void NearDoor(Vector3 p, ref float best, ref int i, ref string n, ref Vector3 at) { if (doors == null || !I) return; foreach (var d in doors) { if (InCity(d.i)) continue; var v = p - d.at; if (Mathf.Abs(v.x) > 5 || Mathf.Abs(v.z) > 5) continue; v = p - d.at - d.out_ * 1.2f; v.y = 0; float m = v.magnitude; if (m < best) { best = m; i = d.i; n = d.n; at = d.at + d.out_ * 1.2f; } } }
         static byte[] pack; static byte[] Leaf(int i) { if (pack == null) { var t = Resources.Load<TextAsset>("SpireRooms/leaves"); pack = t ? t.bytes : new byte[4]; } int n = BitConverter.ToInt32(pack, 0); for (int k = 0; k < n; k++) if (BitConverter.ToInt32(pack, 4 + k * 12) == i) { var b = new byte[BitConverter.ToInt32(pack, 12 + k * 12)]; Buffer.BlockCopy(pack, BitConverter.ToInt32(pack, 8 + k * 12), b, 0, b.Length); return b; } return null; }
         /// for every door of the city: the spot before it, in place of the counter that stood in the street
-        public static bool Spot(string shop, List<Spot> L) { if (doors == null) return false; var d = doors.Find(q => q.n == shop); if (d == null) return false; L.Add(new Spot { p = new Vector3(d.at.x, 0, d.at.z) + d.out_ * 1.2f, r = 1.7f, say = "Enter " + d.n, go = () => I.Enter(d) }); return true; }
+        public static bool Spot(string shop, List<Spot> L) { if (doors == null) return false; var d = doors.Find(q => q.n == shop); if (d == null) return false; L.Add(new Spot { p = new Vector3(d.at.x, 0, d.at.z) + d.out_ * 1.2f, r = 1.7f, quiet = true, say = "Enter " + d.n, go = () => I.Enter(d) }); return true; }
         public static IEnumerable<KeyValuePair<Vector3, Vector3>> Doors { get { if (doors != null) foreach (var d in doors) yield return new KeyValuePair<Vector3, Vector3>(new Vector3(d.at.x, 0, d.at.z), d.out_); } }
         public static Vector3 WayOut(string shop) { var d = doors == null ? null : doors.Find(q => q.n == shop); return d == null ? Vector3.forward : d.out_; }
         public static Vector3? DoorOf(string shop) { var d = doors == null ? null : doors.Find(q => q.n == shop); return d == null ? (Vector3?)null : d.at + d.out_ * 2; }
 
         // ---- reading, beside the game ----
-        void Read(Door d) { Drop(); now = d.i; var t = Resources.Load<TextAsset>("SpireRooms/r" + d.f); if (!t) { now = -1; return; } var b = t.bytes; Resources.UnloadAsset(t); var l = d.i < 32 ? null : Leaf(d.i); reading = Task.Run(() => { var r = Unpack(b); if (l == null) return r; /* one room serves many houses; each has its own leaf */ var q = Unpack(l); var m = new Part[q.m.Length + 1]; m[0] = r.m[0]; for (int k = 0; k < q.m.Length; k++) m[k + 1] = q.m[k]; r.m = m; r.d.leaf = q.d.leaf; r.d.zf = q.d.zf; return r; }); }
+        void Read(Door d) { Drop(); now = d.i; var t = Resources.Load<TextAsset>("SpireRooms/r" + d.f); if (!t) { now = -1; return; } var b = t.bytes; Resources.UnloadAsset(t); var l = InCity(d.i) ? null : Leaf(d.i); reading = Task.Run(() => { var r = Unpack(b); if (l == null) return r; /* one room serves many houses; each has its own leaf */ var q = Unpack(l); var m = new Part[q.m.Length + 1]; m[0] = r.m[0]; for (int k = 0; k < q.m.Length; k++) m[k + 1] = q.m[k]; r.m = m; r.d.leaf = q.d.leaf; r.d.zf = q.d.zf; return r; }); }
         static Raw Unpack(byte[] z)
         {
             byte[] b; using (var o = new MemoryStream(z.Length * 3)) { using (var g = new GZipStream(new MemoryStream(z), CompressionMode.Decompress)) g.CopyTo(o); b = o.ToArray(); }
@@ -63,12 +68,12 @@ namespace SpireTest
         {
             var d = doors.Find(q => q.i == now); var D = raw.d; D.n = d.n; room = new GameObject("Room, " + D.n); room.transform.SetParent(transform, false); room.transform.rotation = Quaternion.LookRotation(-d.out_); room.transform.position = d.at - room.transform.rotation * new Vector3(-D.door[0], 0, D.door[1] - .2f);
             mesh = Made(raw.m[0], D.n); var g = new GameObject("Walls and things"); g.transform.SetParent(room.transform, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Mats.Get("SpireRoom"); r.shadowCastingMode = ShadowCastingMode.TwoSided; r.receiveShadows = false;
-            leaves = new Transform[raw.m.Length - 1]; for (int i = 0; i < leaves.Length; i++) { var l = new GameObject("Leaf"); l.transform.SetParent(transform, false); l.transform.rotation = Quaternion.LookRotation(d.out_); l.transform.position = d.at + l.transform.rotation * new Vector3(D.leaf[i * 2], 0, D.zf); l.AddComponent<MeshFilter>().sharedMesh = Made(raw.m[i + 1], "Leaf"); var lr = l.AddComponent<MeshRenderer>(); lr.sharedMaterial = Mats.Get("SpireRoom"); lr.shadowCastingMode = ShadowCastingMode.Off; leaves[i] = l.transform; }
-            var id = mesh.GetEntityId(); bake = Task.Run(() => Physics.BakeMesh(id, false)); foreach (var q in raw.m) { q.v = null; q.i = null; q.p = null; }
+            leaves = new Transform[raw.m.Length - 1 - (D.eye > 0 ? 1 : 0)]; for (int i = 0; i < leaves.Length; i++) { var l = new GameObject("Leaf"); l.transform.SetParent(transform, false); l.transform.rotation = Quaternion.LookRotation(d.out_); l.transform.position = d.at + l.transform.rotation * new Vector3(D.leaf[i * 2], 0, D.zf); l.AddComponent<MeshFilter>().sharedMesh = Made(raw.m[i + 1], "Leaf"); var lr = l.AddComponent<MeshRenderer>(); lr.sharedMaterial = Mats.Get("SpireRoom"); lr.shadowCastingMode = ShadowCastingMode.Off; leaves[i] = l.transform; }
+            solid = D.eye > 0 ? Made(raw.m[raw.m.Length - 1], "Holds the eye") : mesh; turn = lift = turnTo = liftTo = slope = 0; shoulder = 1; var id = solid.GetEntityId(); bake = Task.Run(() => Physics.BakeMesh(id, false)); foreach (var q in raw.m) { q.v = null; q.i = null; q.p = null; }
             var M = Matrix4x4.TRS(d.at + d.out_ * .10f, Quaternion.LookRotation(d.out_), Vector3.one).inverse; Shader.SetGlobalMatrix(DM, M); half = new Vector2(d.w / 2, d.h); Shader.SetGlobalVector("_SpireRoomFire", World(D.hearth[0], D.hearth[2], .5f)); folk = new Folk(d.f, d.shop, (x, z) => World(x, z), room.transform.eulerAngles.y * Mathf.Deg2Rad) { Floor = d.at.y }; if (D.k == "home") { Home.Load(); Nest.Begin(Home.Mine(now), D, room.transform); } Shader.SetGlobalFloat("_SpireRoomLive", D.k == "home" ? 1 : 0); spots();
         }
-        Folk folk; float ember; Vector2 half; Door Dr { get { return doors.Find(q => q.i == now); } }
-        void Drop() { Nest.End(); if (folk != null) folk.Drop(); folk = null; if (room) Destroy(room); if (leaves != null) foreach (var l in leaves) if (l) { Destroy(l.GetComponent<MeshFilter>().sharedMesh); Destroy(l.gameObject); } if (mesh) { if (bake != null) try { bake.Wait(); } catch (Exception) { } Destroy(mesh); } room = null; leaves = null; mesh = null; bake = null; wall = null; raw = null; reading = null; now = -1; open = want = 0; Shader.SetGlobalVector(DS, Vector4.zero); Spots.Clear(); }
+        Mesh solid; Folk folk; float ember; Vector2 half; Door Dr { get { return doors.Find(q => q.i == now); } }
+        void Drop() { Nest.End(); if (folk != null) folk.Drop(); folk = null; if (room) Destroy(room); if (leaves != null) foreach (var l in leaves) if (l) { Destroy(l.GetComponent<MeshFilter>().sharedMesh); Destroy(l.gameObject); } if (mesh) { if (bake != null) try { bake.Wait(); } catch (Exception) { } Destroy(mesh); } if (solid && solid != mesh) Destroy(solid); solid = null; room = null; leaves = null; mesh = null; bake = null; wall = null; raw = null; reading = null; now = -1; open = want = 0; inward = false; Shader.SetGlobalVector(DS, Vector4.zero); Spots.Clear(); }
         public static void Leave() { if (!I) return; I.way.Clear(); I.state = 0; I.Street(true); I.Drop(); }
 
         // ---- the ground plan: x and z as the plan of the house has them ----
@@ -91,16 +96,47 @@ namespace SpireTest
         public static bool Keep(ref Vector3 p) { if (!I) return false; return I.Hold(ref p); }
         bool Hold(ref Vector3 p)
         {
-            if (way.Count > 0 && room) { float s = Vector3.Dot(p - Dr.at, Dr.out_); p.y = Dr.i < 32 ? Mathf.Lerp(Dr.at.y, 0, Mathf.Clamp01((s - .1f) / .5f)) : s < 1.1f ? Dr.at.y : Mathf.Lerp(Mathf.Max(Dr.at.y - .08f, Ground(Dr)), Ground(Dr), Mathf.Clamp01((s - 2.0f) / .5f)); return true; } if (state == 0 || !room) return false;
-            var D = raw.d; var q = Plan(p); float[] st = D.st; float u = (q.x - st[0]) * st[2] + (q.y - st[1]) * st[3], v = -(q.x - st[0]) * st[3] + (q.y - st[1]) * st[2], L = st[4], w = st[5]; bool on = Mathf.Abs(v) < w / 2;
+            if (way.Count > 0 && room) { float s = Vector3.Dot(p - Dr.at, Dr.out_); p.y = InCity(Dr.i) ? Mathf.Lerp(Dr.at.y, 0, Mathf.Clamp01((s - .1f) / .5f)) : s < 1.1f ? Dr.at.y : Mathf.Lerp(Mathf.Max(Dr.at.y - .08f, Ground(Dr)), Ground(Dr), Mathf.Clamp01((s - 2.0f) / .5f)); return true; } if (state == 0 || !room) return false;
+            var D = raw.d; var q = Plan(p); if (D.High) return Climb(ref p, q); float[] st = D.st; float u = (q.x - st[0]) * st[2] + (q.y - st[1]) * st[3], v = -(q.x - st[0]) * st[3] + (q.y - st[1]) * st[2], L = st[4], w = st[5]; bool on = Mathf.Abs(v) < w / 2;
             if (level == 0 && u > -.34f && u < 1 && on) level = .5f; else if (level == 1 && u < L + .06f && u > L - 1 && on) level = .5f;
             if (level == .5f) { v = Mathf.Clamp(v, -w / 2 + .3f, w / 2 - .3f); if (u < -.38f) level = 0; else if (u > L + .1f) level = 1; else { q = new Vector2(st[0] + st[2] * u - st[3] * v, st[1] + st[3] * u + st[2] * v); p = World(q.x, q.y, D.U * Mathf.Clamp01(u / L)); return true; } }
             for (int n = 0; n < 4; n++) { var a = Near(level == 1 ? D.z1 : D.z0, q.x, q.y); var b = Push(level == 1 ? D.B1 : D.B, a); if (level == 0) b = Push(D.sb, b); if (Nest.Here) b = Nest.Push(b, level == 1); q = b; if (b == a) break; } p = World(q.x, q.y, level == 1 ? D.U : 0); if (level == 0 && folk != null && Folk.Sitting == null) p = folk.Push(p); return true;
         }
 
+        // a house with any number of floors. level: 0, 1, 2 ... on a floor, and a half more on the flight that leads up from it
+        int Storey { get { return Mathf.Clamp(Mathf.FloorToInt(level + .01f), 0, raw.d.lv.Length - 1); } }
+        /// the floor one stands on, for furnishing it
+        public static int Floor { get { return I && I.raw != null && I.raw.d.High ? I.Storey : 0; } }
+        static bool Flight(RoomD D, int k, Vector2 q, out float u, out float v) { u = v = 0; if (k < 0 || k >= D.lv.Length - 1) return false; var s = D.lv[k].s; if (s == null || s.Length < 7) return false; float x = q.x - s[0], z = q.y - s[1]; u = x * s[2] + z * s[3]; v = -x * s[3] + z * s[2]; return true; }
+        bool Climb(ref Vector3 p, Vector2 q)
+        {
+            // a flight takes hold only of somebody who walks towards it, not of one who passes its foot on the way to another
+            Vector2 go = q - came; float far = Mathf.Sqrt(go.sqrMagnitude); var D = raw.d; int k = Storey; bool on = level - k > .25f; float u, v;
+            if (!on)
+            {
+                // up from here, or down to the floor below
+                if (Flight(D, k, q, out u, out v)) { var s = D.lv[k].s; float w = s[5] / 2; if (u < 1 && go.x * s[2] + go.y * s[3] > far * (s[6] == 0 ? .7f : u < .25f ? .2f : -.5f) && (s[6] == 0 ? u > -.34f && Mathf.Abs(v) < w - .12f : u > -.1f && v * s[6] < w - .22f && v * s[6] > -w)) { on = true; level = k + .5f; } }
+                if (!on && Flight(D, k - 1, q, out u, out v)) { var s = D.lv[k - 1].s; if (u < s[4] + .12f && u > s[4] - 1 && Mathf.Abs(v) < s[5] / 2) { on = true; k--; level = k + .5f; } }
+            }
+            if (on && Flight(D, k, q, out u, out v))
+            {
+                var s = D.lv[k].s; float w = s[5] / 2, L = s[4], side = s[6]; if (side == 0 ? u < -.38f : u < .62f && v * side > w - .06f) { level = k; } else if (u > L + .2f) level = ++k;
+                else
+                {
+                    // where the flight begins its side to the room is open; higher up there is the rail
+                    float a = side == 0 ? w - .3f : Mathf.Lerp(w, w - .3f, Mathf.InverseLerp(.42f, .78f, u)), b = w - .3f; float v1 = side < 0 ? Mathf.Clamp(v, -a, b) : Mathf.Clamp(v, -b, a); v = Mathf.MoveTowards(v, v1, Time.deltaTime * (5 + 20 * Mathf.Abs(v - v1))); if (side != 0 && u < .18f) u = Mathf.MoveTowards(u, .18f, Time.deltaTime * (5 + 8 * (.18f - u)));
+                    q = new Vector2(s[0] + s[2] * u - s[3] * v, s[1] + s[3] * u + s[2] * v); return Put(ref p, q, Mathf.Min(D.lv[k + 1].y, Mathf.Lerp(D.lv[k].y, D.lv[k + 1].y, Mathf.Clamp01(u / L)) + (s.Length > 7 ? s[7] * .5f * Mathf.Clamp01(u / .15f) : 0)));
+                }
+            }
+            var F = D.lv[k]; for (int n = 0; n < 5; n++) { var a = Near(F.z, q.x, q.y); var b = Push(F.B, a); if (Nest.Here) b = Nest.PushOn(b, k); q = b; if (b == a) break; }
+            Put(ref p, q, F.y); if (k == 0 && folk != null && Folk.Sitting == null) p = folk.Push(p); return true;
+        }
+        // onto a step in a short moment, not at once
+        Vector2 came; bool Put(ref Vector3 p, Vector2 q, float y) { came = q; float was = p.y; p = World(q.x, q.y, y); if (Mathf.Abs(was - p.y) < 1.1f) p.y = Mathf.MoveTowards(was, p.y, Time.deltaTime * (3.4f + 12 * Mathf.Abs(was - p.y))); return true; }
+
         // ---- in and out ----
-        void Enter(Door d) { if (way.Count > 0 || state > 0) return; Steed.Off(); if (now != d.i) Read(d); goingIn = true; autoT = 0; way.Clear(); way.Add(d.at + d.out_ * 1.35f); way.Add(d.at + d.out_ * .05f); way.Add(d.at - d.out_ * 2.3f); want = 1; eye = Cam.C.transform.position; look = Cam.Look; Sfx.Play("whoosh", .3f); Fight.Lock = null; }
-        void Out() { if (way.Count > 0) return; var d = Dr; goingIn = false; autoT = 0; way.Add(d.at - d.out_ * 1.15f); way.Add(d.at - d.out_ * .05f); way.Add(d.at + d.out_ * 2.0f); want = 1; eye = Cam.C.transform.position; look = Cam.Look; Street(true); Sfx.Play("whoosh", .3f); }
+        void Enter(Door d) { if (way.Count > 0 || state > 0) return; Steed.Off(); if (now != d.i) Read(d); goingIn = true; autoT = 0; way.Clear(); way.Add(d.at + d.out_ * 1.35f); way.Add(d.at + d.out_ * .05f); way.Add(d.at - d.out_ * 2.3f); want = 1; if (open < .03f) inward = true; eye = Cam.C.transform.position; look = Cam.Look; Sfx.Play("whoosh", .3f); Fight.Lock = null; }
+        void Out() { if (way.Count > 0) return; var d = Dr; goingIn = false; autoT = 0; way.Add(d.at - d.out_ * 1.15f); way.Add(d.at - d.out_ * .05f); way.Add(d.at + d.out_ * 2.0f); want = 1; inward = false; eye = Cam.C.transform.position; look = Cam.Look; Street(true); Sfx.Play("whoosh", .3f); }
         /// the way the hero is led while a door is passed
         public static Vector3? Lead(Vector3 p) { if (!Auto) return null; var W = I.way; var d = W[0] - p; d.y = 0; bool wait = I.goingIn && W.Count > 1 && Vector3.Dot(p - I.Dr.at, I.Dr.out_) < 1.5f && (I.room == null || I.open < .55f); if (wait) return d.normalized * .04f; return d.magnitude < .02f ? Vector3.zero : d.normalized * .40f; }
         // the fire on the hearth: tongues that rise and thin out, and a spark now and then
@@ -117,21 +153,29 @@ namespace SpireTest
         {
             Spots.Clear(); var D = raw.d; var s = Dr.shop; if (D.k == "home") { Homely(); return; } if (D.games != null) for (int i = 0; i + 4 < D.games.Length; i += 5) { int g = (int)D.games[i]; float ga = D.games[i + 3], gd = D.games[i + 4] / 2 + .6f; Spots.Add(new Spot { p = World(D.games[i + 1] + Mathf.Sin(ga) * gd, D.games[i + 2] + Mathf.Cos(ga) * gd), r = g == 2 ? .75f : 1.5f, quiet = g == 2, say = GameSay[g], go = () => Menus.Table(g) }); } float a = D.counter[2], cx = D.counter[0], cz = D.counter[1], dd = D.counter[4] / 2 + .55f; if (s != null) Spots.Add(new Spot { p = World(cx + Mathf.Sin(a) * dd, cz + Mathf.Cos(a) * dd), r = 1.5f, say = s.keeper == "" ? "Trade" : "Talk to " + s.keeper, go = () => Menus.At(s) });
             if (folk != null) foreach (var f in folk.Free) { var seat = f; Spots.Add(new Spot { p = seat.p, r = .75f, quiet = true, say = "Sit down", go = () => { Folk.Sitting = seat; } }); }
-            Spots.Add(new Spot { p = World(D.door[0], D.door[1] + .6f), r = 1.0f, say = "Go out", go = Out });
+            Spots.Add(new Spot { p = World(D.door[0], D.door[1] + .6f), r = 1.0f, quiet = true, say = "Go out", go = Out });
         }
         public static readonly string[] GameSay = { "Play blackjack", "Play the ember wheel", "Try the wishing cabinet", "Spin the wheel of the day", "Talk to the cashier" };
+        /// the house one stands in: 0 none, 1 for sale, 2 one's own, 3 a hall for guilds
+        public static int House { get { if (!On || Auto || I.raw == null || I.raw.d == null || I.raw.d.k != "home" || !I.room) return 0; var l = Home.LotOf(I.now); return l == null ? 0 : Home.Mine(I.now) != null ? 2 : l.guild ? 3 : 1; } } public static Home.Lot HouseLot { get { return Home.LotOf(I.now); } }
+        /// buy the house one stands in
+        public void Deal() { int r = now; var l = Home.LotOf(r); if (l == null || Home.Mine(r) != null) return; if (l.guild) { Menus.Say("Only a guild can take this hall"); return; } Menus.Question(l.n, l.t + " It costs " + Home.N(l.price) + " marks.", () => { var e = Home.Buy(r); if (e != "") { Menus.Say(e); return; } Menus.Say(l.n + " is yours"); Sfx.Play("levelup", .7f); Nest.Begin(Home.Mine(r), raw.d, room.transform); spots(); }); }
         // a house of one's own, or one that is for sale
         void Homely()
         {
             var D = raw.d; int r = now; var h = Home.Mine(r); var l = Home.LotOf(r); var mid = World(D.door[0], D.door[1] + 2.0f); Nest.Spots(Spots);
-            if (h == null && l.guild) Spots.Add(new Spot { p = World((D.IR[0] + D.IR[1]) / 2, (D.IR[2] + D.IR[3]) / 2), r = 1.6f, say = "A hall for a guild", go = () => Menus.Say("Only a guild can take this hall") }); else if (h == null) Spots.Add(new Spot { p = World((D.IR[0] + D.IR[1]) / 2, (D.IR[2] + D.IR[3]) / 2), r = 1.6f, say = "Buy " + l.n + " for " + l.price + " marks", go = () => Menus.Question(l.n, l.t + " It costs " + l.price + " marks.", () => { var e = Home.Buy(r); if (e != "") { Menus.Say(e); return; } Menus.Say(l.n + " is yours"); Sfx.Play("levelup", .7f); Nest.Begin(Home.Mine(r), raw.d, room.transform); spots(); }) });
-            else { Spots.Add(new Spot { p = World((D.IR[0] + D.IR[1]) / 2, D.IR[2] + 1.2f), r = 1.2f, say = "Decorate", go = () => Nest.Start() }); Spots.Add(new Spot { p = World(D.R[0] + 1.2f, D.R[2] + 1.6f), r = 1.0f, quiet = true, say = "Sell this house for " + l.price / 2, go = () => Menus.Question("Sell " + l.n + "?", "You get " + l.price / 2 + " marks. Your furniture goes into the store.", () => { Home.Sell(r); Nest.Begin(null, raw.d, room.transform); spots(); }) }); }
-            Spots.Add(new Spot { p = World(D.door[0], D.door[1] + .6f), r = 1.0f, say = "Go out", go = Out });
+            if (D.sit != null) for (int i = 0; i + 4 < D.sit.Length; i += 5) { var seat = new Folk.Seat { p = World(D.sit[i], D.sit[i + 1], D.sit[i + 2]), a = room.transform.eulerAngles.y * Mathf.Deg2Rad - D.sit[i + 3], h = D.sit[i + 4] }; Spots.Add(new Spot { p = seat.p, r = .95f, quiet = true, say = "Sit down", go = () => { Folk.Sitting = seat; } }); }
+            // bought in the house itself, right behind its door, and decorated with the button on the screen (MenusHouse.cs): no circles on the floor
+            if (h == null) Spots.Add(new Spot { p = mid, r = 1.3f, quiet = true, say = l.guild ? "A hall for a guild" : "Buy " + l.n + " for " + Home.N(l.price) + " marks", go = Deal });
+            else Spots.Add(new Spot { p = World(D.R[0] + 1.2f, D.R[2] + 1.6f), r = 1.0f, quiet = true, say = "Sell this house for " + Home.N(Home.Back(r)), go = () => Menus.Question("Sell " + l.n + "?", "You get " + Home.N(Home.Back(r)) + " marks, half of what was paid for it. Your furniture goes into the store.", () => { Home.Sell(r); Nest.Begin(null, raw.d, room.transform); spots(); }) });
+            Spots.Add(new Spot { p = World(D.door[0], D.door[1] + .6f), r = 1.0f, quiet = true, say = "Go out", go = Out });
         }
         public void Fresh() { Nest.Begin(Home.Mine(now), raw.d, room.transform); spots(); } public void Mid() { Game.I.hero.pos = World((raw.d.IR[0] + raw.d.IR[1]) / 2 + 2, raw.d.IR[2] + 1.4f); Cam.Yaw = room.transform.eulerAngles.y * Mathf.Deg2Rad + .35f; Cam.Pitch = .15f; }
         public void Again() { if (room && raw != null) spots(); }
         /// which spots count now
-        public static List<Spot> Here(List<Spot> street) { return Auto || Nest.On || Folk.Sitting != null ? none : On ? Spots : street; } static readonly List<Spot> none = new List<Spot>();
+        public static List<Spot> Here(List<Spot> street) { return Auto || Nest.On || Folk.Sitting != null ? none : On ? I.Level(Spots) : street; }
+        // in a house of several floors only what lies on the floor one stands on
+        static readonly List<Spot> same = new List<Spot>(); List<Spot> Level(List<Spot> L) { if (raw == null || raw.d == null || !raw.d.High || !room || Game.I.hero == null) return L; same.Clear(); float y = Game.I.hero.pos.y - World(0, 0).y; foreach (var s in L) { float h = s.p.y - World(0, 0).y; if (h > y - 1.3f && h < y + 1.3f) same.Add(s); } return same; } static readonly List<Spot> none = new List<Spot>();
 
         void Update()
         {
@@ -139,17 +183,24 @@ namespace SpireTest
             // whoever walks up to a door has its room read; whoever walks away has it thrown out
             if (state == 0 && way.Count == 0) { Door b = null; float bd = 7; foreach (var d in doors) { float q = (H.pos - d.at).magnitude; if (q < bd) { bd = q; b = d; } } if (b != null && b.i != now && bd < 5) Read(b); else if (now >= 0 && (H.pos - Dr.at).magnitude > 14) Drop(); }
             if (reading != null && reading.IsCompleted) { if (reading.IsFaulted) { Debug.LogException(reading.Exception); reading = null; now = -1; way.Clear(); } else { raw = reading.Result; reading = null; Stand(); } }
-            if (bake != null && bake.IsCompleted && mesh && !wall) { wall = room.AddComponent<MeshCollider>(); wall.sharedMesh = mesh; var c = room.AddComponent<BoxCollider>(); var D = raw.d; c.center = new Vector3(-D.door[0], 1.3f, D.door[1] - .15f); c.size = new Vector3(1.8f, 2.7f, .2f); }
+            if (bake != null && bake.IsCompleted && mesh && !wall) { wall = room.AddComponent<MeshCollider>(); wall.sharedMesh = solid; var c = room.AddComponent<BoxCollider>(); var D = raw.d; c.center = new Vector3(-D.door[0], 1.3f, D.door[1] - .15f); c.size = new Vector3(1.8f, 2.7f, .2f); }
             if (way.Count > 0)
             {
                 autoT += Time.deltaTime; var d = way[0] - H.pos; d.y = 0; if (d.magnitude < .16f || autoT > 9) { if (autoT > 9) { H.pos = way[way.Count - 1]; way.Clear(); } else way.RemoveAt(0); }
                 float s = Vector3.Dot(H.pos - Dr.at, Dr.out_); if (goingIn && state == 0 && s < 0) { state = 1; level = 0; } else if (!goingIn && state == 1 && s > 0) state = 0;
-                if (way.Count == 0) { if (goingIn) { want = 0; Hud.Note(raw.d.n, 1.8f); } else want = 0; Cam.Yaw = Mathf.Atan2(look.x, look.z); Cam.Pitch = .14f; }
+                if (way.Count == 0) { if (goingIn) { if (inward) shut = Time.time + 1.5f; else want = 0; Hud.Note(raw.d.n, 1.8f); } else want = 0; Cam.Yaw = Mathf.Atan2(look.x, look.z); Cam.Pitch = .14f; }
             }
             if (folk != null && room) { bool show = way.Count > 0 || state > 0 || open > .01f; folk.Tick(H, Mathf.Min(Time.deltaTime, .05f), show); if (show) { ember -= Time.deltaTime; if (ember <= 0) { ember = .045f; Flame(); } } }
             if (Nest.On) { if (Menus.win != Win.Nest) Nest.Stop(); else Nest.Work(Mathf.Min(Time.unscaledDeltaTime, .05f)); } else if (state > 0) Nest.Tick(Time.deltaTime);
-            if (Folk.Sitting != null && !Inn.In && (state == 0 || H.pos.y > 3)) Folk.Sitting = null;
-            open = Mathf.Lerp(open, room ? want : 0, 1 - Mathf.Exp(-5 * Time.deltaTime)); if (leaves != null) for (int i = 0; i < leaves.Length; i++) leaves[i].rotation = Quaternion.LookRotation(Dr.out_) * Quaternion.Euler(0, open * 88 * raw.d.leaf[i * 2 + 1], 0);
+            if (Folk.Sitting != null && !Inn.In && (state == 0 || H.pos.y > 3 && !(raw != null && raw.d.High))) Folk.Sitting = null;
+            // whoever goes in sees the door swing open before him, into the room (Owen, 29 December). Once the eye has passed it, it closes behind him from the street, as it does on the way out
+            if (inward && way.Count == 0 && (state == 0 || Time.time > shut || Cam.C && Vector3.Dot(Cam.C.transform.position - Dr.at, Dr.out_) < -.3f)) { inward = false; want = 0; }
+            if (inward) open = room ? Mathf.MoveTowards(open, want, Time.deltaTime / .8f) : 0; else open = Mathf.Lerp(open, room ? want : 0, 1 - Mathf.Exp(-5 * Time.deltaTime));
+            if (leaves != null) for (int i = 0; i < leaves.Length; i++)
+            {
+                // the frame on the inside is narrower: the leaf gives way a little, so that it does not cut through it
+                float x = raw.d.leaf[i * 2], side = raw.d.leaf[i * 2 + 1], e = inward ? Mathf.SmoothStep(0, 1, open) : open, k = inward ? Mathf.Lerp(1, .8f, Mathf.Clamp01(e * 5)) : 1; var R = Quaternion.LookRotation(Dr.out_); leaves[i].localScale = new Vector3(k, 1, 1); leaves[i].SetPositionAndRotation(Dr.at + R * new Vector3(x * k, 0, raw.d.zf), R * Quaternion.Euler(0, e * (inward ? -82 : 88) * side, 0));
+            }
         }
         void LateUpdate()
         {
@@ -160,7 +211,7 @@ namespace SpireTest
         }
         /// the eye: along the axis of the door while it is passed, inside held by the walls. Says whether it took the camera
         public static bool Eye(Camera C, float dt) { return I && I.Look(C, dt); }
-        bool hidden; bool Look(Camera C, float dt)
+        bool inward; float shut; bool hidden; bool Look(Camera C, float dt)
         {
             if (Nest.Eye(C, dt)) { if (!hidden) { hidden = true; Game.I.hero.rig.Show(false); } return true; }
             if (hidden && (way.Count > 0 || state == 0)) { hidden = false; Game.I.hero.rig.Show(true); }
@@ -172,14 +223,33 @@ namespace SpireTest
                 C.fieldOfView = Mathf.Lerp(C.fieldOfView, 62, 1 - Mathf.Exp(-4 * dt)); C.transform.position = eye; C.transform.rotation = Quaternion.LookRotation(look); Cam.Eye = eye; Cam.Look = look; Cam.Yaw = Mathf.Atan2(look.x, look.z); return true;
             }
             if (!Hud.Open) { var m = In.Look * Cam.Sens * .052f; m.y *= .7f; Cam.Yaw += m.x; Cam.Pitch = Mathf.Clamp(Cam.Pitch - (SpireTest.Set.Invert ? -m.y : m.y), FirstEye.Lo(-.5f), FirstEye.Hi(1.0f)); }
-            var rot = Quaternion.Euler(Cam.Pitch * Mathf.Rad2Deg, Cam.Yaw * Mathf.Rad2Deg, 0); var from = P.pos + Vector3.up * 1.5f; var back = rot * new Vector3(.32f, .1f, -3.4f); float len = back.magnitude, far = len; RaycastHit hit; if (wall && Physics.SphereCast(from, .17f, back / len, out hit, len)) far = Mathf.Max(.5f, hit.distance - .05f); camK = far < camK ? far : Mathf.Lerp(camK, far, 1 - Mathf.Exp(-4 * dt)); e = from + back / len * camK; l = rot * Vector3.forward;
-            bool close = !FirstEye.On && camK < .95f; if (close != hidden) { hidden = close; P.rig.Show(!close); } eye = Vector3.Lerp(eye, e, 1 - Mathf.Exp(-16 * dt)); look = l; C.fieldOfView = Mathf.Lerp(C.fieldOfView, 64 * SpireTest.Set.Fov / 100, 1 - Mathf.Exp(-4 * dt)); C.transform.position = eye; C.transform.rotation = rot; Cam.Eye = eye; Cam.Look = l; FirstEye.Eye(C, dt); return true;
+            var from = P.pos + Vector3.up * 1.5f; if (raw.d.High && wall && !FirstEye.On) Help(from, dt); else { turn = lift = turnTo = liftTo = slope = 0; shoulder = 1; } var rot = Quaternion.Euler((Cam.Pitch + lift + slope) * Mathf.Rad2Deg, (Cam.Yaw + turn) * Mathf.Rad2Deg, 0); var back = rot * new Vector3(.32f * shoulder, .1f, -3.4f); float len = back.magnitude, far = len; RaycastHit hit; if (wall && Physics.SphereCast(from, .17f, back / len, out hit, len)) far = Mathf.Max(raw.d.High ? .12f : .5f, hit.distance - .05f); camK = far < camK ? far : Mathf.Lerp(camK, far, 1 - Mathf.Exp((raw.d.High ? -9 : -4) * dt)); e = from + back / len * camK; l = rot * Vector3.forward;
+            bool close = !FirstEye.On && camK < (raw.d.High ? .6f : .95f); if (close != hidden) { hidden = close; P.rig.Show(!close); } eye = Vector3.Lerp(eye, e, 1 - Mathf.Exp(-16 * dt)); look = l; C.fieldOfView = Mathf.Lerp(C.fieldOfView, 64 * SpireTest.Set.Fov / 100, 1 - Mathf.Exp(-4 * dt)); C.transform.position = eye; C.transform.rotation = rot; Cam.Eye = eye; Cam.Look = l; FirstEye.Eye(C, dt); return true;
+        }
+        // On a flight the eye stands straight behind him and looks along the steps, a little from below when he climbs: at his shoulder the wall stood in its way, and from above the next floor.
+        // In a narrow place, on the stairs and under the roof, the eye comes round the side or rises a little, so that one sees one's hero. It asks eight times a second, moves slowly, stays with a choice until another is clearly better,
+        // and goes back behind him as soon as there is room again
+        float turn, lift, turnTo, liftTo, ask, slope, shoulder = 1; static readonly float[] Rises = { 0, .25f, .5f, .75f }, Turns = { 0, .35f, -.35f, .7f, -.7f, 1.05f, -1.05f };
+        float Space(Vector3 from, float yaw, float pitch) { var b = Quaternion.Euler(pitch * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg, 0) * new Vector3(.32f * shoulder, .1f, -3.4f); float len = b.magnitude; RaycastHit hit; return Physics.SphereCast(from, .17f, b / len, out hit, len) ? hit.distance : len; }
+        static float Worth(float space, float turn, float lift) { return Mathf.Min(space, 2.0f) - .45f * Mathf.Abs(turn) - .45f * lift; }
+        // how much one looks up the flight one stands on: 1 along it, 0 across or down
+        float Uphill { get { int k = Storey; if (level - k < .25f || k >= raw.d.lv.Length - 1) return 0; var s = raw.d.lv[k].s; return s == null || s.Length < 4 ? 0 : Mathf.Max(0, Ahead(s[2], s[3])); } }
+        float Ahead(float x, float z) { var v = room.transform.TransformDirection(new Vector3(-x, 0, z)); return v.x * Mathf.Sin(Cam.Yaw) + v.z * Mathf.Cos(Cam.Yaw); }
+        void Help(Vector3 from, float dt)
+        {
+            bool stairs = level - Mathf.Floor(level) > .25f; float soft = 1 - Mathf.Exp(-5 * dt); shoulder = Mathf.Lerp(shoulder, stairs ? 0 : 1, soft); slope = Mathf.Lerp(slope, stairs ? -.6f * Uphill : 0, soft);
+            if ((ask -= dt) <= 0)
+            {
+                ask = .2f; bool helped = turnTo != 0 || liftTo != 0; bool flight = stairs; float pitch = Cam.Pitch + slope; if (Space(from, Cam.Yaw, pitch) > (flight ? helped ? .9f : .6f : helped ? 1.5f : 1.0f)) turnTo = liftTo = 0;
+                else { float best = Worth(Space(from, Cam.Yaw + turnTo, pitch + liftTo), turnTo, liftTo) + (flight ? .95f : .7f), bt = turnTo, bl = liftTo; foreach (float l in Rises) foreach (float t in Turns) { if (!flight && l > .6f || flight && Mathf.Abs(t) > 1) continue; float w = Worth(Space(from, Cam.Yaw + t, pitch + l), t, l); if (w > best) { best = w; bt = t; bl = l; } } turnTo = bt; liftTo = bl; }
+            }
+            float k = 1 - Mathf.Exp(-3.5f * dt); turn += Mathf.Clamp((turnTo - turn) * k, -1.3f * dt, 1.3f * dt); lift += Mathf.Clamp((liftTo - lift) * k, -1.0f * dt, 1.0f * dt);
         }
         // ---- for the pictures ----
         public bool Peopled { get { return folk == null || folk.Here; } } public string Name { get { return raw != null ? raw.d.n : "?"; } } public bool Ready(int i) { return now == i && room; } public bool DoorAt(int i, out Vector3 at, out Vector3 o) { var d = doors.Find(q => q.i == i); at = o = Vector3.zero; if (d == null) return false; at = d.at; o = d.out_; return true; } public void EnterBy(int i) { Enter(doors.Find(q => q.i == i)); } public void OutNow() { if (state == 0) return; level = 0; var d = Dr; Game.I.hero.pos = d.at - d.out_ * 1.5f; Out(); }
         public bool Stand(int k)
         {
-            if (state == 0 || !room) return false; var D = raw.d; var H = Game.I.hero; Vector2 q, l; level = 0; if (k == 0) { float a = D.counter[2], e = D.counter[4] / 2 + 1.6f; q = new Vector2(D.counter[0] + Mathf.Sin(a) * e, D.counter[1] + Mathf.Cos(a) * e); l = new Vector2(D.counter[0], D.counter[1]); } else if (k == 1) { q = new Vector2(D.R[0] + 1.2f, D.R[2] + 1.6f); l = new Vector2(D.R[1], D.R[3]); } else { if (D.z1.Length < 5) return false; level = 1; q = new Vector2((D.z1[0] + D.z1[1]) / 2, (D.z1[2] + D.z1[3]) / 2); l = new Vector2((D.R[0] + D.R[1]) / 2, (D.R[2] + D.R[3]) / 2); }
+            if (state == 0 || !room) return false; var D = raw.d; var H = Game.I.hero; Vector2 q, l; level = 0; if (D.High) { /* k: 0, 1, 2 ... the first corner of each floor; from 100 on every corner of every floor, four to a floor */ int fl = k >= 100 ? (k - 100) / 4 : k, co = k >= 100 ? (k - 100) % 4 : 0; if (fl >= D.lv.Length) return false; level = fl; k = fl; var r = D.lv[k].R; var c = new Vector2(co % 2 == 0 ? r[0] + .7f : r[1] - .7f, co < 2 ? r[2] + .6f : r[3] - .6f); var e = new Vector2(r[0] + r[1] - c.x, r[2] + r[3] - c.y); var o = World(c.x, c.y, D.lv[k].y); H.pos = o; Hold(ref o); H.pos = o; var t = World(e.x, e.y, D.lv[k].y) - o; Cam.Yaw = H.a = Mathf.Atan2(t.x, t.z); Cam.Pitch = .12f; return true; } if (k == 0) { float a = D.counter[2], e = D.counter[4] / 2 + 1.6f; q = new Vector2(D.counter[0] + Mathf.Sin(a) * e, D.counter[1] + Mathf.Cos(a) * e); l = new Vector2(D.counter[0], D.counter[1]); } else if (k == 1) { q = new Vector2(D.R[0] + 1.2f, D.R[2] + 1.6f); l = new Vector2(D.R[1], D.R[3]); } else { if (D.z1.Length < 5) return false; level = 1; q = new Vector2((D.z1[0] + D.z1[1]) / 2, (D.z1[2] + D.z1[3]) / 2); l = new Vector2((D.R[0] + D.R[1]) / 2, (D.R[2] + D.R[3]) / 2); }
             var p = World(q.x, q.y); Hold(ref p); H.pos = p; q = Plan(p); var w = World(l.x, l.y) - World(q.x, q.y); Cam.Yaw = Mathf.Atan2(w.x, w.z); Cam.Pitch = k == 2 ? .45f : .12f; H.a = Cam.Yaw; return true;
         }
         void OnDestroy() { Shader.SetGlobalVector(DS, Vector4.zero); if (I == this) I = null; }

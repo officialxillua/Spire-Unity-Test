@@ -26,11 +26,12 @@ namespace SpireTest
         };
         const float Rest = 12; static readonly float[] health = { 1, 1, 1, 1, 1 }, restTill = new float[5]; static int wish = -1; static bool wishRead; static string wishOf = ""; static float changeAt; static bool heel;
         static string WishKey { get { return Who.P + "spire.warlock.pet"; } }
-        /// may this pet be called? Switched on in abelpets.json; in the Unity editor always, to try it
+        /// may this pet be called? Once its quest is done (PetQuests.cs); while "pets" in classquests.json is off, the switches in abelpets.json say so
         public static bool PetOk(int k)
         {
+            if (k < 1 || k >= Pets.Length) return false; if (ClassQuests.PetsOn) return ClassQuests.PetDone(k);
 #if UNITY_EDITOR
-            return k > 0 && k < Pets.Length;
+            return true;
 #else
             return k > 0 && k < Pets.Length && Chosen.Contains(Pets[k].id);
 #endif
@@ -44,6 +45,7 @@ namespace SpireTest
         /// this one comes, and the other goes. -1: whoever is out goes
         public static void Call(int k)
         {
+            if (k > 0 && k < Pets.Length && !PetOk(k) && ClassQuests.PetsOn) { Hud.Note(Pets[k].name + " does not go with you yet", 1.6f); return; }
             if (k >= 0 && (!PetOk(k) || k == wish && Main != null) || Fight.T < changeAt) return; changeAt = Fight.T + 1; heel = false; wish = k; if (k >= 0 && PetRests(k) > 0) Hud.Note(Pets[k].name + " needs a rest, " + Mathf.CeilToInt(PetRests(k)) + " s", 1.4f); PlayerPrefs.SetInt(WishKey, wish + 1); var w = Main; called = true; if (w != null) { Mind(w); Gone(w); } Tend(); called = false;
         }
         /// come back to me, or go on
@@ -57,7 +59,7 @@ namespace SpireTest
         static void Tend()
         {
             var p = Fight.P; if (p == null || p.c.id != Cls) return; if (wishOf != Who.P) { wishOf = Who.P; wishRead = false; } if (!wishRead) { wishRead = true; wish = PlayerPrefs.GetInt(WishKey, 0) - 1; if (wish == 0) wish = 1; /* whoever had Whelp gets the next one */ } if (Duel.Hold) for (int i = 0; i < Pets.Length; i++) { health[i] = 1; restTill[i] = 0; } var w = Main;
-            if (!Room(p)) { if (w != null) { Mind(w); Gone(w); } return; } if (w != null || !PetOk(wish) || PetRests(wish) > 0) return; Come(wish, p.pos - p.Fwd * 1.6f + new Vector3(p.Fwd.z, 0, -p.Fwd.x) * .9f, 0, 1);
+            if (w != null && !PetOk(w.kind)) { Gone(w); w = null; } if (!Room(p)) { if (w != null) { Mind(w); Gone(w); } return; } if (w != null || !PetOk(wish) || PetRests(wish) > 0) return; Come(wish, p.pos - p.Fwd * 1.6f + new Vector3(p.Fwd.z, 0, -p.Fwd.x) * .9f, 0, 1);
         }
         // life 0: it stays. Otherwise a guest, who goes again
         static Fiend Come(int k, Vector3 at, float life, float D)

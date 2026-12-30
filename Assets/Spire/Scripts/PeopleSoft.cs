@@ -35,7 +35,7 @@ namespace SpireTest
         public static BoneWeight[] Weights(BodyData b, int n, Func<int, Vector3> rest, BoneWeight[] W, float[] give)
         {
             Func<string, Vector3> J = q => b.J[b.Bone(q)]; var c = Middles(b); int nb = b.J.Length; var two = new int[Places * 2]; for (int i = 0; i < two.Length; i++) two[i] = b.Bone(Two[i / 2, i % 2]); float left = Mathf.Sign(J("LeftUpperLeg").x); var L = new Vector3[2, 5]; for (int s = 0; s < 2; s++) { string q = s == 0 ? "Left" : "Right"; L[s, 0] = J(q + "UpperLeg"); L[s, 1] = J(q + "LowerLeg"); L[s, 2] = J(q + "Foot"); L[s, 3] = J(q + "UpperArm"); L[s, 4] = J(q + "LowerArm"); }
-            var o = new BoneWeight[n]; var id = new int[12]; var w = new float[12]; var part = new float[Places];
+            var o = new BoneWeight[n]; var id = new int[4]; var w = new float[4]; var part = new float[Places];
             for (int i = 0; i < n; i++)
             {
                 var a = o[i] = W[i]; float g = give == null ? 1 : give[i]; if (g <= 0) continue; var p = rest(i); int s = p.x * left >= 0 ? 0 : 1; Array.Clear(part, 0, Places); float x = Mathf.Abs(p.x);
@@ -48,11 +48,20 @@ namespace SpireTest
                 float ax = Mathf.Abs(L[s, 3].x); if (x > ax && p.y > 1.3f) { float t = (x - ax) / (Mathf.Abs(L[s, 4].x) - ax); if (t < 1) part[9 + s] = Ez(1 - Mathf.Abs(t - .5f) / .48f) * Cl(.6f - (p.y - L[s, 3].y) * 12, .15f, 1); }
                 // the two strongest
                 int e0 = -1, e1 = -1; for (int k = 0; k < Places; k++) if (part[k] > .004f) { if (e0 < 0 || part[k] > part[e0]) { e1 = e0; e0 = k; } else if (e1 < 0 || part[k] > part[e1]) e1 = k; } if (e0 < 0) continue; float s0 = part[e0] * g, s1 = e1 < 0 ? 0 : part[e1] * g, sum = s0 + s1; if (sum > 1) { s0 /= sum; s1 /= sum; sum = 1; }
-                int m = 0; id[0] = a.boneIndex0; id[1] = a.boneIndex1; id[2] = a.boneIndex2; id[3] = a.boneIndex3; w[0] = a.weight0; w[1] = a.weight1; w[2] = a.weight2; w[3] = a.weight3; m = 4;
-                for (int e = 0; e < 2; e++) { int k = e == 0 ? e0 : e1; float u = e == 0 ? s0 : s1; if (k < 0) continue; float A = 0, B = 0; for (int j = 0; j < 4; j++) { if (id[j] == two[k * 2]) A += w[j]; if (id[j] == two[k * 2 + 1]) B += w[j]; } if (A + B < 1e-4f) A = 1; id[m] = nb + k * 2; w[m++] = u * A / (A + B); id[m] = nb + k * 2 + 1; w[m++] = u * B / (A + B); }
-                for (int j = 0; j < 4; j++) w[j] *= 1 - sum;
-                // a corner hangs on four bones at most: the four strongest
-                for (int q = 0; q < 4; q++) { int top = q; for (int j = q + 1; j < m; j++) if (w[j] > w[top]) top = j; int ti = id[q]; id[q] = id[top]; id[top] = ti; float tw = w[q]; w[q] = w[top]; w[top] = tw; } float all = 1 / Mathf.Max(1e-6f, w[0] + w[1] + w[2] + w[3]);
+// the swinging part is taken from the bones that carry the place, and given to their twins: without a swing the skin lies exactly where it would lie without them, however the legs are bent.
+                // A corner hangs on four bones at most. So where all four are taken no share is split: whole bones change over to their twins, those that come nearest to the share that is asked for
+                id[0] = a.boneIndex0; id[1] = a.boneIndex1; id[2] = a.boneIndex2; id[3] = a.boneIndex3; w[0] = a.weight0; w[1] = a.weight1; w[2] = a.weight2; w[3] = a.weight3; for (int q = 0; q < 4; q++) if (w[q] < .012f) w[q] = 0;
+                for (int e = 0; e < 2; e++)
+                {
+                    int k = e == 0 ? e0 : e1; float u = e == 0 ? s0 : s1; if (k < 0) continue; int A = -1, B = -1, free = -1; for (int q = 0; q < 4; q++) { if (w[q] <= 0) free = q; else if (id[q] == two[k * 2]) A = q; else if (id[q] == two[k * 2 + 1]) B = q; } float wa = A < 0 ? 0 : w[A], wb = B < 0 ? 0 : w[B], ask = u * (wa + wb); if (ask < .004f) continue;
+                    int big = wa >= wb ? A : B, low = big == A ? B : A; float wg = Mathf.Max(wa, wb), wl = Mathf.Min(wa, wb); int ig = nb + k * 2 + (big == A ? 0 : 1), il = nb + k * 2 + (big == A ? 1 : 0);
+                    if (free >= 0) { if (ask <= wg) { id[free] = ig; w[free] = ask; w[big] = wg - ask; } else { id[big] = ig; float more = Mathf.Min(ask - wg, wl); if (more > .004f) { id[free] = il; w[free] = more; w[low] = wl - more; } } continue; }
+                    // or the weakest of the other bones lets go, where hardly anything hangs on it. What is lost of the place of the skin counts sixteen times what is lost of the swing
+                    int weak = -1; for (int q = 0; q < 4; q++) if (q != A && q != B && id[q] < nb && (weak < 0 || w[q] < w[weak])) weak = q; float lose = weak < 0 ? 9 : w[weak] * 16 + Mathf.Max(0, ask - wg) * .5f;
+                    float n0 = ask, n1 = Mathf.Abs(ask - wl), n2 = Mathf.Abs(ask - wg), n3 = Mathf.Abs(ask - wl - wg); if (low < 0) n1 = n3 = 9; if (lose < n0 && lose < n1 && lose < n2 && lose < n3) { float to = Mathf.Min(ask, wg); id[weak] = ig; w[weak] = to; w[big] = wg - to; if (w[big] < .004f) w[big] = 0; continue; } if (n0 <= n1 && n0 <= n2 && n0 <= n3) continue; if (n1 <= n2 && n1 <= n3) id[low] = il; else if (n2 <= n3) id[big] = ig; else { id[big] = ig; id[low] = il; }
+                }
+                // the strongest first
+                for (int q = 0; q < 4; q++) { int top = q; for (int z = q + 1; z < 4; z++) if (w[z] > w[top]) top = z; int ti = id[q]; id[q] = id[top]; id[top] = ti; float tw = w[q]; w[q] = w[top]; w[top] = tw; } float all = 1 / Mathf.Max(1e-6f, w[0] + w[1] + w[2] + w[3]);
                 o[i] = new BoneWeight { boneIndex0 = id[0], boneIndex1 = id[1], boneIndex2 = id[2], boneIndex3 = id[3], weight0 = w[0] * all, weight1 = w[1] * all, weight2 = w[2] * all, weight3 = w[3] * all };
             }
             return o;
