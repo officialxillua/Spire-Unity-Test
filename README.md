@@ -27,4 +27,5 @@ Copyright (c) 2026 the Spire: Floor One team. All rights reserved. The code and 
 
 - Trees made from "Desktop Trees Pack 60 (PC/Console)" by Tree Master, CC BY 4.0
 - Water normals, pattern and net of light from "Water System for Unity URP" by LazySakana, CC BY 4.0
+- Movement of the Blade Dancer made in part on motion data from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217
 - Fonts Kanit and Cinzel, SIL Open Font License 1.1
