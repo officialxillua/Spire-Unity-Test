@@ -51,7 +51,7 @@ namespace SpireTest
         public static PersonLook Random(bool fem)
         {
             var l = new PersonLook(fem); for (int i = 0; i < l.v.Length; i++) l.v[i] = Knobs.Fit(i, Mathf.RoundToInt(Knobs.All[i].zero ? Mathf.Pow(R, 2.2f) * 85 : (R + R - 1) * 80));
-            l.eye = UnityEngine.Random.Range(0, 3); l.brow = UnityEngine.Random.Range(0, 3); l.mouth = UnityEngine.Random.Range(0, 3); l.skin = Any(People.Skins); l.eyeColor = Any(People.Eyes); l.hair = People.Styles[UnityEngine.Random.Range(1, People.Styles.Length)]; l.hairColor = Any(People.Hairs); l.tipColor = R < .3f ? Any(People.Hairs) : ""; return l;
+            l.eye = UnityEngine.Random.Range(0, 3); l.brow = UnityEngine.Random.Range(0, 3); l.mouth = UnityEngine.Random.Range(0, 3); l.skin = Any(People.Skins); l.eyeColor = Any(People.Eyes); do l.hair = Any(Looks.Styles); while (Looks.Cut(l.hair, fem) != l.hair); l.hairColor = Any(People.Hairs); l.tipColor = R < .3f ? Any(People.Hairs) : ""; return l;
         }
     }
 
@@ -194,12 +194,12 @@ namespace SpireTest
         static string Hex(Color c) { return "#" + ColorUtility.ToHtmlStringRGB(c).ToLowerInvariant(); } static int Part(float v) { return Mathf.RoundToInt(Mathf.Clamp(v, -1, 1) * 100); }
         public static PersonLook From(Look o, bool fem)
         {
-            var l = new PersonLook(fem) { skin = Hex(o.skin), eyeColor = Hex(o.eye), hairColor = Hex(o.hair), tipColor = o.fade ? Hex(o.tip) : "", hair = o.style >= 0 && o.style < Looks.Styles.Length ? Looks.Styles[o.style] : "", eye = Mathf.Clamp(o.eyes, 0, 2), brow = Mathf.Clamp(o.brows, 0, 2) };
+            var l = new PersonLook(fem) { skin = Hex(o.skin), eyeColor = Hex(o.eye), hairColor = Hex(o.hair), tipColor = o.fade ? Hex(o.tip) : "", hair = o.style >= 0 && o.style < Looks.Styles.Length ? Looks.Cut(o.style, fem) : "", eye = Mathf.Clamp(o.eyes, 0, 2), brow = Mathf.Clamp(o.brows, 0, 2) };
             l["height"] = Part(o.height); l["weight"] = Part(o.fat * .8f); l["muscle"] = Part(o.muscle); l["head"] = Part(o.head); l["shoulders"] = Part(o.shoulders + o.strong * .4f); l["chest"] = Part(o.chest); l["waist"] = Part(o.waist); l["hips"] = Part(o.hips + o.curve * .4f); l["upperarms"] = Part(o.arms); l["leglen"] = Part(o.legs); l["thighs"] = Part(o.thighs); l["eyesize"] = Part(o.eyeSize); l["mouthwidth"] = Part(o.mouth); return l;
         }
         public static Look Short(PersonLook l)
         {
-            Func<string, Color> C = h => { Color c; return ColorUtility.TryParseHtmlString(h, out c) ? c : Color.grey; }; int st = Array.IndexOf(Looks.Styles, l.hair); bool tip = !string.IsNullOrEmpty(l.tipColor);
+            Func<string, Color> C = h => { Color c; return ColorUtility.TryParseHtmlString(h, out c) ? c : Color.grey; }; int st = Array.IndexOf(Looks.Styles, Looks.Cut(l.hair, l.female)); bool tip = !string.IsNullOrEmpty(l.tipColor);
             return new Look { skin = C(l.skin), eye = C(l.eyeColor), hair = C(l.hairColor), tip = C(tip ? l.tipColor : l.hairColor), fade = tip, style = Mathf.Max(0, st), eyes = l.eye, brows = l.brow, height = l["height"] / 100f, fat = Mathf.Clamp(l["weight"] / 80f, -1, 1), muscle = l["muscle"] / 100f, head = l["head"] / 100f, shoulders = l["shoulders"] / 100f, chest = l["chest"] / 100f, waist = l["waist"] / 100f, hips = l["hips"] / 100f, arms = l["upperarms"] / 100f, legs = l["leglen"] / 100f, thighs = l["thighs"] / 100f, eyeSize = l["eyesize"] / 100f, mouth = l["mouthwidth"] / 100f };
         }
 
@@ -241,16 +241,16 @@ namespace SpireTest
         public void Wear(PersonLook l)
         {
             look = l; if (body == null || body.female != l.female) Build(l.female); bool same = had != null; if (same) for (int i = 0; i < had.Length; i++) if (had[i] != l.v[i]) { same = false; break; } Lean.Lap("body, made"); if (!same) Shape(); Lean.Lap("body, shaped");
-            string style = Array.IndexOf(People.Styles, l.hair) > 0 ? l.hair : ""; if (hair != null && hair.d.style != style) { hair.Destroy(); hair = null; if (style == "" && helm != null) helm.Over(null); } bool fresh = hair == null && style != ""; if (fresh) { hair = new FigureHair(this, People.Hair(style)); if (helm != null) hair.Under(helm.h); } if (hair != null && (fresh || !same)) hair.Fit(); Paint(); Lean.Lap("hair");
+            string style = Looks.Cut(l.hair, l.female); if (hair != null && hair.d.style != style) { hair.Destroy(); hair = null; if (style == "" && helm != null) helm.Over(null); } bool fresh = hair == null && style != ""; if (fresh) { hair = new FigureHair(this, People.Hair(style)); if (helm != null) hair.Under(helm.h); } if (hair != null && (fresh || !same)) hair.Fit(); Paint(); Lean.Lap("hair");
         }
         // puts on an outfit (Gowns, Resources/SpireWear). Empty: only the underwear
         public void Dress(string id, bool later = false) /* later: its shape is asked for in a step of its own */
         {
-            id = id ?? ""; int bar = id.IndexOf('|'); string top = bar < 0 ? "" : id.Substring(bar + 1); if (bar >= 0) id = id.Substring(0, bar); if (top != cap) { cap = top; Crown(); } if (id == dress) return; dress = id; Clothe(); Lean.Lap("outfit, on the body"); if (wear != null && !later) wear.Shape(); Lean.Lap("outfit, shaped");
+            id = id ?? ""; int bar = id.IndexOf('|'); string top = bar < 0 ? "" : id.Substring(bar + 1); if (bar >= 0) id = id.Substring(0, bar); if (top != cap) { cap = top; Crown(); } if (id == dress && (id != "" || wear != null)) return; dress = id; Clothe(); Lean.Lap("outfit, on the body"); if (wear != null && !later) wear.Shape(); Lean.Lap("outfit, shaped");
         }
         // the helmet, by the name of the outfit it belongs to, and the hair beneath it
         void Crown() { if (helm != null) { helm.Destroy(); helm = null; } var h = cap == "" ? null : HelmData.Get(cap, body.female); if (h != null) { helm = new FigureHelm(this, h); helm.Shape(); } if (hair != null) { hair.Under(h); hair.Fit(); hair.fresh = true; } }
-        void Clothe() { if (wear != null) { wear.Destroy(); wear = null; } Lean.Lap(""); var d = dress == "" ? null : WearData.Get(dress, body.female); Lean.Lap("outfit, read"); if (d != null) wear = new FigureWear(this, d); Lean.Lap("outfit, made"); mesh.triangles = d != null ? d.skin : body.tris; }
+        void Clothe() { if (wear != null) { var old = wear; wear = null; old.skin.enabled = false; if (old.hang) old.hang.enabled = false; Later.Do(4, old.Destroy); /* the rays must not look at a body that changes its shape: that stops the graphics card. So they rest for a few pictures */ if (Rays.On) { Rays.Turn(false); Later.Do(4, () => { if (Gfx.Ray) Rays.Turn(true); }); } } Lean.Lap(""); var d = WearData.Get(dress == "" && WearData.Has("under") ? "under" : dress, body.female); /* undressed: the underwear is an outfit too */ Lean.Lap("outfit, read"); if (d != null) wear = new FigureWear(this, d); Lean.Lap("outfit, made"); mesh.triangles = d != null ? d.skin : body.tris; }
         public IEnumerable<Renderer> Renderers { get { yield return skin; if (hair != null) yield return hair.Skin; if (helm != null) yield return helm.skin; if (wear != null) { yield return wear.skin; if (wear.hang) yield return wear.hang; } } }
         static readonly Mesh[] first = new Mesh[2];
         void Build(bool fem)

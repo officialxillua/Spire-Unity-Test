@@ -171,7 +171,7 @@ namespace SpireTest
     // an outfit on one person
     public class FigureWear
     {
-        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; public Vector3[] at; readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
+        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; public Vector3[] at; FigureCloth folds; /* PeopleCloth.cs */ readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
         static readonly string[,] Limbs = { { "LeftUpperLeg", "RightUpperLeg" }, { "Hips", "UpperChest" }, { "UpperChest", "Neck" }, { "LeftUpperLeg", "LeftLowerLeg" }, { "RightUpperLeg", "RightLowerLeg" }, { "LeftLowerLeg", "LeftFoot" }, { "RightLowerLeg", "RightFoot" }, { "LeftUpperArm", "LeftLowerArm" }, { "RightUpperArm", "RightLowerArm" } };
         static readonly float[,] Thick = { { .145f, .145f }, { .150f, .150f }, { .115f, .10f }, { .116f, .084f }, { .116f, .084f }, { .072f, .05f }, { .072f, .05f }, { .050f, .045f }, { .050f, .045f } }; const int NL = 9;
         // the cloth of this one: everything that changes
@@ -195,7 +195,7 @@ namespace SpireTest
         {
             Finish(false);
             d.Place(f.look, at); d.Normals(at, now); for (int i = 0; i < d.n; i++) { int w = d.weld[i]; P[i] = at[w]; N[i] = Facing.Unit(d.N[i] + now[w] - d.low[w]); var t = now[w]; T[i] = new Vector4(t.x, t.y, t.z, 1); }
-            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; f.Soft(skin); if (d.net == null) return;
+            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; f.Soft(skin); if (d.net == null) return; if (folds == null) folds = FigureCloth.For(f, d); if (folds != null) { folds.Shape(at, P, N); return; }
             var c = d.net; int m = d.corner.Length; for (int i = 0; i < m; i++) { cp[i] = P[d.corner[i]]; cn[i] = N[d.corner[i]]; } for (int i = 0; i < c.n; i++) { var r = Vector3.zero; for (int k = 0; k < 4; k++) r += P[c.nv[i * 4 + k]] * (c.nw[i * 4 + k] / 255f); R[i] = r; } float z = f.size; for (int l = 0; l < L.Length; l++) L[l] = new WearTie { a = c.la[l], b = c.lb[l], type = c.lt[l], l = (R[c.la[l]] - R[c.lb[l]]).magnitude * z };
             // how near each point may come to a limb: never nearer asked than it hangs at rest
             for (int q = 0; q < NL; q++)
@@ -210,12 +210,12 @@ namespace SpireTest
         // the end of a picture, when all bones are where they belong
         // the cloth is worked out on the other cores while the rest of the picture goes on, and handed over at its end (Lean)
         JobHandle run; bool running; static readonly List<FigureWear> open = new List<FigureWear>();
-        void Finish(bool show = true) { if (!running) return; running = false; Lean.Drape.Begin(); run.Complete(); Lean.Drape.End(); if (!show || !cloth) return; Lean.Lay.Begin(); cloth.SetVertices(op); cloth.SetNormals(on); Lean.Lay.End(); }
+        void Finish(bool show = true) { if (!running) return; running = false; Lean.Drape.Begin(); run.Complete(); Lean.Drape.End(); if (!show || !cloth) return; Lean.Lay.Begin(); if (folds != null) folds.Into(cloth); else { cloth.SetVertices(op); cloth.SetNormals(on); } Lean.Lay.End(); }
         public static void FinishAll() { if (open.Count == 0) return; foreach (var w in open) w.Finish(); open.Clear(); }
         public void Swing(float dt)
         {
             Finish();
-            if (d.net == null || !hang.enabled) return; var c = d.net; var M = f.root.localToWorldMatrix; float z = f.root.lossyScale.y; for (int i = 0; i < bx.Length; i++) { var r = f.rot[i]; bx[i] = r * new Vector3(1, 0, 0); by[i] = r * new Vector3(0, 1, 0); bz[i] = r * new Vector3(0, 0, 1); bt[i] = f.at[i] - r * f.J[i]; }
+            if (d.net == null || !hang.enabled) return; if (folds != null) { if (fresh) folds.Still(); fresh = false; run = folds.Swing(dt); running = true; open.Add(this); JobHandle.ScheduleBatchedJobs(); return; } var c = d.net; var M = f.root.localToWorldMatrix; float z = f.root.lossyScale.y; for (int i = 0; i < bx.Length; i++) { var r = f.rot[i]; bx[i] = r * new Vector3(1, 0, 0); by[i] = r * new Vector3(0, 1, 0); bz[i] = r * new Vector3(0, 0, 1); bt[i] = f.at[i] - r * f.J[i]; }
             for (int i = 0; i < c.n; i++)
             {
                 var o = Vector3.zero; for (int k = 0; k < 4; k++) { float w = c.nw[i * 4 + k] / 255f; if (w <= 0) continue; int v = c.nv[i * 4 + k]; var W = d.W[v]; var p = P[v]; var s = Skin(W.boneIndex0, p) * W.weight0; if (W.weight1 > 0) s += Skin(W.boneIndex1, p) * W.weight1; if (W.weight2 > 0) s += Skin(W.boneIndex2, p) * W.weight2; if (W.weight3 > 0) s += Skin(W.boneIndex3, p) * W.weight3; o += s * w; } Tn[i] = M.MultiplyPoint3x4(o);
@@ -234,7 +234,7 @@ namespace SpireTest
         public void Destroy() { Finish(false); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); if (gc) UnityEngine.Object.Destroy(gc); if (cloth) UnityEngine.Object.Destroy(cloth); UnityEngine.Object.Destroy(mat); Free(); }
         public void Free()
         {
-            Finish(false);
+            Finish(false); if (folds != null) { folds.Free(); folds = null; }
             if (!X.IsCreated) return; foreach (var a in new[] { X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt }) a.Dispose(); foreach (var a in new[] { pin, kind, vn, vw }) a.Dispose(); foreach (var a in new[] { lim, lim2, behind, jw }) a.Dispose(); foreach (var a in new[] { own, tri, group, ji }) a.Dispose(); L.Dispose(); C.Dispose(); X = default(NativeArray<Vector3>);
         }
     }

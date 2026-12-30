@@ -7,7 +7,7 @@ namespace SpireTest
     public class Foe
     {
         public KindD d; public string type; public Vector3 pos, vel; public float a, hp, max, r, t, cool, dur, po = 100, slowUntil, slowBy, markUntil, markD = 1, openUntil, flash, clock, hover, tether;
-        public string st = "spawn"; public BlowD atk, after; public Rig rig; public bool boss, rage, helper, shielded, gone, clone, passive; public float height; public int phase = 1;
+        public string st = "spawn"; public BlowD atk, after; public Rig rig; public bool boss, rage, helper, shielded, gone, clone, passive; public float height, sink, sunk, tip; public int phase = 1;
         public float trickIn; public int trickN, phaseCalls; public bool guards; public float lastHp = -1;
         public float burnT, burnD, burnN, plagueUntil; public System.Action<float> onHurt;
         readonly Dictionary<string, float> ready = new Dictionary<string, float>(); Queue<string> chain; string lastPick = ""; float side, xPrev; int hitI, evI; Vector3 jumpFrom, jumpTo, move; bool warned, didRoar; int hurtSide;
@@ -95,7 +95,7 @@ namespace SpireTest
         bool Lured { get { return lureUntil > Fight.T && lure != null && lure() != null; } } Vector3 Goal { get { return Lured ? lure().Value : Fight.P.pos; } }
         public virtual void Tick(float dt)
         {
-            var P = Fight.P; Vector3 to = Goal - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Mathf.Atan2(to.x, to.z); if (Cave.Maze) { bool free; var g = Cave.Way(pos, Goal, out free); if (!free) { to = g - pos; to.y = 0; D = Mathf.Max(12, to.magnitude); if (to.sqrMagnitude > .01f) to = to.normalized * D; A = Mathf.Atan2(to.x, to.z); } } clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1;
+            var P = Fight.P; Vector3 to = (Lured ? Goal : WaySkills.Goal(this, P.pos)) - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Mathf.Atan2(to.x, to.z); if (Cave.Maze) { bool free; var g = Cave.Way(pos, Goal, out free); if (!free) { to = g - pos; to.y = 0; D = Mathf.Max(12, to.magnitude); if (to.sqrMagnitude > .01f) to = to.normalized * D; A = Mathf.Atan2(to.x, to.z); } } clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1;
             if (burnT > 0) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Hurt(burnD * .5f, A + Mathf.PI, 0, 0, false); if (!Alive) return; } }
             if (atk != null || st == "rec") t -= dt * (1 - slow);
             if (boss)
@@ -126,7 +126,7 @@ namespace SpireTest
             float R = new Vector2(pos.x, pos.z).magnitude; if (Wild.On) Game.I.Keep(ref pos); else if (R > 13.9f) { pos.x *= 13.9f / R; pos.z *= 13.9f / R; }
             if (gone) return;
             float fl = Mathf.Clamp01(flash / .13f); if (fl > 0) rig.Flash(Color.white, fl * .7f); else if (openUntil > Fight.T) rig.Flash(Fx.Teal, .25f); else if (slow < 1) rig.Flash(Fx.Ice, .22f); else if (rage) rig.Flash(Fx.Fire, .12f + .06f * Mathf.Sin(clock * 9)); else rig.Flash(Color.white, 0);
-            var jolt = flash > 0 ? Random.insideUnitSphere * .04f : Vector3.zero; rig.Set(new Vector3(pos.x + jolt.x, pos.y + height, pos.z + jolt.z), a, pose, rate, dt);
+            var jolt = flash > 0 ? Random.insideUnitSphere * .04f : Vector3.zero; sunk = Mathf.MoveTowards(sunk, sink, dt * 1.5f); sink = 0; rig.Set(new Vector3(pos.x + jolt.x, pos.y + height - sunk, pos.z + jolt.z), a, pose, rate, dt); if (tip > 0 && rig.root) { rig.root.rotation *= Quaternion.Euler(0, 0, 90 * tip); if (tip <= 1) rig.root.position += rig.root.up * -.9f * d.s * tip; }
         }
         void Free(float c) { st = "move"; t = 0; cool = c; Drop(); }
         void Face(float A, float k, float dt) { a += Mathf.DeltaAngle(a * Mathf.Rad2Deg, A * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-k * dt)); }

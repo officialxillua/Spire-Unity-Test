@@ -54,17 +54,24 @@ namespace SpireTest
 
         // ---- one big tree (OneTree.cs): its own switch, its own keys in PlayerPrefs, nothing of it in a hero's save ----
         const string OneKey = "spire.dev.onetree."; static OneTree.Build build; public static OneTree.Build Tree { get { return build; } } static bool one, oneRead, mineDuel; static int level = 50;
-        public static bool One { get { if (!oneRead) { oneRead = true; one = PlayerPrefs.GetInt(OneKey + "on", 0) == 1; level = Mathf.Clamp(PlayerPrefs.GetInt(OneKey + "level", 50), 1, 50); } return one; } }
+        public static bool One { get { if (!oneRead) { oneRead = true; one = PlayerPrefs.GetInt(OneKey + "on2", 1) == 1; /* since 29 December the big tree is the skills page of the dev build */ level = Mathf.Clamp(PlayerPrefs.GetInt(OneKey + "level", 50), 1, 50); } return one; } }
         /// does the hero in the game carry something he only tries out
         public static bool Playing { get { return One && build != null || Mixing; } } static string[] Now { get { return One && build != null ? build.keys : Keys; } }
-        public static void SwitchOne(bool on) { if (One == on) return; one = on; PlayerPrefs.SetInt(OneKey + "on", on ? 1 : 0); PlayerPrefs.Save(); mine = null; if (build == null) LoadOne(); }
+        public static void SwitchOne(bool on) { if (One == on) return; one = on; PlayerPrefs.SetInt(OneKey + "on2", on ? 1 : 0); PlayerPrefs.Save(); mine = null; if (build == null) LoadOne(); }
         // the button of the dev page, once pressed for a class, answers before the quest does
-        static bool? OpenKept(string c) { int v = PlayerPrefs.GetInt(OneKey + "open." + c, -1); return v < 0 ? (bool?)null : v == 1; }
+        static bool? OpenKept(string c) { int v = PlayerPrefs.GetInt(OneKey + "open." + c, -1); return v != 0; /* here all three ways are open until somebody presses "Quest" */ }
         // before the quest and after it there are two sets of points, so that nothing is lost by turning the button to and fro
         static string BuildKey { get { return OneKey + (build.opened ? "all." : "first.") + cls; } }
         // the quest answers as soon as it is switched on (classquests.json, or Spire > Class quests > Try them now). Until then it counts as not done, and the button on the page stands in for it
         static bool Quested(string c) { return ClassQuests.Of(0) != null && ClassQuests.ColumnsOpen(c); }
-        static void LoadOne() { OneTree.Dev = OpenKept; if (OneTree.Done == null) OneTree.Done = Quested; if (plain == null || cls == "") return; if (!oneRead && One) mine = null; build = new OneTree.Build(cls, Skill) { level = level, opened = OneTree.Opened(cls) }; string s = PlayerPrefs.GetString(BuildKey, ""); if (s == "" && build.opened) s = PlayerPrefs.GetString(OneKey + "first." + cls, ""); build.Read(s); mine = null; }
+        static void LoadOne() { OneTree.Dev = OpenKept; if (OneTree.Done == null) OneTree.Done = Quested; if (plain == null || cls == "") return; if (!oneRead && One) mine = null; build = new OneTree.Build(cls, Skill) { level = level, opened = OneTree.Opened(cls) }; string s = PlayerPrefs.GetString(BuildKey, ""); if (s == "" && build.opened) s = PlayerPrefs.GetString(OneKey + "first." + cls, ""); build.Read(s); if (build.Spent == 0) Seed(); mine = null; }
+        // nobody stands there with empty hands: the first ready build, or something of every way, the upper rows first, then upgrades
+        static void Seed()
+        {
+            var B = build.tree.builds; if (B != null && B.Length > 0 && build.opened) { build.Read(B[0].picks + "|" + B[0].keys); if (build.Spent > 0) return; }
+            int learned = 0; for (int round = 0; round < 6 && learned < 10; round++) foreach (var C in build.tree.columns) foreach (var n in C.skills) if (learned < 10 && n.row <= round && build.Rank(n.move) == 0 && build.Add(n.move)) { learned++; build.Add(n.move, 1); break; }
+            for (int part = 1; part < 5; part++) foreach (var m in new List<string>(build.picks.Keys)) while (build.Add(m, part % 4)) { }
+        }
         static void KeepOne() { mine = null; if (build == null || cls == "") return; PlayerPrefs.SetString(BuildKey, build.Say()); PlayerPrefs.Save(); }
         /// the quest, done or not done: until it is written, this is it
         public static void Quest(bool done) { if (cls == "") return; KeepOne(); PlayerPrefs.SetInt(OneKey + "open." + cls, done ? 1 : 0); LoadOne(); KeepOne(); }
@@ -76,8 +83,7 @@ namespace SpireTest
         public static string Nothing() { if (Fighting) return "Not in a fight"; build.Clear(); KeepOne(); return null; }
         public static string Ready(OneTree.ReadyD d) { if (Fighting) return "Not in a fight"; if (!build.opened && Array.Exists(d.picks.Split(' '), q => { int c; return build.Node(q.Split(':')[0], out c) != null && c > 0; })) Quest(true); build.Read(d.picks + "|" + d.keys); KeepOne(); return null; }
         // a way that has been opened in Ways (OtherWays.cs) and whose moves the game knows: its abilities are taken from otherways.json, numbers of the upgrades included, as soon as they stand there
-        [Serializable] class DataS { public string name, move, desc; public float cost, cd; public int lv; public ModD[] mods; } [Serializable] class DataW { public string cls; public int i; public DataS[] skills; } [Serializable] class DataF { public DataW[] ways; }
-        static void FromData(string c) { if (!Ways.Ready(c, 1) && !Ways.Ready(c, 2)) return; var t = Resources.Load<TextAsset>("SpireData/otherways"); var F = t ? JsonUtility.FromJson<DataF>(t.text) : null; if (F == null) return; foreach (var w in F.ways) if (w.cls == c && Ways.Ready(c, w.i)) foreach (var s in w.skills) if (!all.ContainsKey(s.move) && DB.Moves.ContainsKey(s.move)) all[s.move] = new SkillD { name = s.name, move = s.move, desc = s.desc, cost = s.cost, cd = s.cd, lv = s.lv, hits = new HitD[0], mods = s.mods }; }
+static void FromData(string c) { for (int w = 1; w < 3; w++) { var W = Ways.Ready(c, w) ? Ways.Of(c, w) : null; if (W != null) foreach (var s in W.skills) if (!all.ContainsKey(s.move) && DB.Moves.ContainsKey(s.move)) all[s.move] = s; } }
 
         // ---- in the game for good: the switch in the list ----
         static string Path_(string f) { return Application.dataPath + "/Spire/Resources/SpireData/" + f + ".json"; } static string text; static float readAt = -9;
@@ -118,17 +124,22 @@ namespace SpireTest
                 var more = new List<SkillD>(mine.skills); foreach (var m in Boxes.Moves(h)) { if (more.Count >= h.own.Length || Array.IndexOf(K, m) >= 0) continue; var s = One ? build.Rank(m) > 0 ? build.Ranked(m, mineDuel) : null : Skill(m); if (s == null || more.FindIndex(plain.skills.Length, q => q.move == m) >= 0) continue; int o = Array.FindIndex(old, q => q.move == m); h.ready[more.Count] = o >= 0 && o < wait.Length ? wait[o] : 0; more.Add(s); } mine.skills = more.ToArray();
                 mine.way = One ? "One big tree" : Whole > 0 ? Ways.Of(cls, Whole).n : "A mix"; if (shown) Paint(true);
             }
+            if (One) for (int w = 1; w < 3; w++) { OneTree.Has[w] = false; for (int c = 0; c < build.tree.columns.Length; c++) if (build.tree.columns[c].way == w) OneTree.Has[w] = build.In(c) > 0; }
             h.c = mine; for (int i = 0; i < 10; i++) { bool on = K[i] != "" && Skill(K[i]) != null; h.slots[i] = on ? i : -1; h.own[i] = on ? Bits(K[i]) : -1; } for (int i = 10; i < h.own.Length; i++) h.own[i] = i >= plain.skills.Length && i < mine.skills.Length ? Bits(mine.skills[i].move) : -1;
         }
         /// once after everything else that happens in a picture
         public static void Step()
         {
             var h = Game.I != null ? Game.I.hero : null; if (h == null || In.Robot && !Test) { OneTree.On = false; return; } string at = Who.P + "spire.unity." + h.c.id + ".";
-            if (h != seen || at != home) { if (!(held && at == home)) { if (held && h == seen) Give(h); if (held) Mend(); held = false; Free(); if (h.c.id != cls) Load(h.c.id); home = at; if (plain != null) h.c = plain; Learn(h); } seen = h; }
+            if (h != seen || at != home) { if (!(held && at == home)) { if (held && h == seen) Give(h); if (held) Mend(); held = false; Free(); if (h.c.id != cls) Load(h.c.id); home = at; if (h.path == 0) { if (plain != null) h.c = plain; Learn(h); } } seen = h; }
             if (E == null) return; if (One && build != null && build.opened != OneTree.Opened(cls)) LoadOne(); bool rest = leaving || Who.Between || Game.Now == Mode.Pick || Menus.Showing || Menus.FirstTree;
+            // the second or third way is played (OtherWays.cs): it is left alone, unless somebody tries something out here now
+            if (h.path > 0) { if (!Playing || rest) { OneTree.On = false; if (shown) { shown = false; Paint(false); } return; } h.Walk(0); Learn(h); }
             if (Playing && !rest) { OneTree.On = One; if (!held) { Note(); held = true; } E.open(true); Carry(h); Mend(); if (!shown) { shown = true; Paint(true); } return; }
             OneTree.On = false; if (shown) { shown = false; Paint(false); } if (held || Menus.OtherTree) { Give(h); Mend(); held = false; Free(); } else if (!leaving) Learn(h); E.open(Playing);
         }
+        /// the hero goes over to the second or third way: what is tried out ends, and his own numbers are back before they are written down
+        public static void Down(Hero h) { if (h != seen) return; if (held) { Give(h); Mend(); held = false; Free(); } OneTree.On = false; if (shown) { shown = false; Paint(false); } if (One) SwitchOne(false); if (Mixing) Normal(); }
         static void Free() { if (PlayerPrefs.HasKey(Copy)) PlayerPrefs.DeleteKey(Copy); }
         /// for tests, like In.Robot
         public static bool Test; static bool leaving; public static void Leave() { leaving = true; Step(); }
@@ -261,7 +272,7 @@ namespace SpireTest
         // what the pets do, each something of its own or as before (WarlockPets3.cs)
         static Rect PetBtn { get { return new Rect(R - 236, B + 10, 236, 42); } } static bool PetPage { get { if (P.c.id != WarlockWays.Cls) return false; if (!DevTree.One) return wayTab == 1; int c; return DevTree.Tree != null && DevTree.Tree.Node(oneSel, out c) != null && c == 1; } }
         static void PetSwitch() { if (!PetPage) return; var r = PetBtn; bool on = WarlockWays.PetsOwn; if (Mx.Btn(r.x, r.y, r.width, r.height, on ? "Dev: each pet its own way" : "Dev: pets as before", on, true, 16)) { WarlockWays.PetsOwnTurn(); DevSay(on ? "Pets and their abilities as before" : "Every ability does something else for each pet"); } }
-        static void OneSwitch() { var r = OneBtn; if (Mx.Btn(r.x, r.y, r.width, r.height, DevTree.One ? "Dev: back to the old page" : "Dev: try the one big tree", !DevTree.One, true, 16)) { DevTree.SwitchOne(!DevTree.One); DevSay(DevTree.One ? "Try what you like. Your saved hero stays as he is" : ""); } }
+        static void OneSwitch() { var r = OneBtn; if (Mx.Btn(r.x, r.y, r.width, r.height, DevTree.One ? "Dev: the three old pages" : "Dev: the big tree", !DevTree.One, true, 16)) { DevTree.SwitchOne(!DevTree.One); DevSay(DevTree.One ? "Try what you like. Your saved hero stays as he is" : ""); } }
         // everything on the page is this page's
         static void OneClaim()
         {
@@ -277,7 +288,7 @@ namespace SpireTest
         {
             var b = DevTree.Tree; if (b == null || b.tree.columns.Length == 0 || oneSel == "") return; bool slim = R - L < 1600; float pw = slim ? 400 : 500, w = R - L - pw - 24, X = L + (slim ? 20 : 30), ww = w - (X - L) * 2; Mx.Box(L - 2, T - 2, R - L + 4, B - T + 4, new Color(.05f, .11f, .18f, 1), 26); Mx.Plate(L, T, w, B - T, 1);
             Mx.Head(X, T + 14, 270, "The " + P.c.name, slim ? 24 : 28, Mx.Cream); if (!slim) Mx.Text(X + 286, T + 20, ww - 286 - 330, 34, "Mix what you like from all three ways", 18, Mx.Soft, TextAnchor.MiddleLeft); int left = b.Left; Mx.Img("star", X + ww - 236, T + 16, 40, 40, left > 0 ? Mx.Gold : Mx.Faint); Mx.Num(X + ww - 194, T + 15, 46, 42, left.ToString(), 32, left > 0 ? Mx.Gold : Mx.Soft); Mx.Text(X + ww - 142, T + 15, 142, 42, "of " + b.All + " points left", 17, Mx.Soft, TextAnchor.MiddleLeft);
-            float gap = 14, cw = (ww - 2 * gap) / 3; for (int c = 0; c < b.tree.columns.Length && c < 3; c++) OneColumn(b, c, X + c * (cw + gap), cw); OneKeys(b, X, ww, slim); OneSide(b, R - pw, pw);
+            float gap = 14, cw = (ww - 2 * gap) / 3; for (int c = 0; c < b.tree.columns.Length && c < 3; c++) OneColumn(b, c, X + c * (cw + gap), cw); OneKeys(b, X, ww, slim); OneSide(b, R - pw, pw); SkillClips.Draw(L + 14, R - 14);
         }
         static void OneColumn(OneTree.Build b, int c, float x, float cw)
         {
@@ -297,7 +308,7 @@ namespace SpireTest
             }
             foreach (var n in C.skills)
             {
-                string m = n.move; int k = b.Rank(m), most = b.Most(m); bool made_ = most > 0, op = b.Why(m) == null || k > 0, on = oneSel == m; var c_ = at(n); float hw = Mathf.Min(iw, 110), q = ns / 2; bool over_ = Mx.Point(c_.x - hw / 2, c_.y - q - 2, hw, ns + 26); q += 4 * Mx.Ease(c_.x, c_.y, on || over_); if (on) Mx.Img("nodeglow", c_.x - q * 1.42f, c_.y - q * 1.42f, q * 2.84f, q * 2.84f, Mx.Gold); Mx.Img("node", c_.x - q - 4, c_.y - q - 4, q * 2 + 8, q * 2 + 8, k > 0 ? Color.white : op ? new Color(.80f, .85f, .92f) : new Color(.47f, .53f, .63f)); float z = q + 6; Mx.Pic(DevTree.Pic(m), c_.x - z / 2, c_.y - z / 2, z, z, k > 0 ? Color.white : op ? new Color(.68f, .74f, .83f, .92f) : new Color(.40f, .45f, .54f, .7f), 8);
+                string m = n.move; int k = b.Rank(m), most = b.Most(m); bool made_ = most > 0, op = b.Why(m) == null || k > 0, on = oneSel == m; var c_ = at(n); float hw = Mathf.Min(iw, 110), q = ns / 2; bool over_ = Mx.Point(c_.x - hw / 2, c_.y - q - 2, hw, ns + 26); if (over_ && carry == "") SkillClips.Over(P.kin.id, m, OneName(m), c_, q, n.row < 3); q += 4 * Mx.Ease(c_.x, c_.y, on || over_); if (on) Mx.Img("nodeglow", c_.x - q * 1.42f, c_.y - q * 1.42f, q * 2.84f, q * 2.84f, Mx.Gold); Mx.Img("node", c_.x - q - 4, c_.y - q - 4, q * 2 + 8, q * 2 + 8, k > 0 ? Color.white : op ? new Color(.80f, .85f, .92f) : new Color(.47f, .53f, .63f)); float z = q + 6; Mx.Pic(DevTree.Pic(m), c_.x - z / 2, c_.y - z / 2, z, z, k > 0 ? Color.white : op ? new Color(.68f, .74f, .83f, .92f) : new Color(.40f, .45f, .54f, .7f), 8);
                 float bw = made_ ? 36 : 48, bx = c_.x + ns / 2 - 15 - (bw - 36) / 2, by = c_.y + ns / 2 - 17; Mx.Box(bx - 1, by - 1, bw + 2, 22, new Color(.03f, .07f, .12f), 8); Mx.Box(bx, by, bw, 20, !made_ ? new Color(.30f, .16f, .18f) : k >= most ? new Color(.59f, .39f, .12f) : k > 0 ? new Color(.09f, .34f, .30f) : new Color(.12f, .19f, .27f), 7); Mx.Num(bx, by - 1, bw, 20, made_ ? k + "/" + most : "not yet", made_ ? 14 : 12, k > 0 || op ? Mx.Cream : Mx.Faint);
                 if (k > 0) for (int i = 1; i < 4; i++) { int v = b.Rank(m, i), mx = b.Most(m, i); if (mx == 0) continue; float px = c_.x - q - 6, py = c_.y - 35 + i * 15; Mx.Img("pip", px - 7, py - 7, 14, 14, v >= mx ? Mx.Gold : v > 0 ? new Color(.35f, .67f, .59f) : new Color(.10f, .19f, .29f)); Mx.Img("piprim", px - 7, py - 7, 14, 14, v > 0 ? Mx.Cream : new Color(1, 1, 1, .35f)); }
                 Mx.Text(c_.x - iw / 2, c_.y + ns / 2 + 5, iw, 20, OneName(m), 15, on ? Mx.Gold : k > 0 ? Mx.Cream : op ? Mx.Soft : Mx.Faint, TextAnchor.MiddleCenter, k > 0 ? Mx.Bold : null); if (Floating) Grab(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26, m, on ? () => OneMore(m, 0) : (Action)null); if (Mx.Hit(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { if (on && !Floating) OneMore(m, 0); oneSel = m; } if (Back(c_.x - hw / 2, c_.y - ns / 2 - 2, hw, ns + 26)) { oneSel = m; OneLess(m, 0); }
@@ -322,7 +333,7 @@ namespace SpireTest
         }
         static void OneSide(OneTree.Build b, float px, float pw)
         {
-            string m = oneSel; int c; var n = b.Node(m, out c); if (n == null) return; var S = DevTree.Skill(m); var W = Ways.Of(P.c.id, b.tree.columns[c].way); Ways.SkillW D = W != null && b.tree.columns[c].way > 0 ? Array.Find(W.skills, q => q.move == m) : null; int k = b.Rank(m); var now = S != null && k > 0 ? b.Ranked(m, false) : null; float cost = S != null ? S.cost : D != null ? D.cost : 0, cd = S != null ? S.cd : D != null ? D.cd : 0, d = 1, l = 1, reach = 1; if (now != null) foreach (var q in now.mods) { cost *= q.C; cd *= q.T; d *= q.D; l *= q.L; reach *= q.R; }
+            string m = oneSel; int c; var n = b.Node(m, out c); if (n == null) return; var S = DevTree.Skill(m); var W = Ways.Of(P.c.id, b.tree.columns[c].way); SkillD D = W != null && b.tree.columns[c].way > 0 ? Array.Find(W.skills, q => q.move == m) : null; int k = b.Rank(m); var now = S != null && k > 0 ? b.Ranked(m, false) : null; float cost = S != null ? S.cost : D != null ? D.cost : 0, cd = S != null ? S.cd : D != null ? D.cd : 0, d = 1, l = 1, reach = 1; if (now != null) foreach (var q in now.mods) { cost *= q.C; cd *= q.T; d *= q.D; l *= q.L; reach *= q.R; }
             Mx.Page(px, T, pw, B - T); bool slim = pw < 450; float x = px + (slim ? 26 : 34), w = pw - (x - px) * 2, Y = T + 26, i_ = slim ? 84 : 104; Mx.Pic(DevTree.Pic(m), x, Y, i_, i_, S != null ? Color.white : new Color(.7f, .7f, .7f), 14); Mx.CardRim(x - 2, Y - 2, i_ + 4, i_ + 4, Mx.InkGold); float tx = x + i_ + 16, tw = w - i_ - 16; Mx.Head(tx, Y - 4, tw, OneName(m), slim ? 24 : 28, Mx.Ink); Mx.Text(tx, Y + (slim ? 30 : 38), tw, 24, (c == 0 || W == null ? OnePlain.way : W.n) + (string.IsNullOrEmpty(n.after) ? "" : ", after " + OneName(n.after)), 16, Mx.InkSoft, TextAnchor.MiddleLeft);
             string res = P.c.res == "mana" ? "mana" : P.c.res == "drunk" ? "drink" : "energy"; float sy = Y + (slim ? 58 : 72); Mx.Sign("bolt", tx, sy, 22, Mx.InkGold); Mx.Text(tx + 25, sy - 2, tw * .45f - 25, 26, cost.ToString("0.#") + " " + res, 17, Mx.Ink, TextAnchor.MiddleLeft, Mx.Bold); Mx.Sign("clock", tx + tw * .47f, sy, 22, Mx.InkGold); Mx.Text(tx + tw * .47f + 25, sy - 2, tw * .53f - 25, 26, cd.ToString("0.#") + " seconds", 17, Mx.Ink, TextAnchor.MiddleLeft, Mx.Bold); Y += i_ + 14;
             string desc = S != null ? S.desc : D != null ? D.desc : ""; float th = Mathf.Min(118, Mx.Tall(desc, 18, w)); Mx.Text(x, Y, w, th, desc, 18, Mx.Ink, TextAnchor.UpperLeft, null, true); Y += th + 8;

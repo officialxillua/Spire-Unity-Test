@@ -26,7 +26,7 @@ namespace SpireTest
         public static void Adopt()
         {
             if (Id == "" || PlayerPrefs.HasKey(P + "spire.unity.class") || !PlayerPrefs.HasKey("spire.unity.class") || PlayerPrefs.HasKey("spire.unity.claimed")) return;
-            foreach (var c in DB.Classes) { string k = "spire.unity." + c.id + "."; foreach (var q in new[] { "level", "xp", "floor", "made", "fem", "last" }) if (PlayerPrefs.HasKey(k + q)) PlayerPrefs.SetInt(P + k + q, PlayerPrefs.GetInt(k + q)); foreach (var q in new[] { k + "own", k + "slots", k + "bag", k + "quests", "spire.look." + c.id + "_f", "spire.look." + c.id + "_m", "spire.person." + c.id + "_f", "spire.person." + c.id + "_m" }) if (PlayerPrefs.HasKey(q)) PlayerPrefs.SetString(P + q, PlayerPrefs.GetString(q)); }
+            foreach (var c in DB.Classes) { string k = "spire.unity." + c.id + "."; foreach (var q in new[] { "level", "xp", "floor", "made", "fem", "last" }) if (PlayerPrefs.HasKey(k + q)) PlayerPrefs.SetInt(P + k + q, PlayerPrefs.GetInt(k + q)); foreach (var q in new[] { k + "own", k + "slots", k + "ways", k + "bag", k + "quests", "spire.look." + c.id + "_f", "spire.look." + c.id + "_m", "spire.person." + c.id + "_f", "spire.person." + c.id + "_m" }) if (PlayerPrefs.HasKey(q)) PlayerPrefs.SetString(P + q, PlayerPrefs.GetString(q)); }
             foreach (var q in new[] { "class", "female" }) PlayerPrefs.SetInt(P + "spire.unity." + q, PlayerPrefs.GetInt("spire.unity." + q, 0)); PlayerPrefs.SetString("spire.unity.claimed", Id); PlayerPrefs.Save();
         }
         /// a code the launcher has put down for this account is taken once

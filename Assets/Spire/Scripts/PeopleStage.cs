@@ -14,9 +14,9 @@ namespace SpireTest
         static string Key(string cls, bool fem) { return Who.P + "spire.person." + cls + (fem ? "_f" : "_m"); }
         /// a hero was deleted: the next one of this class begins with a face of its own
         public static void Forget(string cls) { foreach (bool f in new[] { true, false }) { kept.Remove(Key(cls, f)); PlayerPrefs.DeleteKey(Key(cls, f)); } }
-        public static PersonLook Of(string cls, bool fem) { string k = Key(cls, fem); PersonLook l; if (kept.TryGetValue(k, out l)) return l; l = In.Robot ? null : PersonLook.Load(PlayerPrefs.GetString(k, "")); if (l == null && !In.Robot && Who.P != "" && Heroes.Has(cls)) l = PersonLook.Load(PlayerPrefs.GetString("spire.person." + cls + (fem ? "_f" : "_m"), "")); /* from before the looks belonged to an account */ if (l == null) l = new PersonLook(fem); l.female = fem; return kept[k] = l; }
+        public static PersonLook Of(string cls, bool fem) { string k = Key(cls, fem); PersonLook l; if (kept.TryGetValue(k, out l)) return l; l = In.Robot ? null : PersonLook.Load(PlayerPrefs.GetString(k, "")); if (l == null && !In.Robot && Who.P != "" && Heroes.Has(cls)) l = PersonLook.Load(PlayerPrefs.GetString("spire.person." + cls + (fem ? "_f" : "_m"), "")); /* from before the looks belonged to an account */ if (l == null) l = new PersonLook(fem); l.female = fem; l.hair = Looks.Cut(l.hair, fem); return kept[k] = l; }
         public static PersonLook Now { get { return Of(DB.Classes[Game.I.classI].id, Game.I.female); } }
-        public static void Put(PersonLook l) { l.female = Game.I.female; kept[Key(DB.Classes[Game.I.classI].id, l.female)] = l; Apply(); }
+        public static void Put(PersonLook l) { l.female = Game.I.female; l.hair = Looks.Cut(l.hair, l.female); kept[Key(DB.Classes[Game.I.classI].id, l.female)] = l; Apply(); }
         // after a change in the creator
         public static void Apply() { var l = Now; var h = Game.I.hero; if (h != null && h.rig != null && h.rig.man != null) h.rig.Again(); if (!In.Robot) PlayerPrefs.SetString(Key(DB.Classes[Game.I.classI].id, l.female), l.Save()); }
 
@@ -64,11 +64,11 @@ namespace SpireTest
             else if (Tab == 2) { Groups(true, "Shape|Eyes", LX, 108, SW); float fy = 108; Faces_(RX, ref fy, SW); Groups(true, "Nose|Mouth|Ears", RX, fy, SW); }
             else if (Tab == 3)
             {
-                // a picture of every cut, five beside each other; the first one is no hair at all. Under them the name of the one that is worn or pointed at
-                int n = People.Styles.Length; float cw = SW / 5, bh = Mathf.Min(cw, (H - 116 - 190) / Mathf.Ceil(n / 5f)); int show = Mathf.Max(0, System.Array.IndexOf(People.Styles, l.hair ?? "")); for (int i = 0; i < n; i++)
+                // a picture of every cut that fits this head, five beside each other; the first one is no hair at all. Under them the name of the one that is worn or pointed at
+                var all = new List<int> { 0 }; for (int i = 1; i < People.Styles.Length; i++) if (Looks.Fits(i - 1, l.female)) all.Add(i); int n = all.Count; float cw = SW / 5, bh = Mathf.Min(cw, (H - 116 - 190) / Mathf.Ceil(n / 5f)); int show = Mathf.Max(0, System.Array.IndexOf(People.Styles, l.hair ?? "")); for (int k = 0; k < n; k++)
                 {
-                    float hx = LX + i % 5 * cw, hy = y + 40 + i / 5 * bh; bool on = (l.hair ?? "") == People.Styles[i]; if (Over(hx, hy, cw - 4, bh - 4)) show = i; if (Btn(hx, hy, cw - 4, bh - 4, i == 0 ? "None" : "", on, true, 15) && !on) { l.hair = People.Styles[i]; Changed(); }
-                    if (i > 0) { float z = Mathf.Min(cw, bh) - 8; Mx.Cell("hairs", Looks.Own(i - 1, G.female), 10, 112, hx + (cw - 4 - z) / 2, hy + (bh - 4 - z) / 2, z, z, Color.white); }
+                    int i = all[k]; float hx = LX + k % 5 * cw, hy = y + 40 + k / 5 * bh; bool on = (l.hair ?? "") == People.Styles[i]; if (Over(hx, hy, cw - 4, bh - 4)) show = i; if (Btn(hx, hy, cw - 4, bh - 4, i == 0 ? "None" : "", on, true, 15) && !on) { l.hair = People.Styles[i]; Changed(); }
+                    if (i > 0) { float z = Mathf.Min(cw, bh) - 8; Mx.Cell("hairs", Looks.Own(i - 1, l.female), 10, 112, hx + (cw - 4 - z) / 2, hy + (bh - 4 - z) / 2, z, z, Color.white); }
                 }
                 Text(LX, y, SW + 60, 28, "Hair: " + People.StyleNames[show], 21, Cream, TextAnchor.UpperLeft, true);
                 Ink_(RX, ref y, SW, "Hair colour", ref l.hairColor, People.Hairs, 370); Ink_(RX, ref y, SW, "Tips", ref l.tipColor, People.Hairs, 372, "same as the hair", People.Hairs[5]);

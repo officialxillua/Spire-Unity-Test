@@ -1,0 +1,62 @@
+{
+ "trees": [
+  "Poplar",
+  "Broad oak",
+  "Cloud pine",
+  "Coast tree",
+  "Weeping willow",
+  "Slim birch",
+  "Twin trunk",
+  "Umbrella tree",
+  "Orchard tree",
+  "Old gnarled tree"
+ ],
+ "bushes": [
+  "Hedge ball",
+  "Long hedge",
+  "Berry bush",
+  "Flowering bush",
+  "Fern",
+  "Agave",
+  "Reeds",
+  "Topiary cone",
+  "Ivy mound",
+  "Lilac"
+ ],
+ "flowers": [
+  "Tulips",
+  "Daisies",
+  "Bluebells",
+  "Sunflowers",
+  "Roses",
+  "Lilies",
+  "Poppies",
+  "Lavender",
+  "Foxgloves",
+  "Dandelions"
+ ],
+ "pieces": [
+  "Timber wall",
+  "Window wall",
+  "Door wall",
+  "Stone wall",
+  "Gable",
+  "Corner post",
+  "Floor",
+  "Roof",
+  "Stairs",
+  "Railing"
+ ],
+ "assets": [
+  "Garden wall",
+  "Stone arch",
+  "Fence",
+  "Fence gate",
+  "Watch tower",
+  "Bridge",
+  "Well",
+  "Market stall",
+  "Lamp post",
+  "Signpost"
+ ]
+}

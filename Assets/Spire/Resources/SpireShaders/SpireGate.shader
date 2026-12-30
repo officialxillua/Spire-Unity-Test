@@ -6,6 +6,8 @@ Shader "Spire/Gate"
         [NoScaleOffset] _MainTex ("Paint", 2D) = "white" {}
         [NoScaleOffset] _Surf ("What it is made of", 2D) = "black" {}
         _Kind ("0 tower, 1 arena, 2 mirror", Float) = 0
+        _Mid ("How high the whirl sits", Float) = 0
+        _R ("How wide the whirl is", Float) = 0
     }
     SubShader
     {
@@ -30,7 +32,7 @@ Shader "Spire/Gate"
                         lerp(lerp(Hash(i + float3(0,0,1)), Hash(i + float3(1,0,1)), f.x), lerp(Hash(i + float3(0,1,1)), Hash(i + float3(1,1,1)), f.x), f.y), f.z);
         }
         CBUFFER_START(UnityPerMaterial)
-            float _Kind;
+            float _Kind, _Mid, _R;
         CBUFFER_END
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex); TEXTURE2D(_Surf); SAMPLER(sampler_Surf); TEXTURE2D_ARRAY(_SpireMap); SAMPLER(sampler_SpireMap); float _SpireMapOn;
         float4 _SpireShade, _SpireAir, _SpireRim, _SpireCloud, _SpireDay, _SpireWet; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
@@ -106,6 +108,8 @@ Shader "Spire/Gate"
                 #endif
                 r = Snow(r, n, i.w, l.direction, att); r *= 1 - .20 * _SpireWet.x * smoothstep(.75, .95, n.y); r *= 1 + _SpireDay.rgb;
                 float3 lamp = 0; for (int j = 0; j < (int)_SpireLampN; j++) { float3 u = _SpireLampP[j].xyz - i.w; float q = saturate(1 - dot(u, u) / (_SpireLampP[j].w * _SpireLampP[j].w)); q *= q; lamp += _SpireLampC[j].rgb * q * (.35 + .65 * smoothstep(-.1, .25, dot(n, normalize(u)))); }
+                // the whirl lights its own arch, by night far more than by day
+                if (_R > 0) { float3 u = TransformObjectToWorld(float3(0, _Mid, -.55 * _R)) - i.w; float q = saturate(1 - dot(u, u) / (7.5 * _R * _R)); lamp += (_Kind < .5 ? float3(.34, .95, .84) : float3(1.05, .46, .18)) * q * q * (.15 + .85 * smoothstep(-.15, .55, dot(n, normalize(u)))) * (.10 + 1.35 * _SpireDay.w) * (_Kind < .5 ? 1 : 1 + .12 * sin(_Time.y * 7.3) * sin(_Time.y * 4.1)); }
                 lamp /= 1 + max(lamp.r, max(lamp.g, lamp.b)) * .85; r += (b * .8 + .05) * lamp;
                 r = lerp(r, (b * (1.12 + .08 * sin(_Time.y * 1.4)) + .05) * (1 + .45 * _SpireDay.w) + pow(fres, 2) * b * .5, g);
                 float dist = distance(GetCameraPositionWS(), i.w); float3 air = lerp(_SpireAir.rgb, _SpireRim.rgb, pow(saturate(dot(-v, l.direction)), 5) * .55); r = lerp(r, air, (1 - exp(-max(dist - 14, 0) * _SpireAir.a)) * .78 * (1 - g * .6));

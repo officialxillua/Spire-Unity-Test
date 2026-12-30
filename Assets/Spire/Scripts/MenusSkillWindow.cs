@@ -38,7 +38,7 @@ namespace SpireTest
 #if UNITY_EDITOR
             return DevTree.Pic(m);
 #else
-            int k = Array.FindIndex(P.c.skills, s => s.move == m); return k >= 0 ? WarlockWays.PetPic(m) ?? Mx.Skill(Game.I.classI, k) : null;
+            int k = Array.FindIndex(P.c.skills, s => s.move == m); return k < 0 ? null : WarlockWays.PetPic(m) ?? (P.path == 0 ? Mx.Skill(Game.I.classI, k) : null);
 #endif
         }
         static int PetNo(string m) { int k; return m.StartsWith("pet:") && int.TryParse(m.Substring(4), out k) && k >= 0 && k < WarlockWays.Pets.Length ? k : -1; }
@@ -58,7 +58,7 @@ namespace SpireTest
         // the picture under the mouse, drawn last of all
         static void CarryDraw()
         {
-            if (!Floating || !carrying) return; var m = Mx.Mouse; Mx.A = .95f; int pet = PetNo(carry); var t = MovePic(carry); if (pet >= 0) { Mx.Img("disc", m.x - 36, m.y - 36, 72, 72); Mx.Sign("paw", m.x - 18, m.y - 18, 36, Mx.Gold); } else if (t != null) Mx.Pic(t, m.x - 34, m.y - 34, 68, 68, Color.white, 10); Mx.CardRim(m.x - 37, m.y - 37, 74, 74, Mx.Gold); Mx.A = 1;
+            if (!Floating || !carrying) return; var m = Mx.Mouse; Mx.A = .95f; int pet = PetNo(carry); var t = MovePic(carry); if (pet >= 0) { Mx.Img("disc", m.x - 36, m.y - 36, 72, 72); Mx.Sign("paw", m.x - 18, m.y - 18, 36, Mx.Gold); } else if (t != null) Mx.Pic(t, m.x - 34, m.y - 34, 68, 68, Color.white, 10); else { int w = Array.FindIndex(P.c.skills, s => s.move == carry); if (w >= 0) SkillPic(P, Game.I.classI, w, m.x - 34, m.y - 34, 68, 68, Color.white, 10); } Mx.CardRim(m.x - 37, m.y - 37, 74, 74, Mx.Gold); Mx.A = 1;
         }
 
         static void SkillWindow()

@@ -24,6 +24,8 @@ namespace SpireTest
         // the first nine are for everybody, then fifteen for women and eighteen for men
         const int Both = 9, Women = 24; public static bool Fits(int style, bool fem) { return style >= 0 && style < Styles.Length && (style < Both || fem == style < Women); }
         public static string Cut(int style, bool fem) { return Styles[Fits(style, fem) ? style : 0]; }
+        /// the same by name. No hair stays no hair. Everything that puts hair on somebody asks here, so that nobody wears a cut made for the other head
+        public static string Cut(string hair, bool fem) { int i = string.IsNullOrEmpty(hair) ? -1 : Array.IndexOf(Styles, hair); return i < 0 ? "" : Cut(i, fem); }
         /// the picture of a head of hair in SpireMenus/hairs
         public static int Shot(int style, bool fem) { return fem ? style : style < Both ? 24 + style : 9 + style; }
         /// the same when everybody may wear everything: a cut made for the others keeps its own picture

@@ -37,7 +37,7 @@ namespace SpireTest
             int n = BitConverter.ToInt32(d, 4), o = 8; var all = new Piece[n]; for (int i = 0; i < n; i++) all[i] = Read(d, ref o);
             petals = new Color[Petals.Length][]; for (int i = 0; i < petals.Length; i++) { petals[i] = new Color[3]; for (int k = 0; k < 3; k++) ColorUtility.TryParseHtmlString(Petals[i][k], out petals[i][k]); }
             var pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, true); pic.LoadImage(a.bytes); pic.name = "Plant leaves"; pic.wrapMode = TextureWrapMode.Clamp; pic.filterMode = FilterMode.Trilinear; pic.anisoLevel = 4;
-            solid = new Material(s) { name = "Plants" }; solid.SetTexture("_MainTex", pic); solid.SetFloat("_Leaf", 0); solid.SetFloat("_Cull", (float)CullMode.Off);
+            solid = new Material(s) { name = "Plants", renderQueue = (int)RenderQueue.AlphaTest - 1 /* solid for the rays too, see Trees */ }; solid.SetTexture("_MainTex", pic); solid.SetFloat("_Leaf", 0); solid.SetFloat("_Cull", (float)CullMode.Off);
             leaf = new Material(s) { name = "Plant leaves", renderQueue = (int)RenderQueue.AlphaTest }; leaf.SetTexture("_MainTex", pic); leaf.SetFloat("_Leaf", 1); leaf.SetFloat("_Cull", (float)CullMode.Off);
             pieces = all; return true;
         }

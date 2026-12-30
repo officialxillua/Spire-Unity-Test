@@ -11,6 +11,29 @@ namespace SpireTest
         public const float DamagePerLevel = .06f, ArmourPerLevel = .06f;
         public ClassD c; public bool female; public Rig rig; public Vector3 pos, velocity, push; public float a, height, vy, hp = 100, energy = 100, stamina = 100, speed; public bool down; public bool peace = true, drawn; public static bool Stroll;
         public int level = 1, xp; public readonly int[] own = new int[31]; public readonly int[] slots = new int[10]; public readonly float[] ready = new float[31]; public float classReady;
+        // the way that is walked: 0 the first tree, 1 and 2 the others. Every way keeps its own points and its own keys
+        public ClassD kin; public int path; readonly int[][] owns = new int[3][], keys = new int[3][]; public float turn, rebornHp = 40;
+        /// the colour and the element of his way (Crimson.cs)
+        public string MoveName { get { return moveName; } }
+        public void Tint() { col = Crimson.Of(c.id, path); element = Crimson.ElementOf(c.id, path); foreach (var q in cut) { q.c = col; q.element = element; q.life = element == 6 || element == 8 ? .20f : .34f; } }
+        static int[] Eleven(int[] a) { var b = new int[11]; Array.Copy(a, b, 11); return b; }
+        public bool Walk(int i)
+        {
+            if (i == path || !Ways.Ready(kin.id, i)) return false; 
+#if UNITY_EDITOR
+            if (i > 0) DevTree.Down(this); // whoever tries abilities out does so on the first tree
+#endif
+            owns[path] = Eleven(own); keys[path] = (int[])slots.Clone(); path = i; c = Ways.Class(kin, i); Tint(); for (int k = 0; k < own.Length; k++) own[k] = owns[i] != null && k < 11 ? owns[i][k] : owns[i] == null && k < 3 ? 0 : -1; for (int k = 0; k < 10; k++) slots[k] = keys[i] != null ? keys[i][k] : k < 3 ? k : -1;
+            move = null; cast = null; events = new List<KeyValuePair<float, Action>>(); buffered = null; bufT = 0; Array.Clear(ready, 0, ready.Length); buffs.Clear(); ward = shield = shieldT = counterT = evadeT = regenT = rebirthT = awake = 0; WaySkills.Clear(); return true;
+        }
+        // the other two ways in one line for the save, and back: way|points|keys|points|keys
+        public string Road() { var b = new System.Text.StringBuilder(path.ToString()); for (int i = 1; i < 3; i++) { var o = i == path ? Eleven(own) : owns[i]; var k = i == path ? slots : keys[i]; b.Append('|').Append(o == null ? "" : string.Join(",", Array.ConvertAll(o, v => v.ToString()))).Append('|').Append(k == null ? "" : string.Join(",", Array.ConvertAll(k, v => v.ToString()))); } return b.ToString(); }
+        public int[] First(bool points) { return path == 0 ? points ? own : slots : (points ? owns[0] : keys[0]) ?? (points ? new[] { 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1 } : new[] { 0, 1, 2, -1, -1, -1, -1, -1, -1, -1 }); }
+        public void Road(string s)
+        {
+            var q = (s ?? "").Split('|'); if (q.Length != 5) return; for (int i = 1; i < 3; i++) { int n = Ways.Ready(kin.id, i) ? Ways.Class(kin, i).skills.Length : 0; var o = q[i * 2 - 1].Split(','); var k = q[i * 2].Split(','); if (o.Length != 11 || k.Length != 10 || n == 0) continue; var O = new int[11]; var K = new int[10]; for (int j = 0; j < 11; j++) { int v; O[j] = j < n && int.TryParse(o[j], out v) ? Mathf.Clamp(v, j < 3 ? 0 : -1, 7) : -1; } for (int j = 0; j < 10; j++) { int v; K[j] = int.TryParse(k[j], out v) && v >= 0 && v < n && O[v] >= 0 && Array.IndexOf(K, v, 0, j) < 0 ? v : -1; } owns[i] = O; keys[i] = K; }
+            int w; if (int.TryParse(q[0], out w) && w > 0 && w < 3) Walk(w);
+        }
         // own[i]: -1 not learned, otherwise the upgrades taken, one bit each
         public MoveD move; public float t; Cast cast; List<KeyValuePair<float, Action>> events = new List<KeyValuePair<float, Action>>(); int hitI; string moveName = ""; float[] from; public Foe target; bool startedAir;
         public float dash, dashA, inv, parry, guard, parryWait, hurt, slowUntil, slowBy, rest, chainT; public int chain, airN; public bool winded, blocking, perfect; public float blockT, hint;
@@ -27,21 +50,21 @@ namespace SpireTest
         public Vector3 Front(float d) { return pos + Fwd * d; }
         public Vector3 Chest { get { return pos + Vector3.up * (1.1f + height); } }
         /// what is written of own: as many places as every saved hero has. Behind them lies only what is tried out
-        public string OwnText { get { var a = new string[11]; for (int i = 0; i < 11; i++) a[i] = own[i].ToString(); return string.Join(",", a); } }
+        public string OwnText { get { var o = First(true); var a = new string[11]; for (int i = 0; i < 11; i++) a[i] = o[i].ToString(); return string.Join(",", a); } }
         public int Points { get { int n = level - 1; for (int i = 0; i < own.Length && i < c.skills.Length; i++) if (own[i] >= 0) { if (i > 2) n -= 2; for (int b = 0; b < 3; b++) if ((own[i] >> b & 1) == 1) n--; } return n; } }
 
         public Hero(ClassD c, bool female, Vector3 at, float yaw)
         {
-            this.c = c; this.female = female; pos = at; a = yaw; for (int i = 0; i < own.Length; i++) own[i] = i < 3 ? 0 : -1; for (int i = 0; i < 10; i++) slots[i] = i < 3 ? i : -1; if (c.res == "drunk") energy = 40;
-            rig = new Rig("hero", 1, 1, c.stance); Color k; ColorUtility.TryParseHtmlString(c.color, out k); col = Fx.Of(c.id); element = Fx.ElementOf(c.id); Fx.Trails.Clear(); foreach (var q in cut) { q.c = col; q.element = element; Fx.Trails.Add(q); }
-            rig.Who = () => PeopleStage.Of(c.id, female); rig.Outfit = Suit.Mine(c.id); if (!rig.WearHero(c.id, female, Looks.Of(c.id, female))) rig.WearPlain(k, new Color(.85f, .65f, .52f)); way = rig.way != null && rig.way.ok ? rig.way : null; if (way != null) for (int i = 0; i < 29; i++) rig.cur[i] = way.ready[i]; rig.WearArms(Geo.Body("arm_" + c.id)); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") rig.freeLeft = true;
+            this.c = kin = c; this.female = female; pos = at; a = yaw; for (int i = 0; i < own.Length; i++) own[i] = i < 3 ? 0 : -1; for (int i = 0; i < 10; i++) slots[i] = i < 3 ? i : -1; if (c.res == "drunk") energy = 40;
+            rig = new Rig("hero", 1, 1, c.stance); Color k; ColorUtility.TryParseHtmlString(c.color, out k); Fx.Trails.Clear(); foreach (var q in cut) Fx.Trails.Add(q); Tint();
+            rig.Who = () => PeopleStage.Of(c.id, female); rig.Outfit = Suit.Mine(c.id); rig.Gown = Masks.Gown(c.id, rig.Outfit); if (!rig.WearHero(c.id, female, Looks.Of(c.id, female))) rig.WearPlain(k, new Color(.85f, .65f, .52f)); way = rig.way != null && rig.way.ok ? rig.way : null; if (way != null) for (int i = 0; i < 29; i++) rig.cur[i] = way.ready[i]; rig.WearArms(Geo.Body("arm_" + c.id)); Sheath.On(rig); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") rig.freeLeft = true;
         }
 
         // ---- upgrades, buffs, gains ----
         public Cast CastOf(int i)
         {
             var x = new Cast { s = c.skills[i] };
-            for (int b = 0; b < x.s.mods.Length; b++) if ((own[i] >> b & 1) == 1) { var m = x.s.mods[b]; x.R *= m.R; x.D *= m.D; x.T *= m.T; x.C *= m.C; x.L *= m.L; x.k *= m.k; x.num += (int)m.num; x.x |= m.x > 0; x.g += m.g; x.b += m.b; x.slow += m.s; x.H += m.H; x.i += m.i; x.v += m.v; x.h += m.h; x.l += m.l; x.u += m.u; }
+            for (int b = 0; b < x.s.mods.Length; b++) if ((own[i] >> b & 1) == 1) { var m = x.s.mods[b]; x.R *= m.R; x.D *= m.D; x.T *= m.T; x.C *= m.C; x.L *= m.L; x.k *= m.k; x.num += (int)m.num; x.x |= m.x > 0; x.g += m.g; x.b += m.b; x.slow += m.s; x.H += m.H; x.i += m.i; x.v += m.v; x.h += m.h; x.l += m.l; x.u += m.u; x.w = Mathf.Max(x.w, m.w); }
             return x;
         }
         public float mR { get { return Fight.cx != null ? Fight.cx.R : 1; } }
@@ -65,13 +88,18 @@ namespace SpireTest
 
         // ---- hitting ----
         // what points, gear and draughts add. Tests play without them, so that they stay the same
-        static float Worth(string stat) { return Menus.On && !In.Robot ? Bag.Bonus(stat) : 1; }
+        /// a test that wants to see what gear is worth
+        public static bool Geared; static float Worth(string stat) { return Menus.On && (!In.Robot || Geared) ? Bag.Bonus(stat) : 1; }
+        // necklace, ring and earrings: so much more for every hit, and so much quicker. Not in duels, where gear does not count
+        static float Flat { get { return Menus.On && !Duel.On && (!In.Robot || Geared) ? Bag.Bonus("flat") : 0; } }
+        // what every blow of this hero is worth just now
+        public float Might() { float m = Mul(b => b.D) * (Duel.On ? 1 : (1 + DamagePerLevel * (level - 1)) * Worth("damage")); if (c.res == "drunk") m *= .85f * (.5f + energy / 100); if (awake > Fight.T) m *= 1.4f; return m; }
         public bool Strike(Foe f, float dmg, float yaw, float kb, float lift, bool big)
         {
-            if (!f.Hittable) return false; var x = Fight.cx; dmg *= Mul(b => b.D) * (Duel.On ? 1 : (1 + DamagePerLevel * (level - 1)) * Worth("damage")); if (c.res == "drunk") dmg *= .85f * (.5f + energy / 100); if (awake > Fight.T) dmg *= 1.4f; dmg *= OneTree.Fair(this, f); if (x != null) { dmg *= x.D; kb *= x.k; if (big) lift += x.l; }
+            if (!f.Hittable) return false; var x = Fight.cx; dmg = WaySkills.Deal(f, dmg * Might(), x == null); dmg *= OneTree.Fair(this, f); if (x != null) { dmg *= x.D; kb *= x.k; if (big) lift += x.l; } if (dmg > 0) dmg += Flat;
             if (!f.Hurt(dmg, yaw, kb, lift, big)) return false; comboN++; comboT = 2.4f; bestCombo = Mathf.Max(bestCombo, comboN); Fight.Stop(big ? .11f : .045f); Fight.Shake(big ? .42f : .14f); Cam.Kick(yaw, big); if (big) Post.Jolt(.55f);
             if (c.res == "mana" && x == null) Gain(3.5f); float H = Sum(b => b.H) + (x != null ? x.H : 0); if (H > 0) HealQuiet(Mathf.Min(12, dmg * H));
-            if (x != null) { if (x.slow > 0) f.Slow(x.slow, 2.5f); if (x.seen.Add(f)) { if (x.g > 0 && x.paid++ < 5) Gain(x.g); if (x.b > 0) f.Burn(x.b); if (x.u > 0) f.Stun(x.u); } } return true;
+            if (x != null) { if (x.slow > 0) f.Slow(x.slow, 2.5f); if (x.seen.Add(f)) { if (x.g > 0 && x.paid++ < 5) Gain(x.g); if (x.b > 0) f.Burn(x.b); if (x.u > 0) f.Stun(x.u); } } WaySkills.Dealt(f, dmg, x == null, big); return true;
         }
         static float Yaw(Vector3 d) { return Mathf.Atan2(d.x, d.z); }
         public int Around(Vector3 at, float R, float dmg, float kb = 3, float lift = 0, bool big = false, float stun = 0) { int n = 0; foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable) continue; var d = f.pos - at; d.y = 0; float D = d.magnitude; if (D - f.r < R * mR) { Strike(f, dmg, D < .2f ? a : Yaw(d), kb, lift, big); if (stun > 0 && f.hp > 0) f.Stun(stun); n++; } } return n; }
@@ -80,7 +108,7 @@ namespace SpireTest
         {
             int n = 0; foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable) continue; var d = f.pos - pos; d.y = 0; float D = d.magnitude; if (D - f.r < R * mR && Mathf.Abs(f.height - height) < (f.boss ? 3.1f : 2.1f) && (Mathf.Abs(Mathf.DeltaAngle(Yaw(d) * Mathf.Rad2Deg, a * Mathf.Rad2Deg)) * Mathf.Deg2Rad < arc / 2 || D < f.r + .5f)) { if (!Strike(f, dmg, D < .2f ? a : Yaw(d), kb, lift, big)) continue; n++; if (stun > 0 && f.hp > 0 && f.height < .1f) f.Stun(stun); if (height > .3f) { vy = 2.8f; if (!f.boss) f.pos = Vector3.Lerp(f.pos, new Vector3(Front(1.5f).x, f.pos.y, Front(1.5f).z), .4f); } } } return n;
         }
-        public void Shoot(Shot s) { if (s.p == Vector3.zero && In.Aim && s.tg == null && Fight.Lock == null) s.home = false; if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height); s.cx = Fight.cx; s.life *= 1; Fight.Shots.Add(s); }
+        public void Shoot(Shot s) { if (s.p == Vector3.zero && In.Aim && s.tg == null && Fight.Lock == null) s.home = false; if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height); s.cx = Fight.cx; s.life *= 1; Crimson.Dress(this, s); Fight.Shots.Add(s); }
         public Zone Ground(Vector3 at, float r, float life, float tick, Color col, Action<Zone> fn, Action<Zone> end = null, float pull = 0) { at.y = Wild.Y(at.x, at.z); var z = new Zone { p = at, r = r * mR, life = life * mL, tick = tick, c = col, fn = fn, end = end, pull = pull, cx = Fight.cx }; Fight.Zones.Add(z); return z; }
         public void Each(Vector3 at, float r, Action<Foe> fn) { foreach (var f in Fight.Foes.ToArray()) if (f.Hittable) { var d = f.pos - at; d.y = 0; if (d.magnitude - f.r < r) fn(f); } }
         // where one is looking: the enemy under the crosshair, or the ground there
@@ -98,8 +126,8 @@ namespace SpireTest
         {
             move = DB.Moves[name]; moveName = name; t = 0; hitI = 0; cast = x; from = (float[])rig.cur.Clone(); guard = 0; startedAir = height > .3f; var d = MoveDir(); float yaw = d.magnitude > .2f && c.far == 0 ? Yaw(d) : Cam.Yaw; if (startedAir && c.far == 0) yaw = d.magnitude > .2f ? Yaw(d) : a;
             target = null; if (toTarget) { target = Fight.Lock != null && Fight.Lock.Hittable ? Fight.Lock : null; if (target == null && (In.Aim || c.far > 0)) { Foe f; var g = Aim(out f); target = f; if (f == null && In.Aim) yaw = Yaw(g - pos); } /* with the right button one aims oneself: only who stands under the crosshair, or whom Q holds, never the nearest one */ if (target == null && !In.Aim) target = Fight.Near(pos, c.rng, yaw, c.far > 0 ? 1 : 1.25f) ?? Fight.Near(pos, 3, a, 4); if (target != null) yaw = Yaw(target.pos - pos); }
-            a = yaw; if (move.inv > 0) inv = Mathf.Max(inv, move.inv + (x != null ? x.i : 0)); Cast o = Fight.cx; Fight.cx = x; events = Skills.Events(this, name); Fight.cx = o;
-            if (x != null) { if (x.v > 0) AddBuff("quick", x.v, 1, 1.3f, 1, 1, 0, 0, 0, false); if (x.h > 0) Heal(x.h); if (x.i > 0) inv = Mathf.Max(inv, x.i); }
+            a = yaw; if (move.inv > 0) inv = Mathf.Max(inv, move.inv + (x != null ? x.i : 0)); Cast o = Fight.cx; Fight.cx = x; if (WaySkills.Has(name)) WayMoves.Add(); events = WaySkills.Has(name) ? WaySkills.Events(this, name) : Skills.Events(this, name); Fight.cx = o;
+            if (x != null) { if (x.v > 0) AddBuff("quick", x.v, 1, 1.3f, 1, 1, 0, 0, 0, false); if (x.h > 0) Heal(x.h); if (x.i > 0) inv = Mathf.Max(inv, x.i); if (x.w > 0) AddBuff("thick", x.w, 1, 1, .5f, 1, 0, 0, 0, false); }
             if (x == null || move.hits.Length > 0) Sfx.Play("whoosh", .7f);
         }
         float StamCost { get { return c.dash; } }
@@ -147,22 +175,22 @@ namespace SpireTest
             if (down || !Fight.Active) return 0; if (Wild.On) { if (Steed.Riding) Steed.Off(); peace = false; Wild.Stir(); } var d = at - pos; d.y = 0; float yaw = Yaw(d);
             if (dash > 0 && inv > 0) { if (!perfect) { perfect = true; if (Menus.On && !In.Robot) Quests.Do("perfect"); Gain(c.res == "drunk" ? 30 : 15); Pops.Say(pos + Vector3.up * 2, "Perfect dodge", Pops.Good); Fight.Stop(.12f); } return 0; }
             if (evadeT > Fight.T) { if (evaded != null && f != null) evaded(f); Pops.Say(pos + Vector3.up * 2, "Untouched", Pops.Good); return 0; }
-            if (inv > 0) return 0;
+            if (inv > 0) return 0; if (WaySkills.Miss(f, dmg, big, at)) return 0;
             if (counterT > Fight.T && !cannotParry) { counterT = 0; Pops.Say(pos + Vector3.up * 2, "Turned aside", Pops.Good); Sfx.Play("parry"); if (f != null) f.Stun(1); a = yaw; if (counter != null) counter(f); return 2; }
             if (parry > 0 && !cannotParry)
             {
                 bool near = f != null && d.magnitude < f.r + 4; parry = guard = parryWait = 0; if (Menus.On && !In.Robot) Quests.Do("parry"); inv = .45f; Gain(30); Fight.Stop(.14f); Fight.Shake(.45f); Sfx.Play("parry"); Pops.Say(pos + Vector3.up * 2, "Parry", Pops.Good); var X = pos + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * .8f + Vector3.up * 1.3f; Fx.Flash(X, 2, Fx.Teal); Fx.Toward(X, yaw, 30, Fx.Teal, 13, .45f); Fx.Shock(pos, 3, Fx.Teal, .3f); if (f != null) f.Parried(near); return 2;
             }
-            if (Game.God) dmg = 0; dmg = Mathf.Max(Game.God ? 0 : 1, Mathf.Round(dmg * (Duel.On ? 1 : DB.FloorDmg[Fight.Floor] * Worth("taken") / (1 + ArmourPerLevel * (level - 1))) * c.def_ * Mul(b => b.G) * (ward > Fight.T ? .5f : 1) * (bark > 0 ? 1 - .05f * bark : 1) * OneTree.Guard(this)));
+            if (Game.God) dmg = 0; dmg = Mathf.Max(Game.God ? 0 : 1, Mathf.Round(dmg * (Duel.On ? 1 : DB.FloorDmg[Fight.Floor] * Worth("taken") / (1 + ArmourPerLevel * (level - 1))) * c.def_ * Mul(b => b.G) * (ward > Fight.T ? .5f : 1) * (bark > 0 ? 1 - .05f * bark : 1) * OneTree.Guard(this))); { float d0 = dmg; dmg = WaySkills.Taken(f, dmg, ref big); if (d0 > 0 && dmg <= 0) return 1; dmg = Mathf.Round(dmg); }
             float back = Sum(b => b.F); if (back > 0 && f != null && f.Hittable) f.Hurt(dmg * back, yaw, 2, 0, false);
             if (blocking && !cannotParry && Mathf.Abs(Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, a * Mathf.Rad2Deg)) < 86)
             {
                 if (Menus.On && !In.Robot) Quests.Do("block"); Sfx.Play(blockT < .2f ? "pblock" : "block", .9f); Fx.Toward(pos + Vector3.up * 1.2f, yaw, 14, Fx.Gold); if (blockT < .2f) { AddFaith(2); inv = .3f; Gain(10); Pops.Say(pos + Vector3.up * 2, "Perfect block", Pops.Good); if (f != null) { if (f.boss) { f.po -= 16; if (f.po <= 0) f.Break(); } else f.Stun(.65f); } return 1; }
                 float cost = Mathf.Max(3, Mathf.Round(dmg * 1.15f)); AddFaith(1); inv = .22f; push = -new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (big ? 6 : 3); Pops.Say(pos + Vector3.up * 2, "Blocked", Pops.Block); energy = Mathf.Max(0, energy - cost); rest = 1.1f; if (energy <= 0) { blocking = false; hurt = .8f; move = null; Pops.Say(pos + Vector3.up * 2.3f, "Guard broken", Pops.Bad); } return 1;
             }
-            if (shield > 0 && shieldT > Fight.T) { float q = Mathf.Min(shield, dmg); shield -= q; dmg -= q; Pops.Say(pos + Vector3.up * 2.1f, "-" + q + " bones", Pops.Block); if (dmg < 1) { inv = .4f; return 1; } }
+            if (shield > 0 && shieldT > Fight.T) { float q = Mathf.Min(shield, dmg); shield -= q; dmg -= q; Pops.Say(pos + Vector3.up * 2.1f, "-" + q + (c.id == "necro" ? " bones" : " shield"), Pops.Block); if (dmg < 1) { inv = .4f; return 1; } }
             hp -= Duel.On ? dmg : dmg / Worth("health"); inv = .7f; if (big) { hurt = .5f; move = null; guard = 0; a = yaw; from = null; } push = -new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (big ? 11 : 3); Fight.Shake(big ? .8f : .35f); Fight.Stop(big ? .09f : .04f); Hud.Red = 1; rig.Shove(yaw + Mathf.PI, big ? 1.3f : .7f); rig.Squint(.35f); Post.Jolt(big ? .9f : .4f); comboN = 0; Sfx.Play(big ? "hurtbig" : "hurt"); if (height > .1f) vy = -3; Pops.Say(pos + Vector3.up * 1.9f, ((int)dmg).ToString(), Pops.Bad); Fx.Burst(pos + Vector3.up * 1.2f, 12, Fx.Fire, 6);
-            if (hp <= 0) { if (rebirthT > Fight.T) { rebirthT = 0; hp = 40; inv = 1.4f; hurt = 0; Hud.Note("Risen", 1.4f); Around(pos, 4, 10, 14, 2, true); Fx.Pillar(pos, 1.5f, Fx.Gold); return 1; } hp = 0; down = true; move = null; height = 0; Game.I.HeroFell(); }
+            if (hp <= 0) { if (rebirthT > Fight.T) { rebirthT = 0; hp = rebornHp; rebornHp = 40; inv = 1.4f; hurt = 0; Hud.Note("Risen", 1.4f); Around(pos, 4, 10, 14, 2, true); Fx.Pillar(pos, 1.5f, Fx.Gold); return 1; } hp = 0; down = true; move = null; height = 0; Game.I.HeroFell(); }
             return 1;
         }
 
@@ -192,7 +220,8 @@ namespace SpireTest
             if (sprint && speed > 4 && !peace) { stamina -= 11 * dt / Worth("stamina"); rest = Mathf.Max(rest, .5f); if (stamina <= 0) { stamina = 0; winded = true; } } else if (rest <= 0) stamina = Mathf.Min(100, stamina + 24 * dt); if (winded && stamina > 30) winded = false;
             float E = Sum(b => b.E); if (c.res == "mana") energy = Mathf.Min(100, energy + (5 + E) * dt); else if (c.res == "drunk") energy = Mathf.Max(0, energy - 1.1f * dt); else energy = Mathf.Min(100, energy + ((rest <= 0 ? 15 : 5) + E) * dt); if (peace) { energy = c.res == "drunk" ? Mathf.Max(energy, 40) : 100; stamina = 100; if (Wild.On) HealQuiet(3 * dt); else hp = 100; }
             if (regenT > T) HealQuiet(2.5f * dt);
-            if (shieldT > T && shield > 0) for (int i = 0; i < 6; i++) { float g = T * 2.4f + i * 1.047f; Fx.Dot(pos + new Vector3(Mathf.Sin(g) * .95f, 1 + .2f * Mathf.Sin(g * 2), Mathf.Cos(g) * .95f), .16f, Fx.Bone, .95f, false); } if (ward > T) Fx.Dot(Chest, 1.35f, Fx.Gold, .22f); if (evadeT > T) Fx.Dot(Chest, 1.3f, Fx.Ice, .3f); if (counterT > T) Fx.Ring(pos + Vector3.up * .08f, 1.15f, 1.25f, Fx.Teal, .8f, .9f);
+            if (Crimson.On) foreach (var q in buffs) if (q.key == "tempo") Crimson.Haze(this);
+            if (shieldT > T && shield > 0) for (int i = 0; i < 6; i++) { float g = T * 2.4f + i * 1.047f; Fx.Dot(pos + new Vector3(Mathf.Sin(g) * .95f, 1 + .2f * Mathf.Sin(g * 2), Mathf.Cos(g) * .95f), .16f, Fx.Bone, .95f, false); } if (ward > T) Fx.Dot(Chest, 1.35f, Fx.Gold, .22f); if (evadeT > T) { if (Crimson.On) Crimson.Guard(this); else Fx.Dot(Chest, 1.3f, Fx.Ice, .3f); } if (counterT > T) Fx.Ring(pos + Vector3.up * .08f, 1.15f, 1.25f, Fx.Teal, .8f, .9f);
             for (int i = 0; i < bark; i++) { float g = T * 1.1f + i * 1.257f; Fx.Dot(pos + new Vector3(Mathf.Sin(g) * .8f, .9f, Mathf.Cos(g) * .8f), .13f, Fx.Leaf, .9f); } for (int i = 0; i < faith && c.id == "shield"; i++) { float g = a + Mathf.PI + (i - 2) * .32f; Fx.Dot(pos + new Vector3(Mathf.Sin(g) * .5f, 1.75f + .1f * Mathf.Cos(i - 2), Mathf.Cos(g) * .5f), .11f, Fx.Gold, 1); }
 
             if (Afloat.Step(this, d, In.Held(Act.Sprint), dt)) { jumpAsked = false; move = null; dash = 0; return; }
@@ -223,11 +252,16 @@ namespace SpireTest
             pos += (step + push) * dt; push *= Mathf.Exp(-7 * dt);
             if (height > 0 || vy > 0) { vy -= 20 * dt; height += vy * dt; if (height <= 0) { rig.Press(-1.1f); height = 0; vy = 0; airN = 0; if (moveName == "SL" && move != null) { move = null; Slam(); } else if (startedAir && move != null && t < move.c) { } Fx.Dust(pos, 4, 2); } }
             if (Folk.Sitting == null) Game.I.Keep(ref pos);
-            foreach (var f in Fight.Foes) if (f.Hittable && dash <= 0 && height < 1) { var q = pos - f.pos; q.y = 0; float m = q.magnitude, w = f.r + .35f; if (m < w && m > .01f) pos += q / m * (w - m) * .5f; }
-            float fl = inv > 0 && hurt <= 0 && dash <= 0 && move == null && Mathf.Sin(T * 50) > .4f ? .35f : 0; rig.Flash(parry > 0 ? Fx.Teal : Color.white, parry > 0 ? .3f : fl); rig.Air = height > .02f; rig.Busy = move != null || dash > 0 || hurt > 0; { bool calm = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null; rig.Free = calm && peace && !drawn && (Game.Now != Mode.Pick || Hud.Tab > 0); rig.Steps = calm && (speed > .3f || height > .02f); rig.Side = !peace && (In.Aim || Fight.Lock != null && !sprint); rig.Up = height; rig.UpV = vy; } if (hurt > 0 || guard > 0 || blocking || down || Folk.Sitting != null || Bow > 0 || height > .3f && dash <= 0) rig.Halt(); rig.Set(new Vector3(pos.x, pos.y + height, pos.z), a, pose, rate, dt); if (move != null && hurt <= 0 && dash <= 0) { rig.Blow = moveName; rig.BlowT = t; } else rig.Ready = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null && speed <= .3f && height <= .02f && !(peace && !drawn) && Game.Now != Mode.Pick; rig.After(dt); if (move != null) Forward(rig.Ahead); Edge(); Sfx.Feet(this);
+            foreach (var f in Fight.Foes) if (f.Hittable && dash <= 0 && height < 1 && !WaySkills.Carries(f)) { var q = pos - f.pos; q.y = 0; float m = q.magnitude, w = f.r + .35f; if (m < w && m > .01f) pos += q / m * (w - m) * .5f; }
+            float fl = inv > 0 && hurt <= 0 && dash <= 0 && move == null && Mathf.Sin(T * 50) > .4f ? .35f : 0; rig.Flash(parry > 0 ? Fx.Teal : Color.white, parry > 0 ? .3f : fl); rig.Air = height > .02f; rig.Busy = move != null || dash > 0 || hurt > 0; { bool calm = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null; rig.Free = calm && peace && !drawn && (Game.Now != Mode.Pick || Hud.Tab > 0); rig.Steps = calm && (speed > .3f || height > .02f); rig.Side = !peace && (In.Aim || Fight.Lock != null && !sprint); rig.Up = height; rig.UpV = vy; } if (hurt > 0 || guard > 0 || blocking || down || Folk.Sitting != null || Bow > 0 || height > .3f && dash <= 0) rig.Halt(); Side(dt); WaySkills.Veil(this); rig.Set(new Vector3(pos.x, pos.y + height, pos.z), a + turn, pose, rate, dt); if (move != null && hurt <= 0 && dash <= 0) { rig.Blow = moveName; rig.BlowT = t; } else rig.Ready = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null && speed <= .3f && height <= .02f && !(peace && !drawn) && Game.Now != Mode.Pick; rig.After(dt); if (move != null) Forward(rig.Ahead); Edge(); Sfx.Feet(this);
         }
         // some blows carry the body forward by themselves: the hero goes with them, but not into the enemy
         MoveD gone; float went; void Forward(float s) { if (gone != move || t < .03f) { gone = move; went = 0; } if (s <= 0 || c.far > 0 || height > .02f || went > 1.4f || target != null && target.Hittable && (target.pos - pos).magnitude < target.r + 1.0f) return; s = Mathf.Min(s, .12f); went += s; pos += Fwd * s; Game.I.Keep(ref pos); }
+        // an archer shoots side on: as long as the string is drawn the body stands across the line of the arrow
+        void Side(float dt)
+        {
+            float to = 0; if (c.id == "archer" && move != null && hurt <= 0 && dash <= 0 && t < move.c) { var b = Blows.Find(c.id, moveName); if (b != null && b.parts != null) { int i = 0; while (i < b.parts.Length - 1 && t >= b.parts[i].t1) i++; string n = b.parts[i].c.name; to = n.Contains("Draw_and") ? 1.15f : n.Contains("Archery") ? 1.5f : 0; } } turn += (to - turn) * (1 - Mathf.Exp(-18 * dt)); if (Mathf.Abs(turn) < .002f) turn = 0;
+        }
         // while a blow is on its way the weapon leaves light
         void Edge()
         {
@@ -237,16 +271,16 @@ namespace SpireTest
 
         float[] Moving(float dt, Vector3 d, ref Vector3 step)
         {
-            var m = move; bool slowCast = (c.res == "mana") && !(c.id == "necro" && !(moveName.StartsWith("gk") || moveName.StartsWith("gT"))) && !moveName.EndsWith("z"); float pace = Mul(b => b.A) * (slowCast ? .82f : 1); float t0 = t; t += dt * pace;
+            var m = move; bool slowCast = (c.res == "mana") && !(c.id == "necro" && !(moveName.StartsWith("gk") || moveName.StartsWith("gT"))) && !moveName.EndsWith("z"); float pace = Mul(b => b.A) * (slowCast ? .82f : 1); if (!Duel.On) pace *= Worth("speed"); float t0 = t; t += dt * pace;
             if (m.mv.Length > 2 && t > m.mv[0] && t < m.mv[1]) { bool stop = target != null && target.Hittable && m.mv[2] > 0 && m.mv[2] < 13 && (target.pos - pos).magnitude < target.r + .9f; if (!stop) step = Fwd * m.mv[2] * pace; }
-            var x = cast; while (hitI < m.hits.Length && t >= m.hits[hitI].t) { var h = m.hits[hitI++]; Fight.In(x, () => { bool big = h.flag.Contains("big"); var col = this.col; Fx.Sweep(pos + Vector3.up * (1.05f + height), a, h.R * mR, Mathf.Min(h.arc, 5.9f), (hitI + chain) % 2 > 0 ? .30f : -.30f, col, big ? .32f : .2f); if (c.id == "brawl" && moveName == "dk0") Fx.Toward(Front(.6f) + Vector3.up * 1.5f, a, 16, Fx.Fire, 11, .5f); int n = Fanned(h.R, h.arc, h.dmg, h.kb, h.lift, big, h.flag.Contains("stun") ? .9f : 0); if (big) { rig.Press(-.35f); Fx.Dust(Front(1), 5, 4); } if (h.flag.Contains("wave")) Fx.Shock(pos, 4.4f, col); if (n > 0 && c.id == "shield" && x == null) HealQuiet(.5f); if (n > 0 && c.id == "druid" && big) AddBark(1); }); if (move != m) return rig.cur; }
+            var x = cast; while (hitI < m.hits.Length && t >= m.hits[hitI].t) { var h = m.hits[hitI++]; Fight.In(x, () => { if (x == null) WaySkills.Swing(); bool big = h.flag.Contains("big"); var col = this.col; Fx.Sweep(pos + Vector3.up * (1.05f + height), a, h.R * mR, Mathf.Min(h.arc, 5.9f), (hitI + chain) % 2 > 0 ? .30f : -.30f, col, big ? .32f : .2f); if (c.id == "brawl" && moveName == "dk0") Fx.Toward(Front(.6f) + Vector3.up * 1.5f, a, 16, Fx.Fire, 11, .5f); int n = Fanned(h.R, h.arc, h.dmg, h.kb, h.lift, big, h.flag.Contains("stun") ? .9f : 0); if (big) { rig.Press(-.35f); Fx.Dust(Front(1), 5, 4); } if (h.flag.Contains("wave")) Fx.Shock(pos, 4.4f, col); if (n > 0 && c.id == "shield" && x == null) HealQuiet(.5f); if (n > 0 && c.id == "druid" && big) AddBark(1); }); if (move != m) return rig.cur; }
             for (int i = 0; i < events.Count; i++) if (events[i].Key > t0 && events[i].Key <= t || t0 == 0 && events[i].Key <= 0) { var e = events[i].Value; Fight.In(x, () => e()); if (move != m) return rig.cur; }
             var p = Rig.Along(m.k, t, from); if (m.spin.Length > 2) { p = (float[])p.Clone(); p[2] += -m.spin[2] * Rig.Smooth(m.spin[0], m.spin[1], t); if (t >= m.spin[1]) p[2] += m.spin[2]; }
             if (moveName != "SL" && (t >= m.d || t >= m.c && d.magnitude > .2f && height <= 0 && bufT <= 0)) { move = null; speed = 0; velocity = Vector3.zero; if (m.spin.Length > 2) { } } else if (moveName == "SL" && height <= 0 && t > .1f) { move = null; Slam(); }
             return p;
         }
-        void Slam() { Around(pos, 3.4f, 30, 8, 3, true); Fx.Shock(pos, 4.2f, Fx.Gold); Fx.Dust(pos, 16, 6); Fight.Shake(.7f); Sfx.Play("boom"); }
+        void Slam() { Around(pos, 3.4f, 30, 8, 3, true); Fx.Shock(pos, 4.2f, Crimson.On ? col : Fx.Gold); Fx.Dust(pos, 16, 6); Fight.Shake(.7f); Sfx.Play("boom"); }
         public void Jump(float v) { vy = v; height = Mathf.Max(height, .02f); }
-        public void Hop(Vector3 to) { var o = pos; to.y = 0; pos = to; Game.I.Keep(ref pos); var e = pos; Fx.Burst(o + Vector3.up, 20, Fx.White, 4); Fx.Add(.3f, k => Fx.Strip(o + Vector3.up, e + Vector3.up, .4f * (1 - k), .4f * (1 - k), Fx.White, .1f, .7f * (1 - k))); Sfx.Play("dodge"); }
+        public void Hop(Vector3 to) { var o = pos; to.y = 0; pos = to; Game.I.Keep(ref pos); var e = pos; var hue = Crimson.On ? col : Fx.White; Fx.Burst(o + Vector3.up, 20, hue, 4); if (Crimson.On) Crimson.Ribbon(() => o + Vector3.up, () => e + Vector3.up, .4f); else Fx.Add(.3f, k => Fx.Strip(o + Vector3.up, e + Vector3.up, .4f * (1 - k), .4f * (1 - k), hue, .1f, .7f * (1 - k))); Sfx.Play("dodge"); }
     }
 }

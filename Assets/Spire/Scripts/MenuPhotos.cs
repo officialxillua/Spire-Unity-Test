@@ -24,7 +24,7 @@ namespace SpireTest
                 ok = Moving.Take(File.ReadAllText(Dir + "/code.txt"), out said); Say("again: " + ok + ", " + said); foreach (var bad in new[] { "", "hello", "SPIRE1.AAAAAAAAAAAAAAAAAAAAAAAAAAAA", null }) { ok = Moving.Take(bad, out said); Say("bad text: " + ok + ", " + said); }
             }
             catch (System.Exception e) { errors++; Say("ERROR " + e); }
-            foreach (var c in DB.Classes) { foreach (var q in new[] { "made", "fem", "last", "level", "xp", "own", "slots", "bag", "bag.before", "floor", "quests" }) PlayerPrefs.DeleteKey(Who.P + "spire.unity." + c.id + "." + q); foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + c.id + q); } PlayerPrefs.DeleteKey(Who.P + "spire.unity.class"); PlayerPrefs.DeleteKey(Who.P + "spire.unity.female"); PlayerPrefs.Save(); Looks.Reset(); Who.Test(was);
+            foreach (var c in DB.Classes) { foreach (var q in new[] { "made", "fem", "last", "level", "xp", "own", "slots", "ways", "bag", "bag.before", "floor", "quests" }) PlayerPrefs.DeleteKey(Who.P + "spire.unity." + c.id + "." + q); foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + c.id + q); } PlayerPrefs.DeleteKey(Who.P + "spire.unity.class"); PlayerPrefs.DeleteKey(Who.P + "spire.unity.female"); PlayerPrefs.Save(); Looks.Reset(); Who.Test(was);
         }
         // the way a player goes through it: the first menu, settings and back, the creator, the city, the book, a climb, the fall
         IEnumerator Flow()
@@ -61,14 +61,15 @@ namespace SpireTest
             }
             Time.captureDeltaTime = 0; Destroy(o.gameObject); G.ToCity(true); for (int i = 0; i < 40; i++) yield return null;
         }
+        string as_ = "";
         IEnumerator Start()
         {
             Directory.CreateDirectory(Dir); File.WriteAllText(Dir + "/report.txt", ""); errors = 0; seen.Clear(); Application.logMessageReceived += Heard; Application.runInBackground = true; In.Robot = true; UnityEditor.ShaderUtil.allowAsyncCompilation = false;
             Game.I.ToCity(true); for (int i = 0; i < 60; i++) yield return null; var f = Dir + "/list.txt"; var all = File.Exists(f) ? File.ReadAllText(f).Split(new[] { ' ', '\n', '\r' }, System.StringSplitOptions.RemoveEmptyEntries) : Menus.Previews;
             foreach (var raw in all)
             {
-                string n = raw; if (n == "move") { Move(); continue; } if (n == "heroes") { yield return Choice(); continue; } if (n == "flow") { yield return Flow(); continue; } if (n == "lords") { yield return Lords(); continue; } if (n.StartsWith("grade")) { Gfx.Take(n[5] - '0'); Set.Apply(false); Menus.Preview(null); for (int i = 0; i < 200; i++) yield return null; float t0 = Time.realtimeSinceStartup; for (int i = 0; i < 90; i++) yield return null; Say(n + ": " + ((Time.realtimeSinceStartup - t0) / 90 * 1000).ToString("0.00") + " ms a picture"); } else Menus.Preview(n);
-                for (int i = 0; i < 30; i++) yield return null; yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(1); File.WriteAllBytes(Dir + "/" + n + ".jpg", t.EncodeToJPG(92)); Destroy(t); yield return null; Menus.Preview(null); yield return null;
+                string n = raw; if (n.StartsWith("as_")) { Game.I.Choose(System.Array.FindIndex(DB.Classes, c => c.id == n.Substring(3)), true); Game.I.ToCity(true); for (int i = 0; i < 60; i++) yield return null; as_ = n.Substring(3) + "_"; continue; } if (n == "move") { Move(); continue; } if (n == "heroes") { yield return Choice(); continue; } if (n == "flow") { yield return Flow(); continue; } if (n == "lords") { yield return Lords(); continue; } if (n.StartsWith("grade")) { Gfx.Take(n[5] - '0'); Set.Apply(false); Menus.Preview(null); for (int i = 0; i < 200; i++) yield return null; float t0 = Time.realtimeSinceStartup; for (int i = 0; i < 90; i++) yield return null; Say(n + ": " + ((Time.realtimeSinceStartup - t0) / 90 * 1000).ToString("0.00") + " ms a picture"); } else Menus.Preview(n);
+                for (int i = 0; i < 30; i++) yield return null; if (n.Contains("+")) yield return new WaitForSecondsRealtime(1.3f); yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(1); File.WriteAllBytes(Dir + "/" + as_ + n + ".jpg", t.EncodeToJPG(92)); Destroy(t); yield return null; Menus.Preview(null); yield return null;
             }
             Say("Finished. Errors: " + errors); UnityEditor.EditorApplication.isPlaying = false;
         }

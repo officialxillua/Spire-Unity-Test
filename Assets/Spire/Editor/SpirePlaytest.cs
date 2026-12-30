@@ -12,7 +12,7 @@ namespace SpireTest
 {
     public static class SpirePlaytest
     {
-        const string Version = "0.1.3"; // of the next build
+        const string Version = "0.1.4"; // of the next build
         const string Scene = "Assets/Spire/Spire.unity", Report = "Self-test/build.txt";
         static void Say(string s) { Directory.CreateDirectory("Self-test"); File.AppendAllText(Report, DateTime.Now.ToString("HH:mm:ss ") + s + "\n"); }
         [MenuItem("Spire/Make the playtest build", priority = 19)]
@@ -27,6 +27,8 @@ namespace SpireTest
                 // only a folder this menu made itself is ever emptied
                 if (Directory.Exists(to)) { if (Directory.EnumerateFileSystemEntries(to).Any() && !File.Exists(exe)) { Say("stopped: " + to + " holds something else"); return; } Directory.Delete(to, true); }
                 Directory.CreateDirectory(to); PlayerSettings.companyName = "Spire";
+                // a game played before leaves its own copy of the picture settings behind, thrown away but still named: the build must not look at it (build after a fresh load of the scripts)
+                if (!ReferenceEquals(QualitySettings.renderPipeline, null) && !QualitySettings.renderPipeline) QualitySettings.renderPipeline = null;
                 // the forest, the crops and the grass are drawn many at a time with materials made while playing: their shader versions must not be thrown away
                 var g = new SerializedObject(GraphicsSettings.GetGraphicsSettings()); var q = g.FindProperty("m_InstancingStripping"); if (q != null && q.intValue != 2) { q.intValue = 2; g.ApplyModifiedPropertiesWithoutUndo(); AssetDatabase.SaveAssets(); }
                 PlayerSettings.bundleVersion = Version;

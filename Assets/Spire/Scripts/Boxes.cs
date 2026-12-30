@@ -74,7 +74,7 @@ namespace SpireTest
 #if UNITY_EDITOR
             if (DevTree.Playing) return DevTree.Pic(h.c.skills[k].move);
 #endif
-            return Mx.Skill(Game.I.classI, k);
+            return h.path > 0 ? null : Mx.Skill(Game.I.classI, k); // the second and third way: whoever draws it takes SkillPic (OtherWays.cs)
         }
         /// a pet lies in this box: it comes, or heels, or goes on. False when there is none
         public static bool Pet(Hero h, int i) { string m = On(h, i); int k; if (!m.StartsWith("pet:") || !int.TryParse(m.Substring(4), out k)) return false; if (h.c.id != WarlockWays.Cls || !WarlockWays.CanBe(h)) return true; if (WarlockWays.PetOut == k) WarlockWays.Heel(!WarlockWays.PetHeels); else WarlockWays.Call(k); return true; }

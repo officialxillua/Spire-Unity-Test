@@ -46,7 +46,7 @@ namespace SpireTest
         public static string Pack(Look l) { return string.Join(",", new[] { Rgb(l.skin), Rgb(l.hair), Rgb(l.eye), Rgb(l.tip), l.style, l.hat, l.eyes, l.brows, l.fade ? 1 : 0, P(l.fat), P(l.muscle), P(l.strong), P(l.curve), P(l.height), P(l.head), P(l.shoulders), P(l.chest), P(l.waist), P(l.hips), P(l.arms), P(l.legs), P(l.thighs), P(l.eyeSize), P(l.browHeight), P(l.browTilt), P(l.mouth) }); }
         // what is worn goes along behind the look, six more numbers
         static string Full(Hero H) { return Pack(People.Short(PeopleStage.Of(H.c.id, H.female))) + "," + string.Join(",", Suit.Mine(H.c.id)); }
-        static int[] Worn(string s, string cls) { var q = (s ?? "").Split(','); var o = Suit.Class(cls); if (q.Length != 32) return o; for (int i = 0; i < 6; i++) { int v; if (!int.TryParse(q[26 + i], out v) || v != 0 && (v < 0 || Gear.Place(v) != i)) return Suit.Class(cls); o[i] = v; } return o; }
+        static int[] Worn(string s, string cls) { var q = (s ?? "").Split(','); var o = Suit.Class(cls); if (q.Length != 32) return o; for (int i = 0; i < 6; i++) { int v; if (!int.TryParse(q[26 + i], out v) || v != 0 && (v < 0 || Gear.Place(i == 0 ? v & ~(Masks.NoMask | Masks.Only) : v) != i)) return Suit.Class(cls); o[i] = v; } return o; }
         public static Look Unpack(string s, string cls, bool fem)
         {
             var l = Looks.Fresh(cls, fem); var q = (s ?? "").Split(','); if (q.Length != 26 && q.Length != 32) return l; var v = new int[26]; for (int i = 0; i < 26; i++) if (!int.TryParse(q[i], out v[i])) return l; Func<int, float> f = i => Mathf.Clamp(v[i], -100, 100) / 100f;
@@ -82,17 +82,17 @@ namespace SpireTest
         void Leave() { room?.Dispose(); room = null; foreach (var id in new List<int>(figures.Keys)) Away(id, false); bubbles.Clear(); }
         void OnDestroy() { Leave(); In.Chat = false; asking?.Dispose(); if (I == this) I = null; }
 
-        // ---- which blow somebody strikes, in a number that every moment of a figure has room for and that nobody used (NetSnap.emote): its place among the blows of the class in the order of the alphabet, from 1; plus 40 every other time, so that the same blow twice is seen twice. An older game reads over it ----
+        // ---- which blow somebody strikes, in a number that every moment of a figure has room for and that nobody used (NetSnap.emote): its place among the blows of the class in the order of the alphabet, from 1; plus 50 every other time, so that the same blow twice is seen twice. An older game reads over it ----
         static readonly Dictionary<string, string[]> order = new Dictionary<string, string[]>(); MoveD said; float saidT; int turn;
-        static string[] Order(string cls) { string[] o; if (order.TryGetValue(cls, out o)) return o; var c = Blows.Of(cls); o = c == null ? new string[0] : new List<string>(c.moves.Keys).ToArray(); Array.Sort(o, StringComparer.Ordinal); return order[cls] = o; }
-        int Word(Hero H) { var m = H.move; if (m == null || H.hurt > 0 || H.Dashing) { said = null; return 0; } if (m != said || H.t < saidT) turn ^= 1; said = m; saidT = H.t; var b = Blows.Find(H.c.id, m.id); int i = b == null ? -1 : Array.IndexOf(Order(H.c.id), b.id); return i < 0 || i > 38 ? 0 : i + 1 + 40 * turn; }
-        static void Hear(Figure f, string cls, int word) { if (word == f.word) return; f.word = word; f.blow = null; int i = word % 40 - 1; var o = Order(cls); if (word <= 0 || i < 0 || i >= o.Length) return; if (DB.Moves.TryGetValue(o[i], out f.blow)) f.blowAt = Time.time; }
+        static string[] Order(string cls) { WayMoves.Add(); string[] o; if (order.TryGetValue(cls, out o)) return o; var c = Blows.Of(cls); o = c == null ? new string[0] : new List<string>(c.moves.Keys).ToArray(); Array.Sort(o, (a, b) => WaySkills.Has(a) != WaySkills.Has(b) ? WaySkills.Has(a) ? 1 : -1 : string.CompareOrdinal(a, b)); /* the first ways first, as older games know them */ return order[cls] = o; }
+        int Word(Hero H) { var m = H.move; if (m == null || H.hurt > 0 || H.Dashing) { said = null; return 0; } if (m != said || H.t < saidT) turn ^= 1; said = m; saidT = H.t; var b = Blows.Find(H.c.id, m.id); int i = b == null ? -1 : Array.IndexOf(Order(H.c.id), b.id); return i < 0 || i > 48 ? 0 : i + 1 + 50 * turn; }
+        static void Hear(Figure f, string cls, int word) { if (word == f.word) return; f.word = word; f.blow = null; int i = word % 50 - 1; var o = Order(cls); if (word <= 0 || i < 0 || i >= o.Length) return; if (DB.Moves.TryGetValue(o[i], out f.blow)) f.blowAt = Time.time; }
 
         // ---- me, as the others see me ----
         void Stand(Hero H)
         {
             sendIn -= Time.unscaledDeltaTime; if (sendIn > 0) return; bool city = Game.Now == Mode.City, moves = H.speed > .15f || H.height > 0 || H.Dashing || H.move != null; sendIn = Game.Now == Mode.Duel ? .045f : !city ? .5f : moves ? .05f : .1f;
-            mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.emote = Word(H); Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
+            mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a + H.turn; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.emote = Word(H); Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
         }
 
         // ---- the others ----
@@ -108,7 +108,7 @@ namespace SpireTest
         }
         static Rig Make(NetPeer p)
         {
-            ClassD c = null; foreach (var q in DB.Classes) if (q.id == p.cls) c = q; if (c == null) return null; var r = new Rig("other", 1, 1, c.stance); r.Outfit = Worn(p.look, p.cls); r.WearSoon(c.id, p.fem, Unpack(p.look, c.id, p.fem)); r.WearArms(Geo.Body("arm_" + c.id)); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") r.freeLeft = true; r.Armed(false); return r;
+            ClassD c = null; foreach (var q in DB.Classes) if (q.id == p.cls) c = q; if (c == null) return null; var r = new Rig("other", 1, 1, c.stance); r.Outfit = Worn(p.look, p.cls); r.Gown = Masks.Gown(p.cls, r.Outfit); r.WearSoon(c.id, p.fem, Unpack(p.look, c.id, p.fem)); r.WearArms(Geo.Body("arm_" + c.id)); Sheath.On(r); if (c.id == "shield" || c.id == "warlock" || c.id == "archer") r.freeLeft = true; r.Armed(false); return r;
         }
         void Away(int id, bool show) { Figure f; if (!figures.TryGetValue(id, out f)) return; if (show && f.seen) Fx.Burst(f.at + Vector3.up, 16, Fx.Teal, 3, -3); f.rig.Destroy(); figures.Remove(id); bubbles.Remove(id); }
 

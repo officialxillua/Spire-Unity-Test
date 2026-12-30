@@ -10,15 +10,15 @@ namespace SpireTest
     {
         public string n, t;
         // R reach, D damage, T cooldown, C cost, L lasting, k push; num more pieces, x something special,
-        // g energy per enemy hit, b burn, s slow, H share of damage healed, i untouchable, v faster, h heal, l lift, u stun
-        public float R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, num, x, g, b, s, H, i, v, h, l, u;
+        // g energy per enemy hit, b burn, s slow, H share of damage healed, i untouchable, v faster, h heal, l lift, u stun, w thick skin for so many seconds
+        public float R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, num, x, g, b, s, H, i, v, h, l, u, w;
     }
-    [Serializable] public class SkillD { public string name, move, desc; public float cost, cd; public int lv; public HitD[] hits; public ModD[] mods; }
+    [Serializable] public class SkillD { public string name, move, desc; public float cost, cd; public int lv, pic = -1; public HitD[] hits; public ModD[] mods; }
     [Serializable] public class ClassD
     {
         public string id, name, blurb, res, launch, zName, color, way, role, wayDesc;
         public float rng, def_, sp, lc, zCd, dash; public int far, block;
-        public string[] chain, air; public float[] stance, runA, runB; public SkillD[] skills;
+        public string[] chain, air; public float[] stance, runA, runB; public SkillD[] skills; public ClassD Copy() { return (ClassD)MemberwiseClone(); }
     }
     [Serializable] public class ClassFile { public ClassD[] classes; }
     [Serializable] public class KeyD { public float t; public float[] p; public float e = 1; }
@@ -70,7 +70,7 @@ namespace SpireTest
         public static void Load()
         {
             if (Classes != null) return;
-            foreach (var m in Read<MoveFile>("moves").moves) Moves[m.id] = m;
+            foreach (var m in Read<MoveFile>("moves").moves) Moves[m.id] = m; foreach (var m in Read<MoveFile>("waymoves").moves) Moves[m.id] = m; // the second and third ways
             Foes = Read<FoeFile>("foes");
             foreach (var b in Foes.attacks) Blows[b.id] = b;
             foreach (var k in Foes.kinds) Kinds[k.id] = k;

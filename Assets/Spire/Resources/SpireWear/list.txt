@@ -17,7 +17,7 @@ frost armor3
 star armor3
 phoenix armor3
 gate armor3
-sblade blade
+sblade start
 blade1 blade
 blade2 blade
 blade3 blade
@@ -29,7 +29,7 @@ blade8 blade
 blade9 blade
 blade10 blade
 blade11 blade
-sshield shield
+sshield start
 shield1 shield
 shield2 shield
 shield3 shield
@@ -41,7 +41,7 @@ shield8 shield
 shield9 shield
 shield10 shield
 shield11 shield
-sarcher archer
+sarcher start
 archer1 archer
 archer2 archer
 archer3 archer
@@ -53,7 +53,7 @@ archer8 archer
 archer9 archer
 archer10 archer
 archer11 archer
-swizard wizard
+swizard start
 wizard1 wizard
 wizard2 wizard
 wizard3 wizard
@@ -77,7 +77,7 @@ warlock8 warlock
 warlock9 warlock
 warlock10 warlock
 warlock11 warlock
-snecro necro
+snecro start
 necro1 necro
 necro2 necro
 necro3 necro
@@ -89,7 +89,7 @@ necro8 necro
 necro9 necro
 necro10 necro
 necro11 necro
-sdance dance
+sdance start
 dance1 dance
 dance2 dance
 dance3 dance
@@ -101,7 +101,7 @@ dance8 dance
 dance9 dance
 dance10 dance
 dance11 dance
-shealer healer
+shealer start
 healer1 healer
 healer2 healer
 healer3 healer
@@ -113,7 +113,7 @@ healer8 healer
 healer9 healer
 healer10 healer
 healer11 healer
-sbrawl brawl
+sbrawl start
 brawl1 brawl
 brawl2 brawl
 brawl3 brawl
@@ -128,3 +128,8 @@ brawl11 brawl
 brawl12 brawl
 robe plain
 tunic plain
+start_warlock start
+start_ironfist start
+start_cleric start
+start_druid start
+under under

@@ -1,0 +1,223 @@
+# The movements of the second and third ways: class id flags length free-from | moments that strike | clip from to frames ; ... | manner. Clips are those of SpirePeople/fights.bytes
+blade bl1_0 d 2.05 0.34 | 0.4 | Skill_01 4 34 11 | lo=0.08 st=0.14 | 
+blade bl1_1 - 1.25 0.98 | 0.62 | Attack 14 54 33 | lo=0.06 | 
+blade bl1_2 l 0.95 0.76 | 0.3 0.7 | Male_Head_Down_Charge 0 20 14 ; Thrust_Slash 34 64 46.5 | bn=0.1 | 
+blade bl1_3 - 1.05 0.8 | 0.18 0.5 | Charged_Upward_Slash 14 52 28.5 ; Charged_Ground_Slam 28 74 51.1 | bn=-0.08 | 
+blade bl1_4 gd 2.4 0.34 | 0.2 2.1 | Skill_01 4 34 11 ; Sword_Parry 2 34 ; Weapon_Combo 52 88 68 | lo=0.08 | 
+blade bl1_5 d 1 0.72 | 0.44 | Charged_Ground_Slam 34 78 64.8 | st=0.14 | 
+blade bl1_6 - 1.5 1.18 | 0.14 0.54 | Sword_Parry 2 34 14 ; Axe_Spin_Attack 5 48 29.5 | st=0.1 | 
+blade bl1_7 - 1.05 0.8 | 0.22 0.42 | Thrust_Slash 10 34 22 ; Sword_Shout 18 84 36 |  | 
+blade bl1_8 f 1.1 0.84 | 0.14 0.42 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Show_Both_Arm_Muscles 4 46 12 | st=0.1 | 
+blade bl1_9 - 1.5 1.2 | 0.14 0.72 | Sword_Parry 2 34 14 ; Basic_Jump 43 100 72.7 |  | 
+blade bl1_4b - 0.58 0.36 | 0.16 | Axe_Spin_Attack 5 48 29.5 |  | 
+blade bl1_6b m 1.15 0.86 | 0.24 | Axe_Spin_Attack 5 48 29.5 |  | 
+blade bl2_0 - 0.66 0.42 | 0.2 | Triple_Combo_Attack 35 58 47 |  | 0.15 0.25 5
+blade bl2_1 - 0.85 0.6 | 0.12 0.32 | Weapon_Combo 6 34 19 ; Weapon_Combo_2 78 104 86 |  | 
+blade bl2_2 - 0.62 0.34 | 0.12 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+blade bl2_3 - 1 0.74 | 0.26 0.5 | Weapon_Combo 34 56 39.7 ; Triple_Combo_Attack 58 84 68 |  | 
+blade bl2_4 f 0.8 0.5 | 0.18 0.46 | Charged_Upward_Slash 14 52 28.5 ; Victory_Cheer 84 146 106 |  | 
+blade bl2_5 j 1.05 0.84 | 0.1 0.42 | Hop_with_Arms_Raised 14 46 26 ; Double_Blade_Spin 10 58 45.6 |  | 
+blade bl2_6 - 1 0.74 | 0.14 0.38 | Left_Slash 12 35 22.6 ; Double_Blade_Spin 10 58 45.6 |  | 
+blade bl2_7 - 0.95 0.66 | 0.2 0.52 | Skill_03 12 49 37 ; Charged_Spell_Cast 36 78 53 |  | 
+blade bl2_8 d 1.05 0.8 | 0.16 0.38 | Weapon_Combo_2 18 46 33 ; Right_Hand_Sword_Slash 5 31 16.9 |  | 
+blade bl2_9 dd 1.9 1.5 | 0.74 | Charged_Slash 26 54 35.8 | lo=0.12 tw=-0.2 | 
+shield sh1_0 mt 0.72 0.46 | 0.24 | baseball_pitching 28 72 49 |  | 
+shield sh1_1 - 1.02 0.78 | 0.48 | Heavy_Hammer_Swing 22 55 46 |  | 
+shield sh1_2 j 1.12 0.9 | 0.7 | Basic_Jump 43 100 72.7 |  | 
+shield sh1_3 mt 0.9 0.6 | 0.32 | Crouch_Charge_and_Throw 142 200 161 |  | 
+shield sh1_4 - 0.95 0.7 | 0.14 0.42 | Right_Hand_Sword_Slash 5 31 16.9 ; Victory_Cheer 84 146 106 |  | 
+shield sh1_5 - 1.85 1.45 | 0.4 0.64 0.88 1.1 1.42 | Axe_Spin_Attack 5 41 7 29.5 ; Double_Blade_Spin 8 62 39.9 45.6 ; Attack 14 54 33 |  | 
+shield sh1_6 mt 1.05 0.72 | 0.26 0.56 | Victory_Cheer 4 72 12 ; Grip_and_Throw_Down 88 122 105 |  | 
+shield sh1_7 - 1.25 0.95 | 0.12 0.5 | Skill_01 4 34 11 ; Charged_Ground_Slam 34 78 64.8 |  | 
+shield sh1_8 mt 0.95 0.66 | 0.32 | mage_soell_cast_1 34 72 42 |  | 
+shield sh1_9 - 2 1.6 | 0.42 1 | Charged_Upward_Slash 14 52 28.5 ; Charged_Ground_Slam 28 74 51.1 |  | 
+shield sh2_0 - 0.98 0.68 | 0.4 | Sword_Judgment 8 56 26.1 |  | 
+shield sh2_1 - 0.9 0.6 | 0.28 | Thrust_Slash 34 62 46 |  | 0.2 0.28 9
+shield sh2_2 - 1.05 0.75 | 0.14 0.4 | Sword_Parry 2 34 14 ; Victory_Cheer 4 72 12 |  | 
+shield sh2_3 - 0.98 0.68 | 0.16 0.42 | Charged_Upward_Slash 14 52 28.5 ; Kneel_on_One_Knee_and_Stand 0 56 14 | bn=-0.05 | 
+shield sh2_4 - 0.85 0.5 | 0.14 0.38 | Male_Head_Down_Charge 0 20 14 ; Victory_Cheer 84 146 106 |  | 
+shield sh2_5 m 0.98 0.68 | 0.4 | Attack 14 54 33 |  | 
+shield sh2_6 - 1.1 0.82 | 0.12 0.46 | Reaping_Swing 88 112 97.5 ; Charged_Ground_Slam 28 74 51.1 |  | 
+shield sh2_7 f 1 0.62 | 0.14 0.34 0.56 | Skill_01 4 34 11 ; Victory_Cheer 84 146 106 ; Jumping_Punch 40 72 47 |  | 
+shield sh2_8 g 1.05 0.72 | 0.3 0.56 | Skill_01 4 34 11 ; Sword_Parry 2 34 14 |  | 
+shield sh2_9 - 1.35 1 | 0.2 0.32 0.6 | Double_Blade_Spin 8 62 39.9 45.6 ; Victory_Cheer 84 146 106 |  | 
+archer ar1_0 d 0.66 0.42 | 0.24 | Crouch_Charge_and_Throw 2 34 13 | lo=0.1 | 
+archer ar1_1 - 0.78 0.5 | 0.12 0.4 | Victory_Cheer 84 146 106 ; Grip_and_Throw_Down 88 122 105 |  | 
+archer ar1_2 j 0.8 0.52 | 0.12 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+archer ar1_3 dd 0.95 0.62 | 0.42 | Draw_and_Shoot_from_Back 150 218 198 | lo=0.14 | 
+archer ar1_4 - 0.95 0.66 | 0.2 0.46 | mage_soell_cast_6 14 47 25 ; Grip_and_Throw_Down 88 122 105 |  | 
+archer ar1_5 d 0.95 0.68 | 0.38 | mage_soell_cast_2 20 60 38 |  | 
+archer ar1_6 d 1 0.74 | 0.14 0.42 | Kneel_on_One_Knee_and_Stand 0 56 14 ; mage_soell_cast_1 34 72 42 |  | 
+archer ar1_7 - 0.85 0.58 | 0.34 | Quick_Step_and_Spin_Dodge 6 20 ; Crouch_Charge_and_Throw 2 34 13 |  | 
+archer ar1_8 - 0.95 0.62 | 0.14 0.32 | mage_soell_cast_2 20 60 38 ; Show_Both_Arm_Muscles 4 46 12 |  | 
+archer ar1_9 - 1.25 0.95 | 0.12 0.3 0.52 | Crouch_Charge_and_Throw 2 34 13 ; Victory_Cheer 4 72 12 ; Grip_and_Throw_Down 88 122 105 |  | 
+archer ar2_0 m 0.72 0.44 | 0.24 | mage_soell_cast_4 7 37 17.3 |  | 
+archer ar2_1 - 0.72 0.46 | 0.3 | Draw_and_Shoot_from_Back 150 218 198 |  | 
+archer ar2_2 m 0.7 0.42 | 0.22 | Victory_Cheer 84 146 106 |  | 
+archer ar2_3 m 0.85 0.55 | 0.26 | Thrust_Slash 10 34 22 |  | 
+archer ar2_4 - 0.75 0.46 | 0.24 | Grip_and_Throw_Down 88 122 105 |  | 
+archer ar2_5 - 0.8 0.46 | 0.24 | mage_soell_cast_6 14 47 25 |  | 
+archer ar2_6 - 0.9 0.58 | 0.28 | Hop_with_Arms_Raised 14 46 26 |  | 
+archer ar2_7 f 0.85 0.52 | 0.3 | Victory_Cheer 4 72 12 |  | 
+archer ar2_8 - 1 0.66 | 0.14 0.34 0.5 | mage_soell_cast_1 34 72 42 ; Victory_Cheer 84 146 106 ; Grip_and_Throw_Down 88 122 105 |  | 
+archer ar2_9 - 1.35 0.95 | 0.3 0.92 | Charged_Spell_Cast 36 78 53 ; Grip_and_Throw_Down 88 122 105 |  | 
+wizard wz1_0 m 0.7 0.42 | 0.28 | Crouch_Charge_and_Throw 142 200 161 |  | 
+wizard wz1_1 - 0.92 0.66 | 0.3 | Skill_01 4 34 11 |  | 
+wizard wz1_2 - 0.96 0.7 | 0.14 0.46 | Crouch_Pull_and_Throw 54 112 89 ; Stand_and_Drink 98 166 126 |  | 
+wizard wz1_3 - 0.98 0.72 | 0.18 0.46 | Weapon_Combo 52 88 68 ; Crouch_Pull_and_Throw 54 112 89 |  | 
+wizard wz1_4 m 1.02 0.76 | 0.42 | mage_soell_cast_6 14 47 25 |  | 
+wizard wz1_5 l 0.95 0.68 | 0.14 0.5 | Male_Head_Down_Charge 0 20 14 ; Thrust_Slash 34 62 46 |  | 
+wizard wz1_6 - 0.92 0.66 | 0.32 | mage_soell_cast_1 34 72 42 |  | 
+wizard wz1_7 - 1.04 0.78 | 0.16 0.44 | Skill_02 0 18 7 ; Hop_with_Arms_Raised 14 46 26 |  | 
+wizard wz1_8 - 1.04 0.78 | 0.16 0.44 | Kneel_on_One_Knee_and_Stand 0 56 14 ; mage_soell_cast_1 34 72 42 |  | 
+wizard wz1_9 - 1.3 1 | 0.16 0.38 0.6 | Charged_Spell_Cast 14 42 22.5 ; mage_soell_cast_2 20 60 38 ; Punch_Forward_with_Both_Fists 32 70 43.5 |  | 
+wizard wz2_0 - 0.88 0.62 | 0.28 | Weapon_Combo 52 88 68 |  | 
+wizard wz2_1 m 0.66 0.4 | 0.24 | mage_soell_cast_4 7 37 17.3 |  | 
+wizard wz2_2 - 0.98 0.72 | 0.14 0.4 | Charged_Spell_Cast 14 42 22.5 ; mage_soell_cast_1 34 72 42 |  | 
+wizard wz2_3 - 0.6 0.36 | 0.14 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+wizard wz2_4 - 0.94 0.68 | 0.2 0.46 | Axe_Spin_Attack 5 48 29.5 ; Victory_Cheer 84 146 106 |  | 
+wizard wz2_5 - 1.04 0.78 | 0.18 0.44 | mage_soell_cast 8 44 16 ; mage_soell_cast_6 14 47 25 |  | 
+wizard wz2_6 - 0.88 0.62 | 0.28 | Thrust_Slash 10 34 22 |  | 
+wizard wz2_7 - 0.9 0.64 | 0.16 0.34 | Right_Hand_Sword_Slash 5 31 16.9 ; Weapon_Combo 34 56 39.7 |  | 
+wizard wz2_8 - 0.98 0.72 | 0.38 | mage_soell_cast_2 20 60 38 |  | 
+wizard wz2_9 - 1.3 1 | 0.2 0.56 | Victory_Cheer 4 72 12 ; Charged_Spell_Cast 36 78 53 |  | 
+necro gn1_0 - 0.98 0.72 | 0.2 0.46 | Charged_Ground_Slam 34 78 64.8 ; Charged_Upward_Slash 14 52 28.5 |  | 
+necro gn1_1 - 0.88 0.62 | 0.28 | Thrust_Slash 34 62 46 |  | 
+necro gn1_2 dd 0.92 0.66 | 0.34 | Skill_03 12 49 37 |  | 
+necro gn1_3 f 0.94 0.68 | 0.34 | Victory_Cheer 84 146 106 |  | 
+necro gn1_4 - 1.02 0.76 | 0.42 | Heavy_Hammer_Swing 22 55 46 |  | 
+necro gn1_5 fm 0.94 0.68 | 0.34 | Crouch_Charge_and_Throw 142 200 161 |  | 
+necro gn1_6 - 1.06 0.8 | 0.16 0.46 | Skill_02 0 18 7 ; Charged_Ground_Slam 28 74 51.1 |  | 
+necro gn1_7 fm 1.04 0.78 | 0.44 | mage_soell_cast_4 7 37 17.3 |  | 
+necro gn1_8 f 1.02 0.76 | 0.16 0.44 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Show_Both_Arm_Muscles 4 46 12 |  | 
+necro gn1_9 - 1.3 1 | 0.2 0.56 | Double_Blade_Spin 10 58 45.6 ; Attack 14 54 33 |  | 
+necro gn2_0 f 0.72 0.42 | 0.3 | Zombie_Scream 12 66 28 | bn=0.1 | 
+necro gn2_1 fm 0.88 0.62 | 0.28 | baseball_pitching 28 72 49 |  | 
+necro gn2_2 - 0.96 0.7 | 0.18 0.36 | Left_Slash 12 35 22.6 ; Weapon_Combo 52 88 68 |  | 
+necro gn2_3 f 0.92 0.66 | 0.3 | Skill_03 12 49 37 |  | 
+necro gn2_4 f 0.98 0.72 | 0.38 | mage_soell_cast_6 14 47 25 |  | 
+necro gn2_5 f 0.92 0.66 | 0.18 0.44 | Crouch_Pull_and_Throw 20 78 54 ; mage_soell_cast_1 34 72 42 |  | 
+necro gn2_6 - 1 0.74 | 0.4 | Charged_Ground_Slam 34 78 64.8 | lo=0.08 | 
+necro gn2_7 f 0.96 0.7 | 0.28 0.6 | Stand_and_Drink 98 166 126 ; Zombie_Scream 12 66 28 |  | 
+necro gn2_8 f 1.06 0.8 | 0.18 0.46 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Hop_with_Arms_Raised 14 46 26 |  | 
+necro gn2_9 - 1.3 1 | 0.16 0.32 0.56 | Reaping_Swing 64 112 78 97.5 ; Axe_Spin_Attack 5 48 29.5 |  | 
+dance dn1_0 - 0.6 0.34 | 0.16 | Skill_03 12 49 37 |  | 
+dance dn1_1 - 0.7 0.44 | 0.22 | Quick_Step_and_Spin_Dodge 6 20 ; Thrust_Slash 34 62 46 |  | 
+dance dn1_2 m 0.62 0.34 | 0.12 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+dance dn1_3 - 0.7 0.42 | 0.23 | Double_Blade_Spin 10 58 45.6 |  | 
+dance dn1_4 mt 0.72 0.46 | 0.12 0.3 | Crouch_Charge_and_Throw 142 200 161 ; baseball_pitching 28 72 49 |  | 
+dance dn1_5 - 0.8 0.46 | 0.16 0.34 | mage_soell_cast_2 20 60 38 ; Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+dance dn1_6 - 1 0.72 | 0.2 0.32 0.44 0.58 | Weapon_Combo 6 34 19 ; Left_Slash 12 35 22.6 ; Weapon_Combo 34 56 39.7 ; Right_Hand_Sword_Slash 5 31 16.9 |  | 
+dance dn1_7 d 0.7 0.4 | 0.12 0.32 | Right_Hand_Sword_Slash 5 31 16.9 ; Kneel_on_One_Knee_and_Stand 0 56 14 | lo=0.08 | 
+dance dn1_8 - 1 0.74 | 0.14 0.44 | mage_soell_cast_1 34 72 42 ; Charged_Slash 26 54 35.8 |  | 
+dance dn1_9 - 2.35 2 | 0.2 0.45 0.7 0.95 1.2 1.5 1.78 | Skill_03 12 49 37 ; Triple_Combo_Attack 35 58 47 ; Axe_Spin_Attack 5 41 7 29.5 ; Triple_Combo_Attack 11 35 23 ; Double_Blade_Spin 8 62 39.9 45.6 |  | 
+dance dn2_0 - 0.66 0.4 | 0.14 0.36 | Weapon_Combo_2 78 104 86 ; Weapon_Combo 52 88 68 |  | 
+dance dn2_1 m 0.8 0.48 | 0.28 | mage_soell_cast_4 7 37 17.3 |  | 
+dance dn2_2 - 1 0.7 | 0.16 0.26 0.44 | Double_Blade_Spin 8 62 39.9 45.6 ; Victory_Cheer 4 72 12 |  | 
+dance dn2_3 - 0.95 0.62 | 0.32 | Skill_03 12 49 37 |  | 
+dance dn2_4 - 0.7 0.38 | 0.24 | Victory_Cheer 84 146 106 |  | 
+dance dn2_5 - 0.85 0.55 | 0.14 0.4 | Weapon_Combo 34 56 39.7 ; Crouch_Pull_and_Throw 54 112 89 |  | 
+dance dn2_6 - 1.05 0.72 | 0.18 0.46 | mage_soell_cast 8 44 16 ; mage_soell_cast_6 14 47 25 |  | 
+dance dn2_7 - 0.7 0.36 | 0.26 | Axe_Spin_Attack 5 48 29.5 |  | 
+dance dn2_8 - 1 0.62 | 0.12 0.32 | Left_Slash 29 54 39 ; mage_soell_cast_2 20 60 38 |  | 
+dance dn2_9 - 4.4 1 | 0.2 0.36 0.9 1.4 1.75 2.3 2.95 3.7 | Double_Blade_Spin 8 62 39.9 45.6 ; Victory_Cheer 84 146 106 ; Axe_Spin_Attack 5 41 7 29.5 ; mage_soell_cast_6 14 47 25 ; Double_Blade_Spin 10 58 45.6 ; Victory_Cheer 4 72 12 |  | 
+healer hn1_0 - 0.72 0.42 | 0.3 | mage_soell_cast_1 34 72 42 |  | 
+healer hn1_1 - 0.66 0.38 | 0.14 0.28 0.44 | Thrust_Slash 10 34 22 ; Right_Hand_Sword_Slash 5 31 16.9 ; Thrust_Slash 34 62 46 |  | 
+healer hn1_2 - 0.72 0.42 | 0.32 | mage_soell_cast 8 44 16 |  | 
+healer hn1_3 - 0.72 0.42 | 0.26 | High_Kick 22 46 31 |  | 
+healer hn1_4 - 0.92 0.66 | 0.14 0.42 | Thrust_Slash 10 34 22 ; Crouch_Pull_and_Throw 54 112 89 |  | 
+healer hn1_5 - 1.04 0.78 | 0.16 0.46 | Skill_01 4 34 11 ; Kneel_on_One_Knee_and_Stand 0 56 14 |  | 
+healer hn1_6 - 0.94 0.68 | 0.34 | Show_Both_Arm_Muscles 4 46 12 |  | 
+healer hn1_7 - 0.94 0.68 | 0.16 0.34 | Left_Slash 12 35 22.6 ; Weapon_Combo 34 56 39.7 |  | 
+healer hn1_8 - 1.08 0.82 | 0.18 0.46 | mage_soell_cast_6 14 47 25 ; Grip_and_Throw_Down 88 122 105 |  | 
+healer hn1_9 - 1.2 0.9 | 0.2 0.5 | Double_Blade_Spin 10 58 45.6 ; Victory_Cheer 84 146 106 |  | 
+healer hn2_0 m 0.64 0.38 | 0.26 | mage_soell_cast_4 7 37 17.3 |  | 
+healer hn2_1 - 0.98 0.72 | 0.38 | mage_soell_cast_2 20 60 38 |  | 
+healer hn2_2 - 0.9 0.64 | 0.3 | Victory_Cheer 4 72 12 |  | 
+healer hn2_3 - 0.92 0.66 | 0.32 | Hop_with_Arms_Raised 14 46 26 |  | 
+healer hn2_4 - 0.9 0.64 | 0.3 | Thrust_Slash 34 62 46 |  | 
+healer hn2_5 m 0.75 0.52 | 0.12 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+healer hn2_6 - 0.96 0.7 | 0.16 0.36 | mage_soell_cast_1 34 72 42 ; Victory_Cheer 84 146 106 |  | 
+healer hn2_7 - 0.98 0.72 | 0.16 0.46 | Kneel_on_One_Knee_and_Stand 0 56 14 ; mage_soell_cast_6 14 47 25 |  | 
+healer hn2_8 - 0.98 0.72 | 0.38 | Zombie_Scream 12 66 28 |  | 
+healer hn2_9 - 1.3 1 | 0.18 0.58 | mage_soell_cast 8 44 16 ; Charged_Spell_Cast 36 78 53 |  | 
+brawl br1_0 d 0.82 0.62 | 0.38 | Jumping_Punch 40 72 47 |  | 
+brawl br1_1 - 0.76 0.56 | 0.28 | Spartan_Kick 6 31 16 |  | 
+brawl br1_2 m 0.76 0.56 | 0.28 | baseball_pitching 28 74 57 |  | 
+brawl br1_3 - 0.84 0.64 | 0.14 0.36 | Crouch_Charge_and_Throw 2 34 13 ; Victory_Cheer 84 146 106 |  | 
+brawl br1_4 - 0.92 0.72 | 0.14 0.5 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Stand_and_Drink 98 166 126 |  | 
+brawl br1_5 m 0.86 0.66 | 0.38 | Crouch_Charge_and_Throw 142 200 161 |  | 
+brawl br1_6 l 1.35 1.08 | 0.12 0.4 0.86 | Rising_Flying_Kick 0 26 9 ; Male_Head_Down_Charge 0 20 14 ; Charged_Ground_Slam 28 74 51.1 |  | 
+brawl br1_7 - 0.94 0.74 | 0.16 0.48 | Victory_Cheer 4 72 12 ; Stand_and_Drink 98 166 126 |  | 
+brawl br1_8 d 0.86 0.66 | 0.36 | Crouch_Charge_and_Throw 2 34 13 | lo=0.1 | 
+brawl br1_9 - 1.35 1 | 0.2 0.5 | Victory_Cheer 4 72 12 ; Charged_Ground_Slam 28 74 51.1 |  | 
+brawl br2_0 lm 0.8 0.54 | 0.36 | Quick_Step_and_Spin_Dodge 6 20 ; Counterstrike 62 92 72 |  | 0.24 0.38 7
+brawl br2_1 d 1.35 1.05 | 0.16 0.4 | Skill_03 12 49 37 ; Ground_Flip_and_Sweep_Up 30 70 55 |  | 
+brawl br2_2 - 0.92 0.62 | 0.3 | Ground_Flip_and_Sweep_Up 64 118 83 |  | 
+brawl br2_3 l 0.85 0.45 | 0.1 0.28 | Quick_Step_and_Spin_Dodge 2 34 12 ; Stand_and_Drink 98 166 126 | tw=0.15 bn=-0.12 | 
+brawl br2_4 lm 0.78 0.54 | 0.12 0.38 | Quick_Step_and_Spin_Dodge 2 34 12 ; Left_Hook_from_Guard 3 21 10 | lo=0.08 | 
+brawl br2_5 - 0.9 0.7 | 0.42 | Zombie_Scream 12 66 28 | bn=-0.1 | 
+brawl br2_6 j 1.35 1 | 0.55 | Jumping_Punch 14 80 47 |  | 
+brawl br2_7 dd 2.35 2.05 | 0.36 | Kneel_on_One_Knee_and_Stand 0 56 14 | lo=0.3 bn=0.35 | 
+brawl br2_8 l 1.55 1.25 | 0.18 0.34 0.52 0.72 0.88 1.02 1.2 | Left_Hook_from_Guard 3 21 10 ; Spartan_Kick 6 31 16 ; Right_Uppercut_from_Guard 9 32 18 ; Roundhouse_Kick 14 62 48.8 ; Punch_Combo 12 44 25 42 ; Lunge_Spin_Kick 8 49 37 |  | 
+brawl br2_9 - 1.1 0.8 | 0.2 0.46 | Show_Both_Arm_Muscles 4 46 12 ; Victory_Cheer 4 72 12 |  | 
+ironfist if1_0 m 0.92 0.66 | 0.15 0.29 0.51 | Left_Jab_from_Guard 4 20 15 ; Right_Uppercut_from_Guard 9 32 18 ; Counterstrike 62 92 72 |  | 0.08 0.5 3
+ironfist if1_1 m 0.74 0.54 | 0.26 | Counterstrike 62 92 72 |  | 
+ironfist if1_2 - 0.96 0.76 | 0.18 0.48 | Crouch_Pull_and_Throw 20 78 54 ; Show_Both_Arm_Muscles 4 46 12 |  | 
+ironfist if1_3 - 0.9 0.7 | 0.12 0.26 0.42 | Punch_Combo 12 44 25 42 ; Jumping_Punch 40 72 47 |  | 
+ironfist if1_4 - 0.9 0.7 | 0.16 0.44 | Skill_01 4 34 11 ; mage_soell_cast_1 34 72 42 |  | 
+ironfist if1_5 - 0.86 0.66 | 0.38 | Charged_Ground_Slam 34 78 64.8 |  | 
+ironfist if1_6 - 0.9 0.7 | 0.18 0.42 | Right_Upper_Hook_from_Guard 8 36 15 ; Hop_with_Arms_Raised 14 46 26 |  | 
+ironfist if1_7 - 0.86 0.66 | 0.12 0.26 0.46 | Punch_Combo 12 44 25 42 ; Show_Both_Arm_Muscles 4 46 12 |  | 
+ironfist if1_8 j 1 0.76 | 0.18 0.46 | Charged_Ground_Slam 28 74 51.1 ; Rising_Flying_Kick 0 26 9 |  | 
+ironfist if1_9 - 2.75 2.4 | 0.2 0.44 | Crouch_Pull_and_Throw 20 78 54 ; mage_soell_cast_3 14 84 28 |  | 
+ironfist if2_0 - 0.8 0.6 | 0.28 0.56 | Pull_Radish 24 106 54 ; Victory_Cheer 4 72 12 |  | 
+ironfist if2_1 - 0.82 0.62 | 0.18 0.42 | Hop_with_Arms_Raised 14 46 26 ; Attack 14 54 33 |  | 0.12 0.3 6
+ironfist if2_2 glm 1 0.8 | 0.2 0.52 | Male_Head_Down_Charge 0 20 14 ; Counterstrike 62 92 72 | bn=0.12 lo=0.08 | 
+ironfist if2_3 - 1.35 1.12 | 0.26 0.42 0.58 0.7 0.96 | Axe_Spin_Attack 5 41 7 29.5 ; Double_Blade_Spin 8 62 39.9 45.6 ; Reaping_Swing 109 147 133 |  | 
+ironfist if2_4 d 0.82 0.62 | 0.16 0.4 | Skill_01 4 34 11 ; Show_Both_Arm_Muscles 4 46 12 | st=0.14 | 
+ironfist if2_5 j 1.25 0.98 | 0.24 0.68 | Hop_with_Arms_Raised 14 46 26 ; Charged_Ground_Slam 28 74 51.1 |  | 
+ironfist if2_6 - 0.9 0.7 | 0.18 0.44 | Crouch_Pull_and_Throw 20 78 54 ; Punch_Forward_with_Both_Fists 32 70 43.5 |  | 0.18 0.38 6
+ironfist if2_7 m 0.94 0.74 | 0.44 | baseball_pitching 28 72 49 |  | 
+ironfist if2_8 - 0.88 0.68 | 0.14 0.42 | Charged_Ground_Slam 34 78 64.8 ; Hop_with_Arms_Raised 14 46 26 |  | 
+ironfist if2_9 - 1.95 1.7 | 0.37 0.73 1.09 1.45 | Attack 14 54 33 ; Charged_Ground_Slam 28 74 51.1 ; Heavy_Hammer_Swing 22 55 46 ; Jumping_Punch 40 72 47 |  | 0.1 1.4 3.2
+cleric cl1_0 - 0.84 0.64 | 0.36 | Attack 14 54 33 |  | 0.12 0.3 7
+cleric cl1_1 m 0.78 0.58 | 0.3 | Crouch_Charge_and_Throw 142 200 161 |  | 
+cleric cl1_2 j 0.96 0.76 | 0.18 0.48 | Male_Head_Down_Charge 0 20 14 ; Sword_Judgment 8 56 26.1 |  | 
+cleric cl1_3 - 1.22 0.96 | 0.19 0.41 0.72 | Weapon_Combo 6 34 19 ; Left_Slash 12 35 22.6 ; Heavy_Hammer_Swing 22 55 46 |  | 0.1 0.66 2.5
+cleric cl1_4 - 0.84 0.64 | 0.36 | Victory_Cheer 4 72 12 |  | 
+cleric cl1_5 - 0.92 0.72 | 0.44 | Thrust_Slash 34 62 46 |  | 
+cleric cl1_6 m 0.86 0.66 | 0.38 | Victory_Cheer 84 146 106 |  | 
+cleric cl1_7 - 0.9 0.7 | 0.42 | mage_soell_cast_6 14 47 25 |  | 
+cleric cl1_8 - 1.5 1.22 | 0.29 0.42 0.55 0.68 0.81 0.94 1.1 | Axe_Spin_Attack 5 41 7 29.5 ; Double_Blade_Spin 8 62 39.9 45.6 ; Axe_Spin_Attack 5 41 7 29.5 ; Charged_Ground_Slam 34 78 64.8 |  | 0.2 1 1.5
+cleric cl1_9 - 1.35 1.05 | 0.2 0.62 | Charged_Upward_Slash 14 52 28.5 ; Basic_Jump 43 100 72.7 |  | 
+cleric cl2_0 - 0.84 0.64 | 0.16 0.46 | Kneel_on_One_Knee_and_Stand 0 56 14 ; mage_soell_cast_6 14 47 25 |  | 
+cleric cl2_1 - 0.86 0.66 | 0.38 | Weapon_Combo 52 88 68 |  | 0.12 0.32 6
+cleric cl2_2 - 0.9 0.7 | 0.42 | Skill_01 4 34 11 |  | 
+cleric cl2_3 glm 0.86 0.66 | 0.1 0.24 0.38 | Male_Head_Down_Charge 0 20 5 17 ; Counterstrike 62 92 72 |  | 
+cleric cl2_4 g 1.5 1.24 | 1.1 | Sword_Parry 2 34 ; mage_soell_cast_1 34 72 42 | lo=0.05 | 
+cleric cl2_5 - 0.9 0.7 | 0.42 | mage_soell_cast 8 44 16 |  | 
+cleric cl2_6 - 0.84 0.64 | 0.14 0.42 | Grip_and_Throw_Down 88 122 105 ; Crouch_Pull_and_Throw 54 112 89 |  | 
+cleric cl2_7 - 0.94 0.74 | 0.18 0.46 | Charged_Upward_Slash 14 52 28.5 ; Attack 14 54 33 |  | 
+cleric cl2_8 j 1.12 0.86 | 0.16 0.58 | Hop_with_Arms_Raised 14 46 26 ; Charged_Ground_Slam 28 74 51.1 |  | 
+cleric cl2_9 - 1.3 1 | 0.18 0.54 | Show_Both_Arm_Muscles 4 46 12 ; Victory_Cheer 84 146 106 |  | 
+druid dr1_0 f 0.8 0.6 | 0.32 | mage_soell_cast_1 34 72 42 |  | 
+druid dr1_1 l 0.78 0.58 | 0.14 0.38 | Male_Head_Down_Charge 0 20 14 ; mage_soell_cast_6 14 47 25 |  | 
+druid dr1_2 f 0.82 0.62 | 0.34 | Skill_03 12 49 37 |  | 
+druid dr1_3 j 0.92 0.72 | 0.14 | Hop_with_Arms_Raised 14 46 26 |  | 
+druid dr1_4 - 0.9 0.7 | 0.42 | Sword_Judgment 8 56 26.1 |  | 
+druid dr1_5 fm 0.82 0.62 | 0.34 | Crouch_Charge_and_Throw 142 200 161 |  | 
+druid dr1_6 f 0.84 0.64 | 0.36 | Victory_Cheer 84 146 106 |  | 
+druid dr1_7 l 0.92 0.72 | 0.16 0.46 | Male_Head_Down_Charge 0 20 14 ; Thrust_Slash 34 64 46.5 |  | 
+druid dr1_8 f 0.96 0.76 | 0.16 0.46 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Hop_with_Arms_Raised 14 46 26 |  | 
+druid dr1_9 f 1.35 1.05 | 0.18 0.57 | mage_soell_cast 8 44 16 ; Charged_Spell_Cast 36 78 53 |  | 
+druid dr2_0 - 0.92 0.62 | 0.21 0.43 | Left_Slash 12 35 22.6 ; Weapon_Combo 34 56 39.7 |  | 
+druid dr2_1 - 0.8 0.6 | 0.32 | Weapon_Combo_1 50 94 73 |  | 
+druid dr2_2 - 0.62 0.36 | 0.12 | Quick_Step_and_Spin_Dodge 2 34 12 |  | 
+druid dr2_3 d 0.8 0.6 | 0.32 | Weapon_Combo 52 88 68 |  | 
+druid dr2_4 fd 0.78 0.58 | 0.3 | Skill_03 12 49 37 |  | 
+druid dr2_5 - 1 0.78 | 0.24 0.42 0.6 | Triple_Combo_Attack 11 35 23 ; Triple_Combo_Attack 35 58 47 ; Triple_Combo_Attack 58 84 68 |  | 
+druid dr2_6 - 0.9 0.7 | 0.16 0.44 | Charged_Upward_Slash 14 52 28.5 ; Attack 14 54 33 |  | 
+druid dr2_7 fd 0.84 0.64 | 0.14 0.42 | Kneel_on_One_Knee_and_Stand 0 56 14 ; Zombie_Scream 12 66 28 |  | 
+druid dr2_8 - 1.35 1.08 | 0.26 0.38 0.5 0.61 0.72 0.84 0.96 | Axe_Spin_Attack 5 41 7 29.5 ; Double_Blade_Spin 8 62 39.9 45.6 ; Axe_Spin_Attack 5 41 7 29.5 ; Reaping_Swing 88 112 97.5 |  | 
+druid dr2_9 - 1.5 1.25 | 0.28 0.4 0.52 0.64 0.76 0.88 1 1.16 | Weapon_Combo 6 34 19 ; Left_Slash 12 35 22.6 ; Triple_Combo_Attack 35 58 47 ; Charged_Slash 26 54 35.8 ; Axe_Spin_Attack 5 41 7 29.5 ; Triple_Combo_Attack 58 84 68 ; Double_Blade_Spin 10 58 45.6 |  | 

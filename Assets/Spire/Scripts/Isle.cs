@@ -35,7 +35,9 @@ namespace SpireTest
         }
 
         // roads that ended in the grass: joined to the way that leads from the gate. x, z of the bends
-        static readonly float[][] Joined = { new[] { -89f, -135, -61.5f, -131.3f, -42.6f, -137.8f, -6, -150 }, new[] { 95f, -143, 67, -140.7f, 54.3f, -141, -4, -140 }, new[] { -95f, -208, -61.9f, -207.9f, -49, -206.1f, 12, -196 } };
+        static readonly float[][] Joined = { new[] { -89f, -135, -61.5f, -131.3f, -42.6f, -137.8f, -6, -150 }, new[] { 95f, -143, 67, -140.7f, 54.3f, -141, -4, -140 }, new[] { -95f, -208, -61.9f, -207.9f, -49, -206.1f, 12, -196 },
+            // the way from the gate itself, which was only painted on the grass
+            new[] { 0f, -98, -2, -109, -4, -117, -6, -128, -7, -140, -7, -152, -5.5f, -161, -1, -173, 4, -182, 9.5f, -190, 13, -197, 16, -206, 16.2f, -214, 14, -222, 10, -231, 5.5f, -239, 1.5f, -246, .5f, -253, -.5f, -260, -1.5f, -264 } };
         void Paths()
         {
             foreach (var J in Joined)
@@ -65,12 +67,13 @@ namespace SpireTest
         Vector3 Normal(int i, int j) { return new Vector3((H[At(i - 1, j)] - H[At(i + 1, j)]) / 400f, 2 * S, (H[At(i, j - 1)] - H[At(i, j + 1)]) / 400f).normalized; }
         Mesh Square(int cx, int cz, int st)
         {
-            int n = 32 / st, w = n + 1; var P = new Vector3[w * w + 4 * w]; var N = new Vector3[P.Length]; var T = new int[n * n * 6 + 4 * n * 6]; int k = 0;
+            int n = 32 / st, w = n + 1; /* beyond the torn edge of the island (Edge in SpireLand.shader) nothing is ever drawn; but the rays see every corner, and land that is not there threw its shadow on the cliffs */ Func<int, int, bool> gone = (i, j) => { i = cx + Mathf.Min(i, n - 1) * st; j = cz + Mathf.Min(j, n - 1) * st; for (int b = j; b <= j + st; b++) for (int a = i; a <= i + st; a++) if (aux[At(a, b)].g > 125) return false; return true; };
+            var P = new Vector3[w * w + 4 * w]; var N = new Vector3[P.Length]; var T = new int[n * n * 6 + 4 * n * 6]; int k = 0;
             for (int j = 0; j < w; j++) for (int i = 0; i < w; i++) { int a = cx + i * st, b = cz + j * st; P[j * w + i] = new Vector3(X0 + a * S, H[At(a, b)] / 400f, Z0 + b * S); N[j * w + i] = Normal(a, b); }
-            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { int a = j * w + i; T[k++] = a; T[k++] = a + w; T[k++] = a + 1; T[k++] = a + 1; T[k++] = a + w; T[k++] = a + w + 1; }
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { if (gone(i, j)) continue; int a = j * w + i; T[k++] = a; T[k++] = a + w; T[k++] = a + 1; T[k++] = a + 1; T[k++] = a + w; T[k++] = a + w + 1; }
             // an apron round it hides the gap to a coarser neighbour
-            for (int s = 0; s < 4; s++) for (int i = 0; i < w; i++) { int a = s == 0 ? i : s == 1 ? n * w + n - i : s == 2 ? (n - i) * w : i * w + n, q = w * w + s * w + i; P[q] = P[a] - new Vector3(0, .5f + st * .7f, 0); N[q] = N[a]; if (i == n) continue; int a2 = s == 0 ? i + 1 : s == 1 ? n * w + n - i - 1 : s == 2 ? (n - i - 1) * w : (i + 1) * w + n; T[k++] = a; T[k++] = a2; T[k++] = q; T[k++] = a2; T[k++] = q + 1; T[k++] = q; }
-            var m = new Mesh { name = "Square " + st }; m.vertices = P; m.normals = N; m.triangles = T; m.RecalculateBounds(); m.UploadMeshData(true); made.Add(m); return m;
+            for (int s = 0; s < 4; s++) for (int i = 0; i < w; i++) { int a = s == 0 ? i : s == 1 ? n * w + n - i : s == 2 ? (n - i) * w : i * w + n, q = w * w + s * w + i; P[q] = P[a] - new Vector3(0, .5f + st * .7f, 0); N[q] = N[a]; if (i == n || gone(Mathf.Min(a % w, s == 1 ? n - i - 1 : n), Mathf.Min(a / w, s == 2 ? n - i - 1 : n))) continue; int a2 = s == 0 ? i + 1 : s == 1 ? n * w + n - i - 1 : s == 2 ? (n - i - 1) * w : (i + 1) * w + n; T[k++] = a; T[k++] = a2; T[k++] = q; T[k++] = a2; T[k++] = q + 1; T[k++] = q; }
+            Array.Resize(ref T, k); var m = new Mesh { name = "Square " + st }; m.vertices = P; m.normals = N; m.triangles = T; m.RecalculateBounds(); m.UploadMeshData(true); made.Add(m); return m;
         }
         /// the waves of the great lake
         public static SeaWaves Lake;
@@ -97,10 +100,14 @@ namespace SpireTest
         // the trees near the eye, for the rays: the middle grade, the leaves with holes
         readonly Dictionary<int, List<Matrix4x4>> wood = new Dictionary<int, List<Matrix4x4>>();
         public Vector4 Mirror_ { get { var e = Cam.C.transform.position; return mid_.z > 0 && new Vector2(e.x - mid_.x, e.z - mid_.y).magnitude < mid_.z + 250 ? new Vector4(-1.6f, mid_.x, mid_.y, mid_.z + 5) : new Vector4(-1e6f, 0, 0, 0); } }
+        readonly List<Matrix4x4>[] corn = new List<Matrix4x4>[8];
         public void Woods(RayTracingAccelerationStructure world, Vector3 eye)
         {
             foreach (var l in wood.Values) l.Clear(); foreach (var c in cells) { if (c.box.SqrDistance(eye) > 110 * 110) continue; for (int i = 0; i < c.m.Length; i++) { if ((c.at[i] - eye).sqrMagnitude > 130 * 130) continue; List<Matrix4x4> l; if (!wood.TryGetValue(c.kind[i], out l)) wood[c.kind[i]] = l = new List<Matrix4x4>(); l.Add(c.m[i]); } }
             foreach (var q in wood) if (q.Value.Count > 0) { var m = shape[q.Key / 9][1]; if (!m) continue; for (int k = 0; k < 2 && k < m.subMeshCount; k++) { var a = k == 0 ? bark : tint[q.Key % 9]; if (!a || !a.enableInstancing) continue; var r = new RayTracingMeshInstanceConfig(m, (uint)k, a) { mask = k == 0 ? 5u : 2u, subMeshFlags = k == 0 ? RayTracingSubMeshFlags.Enabled | RayTracingSubMeshFlags.ClosestHitOnly : RayTracingSubMeshFlags.Enabled | RayTracingSubMeshFlags.UniqueAnyHitCalls }; world.AddInstances(in r, q.Value); } }
+            // the fields near the eye throw their shade with the coarse plants, as they do without the rays (DrawCrops)
+            if (shadeOf == null || (Off & 4) != 0) return; foreach (var l in corn) l?.Clear(); foreach (var c in fields) if (c.box.SqrDistance(eye) < CropMid * CropMid) for (int g = 0; g < c.sort.Length; g++) (corn[c.sort[g]] ?? (corn[c.sort[g]] = new List<Matrix4x4>())).AddRange(c.all[g]);
+            for (int i = 0; i < shadeOf.Length && i < corn.Length; i++) if (corn[i] != null && corn[i].Count > 0) { var r = new RayTracingMeshInstanceConfig(shadeOf[i].mesh, 0, cropMat) { mask = 1, subMeshFlags = RayTracingSubMeshFlags.Enabled | RayTracingSubMeshFlags.ClosestHitOnly }; world.AddInstances(in r, corn[i]); }
         }
         // the ring of the outer wall ran straight through the palace, across its front. Where the palace stands (28 metres to either side) it is left out, in the two pieces that meet there
         static int Through(string name, byte[] p, int at, int nt, Vector4 foot, uint[] wide, ushort[] small)
@@ -254,13 +261,19 @@ namespace SpireTest
             float u = (x - X0) / S, v = (z - Z0) / S; if (u < 1 || v < 1 || u > nx - 2 || v > nz - 2) { c = a = new Color(0, 0, 0, 1); return 0; } c = Mix(col, u, v, this); a = Mix(aux, u, v, this); if (a.a > .1f && !(z < -62 && z > -100 && Mathf.Abs(x) > 5.4f) || (a.g * 255 - 128) / 4 < 1.2f || Bare(x, z, 2)) return 0; float road = a.r * 15.94f + (Noise(x * .35f, z * .35f, 1) - .5f) * 1.1f; float slope = 1 - Normal(Mathf.RoundToInt(u), Mathf.RoundToInt(v)).y; float g = Mathf.Clamp01((c.g - Mathf.Max(c.r, c.b)) * 12); float em = Mix(reg, u, v, this).g; if (em > .25f) { g = Mathf.Max(g, Mathf.Clamp01(em * 1.3f)); c = Color.Lerp(c, Color.Lerp(new Color(.72f, .60f, .27f, c.a), new Color(.83f, .55f, .25f, c.a), Noise(x * .09f, z * .09f, 31)), em * .85f); }
             float p = Noise(x * .021f, z * .021f, 5) * .6f + Noise(x * .063f, z * .063f, 9) * .4f, s = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.3f, .7f, p)); c = Color.Lerp(c, new Color(c.r * Mathf.Lerp(.80f, 1.12f, s), c.g * Mathf.Lerp(.93f, 1.05f, s), c.b * Mathf.Lerp(.86f, .82f, s)), .85f); return Mathf.Clamp01(c.a * 1.9f) * Mathf.Clamp01((road - 2.9f) / 1.6f) * Mathf.Clamp01((.22f - slope) / .06f) * g;
         }
+        // a few small tufts stand in the roads as well, now and then two or three together
+        bool Stray(float x, float z, ref Color c, Color a)
+        {
+            if (a.a > .1f || (a.g * 255 - 128) / 4 < 1.2f || a.r * 15.94f > 2.6f || Hash(x * 3.7f, z * 3.7f, 43) > .012f + .09f * Mathf.Clamp01((Noise(x * .55f, z * .55f, 41) - .55f) * 4) || Bare(x, z, 2)) return false;
+            if (c.g - Mathf.Max(c.r, c.b) < .08f) c = new Color(.40f, .63f, .34f, c.a); return true;
+        }
         static long Key(int x, int z) { return ((long)x << 32) ^ (uint)z; }
         void GrowPatch(int cx, int cz)
         {
             var q = new Patch { x = cx, z = cz, slot = slots.Pop() }; var r = new System.Random(cx * 7919 ^ cz * 104729); float lo = 1e9f, hi = -1e9f; int w = 21; var order = new int[w * w]; for (int i = 0; i < order.Length; i++) { int j = r.Next(i + 1); order[i] = order[j]; order[j] = i; }
             foreach (int e in order)
             {
-                if (q.n == Tufts) break; float x = (cx + (e % w + (float)r.NextDouble()) / w) * Side, z = (cz + (e / w + (float)r.NextDouble()) / w) * Side; Color c, a; float k = Lush(x, z, out c, out a); if (k < .05f || r.NextDouble() > k * 1.15f) continue; float y = Ground(x, z), tall = Mathf.Lerp(.38f, 1, k) * (.7f + .6f * Noise(x * .11f, z * .11f, 3)) * (.8f + .35f * (float)r.NextDouble()); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); int o = q.n++ * 4;
+                if (q.n == Tufts) break; float x = (cx + (e % w + (float)r.NextDouble()) / w) * Side, z = (cz + (e / w + (float)r.NextDouble()) / w) * Side; Color c, a; float k = Lush(x, z, out c, out a); bool stray = k < .05f && Stray(x, z, ref c, a); if (!stray && (k < .05f || r.NextDouble() > k * 1.15f)) continue; float y = Ground(x, z), tall = (stray ? .34f : Mathf.Lerp(.38f, 1, k)) * (.7f + .6f * Noise(x * .11f, z * .11f, 3)) * (.8f + .35f * (float)r.NextDouble()); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y); int o = q.n++ * 4;
                 raw[o] = Bits(x); raw[o + 1] = Bits(y); raw[o + 2] = Bits(z); raw[o + 3] = (uint)(byte)(Mathf.Clamp01(c.r) * 255) | (uint)(byte)(Mathf.Clamp01(c.g) * 255) << 8 | (uint)(byte)(Mathf.Clamp01(c.b) * 255) << 16 | (uint)(byte)(Mathf.Clamp01(tall / 1.6f) * 255) << 24;
             }
             if (q.n > 0) { for (int i = 0; i < q.n; i++) blade[i] = new Blade { x = raw[i * 4], y = raw[i * 4 + 1], z = raw[i * 4 + 2], c = raw[i * 4 + 3] }; buf.SetData(blade, 0, q.slot * Tufts, q.n); q.block = new MaterialPropertyBlock(); q.block.SetBuffer("_Tufts", buf); q.block.SetInt("_First", q.slot * Tufts); q.block.SetInt("_Count", q.n); q.box.SetMinMax(new Vector3(cx * Side - .4f, lo - .1f, cz * Side - .4f), new Vector3(cx * Side + Side + .4f, hi + 1.1f, cz * Side + Side + .4f)); } else { slots.Push(q.slot); q.slot = -1; } lawn[Key(cx, cz)] = q;

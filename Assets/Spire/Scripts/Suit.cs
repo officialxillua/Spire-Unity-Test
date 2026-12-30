@@ -46,7 +46,7 @@ namespace SpireTest
         public static int[] Set(string cls, int set, int dye = 0) { var o = new int[6]; for (int s = 0; s < 6; s++) if (Gear.Has(cls, set, s)) o[s] = Gear.Code(s, set, dye); return o; }
         /// what the player's own figure wears now; Try is what he only holds up before the mirror
         public static int[] Try; public static bool Bare;
-        public static int[] Mine(string cls) { if (Bare || Hud.Now == Panel.Pick && Hud.Tab == 1) return new int[6]; if (Try != null && Menus.On) return Try; if (!Menus.On || Bag.Class != cls) return Class(cls); var w = Bag.Me.w; var o = new int[6]; for (int i = 0; i < 6; i++) o[i] = (Bag.Me.hd >> i & 1) == 1 ? 0 : w[i]; return o; }
+        public static int[] Mine(string cls) { if (Bare || Hud.Now == Panel.Pick && Hud.Tab == 1) return new int[6]; if (Try != null && Menus.On) return Try; if (!Menus.On || Bag.Class != cls) return Class(cls); var w = Bag.Me.w; var o = new int[6]; for (int i = 0; i < 6; i++) o[i] = (Bag.Me.hd >> i & 1) == 1 ? 0 : w[i]; if (w[0] != 0 && Masks.Has(cls, w[0], Game.I == null || Game.I.female)) { bool hood = o[0] != 0, mask = Bag.Me.mk == 0; if (hood != mask) o[0] = w[0] | (hood ? Masks.NoMask : Masks.Only); } return o; }
         public static string Sign(int[] w) { return w == null ? "" : string.Join(".", w); }
 
         /// one skin out of a body and what is worn on it. A place with nothing on it stays bare

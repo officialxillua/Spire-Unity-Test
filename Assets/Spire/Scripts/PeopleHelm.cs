@@ -10,29 +10,61 @@ namespace SpireTest
     public class HelmData
     {
         const int A = 72, B = 36; const float Gap = .005f, Slope = .30f, Far = .45f, Keep = .62f;
-        public readonly WearData d; public readonly int[] corner, tris; readonly float[] wall = new float[A * B], cover = new float[A * B], shell = new float[A * B]; readonly Vector3 mid; readonly float[] near = new float[A * B], off = new float[A * B]; /* off: how far a cell is from the shell, as an angle */ readonly Vector3[] W = new Vector3[A * B]; public readonly bool open; readonly int[] put; /* the places of the outfit that belong to it */
+        public readonly WearData d; public readonly int[] corner, tris; readonly float[] wall = new float[A * B], cover = new float[A * B], shell = new float[A * B]; readonly Vector3 mid; readonly float[] near = new float[A * B], off = new float[A * B]; /* off: how far a cell is from the shell, as an angle */ readonly Vector3[] W = new Vector3[A * B]; public readonly bool open; readonly int[] put; public int[] Put { get { return put; } } /* the places of the outfit that belong to it */
         static readonly Dictionary<string, HelmData> all = new Dictionary<string, HelmData>(); static readonly Dictionary<string, Pressed> done = new Dictionary<string, Pressed>(); static readonly List<string> order = new List<string>();
-        public static void Forget() { all.Clear(); done.Clear(); order.Clear(); }
-        public static HelmData Get(string id, bool fem) { string k = id + fem; HelmData h; if (all.TryGetValue(k, out h)) return h; var d = WearData.Get(id, fem); h = null; if (d != null) foreach (var p in d.parts) if (p.name == "helmet" && p.n > 0) { h = new HelmData(d, p, People.Body(fem)); break; } return all[k] = h; }
+        public static void Forget() { all.Clear(); done.Clear(); order.Clear(); welds.Clear(); }
+        public static HelmData Get(string id, bool fem) { string k = id + fem; HelmData h; if (all.TryGetValue(k, out h)) return h; char how = ' '; string own = id; int tail = id.IndexOf('~'); if (tail >= 0) { how = id[tail + 1]; id = id.Substring(0, tail); } var d = WearData.Get(id, fem); h = null; if (d != null) foreach (var p in d.parts) if (p.name == "helmet" && p.n > 0) { int solid; var t = Masks.Cut(d, p, id, fem, how, out solid); if (t != null) h = new HelmData(d, t, People.Body(fem), own, how == 'm', solid); break; } return all[k] = h; }
         static int Cell(Vector3 v) { float r = v.magnitude; if (r < 1e-6f) return 0; int a = (int)((Mathf.Atan2(v.x, v.z) / (2 * Mathf.PI) + .5f) * A), b = (int)(Mathf.Acos(Mathf.Clamp(v.y / r, -1, 1)) / Mathf.PI * B); return Mathf.Clamp(b, 0, B - 1) * A + Mathf.Clamp(a, 0, A - 1); }
         static Vector3 Way(int c) { float a = ((c % A + .5f) / A - .5f) * 2 * Mathf.PI, b = (c / A + .5f) / B * Mathf.PI; return new Vector3(Mathf.Sin(b) * Mathf.Sin(a), Mathf.Cos(b), Mathf.Sin(b) * Mathf.Cos(a)); }
         // between the cells it runs smoothly
         static float Read(float[] m, Vector3 v) { float r = Mathf.Max(1e-6f, v.magnitude), x = (Mathf.Atan2(v.x, v.z) / (2 * Mathf.PI) + .5f) * A - .5f, y = Mathf.Acos(Mathf.Clamp(v.y / r, -1, 1)) / Mathf.PI * B - .5f; int a = Mathf.FloorToInt(x), b = Mathf.FloorToInt(y); float u = x - a, w = y - b; Func<int, int, float> g = (i, j) => m[Mathf.Clamp(j, 0, B - 1) * A + (i % A + A) % A]; return Mathf.Lerp(Mathf.Lerp(g(a, b), g(a + 1, b), u), Mathf.Lerp(g(a, b + 1), g(a + 1, b + 1), u), w); }
 
-        HelmData(WearData d, WearData.Part part, BodyData body)
+        readonly string own; /* its name, with what is left out of it */ readonly int solid; /* so many corners are the hood; the mask comes after them */ readonly bool face; /* only a mask: the hair stays as it is */
+        HelmData(WearData d, int[] part, BodyData body, string own, bool face, int solid)
         {
-            this.d = d; mid = body.J[body.Bone("Head")] + new Vector3(0, .125f, -.012f); var C = new List<int>(); var at = new Dictionary<int, int>(); tris = new int[part.n]; for (int i = 0; i < part.n; i++) { int v = d.tri[part.from + i], w; if (!at.TryGetValue(v, out w)) { at[v] = w = C.Count; C.Add(v); } tris[i] = w; } corner = C.ToArray(); { var has = new HashSet<int>(); foreach (int v in corner) has.Add(d.weld[v]); put = new List<int>(has).ToArray(); }
+            this.d = d; this.own = own; this.face = face; this.solid = solid; mid = body.J[body.Bone("Head")] + new Vector3(0, .125f, -.012f); var C = new List<int>(); var at = new Dictionary<int, int>(); tris = new int[part.Length]; for (int i = 0; i < part.Length; i++) { int v = part[i], w; if (!at.TryGetValue(v, out w)) { at[v] = w = C.Count; C.Add(v); } tris[i] = w; } corner = C.ToArray(); { var has = new HashSet<int>(); foreach (int v in corner) has.Add(d.weld[v]); put = new List<int>(has).ToArray(); }
             // the inner wall in every direction in which there is one
             Wall(d.P, near);
             // from there it opens like a cone
             var on = new List<int>(); for (int i = 0; i < near.Length; i++) if (near[i] < 8) { on.Add(i); shell[i] = 1; } for (int i = 0; i < W.Length; i++) W[i] = Way(i);
             for (int i = 0; i < W.Length; i++) { float best = 9, close = 9; foreach (int j in on) { float k = Vector3.Dot(W[i], W[j]); if (k < .2f) continue; float a = Mathf.Acos(Mathf.Min(1, k)), r = near[j] - Gap + Mathf.Max(0, a - .06f) * Slope; if (r < best) best = r; if (a < close) close = a; } wall[i] = best; off[i] = close; float u = Mathf.Clamp01(1 - (close - .07f) / Far); cover[i] = u * u * (3 - 2 * u); }
-            float roof = 0, whole = 0; for (int i = 0; i < W.Length; i++) if (W[i].y > .70f) { float k = Mathf.Sqrt(1 - W[i].y * W[i].y); whole += k; roof += shell[i] * k; } open = roof < whole * .5f;
+            float roof = 0, whole = 0; for (int i = 0; i < W.Length; i++) if (W[i].y > .70f) { float k = Mathf.Sqrt(1 - W[i].y * W[i].y); whole += k; roof += shell[i] * k; } open = !face && roof < whole * .5f; if (!face) { Columns(); if (!full && !open) Brim(); }
         }
+        /// the brim of a hat: how high it lies on the resting figure and how far it reaches (0: it has none). Hair that hangs below it is not thrown up through it
+        public float brimY, brimR;
+        void Brim()
+        {
+            const int M = 16; var lo = new float[M]; for (int i = 0; i < M; i++) lo[i] = 9; float far = 0; foreach (int w in put) { var p = d.P[w] - mid; float q = Mathf.Sqrt(p.x * p.x + p.z * p.z); if (q < .165f || p.y < -.06f) continue; int i = Mathf.Clamp((int)((Mathf.Atan2(p.x, p.z) / (2 * Mathf.PI) + .5f) * M), 0, M - 1); lo[i] = Mathf.Min(lo[i], p.y); far = Mathf.Max(far, q); }
+            int n = 0; float y = 0; foreach (float v in lo) if (v < 8) { n++; y += v; } if (n < M * 3 / 4) return; Array.Sort(lo); brimY = mid.y + lo[2]; brimR = far;
+        }
+        // a full hood: closed at the sides and behind from the crown to below the chin. Beneath it no hair hangs out at all: whatever is longer is gathered inside. floor: how far down (an angle from straight up) hair may go in every direction
+        public bool full; readonly float[] floor = new float[A]; readonly float[] shut = new float[A];
+        void Columns()
+        {
+            const float Step = Mathf.PI / B; var low = new List<float>(); for (int a = 0; a < A; a++)
+            {
+                int last = -1, gap = 0, b = 0; for (; b < B; b++) { if (shell[b * A + a] > 0) { last = b; gap = 0; } else if (last >= 0 && ++gap > 2 || last < 0 && b > B / 3) break; } float end = (last + 1) * Step; bool closed = end > 120 * Mathf.Deg2Rad; shut[a] = closed ? 1 : 0;
+                if (!closed) { /* the opening for the face: down to the collar, if there is one */ end = 146 * Mathf.Deg2Rad; for (b = Mathf.Max(last + 3, B / 2); b < B; b++) if (shell[b * A + a] > 0) { end = Mathf.Min(end, b * Step); break; } }
+                floor[a] = end; if (Mathf.Abs((a + .5f) / A - .5f) * 360 > 75) low.Add(closed ? end : 0);
+            }
+            low.Sort(); full = /* open above or not: a crown with a veil is one too */ low[low.Count / 10] > 128 * Mathf.Deg2Rad && low[low.Count / 2] > 133 * Mathf.Deg2Rad; if (!full) return;
+            foreach (var m in new[] { floor, shut }) { var o = (float[])m.Clone(); for (int a = 0; a < A; a++) { float t = 0, k = 9; for (int i = -2; i <= 2; i++) { float v = o[(a + i + A) % A]; t += v / 5; k = Mathf.Min(k, v); } m[a] = m == floor ? Mathf.Min(t, k + .05f) : t; } }
+        }
+        // where a point of the hair goes that has to stay inside: its direction is held above the rim, the deeper it hung the closer to it, and there it lies between the skull and the cloth
+        Vector3 Tuck(Vector3 v, float s, float f, float q)
+        {
+            float r = v.magnitude, t = Mathf.Acos(Mathf.Clamp(v.y / r, -1, 1)), x = (Mathf.Atan2(v.x, v.z) / (2 * Mathf.PI) + .5f) * A - .5f; int a = Mathf.FloorToInt(x); float u = x - a; int i = (a % A + A) % A, j = (i + 1) % A; float end = Mathf.Lerp(floor[i], floor[j], u) - .10f, side = Mathf.Lerp(shut[i], shut[j], u), from = end - .50f;
+            if (t > from) t = from + (end - from) * (1 - Mathf.Exp(-(t - from) / (end - from))); float fl = Mathf.Sqrt(v.x * v.x + v.z * v.z); Vector3 way = fl > 1e-5f ? new Vector3(v.x / fl * Mathf.Sin(t), Mathf.Cos(t), v.z / fl * Mathf.Sin(t)) : new Vector3(0, Mathf.Cos(t), -Mathf.Sin(t));
+            // near the rim it keeps further from the cloth: head and shoulders do not turn as one there
+            float w = Read(wall, way), deep = Mathf.Clamp01((t - from) / (end - from)); w = Mathf.Min(w, Mathf.Lerp(.30f, w, side)) - .004f - .018f * deep; var back = way * Mathf.Min(Squeeze(r, Mathf.Min(s, w - .003f), Mathf.Max(f, r), w), w); if (side > .99f) return back; v *= q / r; /* pressed beneath the brow already */
+            // in the opening the locks beside the face hang as they were cut, only not further than to the collar, nor out over the shoulders
+            float y = v.y, low = -.175f, top = -.095f; if (y < top) y = top - (top - low) * (1 - Mathf.Exp((y - top) / (top - low))); float x_ = Mathf.Abs(v.x), hold = Mathf.Clamp01((-.045f - v.y) / .06f); if (x_ > .060f) x_ = Mathf.Lerp(x_, .060f + .018f * (1 - Mathf.Exp((.060f - x_) / .018f)), hold); float z_ = v.z; if (z_ > .075f) z_ = Mathf.Lerp(z_, .075f + .018f * (1 - Mathf.Exp((.075f - z_) / .018f)), hold); return Vector3.Lerp(new Vector3(v.x < 0 ? -x_ : x_, y, z_), back, side);
+        }
+
         // the nearest place of what is worn in every direction (9: nothing there). at: where the points of the outfit lie
         void Wall(Vector3[] at, float[] near)
         {
-            for (int i = 0; i < near.Length; i++) near[i] = 9; var weld = d.weld; for (int i = 0; i < tris.Length; i += 3)
+            for (int i = 0; i < near.Length; i++) near[i] = 9; var weld = d.weld; for (int i = 0; i < solid; i += 3)
             {
                 Vector3 a = at[weld[corner[tris[i]]]], b = at[weld[corner[tris[i + 1]]]], c = at[weld[corner[tris[i + 2]]]]; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max((b - a).magnitude, Mathf.Max((c - a).magnitude, (c - b).magnitude)) / .005f), 1, 40);
                 for (int x = 0; x <= n; x++) for (int y = 0; y <= n - x; y++) { var p = a + (b - a) * (x / (float)n) + (c - a) * (y / (float)n) - mid; if (p.y < -.16f) continue; float r = p.magnitude; int k = Cell(p); if (r < near[k]) near[k] = r; }
@@ -60,16 +92,129 @@ namespace SpireTest
         /// how far a point sticks out of the shell (metres; 0: beneath it, or not under it at all). For tests
         public float Out(Vector3 p) { p -= mid; int c = Cell(p); return shell[c] > 0 ? Mathf.Max(0, p.magnitude - wall[c] - Gap) : 0; }
 
-        public class Pressed { public Vector3[] P; public BoneWeight[] W; public bool[] stiff; public float[] wide; }
+        public class Pressed { public Vector3[] P, N, S, E; public BoneWeight[] W; public bool[] stiff; public float[] wide; /* beneath a full hood: the pieces of the locks that come out at the front, where they hang then, and the triangles without the web to what stays inside */ public bool[] front; public Vector3[] home; public int[] tris; }
+        // ---- long hair in a full hood: the locks at the front come out of the opening, beside the face, and hang down before the chest. They keep their length and swing
+        // the edge of the opening at the height y: how far round from the front, and how far out
+        void Edge(int side, float y, out float az, out float rad)
+        {
+            float t = Mathf.Acos(Mathf.Clamp(y / Mathf.Sqrt(y * y + .0121f), -1, 1)); int b = Mathf.Clamp((int)(t / Mathf.PI * B), 0, B - 1); az = 75; rad = .12f; for (int k = -1; k <= 1; k++) { int row = Mathf.Clamp(b + k, 0, B - 1); for (int i = 3; i < A / 4; i++) { int c = row * A + (side > 0 ? A / 2 + i : A / 2 - 1 - i); if (shell[c] <= 0) continue; float a = (i + .5f) * 360f / A; if (a < az) { az = a; rad = near[c]; } break; } }
+        }
+        // the way of such a lock. lane: 0 beside the face, 1 along the edge of the hood
+        Vector3 Path(int side, float lane, float y, float[] bone)
+        {
+            // beside the cheek, a little closer together at the collar, and there inside the two tips of the hood
+            float low = Mathf.Max(y, -.215f), az, rad; Edge(side, low, out az, out rad); float x = low > -.10f ? .078f : Mathf.Lerp(.076f, .044f, Smooth((-.09f - low) / .10f)); x = Mathf.Min(x, Mathf.Max(.042f, Mathf.Sin(az * Mathf.Deg2Rad) * rad / Mathf.Sqrt(1 + low * low / .0121f) - .018f)) - (1 - lane) * .008f;
+            float z = Mathf.Lerp(.058f, .095f, Smooth((-.02f - low) / .13f)); if (y < low) x += Mathf.Min(.024f, (low - y) * .22f); return new Vector3(side * x, y, z);
+        }
+        // the part of the curtain at the side that comes along: a strip from its front edge on, some 7 cm wide. rim: how far round that edge is, for each side and height
+        float[,] rim, fromTop, fromLow; static int Row(float y) { return Mathf.Clamp((int)((-.05f - y) / .02f), 0, 39); }
+        void Rim(HairData h, int k, int[] dom, bool[] own)
+        {
+            var L = new List<float>[2, 40]; for (int q = 0; q < 2; q++) for (int n = 0; n < 40; n++) L[q, n] = new List<float>(); for (int i = 0; i < h.n; i++) { var v = h.P[k][i] - mid; if (v.y > -.055f || dom[i] >= 0 && own[dom[i]]) continue; float a = Mathf.Abs(Mathf.Atan2(v.x, v.z)) * Mathf.Rad2Deg; if (a > 58) L[v.x < 0 ? 0 : 1, Row(v.y)].Add(a); }
+            fromTop = new float[2, 40]; fromLow = new float[2, 40]; for (int q = 0; q < 2; q++) { float was = 999; for (int n = 39; n >= 0; n--) { var l = L[q, n]; float a = 999; if (l.Count >= 6) { l.Sort(); a = l[l.Count / 20]; } if (was < 900) a = a > 900 ? was : Mathf.Max(a, was - 9); else if (a > 128) a = 999; fromLow[q, n] = was = a; } }
+            rim = fromTop; for (int q = 0; q < 2; q++) { float was = 0; for (int n = 0; n < 40; n++) { var l = L[q, n]; float a = 999; if (l.Count >= 6) { l.Sort(); a = l[l.Count / 20]; if (n > 0 && was < 900) a = Mathf.Clamp(a, was - 6, was + 24); } if (a > 140) a = 999; if (n > 0 && was > 900) a = 999; rim[q, n] = was = a; } }
+        }
+        bool Strip(Vector3 v, int[] dom, bool[] own, int i) { if (v.y > -.055f || dom[i] >= 0 && own[dom[i]]) return false; float m = Mathf.Sqrt(v.x * v.x + v.z * v.z), a = Mathf.Abs(Mathf.Atan2(v.x, v.z)) * Mathf.Rad2Deg, e = rim[v.x < 0 ? 0 : 1, Row(v.y)] + shift; return e < 900 && a > e - 8 && a < e + .100f / Mathf.Max(.06f, m) * Mathf.Rad2Deg && m < .30f; }
+        // some cuts have loose locks of full length beneath the curtain: one at each side is the best there is
+        bool ribbon; bool Ribbon(HairData h, int k, bool[] own, int[] dom, int[] into, int[] count, float[] low)
+        {
+            var w = Weld(h, k); var up = new int[h.n]; for (int i = 0; i < h.n; i++) up[i] = i; Func<int, int> of = i => { while (up[i] != i) i = up[i] = up[up[i]]; return i; }; for (int i = 0; i < h.tris.Length; i += 3) { int a = of(w[h.tris[i]]); up[of(w[h.tris[i + 1]])] = a; up[of(w[h.tris[i + 2]])] = a; }
+            var n = new Dictionary<int, int>(); var lo = new Dictionary<int, float>(); var hi = new Dictionary<int, float>(); var x = new Dictionary<int, float>(); for (int i = 0; i < h.n; i++) { int c = of(w[i]); var v = h.P[k][i] - mid; if (!n.ContainsKey(c)) { n[c] = 0; lo[c] = 9; hi[c] = -9; x[c] = 0; } n[c]++; lo[c] = Mathf.Min(lo[c], v.y); hi[c] = Mathf.Max(hi[c], v.y); x[c] += v.x; }
+            var best = new[] { -1, -1 }; foreach (int c in n.Keys) { if (n[c] < 60 || n[c] > 600 || lo[c] > -.36f || hi[c] < -.08f) continue; float at = x[c] / n[c]; if (Mathf.Abs(at) < .012f) continue; int q = at < 0 ? 0 : 1; if (best[q] < 0 || lo[c] < lo[best[q]]) best[q] = c; } if (best[0] < 0 || best[1] < 0) return false;
+            for (int i = 0; i < h.n; i++) { if (h.P[k][i].y - mid.y > -.055f) continue; int c = of(w[i]); for (int q = 0; q < 2; q++) if (c == best[q]) { into[i] = q + 1; count[q]++; low[q] = lo[c]; } } return count[0] > 40 && count[1] > 40;
+        }
+        int[] Weld(HairData h, int k) { int[] w; string key = h.style + k; if (!welds.TryGetValue(key, out w)) { var seen = new Dictionary<Vector3, int>(); w = new int[h.n]; for (int i = 0; i < h.n; i++) { int j; if (!seen.TryGetValue(h.P[k][i], out j)) seen[h.P[k][i]] = j = i; w[i] = j; } welds[key] = w; } return w; }
+        float shift; int[] strip; static readonly Dictionary<string, int[]> welds = new Dictionary<string, int[]>();
+        // the strip that begins shift further round: only what hangs together with its upper end, for each side how much and how far down
+        void Hang(HairData h, int k, int[] dom, bool[] own, out int[] m, out int[] count, out float[] low)
+        {
+            var w = Weld(h, k);
+            m = new int[h.n]; count = new int[2]; low = new float[2]; var up = new int[h.n]; for (int i = 0; i < h.n; i++) { up[i] = i; var v = h.P[k][i] - mid; if (Strip(v, dom, own, i)) m[i] = v.x < 0 ? 1 : 2; } Func<int, int> of = i => { while (up[i] != i) i = up[i] = up[up[i]]; return i; };
+            for (int i = 0; i < h.tris.Length; i += 3) { int a = h.tris[i], b = h.tris[i + 1], c = h.tris[i + 2]; if (m[a] > 0 && m[a] == m[b]) up[of(w[a])] = of(w[b]); if (m[b] > 0 && m[b] == m[c]) up[of(w[b])] = of(w[c]); if (m[a] > 0 && m[a] == m[c]) up[of(w[a])] = of(w[c]); }
+            var top = new HashSet<int>(); for (int i = 0; i < h.n; i++) if (m[i] > 0 && h.P[k][i].y - mid.y > -.095f) top.Add(of(w[i])); for (int i = 0; i < h.n; i++) { if (m[i] == 0) continue; if (!top.Contains(of(w[i]))) { m[i] = 0; continue; } int q = m[i] - 1; count[q]++; low[q] = Mathf.Min(low[q], h.P[k][i].y - mid.y); }
+            // and the two rows of corners next to it: they are laid on its edge, so the edge comes out straight
+            for (int ring = 0; ring < 3; ring++) { var add = new Dictionary<int, int>(); for (int i = 0; i < h.tris.Length; i += 3) { int g = 0; for (int c = 0; c < 3; c++) if (m[h.tris[i + c]] > 0) g = m[h.tris[i + c]]; if (g == 0) continue; for (int c = 0; c < 3; c++) { int v = h.tris[i + c]; var x = h.P[k][v] - mid; if (m[v] == 0 && x.y < -.055f && (g == 1) == (x.x < 0) && !(dom[v] >= 0 && own[dom[v]])) add[w[v]] = g; } } for (int v = 0; v < h.n; v++) { int g; if (m[v] == 0 && add.TryGetValue(w[v], out g)) m[v] = g; } }
+        }
+        // the pieces of a strand from i on, always along the branch that reaches lowest
+        static List<int> Chain(HairData h, Vector3[] E, int i) { var l = new List<int>(); while (i >= 0) { l.Add(i); int next = -1; float low = 9; for (int j = i + 1; j < h.nb; j++) if (h.par[j] == i) { float y = Low(h, E, j); if (y < low) { low = y; next = j; } } i = next; } return l; }
+        static float Low(HairData h, Vector3[] E, int i) { float y = E[i].y; for (int j = i + 1; j < h.nb; j++) if (h.par[j] == i) y = Mathf.Min(y, Low(h, E, j)); return y; }
+        void Front(HairData h, int k, float[] bone, float[] full_, Pressed o)
+        {
+            int nb = h.nb; var P = h.P[k]; Vector3[] S = h.start[k], E = h.end[k]; var root = new int[nb]; var kids = new int[nb]; for (int i = 0; i < nb; i++) { int p = h.par[i]; /* the net branches: a lock begins with the piece that comes down past the chin */ root[i] = p >= 0 && root[p] >= 0 ? root[p] : E[i].y - mid.y < -.10f && !h.top[i] ? i : -1; }
+            // each strand: which side it is on at the height of the chin, how far round, and how far down it reaches
+            var az = new float[nb]; var lo = new float[nb]; var seen = new bool[nb]; for (int i = 0; i < nb; i++) { lo[i] = 9; az[i] = 999; } for (int i = 0; i < nb; i++) { int c = root[i]; if (c < 0) continue; var a = S[i] - mid; var b = E[i] - mid; lo[c] = Mathf.Min(lo[c], b.y); if (i == c) { seen[c] = true; var q = a.y > -.10f ? Vector3.Lerp(a, b, (a.y + .10f) / Mathf.Max(1e-4f, a.y - b.y)) : a; az[c] = Mathf.Atan2(q.x, q.z) * Mathf.Rad2Deg; } }
+            // what hangs on them: a real lock is narrow, a curtain goes round half the head
+            var dom = new int[h.n]; var sum = new Vector3[nb]; var wide_ = new float[nb]; var many = new int[nb]; for (int i = 0; i < h.n; i++) { var w = h.W[i]; int x = w.boneIndex0 > 0 ? w.boneIndex0 : w.weight1 > 0 ? w.boneIndex1 : 0; dom[i] = x > 0 && root[x - 1] >= 0 ? root[x - 1] : -1; var v = P[i] - mid; if (dom[i] < 0 || v.y > -.10f || v.y < -.24f) continue; float m = Mathf.Sqrt(v.x * v.x + v.z * v.z); if (m > .01f) { sum[dom[i]] += new Vector3(v.x / m, 0, v.z / m); many[dom[i]]++; wide_[dom[i]] += m; } }
+            var tail = new bool[nb]; /* tied hair that stands away from the head: too thick for the opening, it stays inside */ var front = new bool[nb]; float reach0 = 999, reach1 = 0, deep = 0; for (int c = 0; c < nb; c++)
+            {
+                if (root[c] != c || many[c] < 12) continue; var m = sum[c] / many[c]; float close = m.magnitude, a = Mathf.Atan2(m.x, m.z) * Mathf.Rad2Deg; az[c] = a; a = Mathf.Abs(a); tail[c] = wide_[c] / many[c] > .150f; if (tail[c] || close < .94f || a > 82 || a < 14 || lo[c] > -.20f) continue; front[c] = true; reach0 = Mathf.Min(reach0, a); reach1 = Mathf.Max(reach1, a); deep = Mathf.Min(deep, lo[c]);
+            }
+            var own = new bool[nb]; for (int c = 0; c < nb; c++) own[c] = front[c] || tail[c]; Rim(h, k, dom, own);
+            // where those are short, but long hair hangs at both sides, a strand of that comes along: a strip of the curtain, gathered, on the best chain of its side
+            var carry = new[] { -1, -1 }; var bottom = new float[2]; if (deep > -.29f) { var count = new int[2]; var best_ = new float[2]; strip = new int[h.n]; ribbon = Ribbon(h, k, own, dom, strip, count, bottom); if (!ribbon) foreach (float off in new[] { 0f, 9, 18, 27, 36, 50, 62 }) { rim = off < 40 ? fromTop : fromLow; shift = off < 40 ? off : off - 50; int[] m; int[] cn; float[] bt; Hang(h, k, dom, own, out m, out cn, out bt); for (int q = 0; q < 2; q++) { float good = -bt[q] - off * .0009f; if (cn[q] < 60 || good < best_[q] + .01f) continue; best_[q] = good; count[q] = cn[q]; bottom[q] = bt[q]; for (int i = 0; i < h.n; i++) if (m[i] == q + 1) strip[i] = q + 1; else if (strip[i] == q + 1) strip[i] = 0; } }
+                if ((ribbon || count[0] > 60 && count[1] > 60) && Mathf.Max(bottom[0], bottom[1]) < -.185f && Mathf.Min(bottom[0], bottom[1]) < -.22f) for (int q = 0; q < 2; q++) { /* any strand that stays inside can lend its bones: the more it has the better */ int best = 3; for (int c = 0; c < nb; c++) { if (root[c] != c || front[c] || q == 1 && c == carry[0]) continue; int n = Chain(h, E, c).Count; if (n > best) { best = n; carry[q] = c; } } } if (carry[0] < 0 || carry[1] < 0) carry[0] = carry[1] = -1; }
+            for (int i = 0; i < nb; i++) if (root[i] >= 0 && front[root[i]]) front[i] = true; var idle = new bool[nb]; var chain = new List<int>[2]; if (carry[0] >= 0) for (int q = 0; q < 2; q++) { chain[q] = Chain(h, E, carry[q]); foreach (int i in chain[q]) front[i] = true; } bool any = false; foreach (bool q in front) any |= q;  if (!any) return;
+            // each strand is laid along its way by its own length: from where it grows round the head inside the hood to the opening, and down from there
+            if (carry[0] >= 0)
+            {
+                S = (Vector3[])S.Clone(); E = (Vector3[])E.Clone(); o.S = S; o.E = E; for (int q = 0; q < 2; q++)
+                {
+                    int side = q == 0 ? -1 : 1, n = chain[q].Count; float all = -.03f - bottom[q], y = -.03f; var at = Path(side, 1, y, bone); float step = all / n, left = step; S[chain[q][0]] = mid + at; for (int i = 0; i < n; i++) { left = step; while (left > 1e-5f) { var to = Path(side, 1, y - .01f, bone); float d = (to - at).magnitude; if (d <= left) { at = to; y -= .01f; left -= d; } else { float u = left / d; at = Vector3.Lerp(at, to, u); y -= .01f * u; left = 0; } } E[chain[q][i]] = mid + at; if (i + 1 < n) S[chain[q][i + 1]] = mid + at; }
+                }
+            }
+            // the side branches of a strand that lends its bones carry nothing now: they are folded onto it, or they would swing about like levers
+            if (carry[0] >= 0) for (int i = 0; i < nb; i++) { int p = h.par[i]; if (p < 0 || chain[0].Contains(i) || chain[1].Contains(i) || !(chain[0].Contains(p) || chain[1].Contains(p) || idle[p])) continue; idle[i] = true; o.stiff[i] = true; S[i] = E[p]; E[i] = S[i] + new Vector3(0, -.01f, 0); }
+            var home = (Vector3[])E.Clone(); var went = new float[nb]; var ways = new Dictionary<int, Vector3[]>(); for (int i = 0; i < nb; i++)
+            {
+                if (!front[i]) continue; if (carry[0] >= 0 && (chain[0].Contains(i) || chain[1].Contains(i))) { o.stiff[i] = E[i].y - mid.y > -.095f; continue; } int c = root[i], pa = h.par[i], side = az[c] < 0 ? -1 : 1; Vector3[] L; if (!ways.TryGetValue(c, out L))
+                {
+                    float lane = reach1 - reach0 < 4 ? .5f : (Mathf.Abs(az[c]) - reach0) / (reach1 - reach0); var p0 = S[c] - mid; float a0 = Mathf.Abs(Mathf.Atan2(p0.x, p0.z)) * Mathf.Rad2Deg; if (p0.x * side < 0) a0 = 0; var first = Path(side, lane, -.075f, bone); float a1 = Mathf.Atan2(first.x * side, first.z) * Mathf.Rad2Deg, r1 = Mathf.Sqrt(first.x * first.x + first.z * first.z), r0 = Mathf.Sqrt(p0.x * p0.x + p0.z * p0.z), y0 = Mathf.Max(p0.y, -.05f); var l = new List<Vector3>(); const int N = 12;
+                    for (int n = 0; n < N; n++) { float u = n / (float)N, y = Mathf.Lerp(y0, first.y, u), a = Mathf.Lerp(a0, a1, Smooth(u)) * Mathf.Deg2Rad; var w = new Vector3(side * Mathf.Sin(a), y / .105f, Mathf.Cos(a)); float m = w.magnitude, inner = (Read(wall, w) - .012f) / m, q = Mathf.Max(Mathf.Lerp(r0, r1, u), (Read(bone, w) + .008f) / m); l.Add(new Vector3(w.x * Mathf.Min(q, inner), y, w.z * Mathf.Min(q, inner))); }
+                    for (float y = first.y; y > -1.1f; y -= .02f) l.Add(Path(side, lane, y, bone)); ways[c] = L = l.ToArray();
+                }
+                float far = (pa >= 0 && front[pa] && root[pa] == c ? went[pa] : 0) + (E[i] - S[i]).magnitude, left = far; went[i] = far; int j = 0; for (; j < L.Length - 2; j++) { float d = (L[j + 1] - L[j]).magnitude; if (d >= left) break; left -= d; } var way = L[j] + (L[j + 1] - L[j]) * (left / Mathf.Max(1e-5f, (L[j + 1] - L[j]).magnitude)); home[i] = mid + way; o.stiff[i] = way.y > -.095f;
+            }
+            // whose corner is whose: a corner between a lock that comes out and one that stays in goes with the one that holds more of it
+            var lent = new bool[nb]; if (carry[0] >= 0) foreach (var l in chain) foreach (int i in l) lent[i] = true; var mine = new float[h.n]; o.N = (Vector3[])h.N[k].Clone(); var mean = new Vector3[2, 40]; var got = new int[2, 40]; Func<float, int> row = Row;
+            if (carry[0] >= 0)
+            {
+                for (int i = 0; i < h.n; i++) { var v = P[i] - mid; if (strip[i] == 0) continue; int q = strip[i] - 1, n = row(v.y); mean[q, n] += v; got[q, n]++; } for (int q = 0; q < 2; q++) for (int n = 0; n < 40; n++) if (got[q, n] > 0) mean[q, n] /= got[q, n]; else if (n > 0) mean[q, n] = mean[q, n - 1];
+            }
+            for (int i = 0; i < h.n; i++)
+            {
+                var b = h.W[i]; var v = P[i]; var rel = v - mid; if (carry[0] >= 0 && strip[i] > 0)
+                {
+                    int q = strip[i] - 1, side = q == 0 ? -1 : 1, n = row(rel.y); float u = Mathf.Clamp01((-.05f - rel.y) / .02f - n - .5f); var m = Vector3.Lerp(mean[q, n], mean[q, Mathf.Min(39, n + 1)], u); var d = rel - m; float ma = Mathf.Atan2(m.x, m.z); Vector3 tang = new Vector3(Mathf.Cos(ma), 0, -Mathf.Sin(ma)), outw = new Vector3(Mathf.Sin(ma), 0, Mathf.Cos(ma)); float wide = Vector3.Dot(d, tang), thin = Vector3.Dot(d, outw);
+                    float along = -.03f - rel.y, run = 0, part = 0; int here = 0; for (; here < chain[q].Count; here++) { float len = (E[chain[q][here]] - S[chain[q][here]]).magnitude; if (run + len >= along || here == chain[q].Count - 1) { part = Mathf.Min(1.4f, (along - run) / Mathf.Max(1e-4f, len)); break; } run += len; }
+                    int z0 = chain[q][here]; float to = side * Mathf.Lerp(44, 9, Smooth((-.10f - rel.y) / .13f)) * Mathf.Deg2Rad, end_ = ribbon ? 1 : Mathf.Lerp(.30f, 1, Smooth((rel.y - bottom[q]) / .11f)), tight = Mathf.Lerp(.42f, .62f, Smooth((-.16f - rel.y) / .16f)); Vector3 t2 = new Vector3(Mathf.Cos(to), 0, -Mathf.Sin(to)), o2 = new Vector3(Mathf.Sin(to), 0, Mathf.Cos(to)); o.P[i] = S[z0] + (E[z0] - S[z0]) * part + t2 * (end_ * (ribbon ? Mathf.Clamp(wide, -.040f, .040f) : 1.75f * Mathf.Clamp(wide, -.020f, .020f)) * (ribbon ? Mathf.Lerp(.70f, 1.1f, Smooth((-.25f - rel.y) / .14f)) : Mathf.Lerp(.38f, .95f, Smooth((-.25f - rel.y) / .16f)))) + o2 * (Mathf.Clamp(thin, -.03f, .03f) * .7f);
+                    float turn = to - ma, cs = Mathf.Cos(turn), sn = Mathf.Sin(turn); var nn = h.N[k][i]; o.N[i] = new Vector3(cs * nn.x + sn * nn.z, nn.y, cs * nn.z - sn * nn.x);
+                    int other = part < .5f ? (here > 0 ? chain[q][here - 1] : z0) : (here + 1 < chain[q].Count ? chain[q][here + 1] : z0); float mix = Mathf.Clamp01(Mathf.Abs(part - .5f)) * (other == z0 ? 0 : 1); o.W[i] = new BoneWeight { boneIndex0 = z0 + 1, weight0 = 1 - mix, boneIndex1 = other + 1, weight1 = mix }; mine[i] = 1; continue;
+                }
+                float a = 0, zz = 0; for (int j = 0; j < 4; j++) { int x = j == 0 ? b.boneIndex0 : j == 1 ? b.boneIndex1 : j == 2 ? b.boneIndex2 : b.boneIndex3; float w = j == 0 ? b.weight0 : j == 1 ? b.weight1 : j == 2 ? b.weight2 : b.weight3; if (x == 0 || w <= 0) continue; if (front[x - 1] && !lent[x - 1]) a += w; else zz += w; }
+                Func<int, float, float> stay = (x, w) => x > 0 && front[x - 1] ? 0 : w; if (a <= zz)
+                {
+                    // it stays inside: with the head, and with none of the pieces that go out
+                    var g = o.W[i]; float w0 = stay(g.boneIndex0, g.weight0), w1 = stay(g.boneIndex1, g.weight1), w2 = stay(g.boneIndex2, g.weight2), w3 = stay(g.boneIndex3, g.weight3), rest = w0 + w1 + w2 + w3; if (rest < .999f) { if (rest < .05f) g = new BoneWeight { boneIndex0 = 0, weight0 = 1 }; else { g.weight0 = w0 / rest; g.weight1 = w1 / rest; g.weight2 = w2 / rest; g.weight3 = w3 / rest; g = Sort(g); } o.W[i] = g; } continue;
+                }
+                mine[i] = a; int main = -1; float top = 0; Action<int, float> look = (x, w) => { if (x > 0 && front[x - 1] && !lent[x - 1] && w > top) { top = w; main = x - 1; } }; look(b.boneIndex0, b.weight0); look(b.boneIndex1, b.weight1); look(b.boneIndex2, b.weight2); look(b.boneIndex3, b.weight3);
+                // it is gathered where it passes the opening, and opens out again further down
+                { Vector3 d = E[main] - S[main], on = S[main] + d * Mathf.Clamp(Vector3.Dot(v - S[main], d) / Mathf.Max(1e-8f, d.sqrMagnitude), -.5f, 1.5f); float y = rel.y, tight = Mathf.Lerp(.85f, .48f, Smooth((.02f - y) / .08f)); tight = Mathf.Lerp(tight, .92f, Smooth((-.25f - y) / .14f)); v = on + (v - on) * tight; }
+                { float all = 0; Func<int, float, float> keep = (x, w) => { float u = x == 0 || front[x - 1] && !lent[x - 1] ? w : 0; all += u; return u; }; b.weight0 = keep(b.boneIndex0, b.weight0); b.weight1 = keep(b.boneIndex1, b.weight1); b.weight2 = keep(b.boneIndex2, b.weight2); b.weight3 = keep(b.boneIndex3, b.weight3); b.weight0 /= all; b.weight1 /= all; b.weight2 /= all; b.weight3 /= all; float head = 1 - a / all; o.P[i] = Vector3.Lerp(v, o.P[i], head); o.W[i] = Sort(b); }
+            }
+            // what is left of the long hair beside the face, and was gathered in there, ends inside the hood above the collar, not in it
+            for (int i = 0; i < h.n; i++) { if (mine[i] > 0 || P[i].y - mid.y > -.20f) continue; var v = o.P[i] - mid; if (v.y > -.085f || v.z < -.02f) continue; float u = Mathf.Clamp01((-.085f - v.y) / .09f), y_ = -.085f - .038f * u, k_ = 1 - .16f * u; o.P[i] = mid + new Vector3(v.x * k_, y_, v.z * (1 - .10f * u)); }
+            var T = new List<int>(h.tris.Length); for (int i = 0; i < h.tris.Length; i += 3) { int a = h.tris[i], b = h.tris[i + 1], c = h.tris[i + 2]; int n = (mine[a] > 0 ? 1 : 0) + (mine[b] > 0 ? 1 : 0) + (mine[c] > 0 ? 1 : 0); if (n == 3 && ((o.P[a].x > mid.x) != (o.P[b].x > mid.x) || (o.P[a].x > mid.x) != (o.P[c].x > mid.x))) continue; if (n > 0 && n < 3 && Mathf.Min(P[a].y, Mathf.Min(P[b].y, P[c].y)) - mid.y < -.045f) continue; T.Add(a); T.Add(b); T.Add(c); }
+            o.front = front; o.home = home; o.tris = T.ToArray();
+        }
         /// the hair of this style as it lies under this helmet
         public Pressed Press(HairData h, BodyData body)
         {
-            string key = h.style + d.id + body.female; Pressed o; if (done.TryGetValue(key, out o)) return o; int k = body.female ? 0 : 1; var P = h.P[k]; o = new Pressed { P = new Vector3[h.n], W = new BoneWeight[h.n], stiff = new bool[h.nb] };
+            string key = h.style + own + body.female; Pressed o; if (done.TryGetValue(key, out o)) return o; int k = body.female ? 0 : 1; var P = h.P[k]; o = new Pressed { P = new Vector3[h.n], W = new BoneWeight[h.n], stiff = new bool[h.nb] }; if (face) { Array.Copy(P, o.P, h.n); Array.Copy(h.W, o.W, h.n); done[key] = o; order.Add(key); return o; }
             // how thick skull and hair are in every direction
-            var bone = new float[A * B]; var full = new float[A * B]; for (int i = 0; i < body.n; i++) { var p = new Vector3(-body.uv[i].x, body.uv[i].y, body.uv[i].z) - mid; if (p.y < -.12f || p.magnitude > .16f) continue; int c = Cell(p); bone[c] = Mathf.Max(bone[c], p.magnitude); } foreach (var r0 in P) { var p = r0 - mid; int c = Cell(p); full[c] = Mathf.Max(full[c], p.magnitude); } Fill(bone, false); Fill(full, true); var cover = this.cover; float[] ring = null; if (open) Lay(h, k, bone, o, out ring, out cover);
+            var bone = new float[A * B]; var full_ = new float[A * B]; for (int i = 0; i < body.n; i++) { var p = new Vector3(-body.uv[i].x, body.uv[i].y, body.uv[i].z) - mid; if (p.y < -.12f || p.magnitude > .16f) continue; int c = Cell(p); bone[c] = Mathf.Max(bone[c], p.magnitude); } foreach (var r0 in P) { var p = r0 - mid; int c = Cell(p); full_[c] = Mathf.Max(full_[c], p.magnitude); } Fill(bone, false); Fill(full_, true); var cover = this.cover; float[] ring = null; if (open) Lay(h, k, bone, o, out ring, out cover);
             for (int i = 0; i < h.n; i++)
             {
-                var v = P[i] - mid; float r = v.magnitude; if (r < 1e-4f) { o.P[i] = P[i]; o.W[i] = h.W[i]; continue; } float s = Read(bone, v), f = Read(full, v), c = Read(cover, v), w, q;
+                var v = P[i] - mid; float r = v.magnitude; if (r < 1e-4f) { o.P[i] = P[i]; o.W[i] = h.W[i]; continue; } float s = Read(bone, v), f = Read(full_, v), c = Read(cover, v), w, q;
                 // the locks keep their order, one above the other, only closer together
                 if (open) { w = Mathf.Max(Read(ring, v), s + .006f); /* never into the skin */ q = c > 0 ? r + (Squeeze(r, s, Mathf.Min(f, s + .06f), w) - r) * c : r; }
                 else
@@ -79,10 +224,10 @@ namespace SpireTest
                     // what hangs out below a helmet is not drawn up to it: down there only what lies close to the head gives way
                     else { float down = Mathf.Clamp01((-.15f - v.y / r) / .3f); f = Mathf.Lerp(f, Mathf.Min(f, Mathf.Max(s + .07f, w + .01f)), down); q = Squeeze(r, s, f, w); q = Mathf.Lerp(q, r, down * (1 - Smooth((.55f - Read(off, v)) / .40f))); }
                 }
-                o.P[i] = mid + v * (q / r);
+                o.P[i] = mid + v * (q / r); if (full) { var to = Tuck(v, s, f, q); float far = (to - v).magnitude; o.P[i] = mid + to; /* what was gathered in goes with the head */ c = Mathf.Max(c, Smooth(far / .02f)); }
                 var b = h.W[i]; if (c > .003f) { float u = 1 - c; b.weight0 *= u; b.weight1 *= u; b.weight2 *= u; b.weight3 *= u; if (b.boneIndex0 == 0) b.weight0 += c; else if (b.boneIndex1 == 0) b.weight1 += c; else if (b.boneIndex2 == 0) b.weight2 += c; else { b.boneIndex3 = 0; b.weight3 = c; } float all = b.weight0 + b.weight1 + b.weight2 + b.weight3; b.weight0 /= all; b.weight1 /= all; b.weight2 /= all; b.weight3 /= all; b = Sort(b); } o.W[i] = b;
             }
-            for (int i = 0; i < h.nb; i++) o.stiff[i] = Read(cover, h.end[k][i] - mid) > .55f; done[key] = o; order.Add(key); if (order.Count > 40) { done.Remove(order[0]); order.RemoveAt(0); } return o;
+            for (int i = 0; i < h.nb; i++) { var e = h.end[k][i] - mid; o.stiff[i] = Read(cover, e) > .55f || full && (Tuck(e, Read(bone, e), Read(full_, e), e.magnitude) - e).magnitude > .012f; } if (full) Front(h, k, bone, full_, o); done[key] = o; order.Add(key); if (order.Count > 40) { done.Remove(order[0]); order.RemoveAt(0); } return o;
         }
         static BoneWeight Sort(BoneWeight b) { for (int n = 0; n < 3; n++) { if (b.weight1 > b.weight0) { float w = b.weight0; int i = b.boneIndex0; b.weight0 = b.weight1; b.boneIndex0 = b.boneIndex1; b.weight1 = w; b.boneIndex1 = i; } if (b.weight2 > b.weight1) { float w = b.weight1; int i = b.boneIndex1; b.weight1 = b.weight2; b.boneIndex1 = b.boneIndex2; b.weight2 = w; b.boneIndex2 = i; } if (b.weight3 > b.weight2) { float w = b.weight2; int i = b.boneIndex2; b.weight2 = b.weight3; b.boneIndex2 = b.boneIndex3; b.weight3 = w; b.boneIndex3 = i; } } return b; }
         // cells in which nothing lies take over from their neighbours. wide: the greatest of the neighbours counts too
@@ -92,7 +237,8 @@ namespace SpireTest
     // a helmet on a head: a piece of its own, so that it can come from another set than the rest
     public class FigureHelm
     {
-        public readonly HelmData h; readonly Figure f; readonly GameObject g; readonly Mesh mesh; readonly Material mat; public readonly SkinnedMeshRenderer skin; readonly Vector3[] at, low, now; HairData hair;
+        public readonly HelmData h; readonly Figure f; readonly GameObject g; readonly Mesh mesh; readonly Material mat; public readonly SkinnedMeshRenderer skin; readonly Vector3[] at, low, now; HairData hair; /// where its places are on this body
+        public Vector3[] Places { get { return at; } }
         public FigureHelm(Figure f, HelmData h)
         {
             this.f = f; this.h = h; var d = h.d; int n = h.corner.Length; at = new Vector3[d.nw]; now = new Vector3[d.nw]; low = d.low; var W = new BoneWeight[n]; var uv = new Vector4[n]; for (int i = 0; i < n; i++) { W[i] = d.W[h.corner[i]]; uv[i] = d.uv[h.corner[i]]; uv[i].z = (int)uv[i].z & 7; } mat = new Material(Mats.Get("SpireWear")) { name = "Helmet " + d.id }; var t = d.Paint; mat.SetFloat("_Pic", t ? 1 : 0); if (t) mat.SetTexture("_MainTex", t);
