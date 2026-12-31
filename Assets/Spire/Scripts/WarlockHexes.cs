@@ -55,7 +55,7 @@ namespace SpireTest
                         Foe seen; p.Aim(out seen, 14); At(.42f, () =>
                         {
                             var f0 = seen != null && seen.Hittable ? seen : Target(p, 14); if (f0 == null) { Back(p, "Nobody there to trip"); return; } var G = new List<Foe> { f0 }; if (p.X) foreach (var f in Fight.Foes) if (f != f0 && f.Hittable && Far(f.pos, f0.pos) - f.r < 3) G.Add(f);
-                            foreach (var g in G) { var f = g; Trip(p, f, 16); Knot(f, 1); L(2, () => Trip(p, f, 11)); float s = R(0, 6); Fx.Add(2.3f, k => { if (!f.Hittable) return; for (int i = 0; i < 2; i++) { var q = f.pos + Dir(s + i * Mathf.PI + Fight.T * 2.4f, f.r + .25f) + Vector3.up * (.1f + .12f * Mathf.Abs(Mathf.Sin(Fight.T * 5 + i * 1.6f))); Fx.Flat(q - Dir(s + Fight.T * 2.4f, .16f), q + Dir(s + Fight.T * 2.4f, .16f), .09f, Fx.Hex, .9f, .9f); } }); } Sfx.Play("cast", .6f, .8f);
+                            foreach (var g in G) { var f = g; Trip(p, f, 16); Knot(f, 1); L(2, () => Trip(p, f, 11)); float s = R(0, 6); if (UmbraInk.On) UmbraInk.Feet(f, 2.3f); else Fx.Add(2.3f, k => { if (!f.Hittable) return; for (int i = 0; i < 2; i++) { var q = f.pos + Dir(s + i * Mathf.PI + Fight.T * 2.4f, f.r + .25f) + Vector3.up * (.1f + .12f * Mathf.Abs(Mathf.Sin(Fight.T * 5 + i * 1.6f))); Fx.Flat(q - Dir(s + Fight.T * 2.4f, .16f), q + Dir(s + Fight.T * 2.4f, .16f), .09f, Fx.Hex, .9f, .9f); } }); } Sfx.Play("cast", .6f, .8f);
                         });
                     }
                     break;
@@ -70,8 +70,8 @@ namespace SpireTest
                 // Straw doll
                 case "wl2_5":
                     {
-                        Foe f = null; int n = p.N(8), done = 0; At(.12f, () => { f = Target(p, 15); if (f == null) { Back(p, "The doll looks like nobody"); return; } var g = f; Fx.Add(.12f * n + .5f, k => { if (p.down || Fight.P != p) return; Doll(Palm(p) + Vector3.up * .28f, done, g.Hittable ? 1 : 1 - k); }); });
-                        Action pin = () => { if (f == null || !f.Hittable || p.down || p.hurt > 0 || Far(f.pos, p.pos) - f.r > 18) return; done++; var o = f.Chest + UnityEngine.Random.insideUnitSphere * .25f; var s = o + UnityEngine.Random.onUnitSphere * 1.4f; s.y = Mathf.Max(s.y, o.y + .3f); Fx.Add(.16f, k => Fx.Strip(Vector3.Lerp(s, o, k), Vector3.Lerp(s, o, k) + (s - o) * .5f, .012f, .035f, Tooth, 1, 1, false)); Prick(p, f, 6.5f); if (done % 3 == 0) Knot(f, 1, Dm); if (done == n) { p.Strike(f, 8, p.a, 2, 0, true); Fx.Flash(f.Chest, 1, Fx.Hex); } };
+                        Foe f = null; int n = p.N(8), done = 0; At(.12f, () => { f = Target(p, 15); if (f == null) { Back(p, "The doll looks like nobody"); return; } var g = f; Fx.Add(.12f * n + .5f, k => { if (p.down || Fight.P != p) return; Doll(UmbraInk.On ? UmbraInk.Hand(p.rig, 1) + Vector3.up * .15f : Palm(p) + Vector3.up * .28f, done, g.Hittable ? 1 : 1 - k); }); });
+                        Action pin = () => { if (f == null || !f.Hittable || p.down || p.hurt > 0 || Far(f.pos, p.pos) - f.r > 18) return; done++; var o = f.Chest + UnityEngine.Random.insideUnitSphere * .25f; var s = o + UnityEngine.Random.onUnitSphere * 1.4f; s.y = Mathf.Max(s.y, o.y + .3f); if (UmbraInk.On) UmbraInk.Pin(s, o); else Fx.Add(.16f, k => Fx.Strip(Vector3.Lerp(s, o, k), Vector3.Lerp(s, o, k) + (s - o) * .5f, .012f, .035f, Tooth, 1, 1, false)); Prick(p, f, 6.5f); if (done % 3 == 0) Knot(f, 1, Dm); if (done == n) { p.Strike(f, 8, p.a, 2, 0, true); Fx.Flash(f.Chest, 1, Fx.Hex); } };
                         for (int i = 0; i < n; i++) { if (i < 8) At(.24f + i * .12f, pin); else { int j = i - 7; At(1.08f, () => L(j * .12f, pin)); } }
                     }
                     break;
@@ -128,13 +128,13 @@ namespace SpireTest
             if (web == null) return; for (int i = web.f.Count - 1; i >= 0; i--) if (web.f[i].gone) { web.f.RemoveAt(i); web.hp.RemoveAt(i); } int n = web.f.Count; if (T > web.until || n < 2) { web = null; return; } var W = web; float sum = 0; var lost = new float[n]; for (int i = 0; i < n; i++) { lost[i] = Mathf.Max(0, W.hp[i] - W.f[i].hp); if (W.f[i].passive) lost[i] = 0; sum += lost[i]; }
             if (sum >= 3) for (int i = 0; i < n; i++) { var f = W.f[i]; float d = Mathf.Min(60, (sum - lost[i]) * W.share); if (d < 1 || !f.Hittable) continue; if (f is Duelist) d /= Duel.Share; float s = Fight.stop, t = Fight.trauma; if (f.height <= .1f) { f.Hurt(d, Yaw(f.pos - me.pos), 0, 0, false); if (f.Alive) { Fight.stop = s; Fight.trauma = t; } } }
             if (sum >= 3 || sum <= 0) for (int i = 0; i < n; i++) W.hp[i] = W.f[i].hp; W.f.RemoveAll(f => !f.Alive); if (W.f.Count != n) { W.hp.Clear(); foreach (var f in W.f) W.hp.Add(f.hp); }
-            float A = Mathf.Clamp01((W.until - T) * 2); for (int i = 0; i < W.f.Count; i++) for (int j = i + 1; j < W.f.Count; j++) { Vector3 a = W.f[i].Chest, b = W.f[j].Chest, c = (a + b) / 2 - Vector3.up * .25f; Fx.Strip(a, c, .035f, .035f, Fx.Hex, .9f * A, .9f * A); Fx.Strip(c, b, .035f, .035f, Fx.Hex, .9f * A, .9f * A); Fx.Dot(c, .11f, Fx.Hex, A); }
+            float A = Mathf.Clamp01((W.until - T) * 2); for (int i = 0; i < W.f.Count; i++) for (int j = i + 1; j < W.f.Count; j++) { if (UmbraInk.On) { UmbraInk.String(W.f[i].Chest, W.f[j].Chest, A, i * 4 + j); continue; } Vector3 a = W.f[i].Chest, b = W.f[j].Chest, c = (a + b) / 2 - Vector3.up * .25f; Fx.Strip(a, c, .035f, .035f, Fx.Hex, .9f * A, .9f * A); Fx.Strip(c, b, .035f, .035f, Fx.Hex, .9f * A, .9f * A); Fx.Dot(c, .11f, Fx.Hex, A); }
         }
         static void Coins(float T, float dt)
         {
             for (int i = coins.Count - 1; i >= 0; i--)
             {
-                var c = coins[i]; c.t += dt; var goal = c.home ? me.Chest : c.to.Chest; float k = Mathf.Clamp01(c.t / c.l); c.p = Vector3.Lerp(c.from, goal, k) + Vector3.up * 3.2f * k * (1 - k); var side = Dir(T * 21, .13f); Fx.Strip(c.p - side, c.p + side, .13f, .13f, new Color(1, .74f, .42f), 1, 1, false); Fx.Dot(c.p, .26f, Fx.Hex, .7f); if (k < 1) continue;
+                var c = coins[i]; c.t += dt; var goal = c.home ? me.Chest : c.to.Chest; float k = Mathf.Clamp01(c.t / c.l); c.p = Vector3.Lerp(c.from, goal, k) + Vector3.up * 3.2f * k * (1 - k); if (UmbraInk.On) UmbraInk.Coin(c.p, c.from, goal, k); else { var side = Dir(T * 21, .13f); Fx.Strip(c.p - side, c.p + side, .13f, .13f, new Color(1, .74f, .42f), 1, 1, false); Fx.Dot(c.p, .26f, Fx.Hex, .7f); } if (k < 1) continue;
                 if (c.home) { coins.RemoveAt(i); Fx.Flash(c.p, .5f, Fx.Hex); Sfx.Play("pick", .5f); continue; }
                 var f = c.to; bool hit = f.Hittable; if (hit) { c.left--; Fight.In(c.cx, () => { Prick(me, f, 10); Knot(f, 1, Dm); }); Sfx.Play("metal", .3f, 1.5f, f.pos); Fx.Flash(f.Chest, .5f, Fx.Hex); } c.from = c.p; c.last = f; c.t = 0;
                 // on to somebody else; if there is nobody else, over the hero's hand back to the same one
@@ -143,24 +143,27 @@ namespace SpireTest
         }
 
         // ---- light ----
-        static void Thread(Func<Vector3> a, Func<Vector3> b, float l) { float s = R(0, 9); Fx.Add(l, k => { Vector3 p = a(), q = b(); var o = p; for (int i = 1; i <= 6; i++) { float u = i / 6f; var c = Vector3.Lerp(p, q, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * .35f * Mathf.Sin(s + k * 9) * (1 - k); Fx.Strip(o, c, .03f, .03f, Fx.Hex, 1 - k, 1 - k); o = c; } }); }
+        static void Thread(Func<Vector3> a, Func<Vector3> b, float l) { if (UmbraInk.On) { UmbraInk.Thread(a, b, l); return; } float s = R(0, 9); Fx.Add(l, k => { Vector3 p = a(), q = b(); var o = p; for (int i = 1; i <= 6; i++) { float u = i / 6f; var c = Vector3.Lerp(p, q, u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * .35f * Mathf.Sin(s + k * 9) * (1 - k); Fx.Strip(o, c, .03f, .03f, Fx.Hex, 1 - k, 1 - k); o = c; } }); }
         static void Loops(Tie q, float T)
         {
+            if (UmbraInk.On) { UmbraInk.Knots(q.f, q.k, q.until, q.pop); return; }
             float pop = Mathf.Clamp01(1 - (T - q.pop) * 4), late = q.until - T < 2 ? .45f + .55f * Mathf.Abs(Mathf.Sin(T * 7)) : 1, r = q.f.r + .28f + .25f * pop; var o = q.f.pos + Vector3.up * (q.f.height + .95f * q.f.d.s); for (int i = 0; i < q.k; i++) { float g = T * 1.5f + i * 6.283f / q.k; var c = o + Dir(g, r); var s = Dir(g + 1.57f, .10f + .06f * pop); Fx.Strip(c - s, c + s + Vector3.up * .09f, .035f, .035f, Fx.Hex, late, late); Fx.Strip(c + s, c - s + Vector3.up * .09f, .035f, .035f, Fx.Hex, late, late); Fx.Dot(c + Vector3.up * .045f, .085f, Fx.Hex, .9f * late); }
         }
         static void Doll(Vector3 at, int pins, float a)
         {
+            if (UmbraInk.On) { UmbraInk.Doll(at, pins, a); return; }
             var straw = new Color(.93f, .76f, .42f); var s = Dir(Cam.Yaw + 1.57f, 1); at += Vector3.up * .03f * Mathf.Sin(Fight.T * 30) * (pins > 0 ? 1 : 0); Fx.Strip(at - Vector3.up * .14f, at + Vector3.up * .06f, .07f, .055f, straw, a, a, false); Fx.Dot(at + Vector3.up * .14f, .085f, straw, a, false); Fx.Strip(at - s * .15f, at + s * .15f, .03f, .03f, straw, a, a, false); foreach (int k in new[] { -1, 1 }) { Fx.Strip(at - Vector3.up * .12f, at - Vector3.up * .26f + s * .06f * k, .032f, .03f, straw, a, a, false); Fx.Dot(at + Vector3.up * .15f + s * .03f * k - Dir(Cam.Yaw, .08f), .016f, Plum, a, false); }
             for (int i = 0; i < pins; i++) { float g = i * 2.4f; var q = at + s * .05f * Mathf.Sin(g * 3) + Vector3.up * (.10f * Mathf.Cos(g * 2)); var d = s * Mathf.Sin(g) + Vector3.up * Mathf.Cos(g); Fx.Strip(q, q + d * .15f, .006f, .009f, Fx.Hex, a, a); }
         }
         static void Eye(Vector3 at, float r, float open)
         {
-            var o = at + Vector3.up * 3.6f; var s = Dir(Cam.Yaw + 1.57f, 1); var look = Vector3.zero; var f = At_(at, r); if (f != null) { look = f.Chest - o; look = look.normalized * .16f; } bool blink = Mathf.Repeat(Fight.T, 2.3f) < .09f; float h = blink ? .04f : .42f * open;
+            var o = at + Vector3.up * 3.6f; var s = Dir(Cam.Yaw + 1.57f, 1); var look = Vector3.zero; var f = At_(at, r); if (f != null) { look = f.Chest - o; look = look.normalized * .16f; } bool blink = Mathf.Repeat(Fight.T, 2.3f) < .09f; if (UmbraInk.On) { UmbraInk.Eyeball(at, r, open, look, blink); return; } float h = blink ? .04f : .42f * open;
             Vector3 a = Vector3.zero, b = Vector3.zero; for (int i = 0; i <= 12; i++) { float x = i / 6f - 1, y = (1 - x * x) * h; var c = o + s * x * .95f; Vector3 u = c + Vector3.up * y, v = c - Vector3.up * y; if (i > 0) { Fx.Strip(a, u, .055f, .055f, Fx.Hex, open, open); Fx.Strip(b, v, .055f, .055f, Fx.Hex, open, open); } if (i % 3 == 0 && i > 0 && i < 12) Fx.Strip(u, u + Vector3.up * .28f + s * x * .16f, .04f, .01f, Fx.Hex, open, 0); a = u; b = v; }
             if (!blink) { Fx.Dot(o, .34f * open, Tooth, .85f * open, false); Fx.Dot(o + look, .21f * open, Fx.Hex, open); Fx.Dot(o + look * 1.2f, .09f * open, Plum, open, false); } Fx.Strip(o, at, .15f, r * .85f, Fx.Hex, .20f * open, .03f * open);
         }
         static void Rope(Vector3 at, float r, float l)
         {
+            if (UmbraInk.On) { UmbraInk.Rope(at, r, l); return; }
             var g = at + Vector3.up * .09f; Fx.Add(l, k => { float t = k * l, close = Mathf.Clamp01((t - (l - .3f)) / .3f), q = r * Mathf.Min(1, t * 5) * (1 - .55f * close * close), h = 1.1f * close; int n = 40; for (int i = 0; i < n; i++) { float a = i * 6.283f / n + t * .35f, b = a + 6.283f / n; float wa = q + .07f * (i % 2 > 0 ? 1 : -1), wb = q - .07f * (i % 2 > 0 ? 1 : -1); Fx.Strip(g + Dir(a, wa) + Vector3.up * h, g + Dir(b, wb) + Vector3.up * h, .075f, .075f, i % 2 > 0 ? Fx.Hex : Tooth, .95f, .95f, i % 2 > 0); } Fx.Ring(g, 0, q, Fx.Hex, .02f, .10f + .25f * k); });
         }
     }

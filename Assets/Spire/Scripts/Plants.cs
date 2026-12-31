@@ -91,7 +91,7 @@ namespace SpireTest
                 if (f.sharedMesh.vertexCount != old.verts || !f.sharedMesh.isReadable) { Debug.LogWarning("Spire: " + f.name + " has changed since its plants were counted, so its old plants stay. SpirePlants/places.json needs a new count."); continue; }
                 var gone = new bool[old.verts]; for (int i = 0; i + 1 < old.cuts.Length; i += 2) for (int v = old.cuts[i], e = Mathf.Min(gone.Length, v + old.cuts[i + 1]); v < e; v++) gone[v] = true;
                 f.sharedMesh = Without(f.sharedMesh, gone); Bed low = new Bed(), tall = new Bed();
-                foreach (var s in by[k]) { if (Palace.Gone(s.p[0], s.p[2])) continue; var q = pieces[s.s]; char c = q.name[0]; bool big = c == 'b' || c == 'p' || c == 'o' || c == 'i' && s.k[1] > .8f; (big ? tall : low).Add(q, new Vector3(s.p[0], s.p[1], s.p[2]), s.t, new Vector3(s.k[0], s.k[1], s.k[2]), s.c); }
+                foreach (var s in by[k]) { if (Palace.Gone(s.p[0], s.p[2]) || Bare.Shut(s.p[0], s.p[1], s.p[2])) continue; var q = pieces[s.s]; char c = q.name[0]; bool big = c == 'b' || c == 'p' || c == 'o' || c == 'i' && s.k[1] > .8f; (big ? tall : low).Add(q, new Vector3(s.p[0], s.p[1], s.p[2]), s.t, new Vector3(s.k[0], s.k[1], s.k[2]), s.c); }
                 low.Done("Flowers", f.transform, false); tall.Done("Bushes", f.transform, true);
             }
         }

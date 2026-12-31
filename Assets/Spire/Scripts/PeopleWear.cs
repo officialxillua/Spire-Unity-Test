@@ -16,21 +16,26 @@ namespace SpireTest
         public class Part { public string name; public int from, n; } public class Morph { public string id; public float s; public int[] at; public Vector3[] v; }
         public string id, paint; public int n, nw; public float arm; public Part[] parts; public Morph[] morphs; public int[] weld, tri, rep; public Vector3[] P, N, low; public Vector4[] uv; public BoneWeight[] W; public bool[] hid; public int[] skin;
         // the cloth: a coarse net of points, what holds it, and which corners follow it
-        public class Net { public int n; public int[] nv, vi, la, lb; public byte[] nw, pin, kind, lt, vn, vw; } public Net net; public int[] still, free, corner, own, group; public int groups;   // free: triangles that hang, over the corners listed in corner
+        public class Net { public int n; public int[] nv, vi, la, lb; public byte[] nw, pin, kind, lt, vw; public ushort[] vn; } public Net net; public int[] still, free, corner, own, group; public int groups;   // free: triangles that hang, over the corners listed in corner
         static readonly Dictionary<string, WearData> all = new Dictionary<string, WearData>(); static readonly Dictionary<string, Texture2D> paints = new Dictionary<string, Texture2D>(); static readonly List<string> order = new List<string>();
-        public static void Forget() { early.Clear(); all.Clear(); paints.Clear(); order.Clear(); groups_ = null; }
+        public static void Forget() { early.Clear(); all.Clear(); paints.Clear(); order.Clear(); groups_ = null; Mix.Forget(); }
         public static bool Has(string id) { if (string.IsNullOrEmpty(id)) return false; List(); return groups_.ContainsKey(id); } // told from the list alone: nothing is unpacked for it
         public static WearData Get(string id, bool fem)
         {
-            string k = id + (fem ? "_f" : "_m"); WearData d; if (all.TryGetValue(k, out d)) return d; Early e; if (early.TryGetValue(k, out e)) { early.Remove(k); if (e.work != null) { try { d = e.work.Result; } catch (Exception x) { Debug.LogException(x); d = null; } return Keep(k, d); } } var b = Lie(id, fem); if (b == null) { all[k] = null; return null; }
+            string k = id + (fem ? "_f" : "_m"); WearData d; if (all.TryGetValue(k, out d)) return d; int cut = id.IndexOf('^'); if (cut >= 0) return Parts.Get(id, cut, fem); /* without some of its parts: Costume.cs */ if (Mix.Is(id)) return Mix.Get(id, fem); Early e; if (early.TryGetValue(k, out e)) { early.Remove(k); if (e.work != null) { try { d = e.work.Result; } catch (Exception x) { Debug.LogException(x); d = null; } return Keep(k, d); } } var b = Lie(id, fem); if (b == null) { all[k] = null; return null; }
             return Keep(k, Dyes.Seat(new WearData(id, b, People.Body(fem)), People.Body(fem)));
         }
+        /// pieces of several sets (Mix.cs): the sets, which place of the dyes each has, and of which of them every corner is. null: one set
+        public WearData[] from; public int[] slot; public byte[] src; public Mix.Share share; public WearData(string id) { this.id = id; }
+        /// the triangles of one of these sets. T: triangles over corners, or over what corner_ lists
+        public int[] Only(int[] T, int s, int[] corner_ = null) { var o = new List<int>(T.Length); for (int i = 0; i < T.Length; i += 3) { int v = corner_ == null ? T[i] : corner_[T[i]]; if (src[v] == s) { o.Add(T[i]); o.Add(T[i + 1]); o.Add(T[i + 2]); } } return o.ToArray(); }
+        public WearData Copy() { return (WearData)MemberwiseClone(); }
         static WearData Keep(string k, WearData d) { all[k] = d; if (d == null) return null; order.Add(k); if (order.Count > 24) { all.Remove(order[0]); order.RemoveAt(0); } return d; }
         // ahead of time: the file is fetched, unpacked on another core, and its picture brought in, while the game goes on. True: ready to be worn (or there is no such thing). Ask again in the next picture
         class Early { public ResourceRequest file, pic; public System.Threading.Tasks.Task<WearData> work; } static readonly Dictionary<string, Early> early = new Dictionary<string, Early>();
         public static bool Warm(string id, bool fem)
         {
-            if (string.IsNullOrEmpty(id)) return true; string k = id + (fem ? "_f" : "_m"); Early e; early.TryGetValue(k, out e); WearData d; if (e == null) { if (all.TryGetValue(k, out d)) return true; List(); string g; if (!groups_.TryGetValue(id, out g)) return true; early[k] = new Early { file = Resources.LoadAsync<TextAsset>("SpireWear/pack_" + g + (fem ? "_f" : "_m")) }; return false; }
+            if (string.IsNullOrEmpty(id)) return true; int cut = id.IndexOf('^'); if (cut >= 0) id = id.Substring(0, cut); if (Mix.Is(id)) return Mix.Warm(id, fem); string k = id + (fem ? "_f" : "_m"); Early e; early.TryGetValue(k, out e); WearData d; if (e == null) { if (all.TryGetValue(k, out d)) return true; List(); string g; if (!groups_.TryGetValue(id, out g)) return true; early[k] = new Early { file = Resources.LoadAsync<TextAsset>("SpireWear/pack_" + g + (fem ? "_f" : "_m")) }; return false; }
             if (e.work == null) { if (!e.file.isDone) return false; var a = e.file.asset as TextAsset; if (!a) a = Resources.Load<TextAsset>("SpireWear/pack_" + groups_[id] + (fem ? "_f" : "_m")); /* another one out of the same file has just put it away */ if (!a) { early.Remove(k); return true; } var b = Cut(a, id); if (b == null) { early.Remove(k); return true; } var body = People.Body(fem); e.work = System.Threading.Tasks.Task.Run(() => { var q = Dyes.Seat(new WearData(id, b, body), body); q.Soft(body); return q; }); return false; }
             if (!e.work.IsCompleted) return false; if (e.work.IsFaulted) { early.Remove(k); return true; } d = e.work.Result; if (e.pic == null && !string.IsNullOrEmpty(d.paint)) { Texture2D t; if (!paints.TryGetValue(d.paint, out t) || !t) { e.pic = Resources.LoadAsync<Texture2D>("SpireWear/" + d.paint); return false; } } if (e.pic != null) { if (!e.pic.isDone) return false; paints[d.paint] = e.pic.asset as Texture2D; }
             early.Remove(k); Keep(k, d); return true;
@@ -90,7 +95,7 @@ namespace SpireTest
             Hood(body); if (Fine(id)) Hem();
             // which parts are worn: helmets stay off, so that the hair can be seen
             var worn = new List<int>(tri.Length); foreach (var p in parts) if (p.name != "helmet") for (int i = p.from; i < p.from + p.n; i++) worn.Add(tri[i]); if (!cloth) { still = worn.ToArray(); return; }
-            var c0 = net = new Net { n = u.I() }; int nl = u.I(), nf = u.I(); c0.nv = u.Deltas(c0.n * 4, false); c0.nw = u.Bytes(c0.n * 4); c0.pin = u.Bytes(c0.n); c0.kind = u.Bytes(c0.n); var lk = u.Bytes(nl * 3); c0.la = new int[nl]; c0.lb = new int[nl]; c0.lt = new byte[nl]; for (int i = 0; i < nl; i++) { c0.la[i] = lk[i * 3]; c0.lb[i] = lk[i * 3 + 1]; c0.lt[i] = lk[i * 3 + 2]; } c0.vi = u.Deltas(nf, false); c0.vn = u.Bytes(nf * 4); c0.vw = u.Bytes(nf * 4);
+            var c0 = net = new Net { n = u.I() }; int nl = u.I(), nf = u.I(); c0.nv = u.Deltas(c0.n * 4, false); c0.nw = u.Bytes(c0.n * 4); c0.pin = u.Bytes(c0.n); c0.kind = u.Bytes(c0.n); var lk = u.Bytes(nl * 3); c0.la = new int[nl]; c0.lb = new int[nl]; c0.lt = new byte[nl]; for (int i = 0; i < nl; i++) { c0.la[i] = lk[i * 3]; c0.lb[i] = lk[i * 3 + 1]; c0.lt[i] = lk[i * 3 + 2]; } c0.vi = u.Deltas(nf, false); c0.vn = Array.ConvertAll(u.Bytes(nf * 4), v => (ushort)v); c0.vw = u.Bytes(nf * 4);
             var f = new int[n]; for (int i = 0; i < n; i++) f[i] = -1; for (int i = 0; i < nf; i++) { f[c0.vi[i]] = i; if (c0.vw[i * 4] + c0.vw[i * 4 + 1] + c0.vw[i * 4 + 2] + c0.vw[i * 4 + 3] > 70) uv[c0.vi[i]].z += c0.kind[c0.vn[i * 4]] != 0 ? 24 : 8; }
             var A = new List<int>(); var B = new List<int>(); var C = new List<int>(); var at = new Dictionary<int, int>(); for (int i = 0; i < worn.Count; i += 3) { if (f[worn[i]] < 0 && f[worn[i + 1]] < 0 && f[worn[i + 2]] < 0) { A.Add(worn[i]); A.Add(worn[i + 1]); A.Add(worn[i + 2]); continue; } for (int k = 0; k < 3; k++) { int v = worn[i + k], w; if (!at.TryGetValue(v, out w)) { at[v] = w = C.Count; C.Add(v); } B.Add(w); } }
             still = A.ToArray(); free = B.ToArray(); corner = C.ToArray(); own = new int[corner.Length]; group = new int[corner.Length]; var g = new Dictionary<int, int>(); for (int i = 0; i < corner.Length; i++) { own[i] = f[corner[i]]; int w = weld[corner[i]], q; if (!g.TryGetValue(w, out q)) g[w] = q = g.Count; group[i] = q; } groups = g.Count; if (free.Length == 0) net = null;
@@ -118,7 +123,7 @@ namespace SpireTest
     public struct Draping : IJob
     {
         public int n, steps; public float h, was, clock, wind, z, calm, speed, top, floor; public bool back; public Vector3 bo, bu, bn, bs; public Matrix4x4 world, home;
-        [ReadOnly] public NativeArray<Vector3> T, rest; public NativeArray<Vector3> X, P, T0; [ReadOnly] public NativeArray<byte> pin, kind, vn, vw; [ReadOnly] public NativeArray<WearTie> L; [ReadOnly] public NativeArray<Limb> C; [ReadOnly] public NativeArray<float> lim, lim2, behind;
+        [ReadOnly] public NativeArray<Vector3> T, rest; public NativeArray<Vector3> X, P, T0; [ReadOnly] public NativeArray<byte> pin, kind, vw; [ReadOnly] public NativeArray<ushort> vn; [ReadOnly] public NativeArray<WearTie> L; [ReadOnly] public NativeArray<Limb> C; [ReadOnly] public NativeArray<float> lim, lim2, behind;
         // the fine cloth
         [ReadOnly] public NativeArray<Vector3> cp, cn, bx, by, bz, bt; [ReadOnly] public NativeArray<int> own, tri, group, ji; [ReadOnly] public NativeArray<float> jw; public NativeArray<Vector3> A, N0, N1, op, on;
         static float Sq(float x) { return (float)Math.Sqrt(x); } static float Sin(float x) { return (float)Math.Sin(x); } static float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; } static float Cl(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; } static float Abs(float x) { return x < 0 ? -x : x; }
@@ -171,24 +176,28 @@ namespace SpireTest
     // an outfit on one person
     public class FigureWear
     {
-        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; public Vector3[] at; FigureCloth folds; /* PeopleCloth.cs */ readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
+        public readonly WearData d; readonly Figure f; readonly GameObject g, gc; readonly Mesh mesh, cloth; public readonly SkinnedMeshRenderer skin; public readonly MeshRenderer hang; readonly Material mat; /// of several sets: one for each. null: only the one
+        public readonly Material[] mats; public Vector3[] at; FigureCloth folds; /* PeopleCloth.cs */ readonly Vector3[] now, P, N; readonly Vector4[] T; public Mesh Cloth { get { Finish(); return cloth; } }
         static readonly string[,] Limbs = { { "LeftUpperLeg", "RightUpperLeg" }, { "Hips", "UpperChest" }, { "UpperChest", "Neck" }, { "LeftUpperLeg", "LeftLowerLeg" }, { "RightUpperLeg", "RightLowerLeg" }, { "LeftLowerLeg", "LeftFoot" }, { "RightLowerLeg", "RightFoot" }, { "LeftUpperArm", "LeftLowerArm" }, { "RightUpperArm", "RightLowerArm" } };
         static readonly float[,] Thick = { { .145f, .145f }, { .150f, .150f }, { .115f, .10f }, { .116f, .084f }, { .116f, .084f }, { .072f, .05f }, { .072f, .05f }, { .050f, .045f }, { .050f, .045f } }; const int NL = 9;
         // the cloth of this one: everything that changes
-        NativeArray<Vector3> X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt; NativeArray<byte> pin, kind, vn, vw; NativeArray<WearTie> L; NativeArray<Limb> C; NativeArray<float> lim, lim2, behind, jw; NativeArray<int> own, tri, group, ji; bool fresh = true, limbs; float was = 1 / 120f, clock, speed; readonly int[] ba = new int[NL], be = new int[NL]; int hips, upper;
+        NativeArray<Vector3> X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt; NativeArray<byte> pin, kind, vw; NativeArray<ushort> vn; NativeArray<WearTie> L; NativeArray<Limb> C; NativeArray<float> lim, lim2, behind, jw; NativeArray<int> own, tri, group, ji; bool fresh = true, limbs; float was = 1 / 120f, clock, speed; readonly int[] ba = new int[NL], be = new int[NL]; int hips, upper;
         const Allocator Al = Allocator.Persistent;
 
         public FigureWear(Figure f, WearData d)
         {
             this.f = f; this.d = d; int n = d.n; P = new Vector3[n]; N = new Vector3[n]; T = new Vector4[n]; at = new Vector3[d.nw]; now = new Vector3[d.nw]; for (int i = 0; i < n; i++) P[i] = d.P[d.weld[i]]; mat = new Material(Mats.Get("SpireWear")) { name = d.id }; var t = d.Paint; mat.SetFloat("_Pic", t ? 1 : 0); if (t) mat.SetTexture("_MainTex", t);
-            mesh = new Mesh { name = "Outfit " + d.id }; mesh.MarkDynamic(); mesh.SetVertices(P); mesh.SetNormals(d.N); mesh.SetUVs(0, d.uv); mesh.boneWeights = d.Soft(f.body); mesh.triangles = d.still; g = new GameObject("Outfit " + d.id); g.transform.SetParent(f.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = mat; if (d.net == null) return;
-            int m = d.corner.Length; cloth = new Mesh { name = "Cloth " + d.id }; cloth.MarkDynamic(); var cv = new Vector3[m]; var cu = new Vector4[m]; for (int i = 0; i < m; i++) { cv[i] = P[d.corner[i]]; cu[i] = d.uv[d.corner[i]]; } cloth.SetVertices(cv); cloth.SetNormals(cv); cloth.SetUVs(0, cu); cloth.triangles = d.free; cloth.bounds = new Bounds(new Vector3(0, 1, 0), new Vector3(4, 4, 4)); gc = new GameObject("Cloth " + d.id); gc.transform.SetParent(f.root, false); gc.AddComponent<MeshFilter>().sharedMesh = cloth; hang = gc.AddComponent<MeshRenderer>(); hang.sharedMaterial = mat;
-            var c = d.net; X = new NativeArray<Vector3>(c.n, Al); Q = new NativeArray<Vector3>(c.n, Al); T0 = new NativeArray<Vector3>(c.n, Al); Tn = new NativeArray<Vector3>(c.n, Al); R = new NativeArray<Vector3>(c.n, Al); pin = new NativeArray<byte>(c.pin, Al); kind = new NativeArray<byte>(c.kind, Al); vn = new NativeArray<byte>(c.vn, Al); vw = new NativeArray<byte>(c.vw, Al); L = new NativeArray<WearTie>(c.la.Length, Al); C = new NativeArray<Limb>(NL, Al); lim = new NativeArray<float>(NL * c.n, Al); lim2 = new NativeArray<float>(NL * m, Al); behind = new NativeArray<float>(c.n, Al);
+            if (d.from != null) { mats = new Material[d.from.Length]; for (int i = 0; i < mats.Length; i++) { var q = mats[i] = i == 0 ? mat : new Material(Mats.Get("SpireWear")) { name = d.from[i].id }; if (i == 0) continue; var p = d.from[i].Paint; q.SetFloat("_Pic", p ? 1 : 0); if (p) q.SetTexture("_MainTex", p); } }
+            mesh = new Mesh { name = "Outfit " + d.id }; mesh.MarkDynamic(); mesh.SetVertices(P); mesh.SetNormals(d.N); mesh.SetUVs(0, d.uv); mesh.boneWeights = d.Soft(f.body); Draw(mesh, d, d.still); g = new GameObject("Outfit " + d.id); g.transform.SetParent(f.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); if (mats != null) skin.sharedMaterials = mats; else skin.sharedMaterial = mat; if (d.net == null) return;
+            int m = d.corner.Length; cloth = new Mesh { name = "Cloth " + d.id }; cloth.MarkDynamic(); var cv = new Vector3[m]; var cu = new Vector4[m]; for (int i = 0; i < m; i++) { cv[i] = P[d.corner[i]]; cu[i] = d.uv[d.corner[i]]; } cloth.SetVertices(cv); cloth.SetNormals(cv); cloth.SetUVs(0, cu); Draw(cloth, d, d.free, d.corner); cloth.bounds = new Bounds(new Vector3(0, 1, 0), new Vector3(4, 4, 4)); gc = new GameObject("Cloth " + d.id); gc.transform.SetParent(f.root, false); gc.AddComponent<MeshFilter>().sharedMesh = cloth; hang = gc.AddComponent<MeshRenderer>(); if (mats != null) hang.sharedMaterials = mats; else hang.sharedMaterial = mat;
+            var c = d.net; X = new NativeArray<Vector3>(c.n, Al); Q = new NativeArray<Vector3>(c.n, Al); T0 = new NativeArray<Vector3>(c.n, Al); Tn = new NativeArray<Vector3>(c.n, Al); R = new NativeArray<Vector3>(c.n, Al); pin = new NativeArray<byte>(c.pin, Al); kind = new NativeArray<byte>(c.kind, Al); vn = new NativeArray<ushort>(c.vn, Al); vw = new NativeArray<byte>(c.vw, Al); L = new NativeArray<WearTie>(c.la.Length, Al); C = new NativeArray<Limb>(NL, Al); lim = new NativeArray<float>(NL * c.n, Al); lim2 = new NativeArray<float>(NL * m, Al); behind = new NativeArray<float>(c.n, Al);
             cp = new NativeArray<Vector3>(m, Al); cn = new NativeArray<Vector3>(m, Al); A = new NativeArray<Vector3>(m, Al); op = new NativeArray<Vector3>(m, Al); on = new NativeArray<Vector3>(m, Al); N0 = new NativeArray<Vector3>(d.groups, Al); N1 = new NativeArray<Vector3>(d.groups, Al); own = new NativeArray<int>(d.own, Al); tri = new NativeArray<int>(d.free, Al); group = new NativeArray<int>(d.group, Al); int nb = f.J.Length; bx = new NativeArray<Vector3>(nb, Al); by = new NativeArray<Vector3>(nb, Al); bz = new NativeArray<Vector3>(nb, Al); bt = new NativeArray<Vector3>(nb, Al);
             jw = new NativeArray<float>(m * 4, Al); ji = new NativeArray<int>(m * 4, Al); for (int i = 0; i < m; i++) { var w = d.W[d.corner[i]]; ji[i * 4] = w.boneIndex0; ji[i * 4 + 1] = w.boneIndex1; ji[i * 4 + 2] = w.boneIndex2; ji[i * 4 + 3] = w.boneIndex3; jw[i * 4] = w.weight0; jw[i * 4 + 1] = w.weight1; jw[i * 4 + 2] = w.weight2; jw[i * 4 + 3] = w.weight3; }
             for (int i = 0; i < NL; i++) { ba[i] = f.body.Bone(Limbs[i, 0]); be[i] = f.body.Bone(Limbs[i, 1]); } hips = f.body.Bone("Hips"); upper = f.body.Bone("UpperChest");
         }
-        public void Tint(Color c) { mat.SetVector("_Tint", new Vector4(c.r, c.g, c.b, c.a)); }
+        /// the triangles of an outfit into its mesh: of several sets each its own part, in the order of its materials
+        public static void Draw(Mesh m, WearData d, int[] T, int[] corner = null) { if (d.from == null) { m.triangles = T; return; } m.subMeshCount = d.from.Length; for (int s = 0; s < d.from.Length; s++) m.SetTriangles(d.Only(T, s, corner), s); }
+        public void Tint(Color c) { mat.SetVector("_Tint", new Vector4(c.r, c.g, c.b, c.a)); if (mats != null) foreach (var m in mats) m.SetVector("_Tint", new Vector4(c.r, c.g, c.b, c.a)); }
 
         // after the sliders have changed the body
         public void Shape()
@@ -231,11 +240,11 @@ namespace SpireTest
             if (dt > 0) was = j.h; run = j.Schedule(); running = true; open.Add(this); JobHandle.ScheduleBatchedJobs();
         }
         Vector3 Skin(int b, Vector3 p) { return bx[b] * p.x + by[b] * p.y + bz[b] * p.z + bt[b]; }
-        public void Destroy() { Finish(false); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); if (gc) UnityEngine.Object.Destroy(gc); if (cloth) UnityEngine.Object.Destroy(cloth); UnityEngine.Object.Destroy(mat); Free(); }
+        public void Destroy() { Finish(false); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); if (gc) UnityEngine.Object.Destroy(gc); if (cloth) UnityEngine.Object.Destroy(cloth); UnityEngine.Object.Destroy(mat); if (mats != null) foreach (var m in mats) if (m != mat) UnityEngine.Object.Destroy(m); Free(); }
         public void Free()
         {
             Finish(false); if (folds != null) { folds.Free(); folds = null; }
-            if (!X.IsCreated) return; foreach (var a in new[] { X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt }) a.Dispose(); foreach (var a in new[] { pin, kind, vn, vw }) a.Dispose(); foreach (var a in new[] { lim, lim2, behind, jw }) a.Dispose(); foreach (var a in new[] { own, tri, group, ji }) a.Dispose(); L.Dispose(); C.Dispose(); X = default(NativeArray<Vector3>);
+            if (!X.IsCreated) return; foreach (var a in new[] { X, Q, T0, Tn, R, cp, cn, A, N0, N1, op, on, bx, by, bz, bt }) a.Dispose(); foreach (var a in new[] { pin, kind, vw }) a.Dispose(); vn.Dispose(); foreach (var a in new[] { lim, lim2, behind, jw }) a.Dispose(); foreach (var a in new[] { own, tri, group, ji }) a.Dispose(); L.Dispose(); C.Dispose(); X = default(NativeArray<Vector3>);
         }
     }
 
@@ -249,15 +258,18 @@ namespace SpireTest
         /// while hair or face are being shaped nothing covers them
         public static bool Bareheaded;
         /// is everything of it at hand? Asked before somebody is made, so that nothing has to wait for it
-        public static bool Ready(string cls, int[] worn, bool fem) { string id = Body(cls, worn); bool ok = WearData.Warm(id, fem); if (worn != null) { ok &= WearData.Warm(id, true); if (worn.Length > 0 && worn[0] != 0) { string h = Named(cls, worn[0]); ok &= WearData.Warm(h, true); ok &= WearData.Warm(h, fem); } } return ok; }
+        public static bool Ready(string cls, int[] worn, bool fem) { string id = Body(cls, worn); bool ok = WearData.Warm(id, fem); if (worn != null) { ok &= WearData.Warm(Mix.First(id), true); if (worn.Length > 0 && !Parts.Headless(worn[0])) { string h = Named(cls, worn[0]); ok &= WearData.Warm(h, true); ok &= WearData.Warm(h, fem); } } return ok; }
         /// outfit and helmet of what is worn: "steel|wool" is the steel armour with the woollen cap. The helmet may come from another set
-        public static string Of(string cls, int[] worn) { string id = Body(cls, worn); if (Bareheaded) return id; if (worn == null || worn.Length < 1 || worn[0] == 0) return worn == null || Loose(cls, worn, id) ? id : id + "|" + id; string h = Named(cls, worn[0]); return HelmData.Get(h, true) != null ? id + "|" + h : id; }
+        public static string Of(string cls, int[] worn) { string id = Body(cls, worn); if (Bareheaded) return id; if (worn == null || worn.Length < 1 || Parts.Headless(worn[0])) return worn == null || Loose(cls, worn, Mix.First(id)) ? id : id + "|" + Mix.First(id); string h = Named(cls, worn[0]); return HelmData.Get(h, true) != null ? id + "|" + h : id; }
+        /// the set that one piece is of
+        public static string One(string cls, int code) { return Named(cls, code); }
         static string Named(string cls, int code) { int k = Gear.Kind(code); if (k > 63) k = (k - 64) / 5; string id = k == 0 ? Start(cls) : k < 20 ? Kin(cls) + k : k - 20 < Common.Length ? Common[k - 20] : k > 44 && k < 48 ? Cave[k - 45] : Start(cls); if (id == "blade7") id = "heron"; return WearData.Has(id) ? id : Start(cls); }
         // is there no hood on it, or does the hood come and go with the headgear of its set?
-        static bool Loose(string cls, int[] worn, string id) { if (id == "") return true; var d = WearData.Get(id, true); if (d == null || !d.Hooded) return true; foreach (int s in new[] { 1, 3, 5, 2, 4 }) if (worn[s] != 0) { int k = Gear.Kind(worn[s]); return k > 19 || Gear.Has(cls, k, 0); } return true; }
+        static bool Loose(string cls, int[] worn, string id) { if (id == "") return true; var d = WearData.Get(id, true); if (d == null || !d.Hooded || worn[1] == 0) return true; int k = Gear.Kind(worn[1]); return k > 19 || Gear.Has(cls, k, 0); }
         static string Body(string cls, int[] worn)
         {
-            if (worn == null) return Start(cls); int code = 0; foreach (int s in new[] { 1, 3, 5, 2, 4 }) if (s < worn.Length && worn[s] != 0) { code = worn[s]; break; } return code == 0 ? "" : Named(cls, code);
+            // every piece is seen for itself (Mix.cs). Nothing on chest or legs: there the underwear shows
+            if (worn == null) return Start(cls); bool any = false; for (int s = 1; s < 6 && s < worn.Length; s++) any |= worn[s] != 0; if (!any) return ""; Func<int, string> q = s => s < worn.Length && worn[s] != 0 ? Named(cls, worn[s]) : ""; string chest = q(1), legs = q(3); return Mix.Name(chest == "" ? "under" : chest, legs == "" ? "under" : legs, q(2), q(4), q(5));
         }
         // the clothes of townspeople, by their trade
         static readonly string[] Town = { "tunic", "robe", "wool", "leather", "quilted", "archer1", "wizard2", "shield2", "blade1", "healer1" };

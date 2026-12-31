@@ -61,7 +61,7 @@ namespace SpireTest
         // both leaves swing out along the walls of the passage when the hero comes near
         void Doors()
         {
-            var H = Fight.P; if (H == null || !leaves[0]) return; float d = new Vector2(H.pos.x, H.pos.z + 64).magnitude; float want = d < 24 ? 1 : d > 30 ? 0 : open > .5f ? 1 : 0; open = Mathf.MoveTowards(open, want, Time.deltaTime / 1.6f); float a = Mathf.SmoothStep(0, 1, open) * 88; leaves[0].localRotation = Quaternion.Euler(0, a, 0); leaves[1].localRotation = Quaternion.Euler(0, -a, 0);
+            var H = Fight.P; if (H == null || !leaves[0]) return; float d = new Vector2(H.pos.x, H.pos.z + 64).magnitude; float want = d < 24 ? 1 : d > 30 ? 0 : open > .5f ? 1 : 0; open = Mathf.MoveTowards(open, want, Time.deltaTime / 1.6f); float a = Mathf.SmoothStep(0, 1, open) * (CityWalls.On ? -88 : 88); leaves[0].localRotation = Quaternion.Euler(0, a, 0); leaves[1].localRotation = Quaternion.Euler(0, -a, 0);
         }
         // a sea of clouds far below the island
         void Clouds()

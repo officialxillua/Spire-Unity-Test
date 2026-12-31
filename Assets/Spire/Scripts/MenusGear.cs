@@ -12,20 +12,21 @@ namespace SpireTest
         static readonly int[] GmCloth = { 0, 1, 2, 3, 4, 5 }, GmHeld = { 7, 8, 6, PoleAt }, GmGems = { 9, 10, 11 };
         static readonly string[] GmSigns = { "hero", "shirt", "shield", "walk", "boot", "party", "sun", "sword", "skills" };
         static readonly bool[] GmUp = new bool[16];   // something better for this place lies in the bag
-        static bool GmHides(int i) { return i >= 0 && i < 6; }
+        static bool GmHides(int i) { return i == 0 || i == 2 || i == 4 || i == 5; } // chest and legs say which outfit is seen: they cannot be hidden
 
         static void HeroPage()
         {
-            float k = Mathf.InverseLerp(1396, 1720, R - L), w = Mathf.Lerp(372, 420, k), pw = Mathf.Lerp(400, 480, k), gap = Mathf.Lerp(10, 20, k), px = R - pw; if (sel < 0) sel = 7; GmLook();
+            float k = Mathf.InverseLerp(1396, 1720, R - L), w = Mathf.Lerp(372, 420, k), pw = Mathf.Lerp(400, 480, k), gap = Mathf.Lerp(10, 20, k), px = R - pw; if (sel < 0) { sel = 7; costume = false; } GmLook();
             GmNumbers(L, w, k);
             // the two columns
             float s = Mathf.Lerp(80, 96, k), pitch = Mathf.Min((B - T - 50) / 6, s + 76); s = Mathf.Min(s, pitch - 36); float tw = s + 28, lx = L + w + gap, rx = px - gap - tw, held = 46 + pitch * GmHeld.Length;
             GmTray(lx, T, tw, 46 + pitch * GmCloth.Length, "Clothing"); GmTray(rx, T, tw, held, "In hand");
             for (int i = 0; i < GmCloth.Length; i++) Place(GmCloth[i], lx + 14, T + 42 + i * pitch, s, true); for (int i = 0; i < GmHeld.Length; i++) Place(GmHeld[i], rx + 14, T + 42 + i * pitch, s, false);
+            CostumeTile(rx, T + held + 10, tw, 46 + pitch, s); // MenusCostume.cs
             GmJewels(Mathf.Min(Cx - lx - tw, rx - Cx) - 12, Mathf.Min(s, 80));
             // what is left in the middle turns the figure
             if ((Mx.Over(lx + tw, T, rx - lx - tw, B - T) || Mx.Over(rx, T + held, tw, B - T - held)) && Mx.TakeClick()) holding = true;
-            PiecePage(px, T, pw, B - T); Foot("Mouse", "drag to turn", "O", "close", "Q E", "next page", "Esc", "back");
+            if (costume) CostumePage(px, T, pw, B - T); else PiecePage(px, T, pw, B - T); Foot("Mouse", "drag to turn", "O", "close", "Q E", "next page", "Esc", "back");
         }
 
         // ---- the numbers on the left ----
@@ -55,8 +56,8 @@ namespace SpireTest
 
         static void Place(int i, float x, float y, float s, bool left)
         {
-            var b = Bag.Me; bool pole = i == PoleAt; int c = pole ? 0 : b.w[i]; bool on = sel == i, hid = c != 0 && GmHides(i) && (b.hd >> i & 1) == 1;
-            if (Mx.Slot(x, y, s, c != 0 ? Gear.Rarity(Id, c) : -1, on)) { if (on && i == 6 && c != 0) { b.lamp = 1 - b.lamp; Bag.Save(); } if (!on) top = 0; sel = i; }
+            var b = Bag.Me; bool pole = i == PoleAt; int c = pole ? 0 : b.w[i]; bool on = sel == i && !costume, hid = c != 0 && GmHides(i) && (b.hd >> i & 1) == 1;
+            if (Mx.Slot(x, y, s, c != 0 ? Gear.Rarity(Id, c) : -1, on)) { if (on && i == 6 && c != 0) { b.lamp = 1 - b.lamp; Bag.Save(); } if (!on) top = 0; sel = i; costume = false; }
             if (pole) Mx.Cell("poles", b.pole, 8, 160, x + 8, y + 8, s - 16, s - 16, Color.white); else if (c != 0) Mx.Piece(Id, c, x + 6, y + 6, s - 12, hid ? .38f : 1); else GmGhost(i, x, y, s, new Color(1, 1, 1, .26f));
             if (hid) { float q = s * .30f, ex = x + s - q - 5, ey = y + 5; Mx.Img("disc", ex, ey, q, q); Mx.Sign("eye", ex + q * .2f, ey + q * .2f, q * .6f, Mx.Soft); Mx.Spin(ex + q / 2, ey + q / 2, 45); Mx.Box(ex + q * .14f, ey + q / 2 - 1.2f, q * .72f, 2.4f, Mx.Rose, 1); Mx.Even(); }
             if (i == 6 && c != 0) GmState(x, y, s, b.lamp > 0 ? "lit" : "out", b.lamp > 0); if (i == 0 && c != 0 && HasMask(c)) GmState(x, y, s, b.mk == 1 ? "no mask" : "mask", b.mk != 1);

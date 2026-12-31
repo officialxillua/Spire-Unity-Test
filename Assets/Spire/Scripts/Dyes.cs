@@ -83,9 +83,9 @@ namespace SpireTest
         public static WearData Seat(WearData d, BodyData body) { var s = Seats(d, body.names); for (int t = 0; t < s.Length; t++) for (int k = 0; k < 3; k++) { int v = d.tri[t * 3 + k]; d.uv[v].z = d.uv[v].z % 32 + 32 * s[t]; } return d; }
 
         // ---- five bits for each spot, six spots in a number ----
-        public static int Spot_(int[] w, int from, int kind) { return w == null || w.Length < Long ? 0 : w[from + kind / 6] >> kind % 6 * 5 & 31; }
+        public static int Spot_(int[] w, int from, int kind) { return w == null || w.Length < from + 3 ? 0 : w[from + kind / 6] >> kind % 6 * 5 & 31; }
         static void Set(int[] w, int from, int kind, int c) { int i = from + kind / 6, s = kind % 6 * 5; w[i] = w[i] & ~(31 << s) | c << s; }
-        static bool None(int[] w) { for (int i = More; i < Long; i++) if (w[i] != 0) return false; return true; }
+        static bool None(int[] w) { for (int i = More; i < w.Length; i++) if (w[i] != 0) return false; return true; }
 
         // ---- what a hero has dyed, in his bag: "steel 0.12 4.7" is the steel armour, its top in Ash and its cape in Plum ----
         public static byte[] Kept(BagS b, string id)
@@ -127,7 +127,17 @@ namespace SpireTest
         public static int[] Tried(string cls, int[] w, bool fem, BagS b, string id, byte[] c) { return Make(cls, w, fem, b, id, c); }
         static int[] Make(string cls, int[] w, bool fem, BagS b, string id, byte[] c)
         {
-            var o = new int[Long]; Array.Copy(w, o, 6); string body, head; Seen(cls, w, out body, out head); for (int part = 0; part < 2; part++) { string n = part == 0 ? body : head; if (n == "") continue; bool tried = c != null && n == id; if (tried || Has(b, n)) { var q = tried ? c : Kept(b, n); for (int k = 0; k < Kinds; k++) if (q[k] > 0) Set(o, More + part * 3, k, q[k]); } else Before(w, o, body, head, fem, part == 0, part == 1); } if (!None(o)) return o; var p = new int[6]; Array.Copy(w, p, 6); return p;
+            string body, head; Seen(cls, w, out body, out head); if (Mix.Is(body)) return Mixed(cls, w, fem, b, id, c, body, head); var o = new int[Long]; Array.Copy(w, o, 6); for (int part = 0; part < 2; part++) { string n = part == 0 ? body : head; if (n == "") continue; bool tried = c != null && n == id; if (tried || Has(b, n)) { var q = tried ? c : Kept(b, n); for (int k = 0; k < Kinds; k++) if (q[k] > 0) Set(o, More + part * 3, k, q[k]); } else Before(w, o, body, head, fem, part == 0, part == 1); } if (!None(o)) return o; var p = new int[6]; Array.Copy(w, p, 6); return p;
+        }
+        // pieces of several sets: every set has its own three numbers (Mix.Dye), those of the headpiece stay where they are
+        static int[] Mixed(string cls, int[] w, bool fem, BagS b, string id, byte[] c, string body, string head)
+        {
+            var o = new int[Mix.Long]; Array.Copy(w, o, 6); var s = Mix.Of(body); for (int p = 0; p < 6; p++)
+            {
+                string n = p < 5 ? s[p] : head; if (n == "" || n == "under" || p < 5 && Array.IndexOf(s, n) < p) continue; int from = p < 5 ? Mix.Dye[p] : More + 3; bool tried = c != null && n == id; if (tried || Has(b, n)) { var q = tried ? c : Kept(b, n); for (int k = 0; k < Kinds; k++) if (q[k] > 0) Set(o, from, k, q[k]); continue; }
+                int d = p < 5 ? Gear.Dye(w[Mix.Place[p]]) : w[0] != 0 ? Gear.Dye(w[0]) : 0; if (d < 1 || d > Old) continue; if (p == 5) { Set(o, from, Crown, d); continue; } var t = Get(n, fem); if (t != null) for (int i = 0; i < t.kinds.Length; i++) if (t.main[i] && t.kinds[i] != Crown) Set(o, from, t.kinds[i], d);
+            }
+            if (!None(o)) return o; var u = new int[6]; Array.Copy(w, u, 6); return u;
         }
         /// has he to be dressed anew? Other colours alone do not need that: they are put on here
         public static bool Changed(Rig r, string cls)
@@ -139,16 +149,16 @@ namespace SpireTest
         static readonly int Table = Shader.PropertyToID("_Dyes"), Flag = Shader.PropertyToID("_Dyed"), Glow = Shader.PropertyToID("_DyeShow");
         public static void On(Figure f, int[] w)
         {
-            if (f == null) return; bool fem = f.body.female; if (f.wear != null) Put(f.wear.skin.sharedMaterial, f.wear.d.id, fem, w, More); if (f.helm != null) Put(f.helm.skin.sharedMaterial, f.helm.h.d.id, fem, w, More + 3);
+            if (f == null) return; bool fem = f.body.female; if (f.wear != null) { var d = f.wear.d; if (f.wear.mats == null) Put(f.wear.skin.sharedMaterial, d.id, fem, w, More); else for (int i = 0; i < f.wear.mats.Length; i++) Put(f.wear.mats[i], d.from[i].id, fem, w != null && w.Length < Mix.Long ? null : w, Mix.Dye[d.slot[i]]); } if (f.helm != null) Put(f.helm.skin.sharedMaterial, f.helm.h.d.id, fem, w, More + 3);
         }
         static void Put(Material m, string id, bool fem, int[] w, int from)
         {
-            Texture2D t = null; if (w != null && w.Length >= Long && (w[from] | w[from + 1] | w[from + 2]) != 0) t = Read(id, fem, w[from], w[from + 1], w[from + 2]); if (t == null) { m.SetFloat(Flag, 0); return; } m.SetTexture(Table, t); m.SetFloat(Flag, 1);
+            Texture2D t = null; if (w != null && w.Length > from + 2 && (w[from] | w[from + 1] | w[from + 2]) != 0) t = Read(id, fem, w[from], w[from + 1], w[from + 2]); if (t == null) { m.SetFloat(Flag, 0); return; } m.SetTexture(Table, t); m.SetFloat(Flag, 1);
         }
         /// lets one spot shine for a moment, so that one sees which it is. how: 0 to 1, none: 0
         static Figure shown; static int shownAt; public static void Show(Figure f, string id, int kind, float how)
         {
-            if (f == null) return; shown = how > 0 ? f : null; shownAt = Time.frameCount; for (int part = 0; part < 2; part++) { var r = part == 0 ? f.wear != null ? f.wear.skin : null : f.helm != null ? f.helm.skin : null; if (r == null) continue; string n = part == 0 ? f.wear.d.id : f.helm.h.d.id; var m = r.sharedMaterial; int at = -1; var s = n == id ? Get(id, f.body.female) : null; if (s != null) at = Array.IndexOf(s.kinds, kind); m.SetVector(Glow, at < 0 || how <= 0 ? Vector4.zero : new Vector4(at + 1, how, 0, 0)); if (at >= 0 && how > 0 && m.GetFloat(Flag) < .5f) { m.SetTexture(Table, Read(id, f.body.female, 0, 0, 0)); m.SetFloat(Flag, 1); } }
+            if (f == null) return; shown = how > 0 ? f : null; shownAt = Time.frameCount; int sets = f.wear != null && f.wear.mats != null ? f.wear.mats.Length : 1; for (int part = 0; part <= sets; part++) { bool worn = part < sets; var r = worn ? f.wear != null ? f.wear.skin : null : f.helm != null ? f.helm.skin : null; if (r == null) continue; bool mix = worn && f.wear.mats != null; string n = !worn ? f.helm.h.d.id : mix ? f.wear.d.from[part].id : f.wear.d.id; var m = mix ? f.wear.mats[part] : r.sharedMaterial; int at = -1; var s = n == id ? Get(id, f.body.female) : null; if (s != null) at = Array.IndexOf(s.kinds, kind); m.SetVector(Glow, at < 0 || how <= 0 ? Vector4.zero : new Vector4(at + 1, how, 0, 0)); if (at >= 0 && how > 0 && m.GetFloat(Flag) < .5f) { m.SetTexture(Table, Read(id, f.body.female, 0, 0, 0)); m.SetFloat(Flag, 1); } }
         }
         // the table of one outfit in one set of colours: 80 wide and 4 high. Rows 0 and 1: which keys may lie on a seat and material (eight, as key + 1). Row 2: the keys, a colour of the paint and how light its cloth is.
         // Row 3: the dye of each key, and in a: twice its spot, and one more if it is dyed. Who wears the same in the same colours shares one
@@ -168,17 +178,35 @@ namespace SpireTest
         // The line between the players knows six numbers for what is worn, and old servers and old versions take no more. But of the five pieces of the body only one is seen, the one that leads: so the dyes go into the places of the
         // other four, as kinds no gear has (from 304 on), and into the four bits of the old dye. Older versions look at the leading piece and see the outfit undyed.
         const int Free = 304; const long Room_ = (512 - Free) * 16;
-        public static string Send(string cls, int[] w, bool fem) { return string.Join(",", w == null || w.Length < Long ? w : Packed(cls, w, fem)); }
+        public static string Send(string cls, int[] w, bool fem) { return string.Join(",", w == null || w.Length < Long ? w : w.Length >= Mix.Long ? Full(cls, w, fem) : Packed(cls, w, fem)); }
         public static int[] Packed(string cls, int[] w, bool fem)
         {
             var o = new int[6]; Array.Copy(w, o, 6); int l = Leads(w); string body, head; Seen(cls, w, out body, out head); int n; var L = Order(l, body, head, fem, w[0] != 0, out n); if (n == 0) return o; long v = 0; for (int i = n - 1; i >= 0; i--) v = v * 31 + (L[i] < 0 || L[i] == Crown ? Spot_(w, More + 3, Crown) : Spot_(w, More, L[i])); if (v == 0) return o;
             o[l] = o[l] & ~15 | (int)(v & 15); v >>= 4; if (o[0] != 0) { o[0] = o[0] & ~15 | (int)(v & 15); v >>= 4; } bool on = false; foreach (int s in First) { if (s == l) { on = true; continue; } if (!on) continue; int q = (int)(v % Room_); v /= Room_; o[s] = Gear.Code(s, Free + q / 16, q % 16); } return o;
         }
+        // pieces of several sets are all seen, so none of them has room to spare. But the line lets 24 bits through, and a piece needs 12 of them: its old dye and the eight above its place carry the dyes.
+        // The spots come in a fixed order, of each piece in turn the one that is seen most. Either the first eleven go along (of five pieces), or, if that keeps more, a mark for each of the first twenty that is dyed and then their colours.
+        // The topmost bit of the first piece says that it is so. Undyed the numbers are the plain ones
+        const int Marked = 1 << 23; static readonly int[][] Tell = { new[] { 0, 1, 5, 12, 7, 6, 8, 9, 13, 14 }, new[] { 2, 3, 12, 7, 9, 8 }, new[] { 11, 9, 12 }, new[] { 10, 9, 12 }, new[] { 4, 7, 12, 8 } };
+        static List<int> Round(string cls, int[] w, bool fem, out int bits) { string body, head; Seen(cls, w, out body, out head); var s = Mix.Of(body); bits = -2; for (int p = 0; p < 5; p++) if (w[Mix.Place[p]] != 0) bits += 12; var o = new List<int>(); if (head != "" && w[0] != 0) o.Add((More + 3) * 100 + Crown); for (int i = 0; i < 10; i++) for (int p = 0; p < 5; p++) { if (i >= Tell[p].Length || w[Mix.Place[p]] == 0 && s[p] != s[0] || s[p] == "under") continue; int q = Array.IndexOf(s, s[p]); var g = Get(s[p], fem); int k = Tell[p][i]; if (g == null || Array.IndexOf(g.kinds, k) < 0) continue; k += Mix.Dye[q] * 100; if (!o.Contains(k)) o.Add(k); } if (o.Count > 20) o.RemoveRange(20, o.Count - 20); return o; }
+        static int Fits(int bits) { return bits < 1 ? 0 : (int)(bits / Math.Log(31, 2)); }
+        static int[] Full(string cls, int[] w, bool fem)
+        {
+            var o = new int[6]; Array.Copy(w, o, 6); for (int s = 1; s < 6; s++) o[s] &= 0xffff & ~15; int bits; var L = Round(cls, o, fem, out bits); if (bits < 1) return o; ulong v = 0; int plain = Math.Min(L.Count, Fits(bits)), few = Fits(bits - L.Count), a = 0, b = 0; for (int i = 0; i < L.Count; i++) if (Spot_(w, L[i] / 100, L[i] % 100) > 0) { if (i < plain) a++; if (b < few) b++; }
+            if (a >= b) for (int i = plain - 1; i >= 0; i--) v = v * 31 + (ulong)Spot_(w, L[i] / 100, L[i] % 100); else { ulong on = 0; var c = new List<int>(); for (int i = 0; i < L.Count; i++) { int x = Spot_(w, L[i] / 100, L[i] % 100); if (x == 0 || c.Count == few) continue; on |= 1ul << i; c.Add(x); } for (int i = c.Count - 1; i >= 0; i--) v = v * 31 + (ulong)c[i]; v = v << L.Count | on; } v = v << 1 | (a >= b ? 0ul : 1ul); bool first = true;
+            for (int p = 0; p < 5; p++) { int s = Mix.Place[p]; if (o[s] == 0) continue; int n = first ? 11 : 12, q = (int)(v & (1ul << n) - 1); v >>= n; o[s] |= q & 15 | q >> 4 << 16 | (first ? Marked : 0); first = false; } return o;
+        }
+        static int[] Unpack(string cls, int[] w, bool fem)
+        {
+            var o = new int[Mix.Long]; ulong v = 0; int at = 0; bool first = true; o[0] = w[0]; for (int p = 0; p < 5; p++) { int s = Mix.Place[p]; if (w[s] == 0) continue; int n = first ? 11 : 12, q = w[s] & 15 | (w[s] >> 16 & (first ? 127 : 255)) << 4; v |= (ulong)q << at; at += n; first = false; o[s] = w[s] & 0xffff & ~15; }
+            int bits; var L = Round(cls, o, fem, out bits); if (bits >= 1) { bool marks = (v & 1) == 1; v >>= 1; ulong on = ~0ul; int plain = Math.Min(L.Count, Fits(bits)); if (marks) { on = v & (1ul << L.Count) - 1; v >>= L.Count; plain = L.Count; } for (int i = 0; i < plain; i++) { if ((on >> i & 1) == 0) continue; Set(o, L[i] / 100, L[i] % 100, (int)(v % 31)); v /= 31; } }
+            string body, head; Seen(cls, o, out body, out head); if (head != "" && head == Mix.First(body)) for (int i = 0; i < 3; i++) o[More + 3 + i] |= o[More + i]; if (!None(o)) return o; var u = new int[6]; Array.Copy(o, u, 6); return u;
+        }
         /// what came from another player, with the dyes at their place again
         public static int[] Heard(string cls, int[] w, bool fem)
         {
-            if (w == null || w.Length != 6) return w; int l = Leads(w); bool on = false, ours = false; foreach (int s in First) { if (s == l) { on = true; continue; } if (on && w[s] != 0 && Gear.Kind(w[s]) >= Free) ours = true; } if (!ours) return Make(cls, w, fem, null, null, null);
-            var o = new int[Long]; Array.Copy(w, o, 6); long v = 0, by = 1; on = false; foreach (int s in First) { if (s == l) { on = true; continue; } if (!on) continue; int k = Gear.Kind(w[s]); if (k < Free) return Make(cls, w, fem, null, null, null); v += by * ((k - Free) * 16 + Gear.Dye(w[s])); by *= Room_; o[s] = 0; }
+            if (w == null || w.Length != 6) return w; foreach (int p in Mix.Place) if (w[p] != 0) { if ((w[p] & Marked) != 0) return Unpack(cls, w, fem); break; } int l = Leads(w); bool on = false, ours = false; foreach (int s in First) { if (s == l) { on = true; continue; } if (on && w[s] != 0 && Gear.Kind(w[s]) >= Free) ours = true; } if (!ours) return Make(cls, w, fem, null, null, null);
+            var o = new int[Long]; Array.Copy(w, o, 6); long v = 0, by = 1; on = false; int whole = Gear.Kind(w[l]); /* the pieces that carried the dyes are of the same set as the first */ foreach (int s in First) { if (s == l) { on = true; continue; } if (!on) continue; int k = Gear.Kind(w[s]); if (k < Free) return Make(cls, w, fem, null, null, null); v += by * ((k - Free) * 16 + Gear.Dye(w[s])); by *= Room_; o[s] = Gear.Code(s, whole); }
             if (w[0] != 0) { v = v << 4 | (long)(uint)Gear.Dye(w[0]); o[0] &= ~15; } v = v << 4 | (long)(uint)Gear.Dye(w[l]); o[l] &= ~15; string body, head; Seen(cls, o, out body, out head); int n; var L = Order(l, body, head, fem, w[0] != 0, out n); for (int i = 0; i < n; i++) { int c = (int)(v % 31); v /= 31; if (L[i] < 0) Set(o, More + 3, Crown, c); else { Set(o, More, L[i], c); if (head == body) Set(o, More + 3, L[i], c); } } return o;
         }
         // which spots go along, and in which order: those of the outfit, and of a headpiece from another set its own colour (~kind). As many as there is room for

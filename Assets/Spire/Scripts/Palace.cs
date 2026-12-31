@@ -2,7 +2,7 @@
 //   Palace.On        false brings the old palace back exactly as it was: its files are all still there, nothing of them was changed. Set Wanted to false below and start the game
 //   Palace.Build     hides the old palace and its part of the wall, sets the new one. Called by Isle.Make after the city is ready
 //   Palace.Keep      where one can walk on the stairs and in the court; Palace.Floor says how high that lies
-// Resources/SpirePalace: keep, wing, tower (three grades each) and their pictures, made (terrace, stairs, city wall), plants, grass, walk (a net of 25 cm), plan (what stands where, what of the old city goes out).
+// Resources/SpirePalace: keep, wing, tower (five grades each: the first is the model as it was made, for less than 8 m; the first three with the full picture, the other two with a small one of their own, _far0 and _far1), made (terrace, stairs, city wall, in two grades), plants, grass, walk (a net of 25 cm), plan (what stands where, what of the old city goes out).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -88,7 +88,7 @@ namespace SpireTest
         }
 
         // ---- building ----
-        readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>(); class Part { public MeshFilter f; public Mesh[] m; public Bounds box; public int now = -1; } readonly List<Part> parts = new List<Part>();
+        readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>(); class Part { public MeshFilter f, shade; public MeshRenderer r, shader; public Mesh[] m; public Material[] a; public Bounds box; public int now = -1, dark = -1; public float[] to; } readonly List<Part> parts = new List<Part>();
         public static void Build(Transform up, Transform city)
         {
             if (!On) return; var w = System.Diagnostics.Stopwatch.StartNew(); var g = new GameObject("Palace"); g.transform.SetParent(up, false); var me = g.AddComponent<Palace>();
@@ -106,18 +106,20 @@ namespace SpireTest
         Texture2D Pic(string n) { var t = Kept.Pic("palace_" + n, File(n)); t.name = "Palace " + n; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 8; made.Add(t); return t; }
         void Raise()
         {
-            var shader = Resources.Load<Shader>("SpireShaders/SpirePalace"); var shapes = new Dictionary<string, Mesh[]>(); var mats = new Dictionary<string, Material>();
+            var shader = Resources.Load<Shader>("SpireShaders/SpirePalace"); var shapes = new Dictionary<string, Mesh[]>(); var mats = new Dictionary<string, Material[]>(); Func<string, string, Material> paint = (n, k) => { var a = new Material(shader) { name = "Palace " + n + k }; made.Add(a); a.SetTexture("_Pic", Pic(n + k + "_c")); a.SetTexture("_Gold", Pic(n + k + "_g")); a.SetFloat("_World", 1); a.SetFloat("_Line", 0); return a; };
             foreach (var n in new[] { "keep", "wing", "tower" })
             {
                 var d = File(n); int c = BitConverter.ToInt32(d, 0), o = 4; var m = new Mesh[c]; for (int l = 0; l < c; l++) { int nv = BitConverter.ToInt32(d, o), ni = BitConverter.ToInt32(d, o + 4); o += 16; m[l] = Shape("Palace " + n + " " + l, d, ref o, nv, ni, LayPic); } shapes[n] = m;
-                var a = new Material(shader) { name = "Palace " + n }; made.Add(a); a.SetTexture("_Pic", Pic(n + "_c")); a.SetTexture("_Gold", Pic(n + "_g")); a.SetFloat("_World", 1); a.SetFloat("_Line", 0); mats[n] = a;
+                var near = paint(n, ""); mats[n] = new[] { near, near, near, paint(n, "_far0"), paint(n, "_far1") };
             }
             for (int i = 0; i < plan.parts.Length; i++)
             {
                 Func<int, float> f = k => plan.put[i * 5 + k]; string n = plan.parts[i]; var g = new GameObject(n); g.transform.SetParent(transform, false); g.transform.localPosition = new Vector3(f(0), f(1), f(2)); g.transform.localRotation = Quaternion.Euler(0, f(4), 0); g.transform.localScale = Vector3.one * f(3);
-                var p = new Part { f = g.AddComponent<MeshFilter>(), m = shapes[n] }; p.f.sharedMesh = p.m[p.now = p.m.Length - 1]; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mats[n]; r.shadowCastingMode = ShadowCastingMode.On; p.box = r.bounds; parts.Add(p);
+                var p = new Part { f = g.AddComponent<MeshFilter>(), m = shapes[n], a = mats[n], to = new float[] { 8, 21, 70, 170 } }; p.f.sharedMesh = p.m[p.now = p.m.Length - 1]; var r = p.r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = p.a[p.now]; r.shadowCastingMode = ShadowCastingMode.Off; p.box = r.bounds; parts.Add(p);
+                // a lighter one throws the shadow: that is drawn several times for each picture
+                var h = new GameObject(n + " shadow"); h.transform.SetParent(g.transform, false); p.shade = h.AddComponent<MeshFilter>(); p.shade.sharedMesh = p.m[p.dark = p.m.Length - 1]; p.shader = h.AddComponent<MeshRenderer>(); p.shader.sharedMaterial = p.a[0]; p.shader.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
-            { var stone = new Material(Resources.Load<Shader>("SpireShaders/SpireIsle")) { name = "Palace, built" }; made.Add(stone); stone.SetFloat("_World", 1); stone.SetFloat("_Line", 0); var d = File("made"); int c = BitConverter.ToInt32(d, 0), o = 4; for (int i = 0; i < c; i++) { int nv = BitConverter.ToInt32(d, o), ni = BitConverter.ToInt32(d, o + 4); o += 8; var g = new GameObject("Built " + i); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = Shape("Palace built " + i, d, ref o, nv, ni, LayCol); var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = stone; r.shadowCastingMode = ShadowCastingMode.On; } }
+            { var stone = new Material(Resources.Load<Shader>("SpireShaders/SpireIsle")) { name = "Palace, built" }; made.Add(stone); stone.SetFloat("_World", 1); stone.SetFloat("_Line", 0); var d = CityWalls.On ? CityWalls.File("palace_made") : File("made"); int c = BitConverter.ToInt32(d, 0), o = 4; for (int i = 0; i < c; i++) { var m = new Mesh[BitConverter.ToInt32(d, o)]; o += 4; for (int l = 0; l < m.Length; l++) { int nv = BitConverter.ToInt32(d, o), ni = BitConverter.ToInt32(d, o + 4); o += 8; m[l] = Shape("Palace built " + i + " " + l, d, ref o, nv, ni, LayCol); } var g = new GameObject("Built " + i); g.transform.SetParent(transform, false); var p = new Part { f = g.AddComponent<MeshFilter>(), m = m, to = new float[] { 80 } }; p.f.sharedMesh = m[p.now = m.Length - 1]; var r = p.r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = stone; r.shadowCastingMode = ShadowCastingMode.On; p.box = r.bounds; parts.Add(p); } }
             { var d = File("plants"); int nt = BitConverter.ToInt32(d, 0), np = BitConverter.ToInt32(d, 4), o = 8; for (int i = 0; i < nt; i++, o += 32) { Func<int, float> f = k => BitConverter.ToSingle(d, o + k * 4); Trees.Grow(transform, new Vector3(f(0), f(1), f(2)), f(3), (int)f(5), (int)f(6), f(4), f(7), f(7)); } Plants.Lay(transform, d, o, np); }
             if (!Water.Pools("palace", transform, "Palace water")) throw new Exception("Spire: the water of the palace is missing"); Grass.Lawn(gameObject, Dir + "grass");
         }
@@ -134,10 +136,18 @@ namespace SpireTest
                 var m = Instantiate(f.sharedMesh); m.name = f.sharedMesh.name; made.Add(m); var I = m.triangles; int n = 0; for (int i = 0; i < I.Length; i += 3) if (!gone[I[i]] && !gone[I[i + 1]] && !gone[I[i + 2]]) { I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; n += 3; } Array.Resize(ref I, n); m.triangles = I; m.RecalculateBounds(); f.sharedMesh = m;
             }
         }
+        Vector3 last; bool looked, rays;
         // near by in full, farther off in fewer corners
         void LateUpdate()
         {
-            var c = Camera.main; if (!c) return; var eye = c.transform.position; foreach (var p in parts) { float d = Mathf.Sqrt(p.box.SqrDistance(eye)); int l = d < (p.now == 0 ? 26 : 22) ? 0 : d < (p.now == 2 ? 84 : 92) ? 1 : 2; l = Mathf.Min(l, p.m.Length - 1); if (l != p.now) { p.now = l; p.f.sharedMesh = p.m[l]; } }
+            // the rays look for the thing itself, not for a stand-in
+            bool ray = Rays.Busy; if (ray != rays) { rays = ray; foreach (var p in parts) if (p.shade) { p.r.shadowCastingMode = ray ? ShadowCastingMode.On : ShadowCastingMode.Off; p.shader.enabled = !ray; } }
+            var c = Camera.main; if (!c) return; var eye = c.transform.position; if (looked && (eye - last).sqrMagnitude < .04f) return; looked = true; last = eye;
+            foreach (var p in parts)
+            {
+                float d = Mathf.Sqrt(p.box.SqrDistance(eye)); int l = 0; while (l < p.to.Length && l < p.m.Length - 1 && d > p.to[l] * (p.now <= l ? 1.1f : 1)) l++;
+                if (l != p.now) { p.now = l; p.f.sharedMesh = p.m[l]; if (p.a != null) p.r.sharedMaterial = p.a[l]; } if (!p.shade) continue; int s = Mathf.Min(Mathf.Max(l + 1, 2), p.m.Length - 1); if (s != p.dark) p.shade.sharedMesh = p.m[p.dark = s];
+            }
         }
         void OnDestroy() { foreach (var m in made) if (m) Destroy(m); }
     }

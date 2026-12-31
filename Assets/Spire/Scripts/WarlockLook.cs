@@ -50,7 +50,7 @@ namespace SpireTest
         // ================ asked by Skills.cs and Fight.cs where an old light stands ================
         public static bool Draws(string m, Hero p, Foe f)
         {
-            if (p == null || p.c.id != "warlock" || !New(m)) return false;
+            if (p != null && UmbraInk.Draws(m, p, f)) return true; /* the ink of UmbraInk.cs, while that switch is on */ if (p == null || p.c.id != "warlock" || !New(m)) return false;
             if (f != null) softAt = Fight.T; switch (m) { case "xk0": Beat(m, p, f, .26f); return true; case "xT5": Beat(m, p, f, .42f); return true; case "xT3": Ill(p, f); return true; case "xk2": Imp(p); return true; default: return true; }
         }
         // a beam strikes many times a second. With the big mark of a sword's hit for every one of them nobody sees the beam: its blows get a small mark of their own (asked by Fx.Hit)
@@ -59,10 +59,10 @@ namespace SpireTest
         /// the moments of a cast. Only light and sound go into the list
         public static void Events(Hero p, string m, Ev E)
         {
-            if (p == null || p.c.id != "warlock" || !New(m)) return; Action<float, Action> At = (t, f) => E.Add(new KeyValuePair<float, Action>(t, f));
+            if (p == null || p.c.id != "warlock" || UmbraInk.Leads(m) || !New(m)) return; Action<float, Action> At = (t, f) => E.Add(new KeyValuePair<float, Action>(t, f));
             switch (m)
             {
-                case "xk0": At(.01f, () => Gather(p, .20f)); At(.11f, () => { var f = p.target != null && p.target.Hittable ? p.target : Fight.Near(p.pos, 14, p.a, 1.5f); if (f != null) Reach(m, p, f, .22f); }); break;
+                case "xk0": At(.01f, () => Gather(p, .20f)); At(.11f, () => { var f = p.target != null && p.target.Hittable ? p.target : Combat.For(p) ? null : Fight.Near(p.pos, 14, p.a, 1.5f); if (f != null) Reach(m, p, f, .22f); }); break;
                 case "xT5": At(.02f, () => Gather(p, .22f)); At(.14f, () => { var f = p.Mark(12); if (f != null) Reach(m, p, f, .26f); }); break;
                 case "xT8": At(.05f, () => Drip(p, p.mL > 0 && Extra(q => q.h > 0))); At(.2f, () => shell = Raise(p, "mirror", 0, p.X, p.mL > 1.05f)); break;
                 case "wl1_7": At(.2f, () => hide = Raise(p, "hide", 1, p.X, p.mL > 1.05f)); break;

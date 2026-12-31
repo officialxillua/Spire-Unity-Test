@@ -96,7 +96,7 @@ namespace SpireTest
         }
 
         // ---- what one sees ----
-        static string K(Act a) { return In.KeyText(In.Keys[(int)a]); }
+        static string K(Act a) { return In.Name(a); }
         static int said = -1;
         static string Tip()
         {

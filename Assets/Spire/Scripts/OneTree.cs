@@ -46,7 +46,7 @@ namespace SpireTest
         // ---- what somebody has chosen ----
         public class Build
         {
-            public readonly TreeD tree; public int level = 50; public bool opened; readonly Func<string, SkillD> skill;
+            public readonly TreeD tree; public int level = 50; public bool opened, given; /* given: by the dev menu, everything at once: neither points nor rows count */ readonly Func<string, SkillD> skill;
             /// for each ability: its rank, then the ranks of its three upgrades
             public readonly Dictionary<string, int[]> picks = new Dictionary<string, int[]>(); public readonly string[] keys = new string[10];
             /// skill: the ability as the game has it, or null where it is not made yet
@@ -66,11 +66,11 @@ namespace SpireTest
             static int Sum(int[] p) { return p[0] + p[1] + p[2] + p[3]; }
             public int In(int col, int below = 99) { int n = 0; int[] p; foreach (var q in tree.columns[col].skills) if (q.row < below && picks.TryGetValue(q.move, out p)) n += Sum(p); return n; }
             public int Spent { get { int n = 0; foreach (var p in picks.Values) n += Sum(p); return n; } }
-            public int All { get { return Points(level); } } public int Left { get { return All - Spent; } }
-            public bool Shut(int col) { return col > 0 && !opened; }
+            public int All { get { return Points(level); } } public int Left { get { return given ? Mathf.Max(1, All - Spent) : All - Spent; } }
+            public bool Shut(int col) { return col > 0 && !opened && !given; }
             /// points a row asks for in the rows above it. Never more than can be had there while a column is still being made
             public int Needs(int col, int row) { int need = Rules.rows[Mathf.Clamp(row, 0, Rules.rows.Length - 1)], can = 0; foreach (var q in tree.columns[col].skills) if (q.row < row) for (int i = 0; i < 4; i++) can += Most(q.move, i); return Mathf.Min(need, can); }
-            public bool Open(int col, int row) { return !Shut(col) && In(col, row) >= Needs(col, row); }
+            public bool Open(int col, int row) { return given || !Shut(col) && In(col, row) >= Needs(col, row); }
 
             /// null: it can be had. Otherwise the reason why not, in plain words
             public string Why(string move, int part = 0)
@@ -82,6 +82,11 @@ namespace SpireTest
             {
                 if (Why(move, part) != null) return false; int[] p; if (!picks.TryGetValue(move, out p)) picks[move] = p = new int[4]; p[part]++; if (part == 0 && p[0] == 1 && !IsStat(move) && move != DoubleJump.Move && Array.IndexOf(keys, move) < 0) { int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = move; } return true;
             }
+            /// every ability there is, and every upgrade of it when asked for
+            public int Fill(bool upgrades)
+            {
+                given = true; int n = 0; foreach (var c in tree.columns) foreach (var q in c.skills) { int most = Most(q.move); if (most < 1) continue; int[] p; if (!picks.TryGetValue(q.move, out p)) picks[q.move] = p = new int[4]; p[0] = Mathf.Max(p[0], upgrades ? most : 1); if (upgrades) for (int i = 1; i < 4; i++) p[i] = Most(q.move, i); if (IsStat(q.move)) continue; n++; if (q.move == DoubleJump.Move || Array.IndexOf(keys, q.move) >= 0) continue; int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = q.move; } return n;
+            }
             /// null: a rank can be given back. The last rank of an ability takes its upgrades with it
             public string WhyKeep(string move, int part = 0) { if (Rank(move, part) < 1) return "Nothing to take back"; var old = Copy(picks); Drop(move, part); string bad = Wrong(); picks.Clear(); foreach (var q in old) picks[q.Key] = q.Value; return bad; }
             public bool Take(string move, int part = 0) { if (WhyKeep(move, part) != null) return false; Drop(move, part); if (Rank(move) < 1) { int k = Array.IndexOf(keys, move); if (k >= 0) keys[k] = ""; } return true; }
@@ -91,7 +96,7 @@ namespace SpireTest
             /// the first rule that is broken, or null
             public string Wrong()
             {
-                if (Spent > All) return "More points than there are"; foreach (var q in picks)
+                if (!given && Spent > All) return "More points than there are"; foreach (var q in picks)
                 {
                     int c; var n = Node(q.Key, out c); if (n == null || !Made(q.Key)) return "Not made yet"; for (int i = 0; i < 4; i++) if (q.Value[i] < 0 || q.Value[i] > Most(q.Key, i)) return "Too many ranks"; if (q.Value[0] < 1) return "An upgrade without its ability";
                     if (n.once ? Shut(c) : !Open(c, n.row)) return Shut(c) ? "That column is not opened yet" : skill(q.Key).name + " needs the points above it"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return skill(q.Key).name + " needs " + skill(n.after).name;

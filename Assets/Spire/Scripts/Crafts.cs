@@ -130,7 +130,7 @@ namespace SpireTest
         }
         public static void Heard(string what, string which, int n)
         {
-            if (!On || n < 1) return; var P = Game.I != null ? Game.I.hero : null; if (P != null && !P.down) { if (what == "parry" && Works("parry")) P.HealQuiet(brew.a); else if (what == "dodge" && Works("dodge") && !P.peace) P.stamina = Mathf.Min(100, P.stamina + brew.a); else if (what == "kill" && Works("kill") && Time.time > healed) { healed = Time.time + .1f; /* a lord is told of three times */ P.HealQuiet(brew.a); } }
+            if (!On || n < 1) return; var P = Game.I != null ? Game.I.hero : null; if (P != null && !P.down) { if (what == "parry" && Works("parry")) P.HealQuiet(brew.a); else if (what == "dodge" && Works("dodge") && !P.peace) P.stamina = Mathf.Min(100, P.stamina + brew.a / P.Pool); else if (what == "kill" && Works("kill") && Time.time > healed) { healed = Time.time + .1f; /* a lord is told of three times */ P.HealQuiet(brew.a); } }
             bool any = false; foreach (var r in F.recipes) { if (r.src != "do" || !Has(r.c) || Array.IndexOf(Me.rk, r.o) >= 0) continue; if (!(r.ev == what || r.ev == "night" && what == "gather" && Quests.Night) || r.w != null && r.w.Length > 0 && Array.IndexOf(r.w, which) < 0) continue; var b = Me; int i = Array.IndexOf(b.dk, r.o); if (i < 0) { b.dk = Bag.Add(b.dk, r.o); b.dn = Bag.Add(b.dn, 0); i = b.dk.Length - 1; } b.dn[i] = Mathf.Min(r.n, b.dn[i] + n); any = true; if (b.dn[i] >= r.n) { b.rk = Bag.Add(b.rk, r.o); Bag.Tell("New recipe: " + Name(r.o)); Sfx.Play("level", .5f); } } if (any) Save();
         }
 
