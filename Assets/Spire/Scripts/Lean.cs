@@ -43,7 +43,7 @@ namespace SpireTest
             if (!late) { late = new GameObject("Lean").AddComponent<LeanLate>(); Object.DontDestroyOnLoad(late.gameObject); }
             // in the background a few pictures are enough
             bool off = Rest && !Application.isFocused && !Application.isEditor; if (off != away) { away = off; if (off) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 20; } else { Application.targetFrameRate = Set.Limit == 0 ? -1 : Set.Limit; QualitySettings.vSyncCount = Gfx.Sync; } mean = 1f / Mathf.Max(30, Rate); hold = 4; }
-            if (Still || Rate <= 0 || away || Time.captureDeltaTime > 0) { if (Level != 0 && Rate <= 0) To(0); return; }
+            if (Still || Loading.On /* Juno: a loading is no measure of how quick the game is */ || Rate <= 0 || away || Time.captureDeltaTime > 0) { if (Level != 0 && Rate <= 0) To(0); return; }
             float dt = Time.unscaledDeltaTime; if (dt > .25f) { hold = Mathf.Max(hold, 2); return; } // a door, a loading: no measure of anything
             FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0) { gpu = Mathf.Lerp(gpu, (float)ft[0].gpuFrameTime, .05f); cpu = Mathf.Lerp(cpu, (float)ft[0].cpuMainThreadFrameTime, .05f); }
             if (wish != Rate) { wish = Rate; raised = 0; high = low = 0; } mean = Mathf.Lerp(mean, dt, .04f); hold -= dt; if (hold > 0) return; int cap = Application.targetFrameRate; float want = 1f / (QualitySettings.vSyncCount == 0 && cap > 0 ? Mathf.Min(cap, Rate) : Rate);

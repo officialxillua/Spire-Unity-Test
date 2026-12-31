@@ -52,6 +52,13 @@ namespace SpireTest
         Func<ILine> line; public static void Join() { if (Application.isBatchMode) return; Func<ILine> l = () => new PeerLine(new CloudBus(SpireTest.Cloud.U)); if (I && !string.IsNullOrEmpty(I.set.lookup)) { if (I.room != null && I.over) I.Leave(); I.line = l; return; } if (I && I.line == null && I.live != null) return; Join(l); }
         public static void Join(Func<ILine> l) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, room = "hub" }); I.line = l; } public static void End() { if (!I || I.line == null) return; if (string.IsNullOrEmpty(I.set.lookup)) { DestroyImmediate(I.gameObject); return; } I.line = null; if (I.over) I.Leave(); }
         bool over; // the line of now goes from player to player, not over the server
+        /// for the pause menu: how it stands with the server. 0 nothing there, 1 on the way or only from player to player, 2 on the server
+        public static int Line(out string head, out string text)
+        {
+            head = "Server offline"; text = "You play on your own. The game joins by itself when the server is started."; if (!I) return 0; if (Offline) { head = "Playing alone"; text = "You chose this. Say /online to look for the others."; return 0; } var r = I.room; if (r == null) return 0;
+            if (r.State == NetState.On) { int n = r.Peers.Count + 1; head = I.over ? "Connected to the other players" : "Connected to the Spire server"; text = (n == 1 ? "Nobody else is here yet" : n + " playing") + (I.over ? ". The server itself is offline." : "     " + Mathf.Max(1, Mathf.RoundToInt((float)r.Ping)) + " ms"); return I.over ? 1 : 2; }
+            if (r.State == NetState.Ended) { head = "Not connected"; text = r.Note; return 0; } if (I.over) return 0; head = "Connecting to the server"; text = "One moment."; return 1;
+        }
         /// playing over Owen's server just now
         public static bool Served { get { return Live != null && !I.over; } }
         // for the test run in the editor: a server on this computer, and the robot that plays may be connected too
@@ -180,7 +187,7 @@ namespace SpireTest
             // the last words, at the left
             float y = H - 300; int n = 0; for (int i = rows.Count - 1; i >= 0 && n < (typing ? 9 : 5); i--) { float age = T - rows[i].at, A = typing ? 1 : Mathf.Clamp01(11 - age); if (A <= 0) break; n++; y -= 27; Put(34, y, 640, 27, rows[i].s, 19, rows[i].plain ? new Color(.70f, .92f, .88f, A * .95f) : new Color(1, .98f, .92f, A), TextAnchor.MiddleLeft, false); }
             if (typing) { Box(28, H - 292, 640, 40, .82f); Put(42, H - 292, 610, 40, (naming ? "What should the others call you?  " : "Say:  ") + text + (T % 1 < .5f ? "|" : ""), 20, Color.white, TextAnchor.MiddleLeft, false); }
-            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
+            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (over ? "" : "Spire server online.   ") + (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
             GUI.matrix = keep;
         }
         void Over(Vector3 at, int id, string name, float k, float T)
