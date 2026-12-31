@@ -48,7 +48,7 @@ namespace SpireTest
         // up again, with everything ready: the next round of a duel
         public void Fresh(Vector3 at, float yaw) { pos = at; a = yaw; hp = 100; energy = c.res == "drunk" ? 40 : 100; stamina = 100; down = winded = blocking = false; hurt = dash = inv = guard = parry = parryWait = height = vy = speed = 0; velocity = push = Vector3.zero; move = null; cast = null; buffered = null; bufT = chainT = 0; chain = comboN = 0; buffs.Clear(); ward = shield = shieldT = counterT = evadeT = regenT = rebirthT = awake = slowUntil = 0; bark = faith = 0; Array.Clear(ready, 0, ready.Length); classReady = 0; peace = false; rig.Armed(true); rig.Still(); }
         public Vector3 Front(float d) { return pos + Fwd * d; }
-        public Vector3 Chest { get { return pos + Vector3.up * (1.1f + height); } }
+        public Vector3 Chest { get { return pos + Vector3.up * (1.1f + height + TwoUp.High /* TWO: nought on foot */); } }
         /// what is written of own: as many places as every saved hero has. Behind them lies only what is tried out
         public string OwnText { get { var o = First(true); var a = new string[11]; for (int i = 0; i < 11; i++) a[i] = o[i].ToString(); return string.Join(",", a); } }
         public int Points { get { int n = level - 1; for (int i = 0; i < own.Length && i < c.skills.Length; i++) if (own[i] >= 0) { if (i > 2) n -= 2; for (int b = 0; b < 3; b++) if ((own[i] >> b & 1) == 1) n--; } return n; } }
@@ -108,7 +108,7 @@ namespace SpireTest
         {
             int n = 0; foreach (var f in Fight.Foes.ToArray()) { if (!f.Hittable) continue; var d = f.pos - pos; d.y = 0; float D = d.magnitude; if (D - f.r < R * mR && Mathf.Abs(f.height - height) < (f.boss ? 3.1f : 2.1f) && (Mathf.Abs(Mathf.DeltaAngle(Yaw(d) * Mathf.Rad2Deg, a * Mathf.Rad2Deg)) * Mathf.Deg2Rad < arc / 2 || D < f.r + .5f)) { if (!Strike(f, dmg, D < .2f ? a : Yaw(d), kb, lift, big)) continue; n++; if (stun > 0 && f.hp > 0 && f.height < .1f) f.Stun(stun); if (height > .3f) { vy = 2.8f; if (!f.boss) f.pos = Vector3.Lerp(f.pos, new Vector3(Front(1.5f).x, f.pos.y, Front(1.5f).z), .4f); } } } return n;
         }
-        public void Shoot(Shot s) { if (s.p == Vector3.zero && In.Aim && s.tg == null && Fight.Lock == null) s.home = false; if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height); s.cx = Fight.cx; s.life *= 1; Crimson.Dress(this, s); Fight.Shots.Add(s); }
+        public void Shoot(Shot s) { if (s.p == Vector3.zero && In.Aim && s.tg == null && Fight.Lock == null) s.home = false; if (s.p == Vector3.zero) s.p = Front(.7f) + Vector3.up * (1.2f + height + TwoUp.High /* TWO */); s.cx = Fight.cx; s.life *= 1; Crimson.Dress(this, s); Fight.Shots.Add(s); }
         public Zone Ground(Vector3 at, float r, float life, float tick, Color col, Action<Zone> fn, Action<Zone> end = null, float pull = 0) { at.y = Wild.Y(at.x, at.z); var z = new Zone { p = at, r = r * mR, life = life * mL, tick = tick, c = col, fn = fn, end = end, pull = pull, cx = Fight.cx }; Fight.Zones.Add(z); return z; }
         public void Each(Vector3 at, float r, Action<Foe> fn) { foreach (var f in Fight.Foes.ToArray()) if (f.Hittable) { var d = f.pos - at; d.y = 0; if (d.magnitude - f.r < r) fn(f); } }
         // where one is looking: the enemy under the crosshair, or the ground there
@@ -155,7 +155,7 @@ namespace SpireTest
 
         bool Do(string k, int skill)
         {
-            if (Afloat.On) return true; if (Wild.On && peace && !down && !Steed.Riding && Folk.Sitting == null && k != "dodge" && k != "jump") { bool bare = !drawn; peace = false; Wild.Stir(); if (bare) { rig.Armed(true); pull = .32f; Sfx.Play("draw", .8f); } }
+            if (Afloat.On) return true; if (Steed.Behind) { string no = !TwoUp.Ready ? "" : k == "dodge" ? "No dodging up here. " + MKeys.Names[(int)MKey.Book] + " gets you off" : k == "jump" ? "The one in front jumps" : Saddle_(k, skill); if (no != null) { if (no != "" && Fight.T > hint) { hint = Fight.T + 1.2f; Hud.Note(no, 1.3f); } return true; } } /* TWO */ if (Wild.On && peace && !down && !Steed.Reins /* TWO */ && Folk.Sitting == null && k != "dodge" && k != "jump") { bool bare = !drawn; peace = false; Wild.Stir(); if (bare) { rig.Armed(true); pull = .32f; Sfx.Play("draw", .8f); } }
             // the weapon has to be in the hand first; the blow waits for it
             if (pull > 0 && k != "dodge" && k != "jump" && !down) { bufT = Mathf.Max(bufT, .12f); return false; }
             if (down || hurt > 0 || peace && k != "dodge" && k != "jump") return !peace || k != "dodge"; bool busy = move != null && t < MoveFree;
@@ -171,9 +171,9 @@ namespace SpireTest
             {
                 if (stamina < 4) { if (Fight.T > hint) { hint = Fight.T + 1.2f; Hud.Note("Out of stamina", .8f); } return true; }
                 if (height > .3f) { airN++; stamina -= 4; rest = Mathf.Max(rest, .55f); if (airN > 4) { Begin("SL"); vy = 5; } else { Begin(c.air[airN % c.air.Length]); vy = Mathf.Max(vy, 1.6f); } return true; }
-                int i = chainT > 0 ? chain % c.chain.Length : 0; Begin(c.chain[i]); stamina = Mathf.Max(0, stamina - (move.heavy > 0 ? 8 : 5) * c.lc / Worth("stamina")); rest = Mathf.Max(rest, .55f); chain = i + 1; chainT = move.d + .35f; return true;
+                int i = chainT > 0 ? chain % c.chain.Length : 0; if (Steed.Behind) i = TwoRules.Chain(c.chain, i); /* TWO */ Begin(c.chain[i]); stamina = Mathf.Max(0, stamina - (move.heavy > 0 ? 8 : 5) * c.lc / Worth("stamina")); rest = Mathf.Max(rest, .55f); chain = i + 1; chainT = move.d + .35f; return true;
             }
-            if (k == "launch") { if (height > .3f) { Begin("SL"); vy = 5; return true; } if (c.res != "drunk" && !Spend(c.res == "mana" ? 10 : 12)) return true; if (c.id == "dance" && chainT > 0 && chain > 0) { Begin("nC" + Mathf.Min(3, chain)); chain = 0; return true; } Begin(c.launch); return true; }
+            if (k == "launch") { if (height > .3f) { Begin("SL"); vy = 5; return true; } if (c.res != "drunk" && !Spend(c.res == "mana" ? 10 : 12)) return true; if (c.id == "dance" && chainT > 0 && chain > 0 && !Steed.Behind /* TWO */) { Begin("nC" + Mathf.Min(3, chain)); chain = 0; return true; } Begin(c.launch); return true; }
             if (k == "skill")
             {
                 int s = Boxes.Skill(this, skill); if (s < 0) { Hud.Note("Nothing on that key yet. L opens your talents", 1.4f); return true; } if (DoubleJump.Is(c.skills[s])) { Hud.Note("Needs no key: jump again in the air", 1.4f); return true; } if (ready[s] > Fight.T) return true; if (height > .3f) return false; var x = CastOf(s); float cost = x.s.cost * x.C * (c.res == "drunk" ? .55f : 1); if (!Spend(cost)) return true; ready[s] = Fight.T + x.s.cd * x.T; Begin(x.s.move, x); if (moveName == "S2") { vy = 9; height = .01f; } return true;
@@ -186,14 +186,14 @@ namespace SpireTest
 
         bool jumpAsked; public float Bow;
         Vector3 MoveDir()
-        { var led = SpireTest.Inside.Lead(pos); if (led != null) return led.Value;
+        { var led = SpireTest.Inside.Lead(pos); if (led != null) return led.Value; { var go = TwoUp.Lead(pos); if (go != null) return go.Value; } if (Steed.Behind) return Vector3.zero; // TWO: he goes to the horse; up there he does not steer
             float f = (In.Held(Act.Fwd) ? 1 : 0) - (In.Held(Act.Back) ? 1 : 0), r = (In.Held(Act.Right) ? 1 : 0) - (In.Held(Act.Left) ? 1 : 0); if (Hud.Open || Duel.Hold) f = r = 0; var d = new Vector3(Mathf.Sin(Cam.Yaw), 0, Mathf.Cos(Cam.Yaw)) * f + new Vector3(Mathf.Cos(Cam.Yaw), 0, -Mathf.Sin(Cam.Yaw)) * r; return d.magnitude > 1 ? d.normalized : d;
         }
 
         // ---- being hit: 0 nothing, 1 taken, 2 parried ----
         public int TakeHit(float dmg, Vector3 at, bool cannotParry, Foe f, bool big)
         {
-            if (down || !Fight.Active) return 0; if (Wild.On) { if (Steed.Riding) Steed.Off(); peace = false; Wild.Stir(); } var d = at - pos; d.y = 0; float yaw = Yaw(d);
+            if (down || !Fight.Active) return 0; if (Wild.On) { if (Steed.Riding) Steed.Thrown(); /* TWO: and whoever sits on the same horse */ peace = false; Wild.Stir(); } var d = at - pos; d.y = 0; float yaw = Yaw(d);
             if (dash > 0 && inv > 0) { if (!perfect) { perfect = true; if (Menus.On && !In.Robot) Quests.Do("perfect"); Gain(c.res == "drunk" ? 30 : 15); Pops.Say(pos + Vector3.up * 2, "Perfect dodge", Pops.Good); Fight.Stop(.12f); } return 0; }
             if (evadeT > Fight.T) { if (evaded != null && f != null) evaded(f); Pops.Say(pos + Vector3.up * 2, "Untouched", Pops.Good); return 0; }
             if (inv > 0) return 0; if (WaySkills.Miss(f, dmg, big, at)) return 0;
@@ -247,6 +247,7 @@ namespace SpireTest
 
             if (Afloat.Step(this, d, In.Held(Act.Sprint), dt)) { jumpAsked = false; move = null; dash = 0; return; }
             if (Cave.Going) d = Vector3.zero;
+            if (Steed.Behind && Pillion(dt)) { jumpAsked = false; return; } // TWO: up behind somebody
             { float[] rp; float rr; if (Steed.Ride(this, d, In.Held(Act.Sprint), jumpAsked, dt, out rp, out rr)) { jumpAsked = false; rig.Armed(false); rig.Air = false; rig.Busy = true; rig.Set(Steed.Seat, a, rp, rr, dt); rig.After(dt); return; } jumpAsked = false; }
             { float[] ap; float ar; Vector3 off; if (Acts.Body(this, d, dt, out ap, out ar, out off)) { velocity = Vector3.zero; speed = 0; Game.I.Keep(ref pos); rig.Armed(false); rig.Air = false; rig.Busy = true; rig.Set(pos + off, a, ap, ar, dt); rig.After(dt); Angler.Draw(dt); return; } }
             float[] pose; float rate = 14, v = 5 * c.sp * Mul(b => b.S) * (slowUntil > T ? 1 - slowBy : 1) * (awake > T ? 1.15f : 1) * (peace ? 1.15f * Worth("walk") : 1); Vector3 step = Vector3.zero; bool locked = Fight.Lock != null; blocking = false;
@@ -276,6 +277,26 @@ namespace SpireTest
             foreach (var f in Fight.Foes) if (f.Hittable && dash <= 0 && height < 1 && !(led != null && move != null && led.tr) && !WaySkills.Carries(f)) { var q = pos - f.pos; q.y = 0; float m = q.magnitude, w = f.r + .35f; if (m < w && m > .01f) pos += q / m * (w - m) * .5f; }
             float fl = inv > 0 && hurt <= 0 && dash <= 0 && move == null && Mathf.Sin(T * 50) > .4f ? .35f : 0; rig.Flash(parry > 0 ? Fx.Teal : Color.white, parry > 0 ? .3f : fl); rig.Air = height > .02f; rig.Busy = move != null || dash > 0 || hurt > 0; { bool calm = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null; rig.Free = calm && peace && !drawn && (Game.Now != Mode.Pick || Hud.Tab > 0); rig.Steps = calm && (speed > .3f || height > .02f); rig.Side = !peace && (In.Aim || Fight.Lock != null && !sprint); rig.Up = height; rig.UpV = vy; } if (hurt > 0 || guard > 0 || blocking || down || Folk.Sitting != null || Bow > 0 || height > .3f && dash <= 0) rig.Halt(); Side(dt); WaySkills.Veil(this); rig.Set(new Vector3(pos.x, pos.y + height, pos.z), a + turn, pose, rate, dt); if (move != null && hurt <= 0 && dash <= 0) { rig.Blow = moveName; rig.BlowT = t; } else rig.Ready = !rig.Busy && guard <= 0 && !blocking && Bow <= 0 && Folk.Sitting == null && speed <= .3f && height <= .02f && !(peace && !drawn) && Game.Now != Mode.Pick; rig.After(dt); if (move != null) Forward(rig.Ahead); Edge(); Sfx.Feet(this);
         }
+        // ---- TWO: up behind somebody else (TwoUp.cs says where that is; the rules are in TwoCore.cs) ----
+        // what does not go from there: a word why, or null
+        string Saddle_(string k, int skill)
+        {
+            string m = null; if (k == "class") return TwoRules.Class(c.id) ? TwoRules.Why("dash") : null; else if (k == "launch") m = c.launch; else if (k == "skill") { int s = Boxes.Skill(this, skill); if (s < 0) return null; m = c.skills[s].move; } if (m == null) return null; string w = TwoRules.Needs(m); return w == null ? null : TwoRules.Why(w);
+        }
+        // he sits, looks where he likes and strikes from the hips up. No step of a blow is taken: his place is the horse's
+        bool Pillion(float dt)
+        {
+            float[] p; float yaw, rate; bool sits; if (!TwoUp.Step(this, dt, out p, out yaw, out rate, out sits)) return false; float T = Fight.T; velocity = push = Vector3.zero; speed = height = vy = dash = 0; startedAir = leapt = false; blocking = false; var at = pos; if (!sits) { move = null; guard = 0; }
+            bool bare = !sits || peace && !drawn; float[] arms = null; if (hurt > 0) arms = null;
+            else if (move != null) { var step = Vector3.zero; arms = Moving(dt, Vector3.zero, ref step); rate = 36; pos = at; }
+            else if (sits)
+            {
+                bool locked = Fight.Lock != null; float want = locked ? Yaw(Fight.Lock.pos - pos) : Cam.Yaw; a += Mathf.DeltaAngle(a * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-9 * dt)); bool block = c.block > 0 && In.Aim && !peace && !Hud.Open && energy > 0; if (block) { blockT += dt; blocking = true; } else blockT = 0;
+                if (guard > 0) { TwoUp.Arms(p, Stance); p[10] = -1.25f; p[11] = .55f; p[13] = -1.1f; p[14] = -1.2f; p[15] = -.4f; p[17] = -1.1f; p[26] = 1.7f; p[28] = 1.2f; rate = 34; } else if (!bare) { TwoUp.Arms(p, Stance); if (block) { p[14] = -1.35f; p[15] = -.35f; p[16] = .1f; p[17] = -1.15f; } else { p[13] -= .45f; p[17] -= .45f; /* older games know the plain stance and would let him stand up in it */ } rate = 16; }
+            }
+            Side(dt); float turned = 0; if (arms != null) { TwoUp.Arms(p, arms); if (Blows.Find(c.id, moveName) == null && Waltz.Skill(moveName) == null) turned = arms[2] + arms[5]; } if (sits) TwoUp.Look(p, a + turn, turned);
+            rig.Flash(parry > 0 ? Fx.Teal : Color.white, parry > 0 ? .3f : 0); rig.Armed(!bare); rig.Air = false; rig.Busy = true; rig.Saddle = true; WaySkills.Veil(this); rig.Set(Steed.Seat, yaw, p, rate, dt); if (move != null && hurt <= 0) { rig.Blow = moveName; rig.BlowT = t; } rig.After(dt); if (move != null) Edge(); return true;
+        }
         // some blows carry the body forward by themselves: the hero goes with them, but not into the enemy
         MoveD gone; float went; void Forward(float s) { if (gone != move || t < .03f) { gone = move; went = 0; } if (s <= 0 || c.far > 0 || height > .02f || went > 1.4f || target != null && target.Hittable && (target.pos - pos).magnitude < target.r + 1.0f) return; s = Mathf.Min(s, .12f); went += s; pos += Fwd * s; Game.I.Keep(ref pos); }
         // an archer shoots side on: as long as the string is drawn the body stands across the line of the arrow
@@ -295,7 +316,7 @@ namespace SpireTest
             var m = move; bool slowCast = (c.res == "mana") && !(c.id == "necro" && !(moveName.StartsWith("gk") || moveName.StartsWith("gT"))) && !moveName.EndsWith("z"); float pace = Mul(b => b.A) * (slowCast ? .82f : 1); if (!Duel.On) pace *= Worth("speed"); float t0 = t; t += dt * pace;
             if (m.mv.Length > 2 && t > m.mv[0] && t < m.mv[1]) { bool stop = target != null && target.Hittable && m.mv[2] > 0 && m.mv[2] < 13 && (target.pos - pos).magnitude < target.r + .9f; if (!stop && led == null) step = Fwd * m.mv[2] * pace; }
             if (led != null && dt > 1e-5f) { var way = led.Way(t * 60); bool past_ = led.tg.Length == 0 || way.y > led.tg[0].y; /* stretched only as far as the enemy, not behind him */ way = (way - led.Way(t0 * 60)) * (led.tr && !past_ ? ledK : 1); if (moveName == "nk1" && steer.magnitude < .5f && target != null && target.Hittable && t < .42f) { float gap = (target.pos - pos).magnitude - target.r - 1.4f; if (gap > 0) way.y += Mathf.Min(gap, 9 * dt); } float s_ = Mathf.Sin(a), c_ = Mathf.Cos(a); step = Steered(new Vector3(way.x * c_ + way.y * s_, 0, way.y * c_ - way.x * s_) / dt, d, dt); }
-            var x = cast; while (hitI < m.hits.Length && t >= m.hits[hitI].t) { var h = m.hits[hitI++]; Fight.In(x, () => { if (x == null) WaySkills.Swing(); bool big = h.flag.Contains("big"); var col = this.col; if (led == null) Fx.Sweep(pos + Vector3.up * (1.05f + height), a, h.R * mR, Mathf.Min(h.arc, 5.9f), (hitI + chain) % 2 > 0 ? .30f : -.30f, col, big ? .32f : .2f); if (c.id == "brawl" && moveName == "dk0") Fx.Toward(Front(.6f) + Vector3.up * 1.5f, a, 16, Fx.Fire, 11, .5f); int n = Fanned(h.R, h.arc, h.dmg, h.kb, h.lift, big, h.flag.Contains("stun") ? .9f : 0); if (big) { rig.Press(-.35f); Fx.Dust(Front(1), 5, 4); } if (h.flag.Contains("wave") && led == null) Fx.Shock(pos, 4.4f, col); if (n > 0 && c.id == "shield" && x == null) HealQuiet(.5f); if (n > 0 && c.id == "druid" && big) AddBark(1); }); if (move != m) return rig.cur; }
+            var x = cast; while (hitI < m.hits.Length && t >= m.hits[hitI].t) { var h = m.hits[hitI++]; Fight.In(x, () => { if (x == null) WaySkills.Swing(); bool big = h.flag.Contains("big"); var col = this.col; if (led == null) Fx.Sweep(pos + Vector3.up * (1.05f + height + TwoUp.High /* TWO */), a, h.R * mR, Mathf.Min(h.arc, 5.9f), (hitI + chain) % 2 > 0 ? .30f : -.30f, col, big ? .32f : .2f); if (c.id == "brawl" && moveName == "dk0") Fx.Toward(Front(.6f) + Vector3.up * 1.5f, a, 16, Fx.Fire, 11, .5f); int n = Fanned(h.R, h.arc, h.dmg, h.kb, h.lift, big, h.flag.Contains("stun") ? .9f : 0); if (big) { rig.Press(-.35f); Fx.Dust(Front(1), 5, 4); } if (h.flag.Contains("wave") && led == null) Fx.Shock(pos, 4.4f, col); if (n > 0 && c.id == "shield" && x == null) HealQuiet(.5f); if (n > 0 && c.id == "druid" && big) AddBark(1); }); if (move != m) return rig.cur; }
             for (int i = 0; i < events.Count; i++) if (events[i].Key > t0 && events[i].Key <= t || t0 == 0 && events[i].Key <= 0) { var e = events[i].Value; Fight.In(x, () => e()); if (move != m) return rig.cur; }
             var p = Rig.Along(m.k, t, from); if (m.spin.Length > 2) { p = (float[])p.Clone(); p[2] += -m.spin[2] * Rig.Smooth(m.spin[0], m.spin[1], t); if (t >= m.spin[1]) p[2] += m.spin[2]; }
             if (moveName != "SL" && (t >= MoveEnd || t >= WalkOn && d.magnitude > .2f && height <= 0 && bufT <= 0)) { bool danced = led != null; Rehead(); move = null; velocity = danced ? steer : Vector3.zero; speed = velocity.magnitude; if (m.spin.Length > 2) { } } else if (moveName == "SL" && height <= 0 && t > .1f) { move = null; Slam(); }

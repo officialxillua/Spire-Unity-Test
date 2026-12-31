@@ -372,7 +372,7 @@ namespace SpireTest
             void Awake() { useGUILayout = false; }
             void OnGUI()
             {
-                if (Event.current.type != EventType.Repaint || Cam.Watch != null || !Cam.C || Game.NoHud || Game.Now != Mode.City || Hud.Open || Menus.win != Win.None) return; if (st == null) { st = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = false, clipping = TextClipping.Overflow }; body = Resources.Load<Font>("SpireFonts/Kanit-Regular"); bold = Resources.Load<Font>("SpireFonts/Kanit-SemiBold"); }
+                if (Event.current.type != EventType.Repaint || Loading.Hides || Cam.Watch != null || !Cam.C || Game.NoHud || Game.Now != Mode.City || Hud.Open || Menus.win != Win.None) return; if (st == null) { st = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = false, clipping = TextClipping.Overflow }; body = Resources.Load<Font>("SpireFonts/Kanit-Regular"); bold = Resources.Load<Font>("SpireFonts/Kanit-SemiBold"); }
                 float k = Screen.height / 1080f; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 6; if (Menus.WOn(HudPlan.WCrew)) /* HUD-LAY */ foreach (var o in all) if (o.rig != null && !o.soon) One_(o, k); GUI.matrix = keep;
             }
             void One_(One o, float k)

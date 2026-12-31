@@ -96,6 +96,7 @@ namespace SpireTest
                 else if (P.c.id == "necro") { q = Row(X, ref y, ww, new[] { "3 skeletons", "3 diggers", "Send them away" }, -1, 3); if (q >= 0) { int s = q; Game.Next = () => { Show(Panel.None); if (s == 2) DevSummon.Rest(); else DevSummon.Bones(3, s == 1); }; } }
                 else if (P.c.id == "healer") { if (Tick_(X, y, ww, "Little fox beside you", DevSummon.Fox)) DevSummon.Fox = !DevSummon.Fox; y += 46; if (Btn(X, y, ww, 40, "Call Lull, her white horse", false, true, 18)) Game.Next = () => { Show(Panel.None); if (SteedSpirit.Mine == null) { Note("Turn her on: Spire > Horse > Enchantress", 2.4f); return; } Steed.Drop(); Steed.Key(); }; y += 50; }
                 else { Text(X, y, ww, 30, "This class has none of its own. Play one that has:", 17, Dim, TextAnchor.MiddleLeft); y += 36; var who = new[] { "warlock", "necro", "healer" }; q = Row(X, ref y, ww, Array.ConvertAll(who, w_ => Array.Find(DB.Classes, z => z.id == w_).name), -1, 3); if (q >= 0) { int to = Array.FindIndex(DB.Classes, z => z.id == who[q]); Game.Next = () => Game.I.Become(to, P.female); } }
+                DevTwo(X, ref y, ww); // TWO: a stand-in on the same horse (TwoUp.cs)
                 Text(X, y, ww, 90, "Click a pet to call it or to send it away. All your heroes share these pets. The ones you had before the first change are kept.", 17, Dim, TextAnchor.UpperLeft, false, true);
             }
             else if (Dev.Page == "Money")
@@ -103,6 +104,7 @@ namespace SpireTest
                 Title(X, ref y, "Marks, the gold of the game"); Text(X, y, ww, 56, Bag.Me.m.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " marks", 38, Cream, TextAnchor.MiddleLeft, true); y += 66; int q = Row(X, ref y, ww, new[] { "+100", "+1,000", "+10,000", "+100,000" }, -1, 4); if (q >= 0) Dev.Marks(new[] { 100, 1000, 10000, 100000 }[q]);
                 q = Row(X, ref y, ww, new[] { "-1,000", "None at all" }, -1, 2); if (q == 0) Dev.Marks(-1000); if (q == 1) Dev.Marks(-Bag.Me.m); int had = Dev.MarksBefore; if (Btn(X, y, ww, 44, had < 0 ? "Back to what I had" : "Back to the " + had.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " I had", false, had >= 0, 18)) Dev.MarksBack(); y += 58;
                 Text(X, y, ww, 90, "Only for the hero you play now. It is saved like marks you have earned, so take it back when you are done if you want to keep him honest.", 17, Dim, TextAnchor.UpperLeft, false, true);
+                y += 96; Title(X, ref y, "Food in rarities"); q = Row(X, ref y, ww, new[] { "For a stew, one of each", "A stew of each" }, -1, 2); if (q >= 0) Food.Try(q == 1); // FOOD
             }
             else if (Dev.Page == "Outfit") DevOutfits(P, X, ref y, ww); // DevOutfit.cs
             else if (Dev.Page == "Move")
@@ -152,6 +154,7 @@ namespace SpireTest
                     if (Tick_(X, y, ww, "Every pet without its quest", ClassQuests.EveryPet)) ClassQuests.EveryPet = !ClassQuests.EveryPet; y += 44;
                     Title(X, ref y, "Pets that players get"); var ids = new[] { "wlpet_1", "wlpet_cinder", "wlpet_2", "wlpet_3", "wlpet_4", "wlpets_own" }; var say = new[] { "Nettle", "Cinder in Nettle's place", "Grudge", "Cairn", "Hush", "Each its own way" }; for (int i = 0; i < 6; i++) { int g = DevTree.InGame(ids[i]); if (g < 0) continue; if (Tick_(X + i % 2 * ww / 2, y + i / 2 * 40, ww / 2 - 8, say[i], g > 0)) DevTree.Switch(ids[i], g == 0); } y += 126;
                 }
+                DevHearing(X, ref y, ww); // HEAR: the level 0 to 3, and somebody to look for (Hearing.cs)
                 Title(X, ref y, "Photo"); if (Btn(X, y, ww, 40, "Take a photo for Discord (F2)", false, true, 18)) Game.Next = () => { Show(Panel.None); Photo.Take(null); };
             }
 #endif

@@ -145,7 +145,7 @@ namespace SpireTest
                 WarlockLook.Keep();
                 if ((fiends.Count > 0 || ties.Count > 0 || coins.Count > 0) && (heart == null || Fight.P != me || !Fight.Zones.Contains(heart))) Wipe(); var P = Fight.P; if (P == null) return; Known(); PetHand();
             }
-            void OnGUI() { if (Event.current.type == EventType.Repaint) PetSigns(); }
+            void OnGUI() { if (Event.current.type == EventType.Repaint && !Loading.Hides) PetSigns(); }
             void OnDestroy() { WarlockLook.Reset(); Wipe(); }
         }
 

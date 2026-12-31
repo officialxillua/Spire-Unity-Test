@@ -23,7 +23,8 @@ namespace SpireTest
         {
             Vector3 p; float a, v, om; int i = Lake ? Afloat.Mine : -1; bool on = i >= 0; if (on) last = i; else if (last >= 0 && (!Lake || Taken(last))) last = -1; int k = on ? i : last; if (k < 0 || !Afloat.Told(k, out p, out a, out v, out om)) { sent = ""; return; }
             string head = (on ? "1|" : "0|") + k; bool news = head != sent; if (!news && T < sendAt) return; var w = new BoatWord { state = on ? 1 : 0, which = k, x = I(p.x * 100), z = I(p.z * 100), turn = I(NetSnap.Wrap(a) * 100), speed = I(Mathf.Clamp(v, 0, 20) * 100), veer = I(Mathf.Clamp(om, -3, 3) * 100) };
-            string m = w.Write(); int n = 0; foreach (var q in room.Peers.Values) { Vector3 he; if (n < 23 && Place(q, out he) && Flat(he, p) < Near) { n++; SeenWords.Tell(room, q.id, m, news); } } // everybody near: it is one word a second, and SeenWords keeps the count sendAt = T + (on ? 1 : 4); sent = head; sentP = p;
+            string m = w.Write(); int n = 0; foreach (var q in room.Peers.Values) { Vector3 he; if (n < 23 && Place(q, out he) && Flat(he, p) < Near) { n++; SeenWords.Tell(room, q.id, m, news); } } // everybody near: it is one word a second, and SeenWords keeps the count
+            sendAt = T + (on ? 1 : 4); sent = head; sentP = p;
         }
 
         // ---- theirs ----

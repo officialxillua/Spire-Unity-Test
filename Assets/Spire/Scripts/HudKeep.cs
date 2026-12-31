@@ -1,6 +1,6 @@
 // Otto, round 6 (steps 04, 06, 07): a part of the HUD that does not change (first: the row of key hints at the foot) is drawn ONCE into a picture of its own and from then on laid on the
 // screen as that one picture, instead of its many draws in every picture. ON since step 07: Owen's run 7 photographed it against the old way with every dot the same (only the frame
-// rate line differed, which changes by itself), and it saved .4 to .6 ms a picture. Developer menu > "Key hints as one picture" turns it off.
+// rate line differed, which changes by itself), and it saved .4 to .6 ms a picture. Developer menu > "Key hints as one picture" turns it on. OFF again since 31 December, afternoon: Owen saw the HUD flicker; half a millisecond is not worth the doubt.
 // How: the part is drawn twice into a picture as large as the screen, once on black and once on white, with none of Unity's own matrices touched, so words and pictures are drawn exactly
 // as on the screen. From the two, what each dot covers and its colour follow exactly (the GUI's own cover number is too high where two things lie over each other: run 4). The part is cut out.
 // The picture is made anew whenever anything it depends on changes: place, size, strength (HUD arrangement), the size of the words, the size of the window, the words themselves.
@@ -13,7 +13,7 @@ namespace SpireTest
 {
     public static class HudKeep
     {
-        public static bool On = true; public static int Made, Failed, Shown; public static string Says = "";
+        public static bool On = false; public static int Made, Failed, Shown; public static string Says = "";
         /// true while a part is being drawn into its picture
         public static bool Catching { get { return phase == 1 || phase == 2; } }
         struct Sig { public float sx, sy, tx, ty, a, words, part, back; public int w, h, extra; public bool Same(ref Sig o) { return sx == o.sx && sy == o.sy && tx == o.tx && ty == o.ty && a == o.a && words == o.words && part == o.part && back == o.back && w == o.w && h == o.h && extra == o.extra; } }

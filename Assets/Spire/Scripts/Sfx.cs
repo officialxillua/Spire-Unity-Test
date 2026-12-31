@@ -86,6 +86,7 @@ namespace SpireTest
         static float hexT = -9; static bool Skill { get { var P = Fight.P; return P != null && P.InSkill; } }
         public static void Play(string n, float v = 1, float pitch = 1, Vector3? at = null)
         {
+            if (at != null) Hearing.Heard(n, v, at.Value); // HEAR: only told what is played and where, changes nothing
             string c = Fight.P != null ? Fight.P.c.id : "";
             switch (n)
             {
