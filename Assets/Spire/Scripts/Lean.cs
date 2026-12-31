@@ -30,7 +30,7 @@ namespace SpireTest
         {
             plain = false; shade = true; Look(); if (!On || always || !seeing || dt <= 0) { w_++; return true; }
             float q = (at - eye).sqrMagnitude; now.Add(q); bool near = q < cut, seen = GeometryUtility.TestPlanesAABB(planes, new Bounds(at + Vector3.up, new Vector3(4, 4, 4))); float hz;
-            if (seen) { hz = near && q < 22 * 22 ? 1000 : q < 30 * 30 ? 30 : q < 55 * 55 ? 20 : 12; plain = !near && q > 26 * 26 || q > 45 * 45; shade = near && q < 45 * 45 || q < 20 * 20; } else { hz = q < 15 * 15 ? 20 : 6; plain = q > 12 * 12; shade = q < 30 * 30; }
+            if (seen) { hz = near && q < 22 * 22 ? 1000 : q < 30 * 30 ? 30 : q < 55 * 55 ? 20 : 12; plain = q > 16 * 16; /* hair and cloth swing only close by (Owen, 30 December) */ shade = near && q < 45 * 45 || q < 20 * 20; } else { hz = q < 15 * 15 ? 20 : 6; plain = q > 12 * 12; shade = q < 30 * 30; }
             if (owed + dt * .5f < 1 / hz) { s_++; return false; } if (plain) p_++; else w_++; return true;
         }
 

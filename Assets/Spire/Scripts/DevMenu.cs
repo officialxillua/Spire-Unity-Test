@@ -44,7 +44,7 @@ namespace SpireTest
 
     public static partial class Hud
     {
-        static float devY, devTo; static readonly string[] Pages = { "Hero", "Money", "Outfit", "Move", "World", "Build", "Test", "Bebo" };
+        static float devY, devTo; static readonly string[] Pages = { "Hero", "Money", "Outfit", "Move", "World", "Build", "Test", "Agents" };
         static void Slide(int id, float x, float y, float w, string s, ref float v, float lo, float hi, float step, Func<float, string> show)
         {
             Text(x, y, 170, 40, s, 19, Cream, TextAnchor.MiddleLeft); float X = x + 175, ww = w - 175 - 90, k = Mathf.InverseLerp(lo, hi, v); Box(X, y + 17, ww, 6, Ink2, 3); Box(X, y + 17, ww * k, 6, Lilac, 3); Dot(X + ww * k, y + 20, 10, drag == id || Over(X - 10, y, ww + 20, 40) ? Cream : GoldC); Text(X + ww + 14, y, 76, 40, show(v), 19, GoldC, TextAnchor.MiddleRight);
@@ -89,8 +89,9 @@ namespace SpireTest
                 Title(X, ref y, "World builder"); Text(X, y, ww, 110, "Shape the ground, paint it, and put down trees, rocks, houses, props, creatures and water. Move what already stands on the island. Everything can be undone, and saved into the game.", 19, Cream, TextAnchor.UpperLeft, false, true); y += 116; if (Btn(X, y, ww, 56, "Open the world builder (F4)", false, true, 22)) Game.Next = Builder.Toggle; y += 72;
                 Title(X, ref y, "Keys in there"); foreach (var s in new[] { "Right mouse button|look round", "W A S D, Q and E|fly, down and up, Shift is faster", "Wheel|turn a thing, or size the brush", "Shift and wheel|size of a thing", "Alt and wheel|lift a thing", "[ and ]|smaller and larger brush", "G|grid on and off", "F|look at what is chosen", "End|set it on the ground", "Delete|take away", "Ctrl Z, Ctrl Y|undo, redo", "Ctrl D, Ctrl S|copy, save" }) { var q = s.Split('|'); Text(X, y, 210, 30, q[0], 18, GoldC, TextAnchor.MiddleLeft); Text(X + 220, y, ww - 220, 30, q[1], 18, Cream, TextAnchor.MiddleLeft); y += 31; }
             }
-            else if (Dev.Page == "Bebo")
+            else if (Dev.Page == "Agents")
             {
+                Title(X, ref y, "Our agents in the city"); if (Tick_(X, y, ww, "Show the agents", CrewFolk.Wanted)) CrewFolk.Wanted = !CrewFolk.Wanted; y += 54;
                 Title(X, ref y, "Bebo tests the quests"); Text(X, y, ww, 136, "She walks to everybody who gives a quest and to the place of every step, and looks whether one can get there and stand there. She does not fight or craft here: the rules and rewards are tested outside the game.", 19, Cream, TextAnchor.UpperLeft, false, true); y += 142;
                 Text(X, y, ww, 30, BeboWalk.Now, 19, GoldC, TextAnchor.MiddleLeft); y += 32; Text(X, y, ww, 30, BeboWalk.Sum, 19, Cream, TextAnchor.MiddleLeft); y += 42; if (Tick_(X, y, ww, "Bebo is out testing", BeboWalk.Wanted)) BeboWalk.Wanted = !BeboWalk.Wanted; y += 42; if (Tick_(X, y, ww, "Come along with her", BeboWalk.Along)) { BeboWalk.Along = !BeboWalk.Along; if (BeboWalk.Along) { if (!BeboWalk.Wanted) BeboWalk.Wanted = true; Game.Next = () => { Show(Panel.None); BeboWalk.Go(); }; } } y += 52;
                 int q = Row(X, ref y, ww, new[] { "Go to her once", "Next quest" }, -1, 2); if (q == 0) Game.Next = () => { Show(Panel.None); BeboWalk.Go(); }; if (q == 1) BeboWalk.Next(); Text(X, y + 6, ww, 60, "What she finds is written to Logs/bebo_walk.txt in the project.", 17, Dim, TextAnchor.UpperLeft, false, true);

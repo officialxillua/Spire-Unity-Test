@@ -2,7 +2,7 @@
 // While the eye stands in the street a room is only seen through its doorway (_SpireDoorM, _SpireDoorS).
 Shader "Spire/Room"
 {
-    Properties { _Leaf ("A piece of furniture", Float) = 0 _Mark ("Mark", Vector) = (0, 0, 0, 0) }
+    Properties { _Leaf ("A piece of furniture", Float) = 0 _Mark ("Mark", Vector) = (0, 0, 0, 0) _Dusk ("Seen in the street, in the light of the hour", Float) = 0 }
     SubShader
     {
         PackageRequirements { "com.unity.render-pipelines.universal" }
@@ -10,10 +10,12 @@ Shader "Spire/Room"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Leaf; float4 _Mark;
+            float _Leaf; float4 _Mark; float _Dusk;
         CBUFFER_END
-        float4x4 _SpireDoorM; float4 _SpireDoorS, _SpireRoomHero, _SpireRoomFire;
-        bool Thru(float3 w) { float3 p = mul(_SpireDoorM, float4(w, 1)).xyz, c = mul(_SpireDoorM, float4(GetCameraPositionWS(), 1)).xyz; if (c.z <= 0 || p.z >= 0) return false; float3 q = lerp(c, p, c.z / (c.z - p.z)); return abs(q.x) < _SpireDoorS.x && q.y > -.02 && q.y < _SpireDoorS.y; }
+        #include "SpireDoorway.hlsl"
+        float4 _SpireRoomHero, _SpireRoomFire, _SpireDay, _SpireShade;
+        // the leaf of the door (_Dusk) stands in the frame itself: it is hidden only by what stands before it
+        void Behind(float3 w) { if (_Dusk < .01 && DoorHides(w, GetCameraPositionWS())) discard; }
         // a home: paper and floor of one's own choice, lamps one has put up, and the open house while one decorates
         float4 _SpireHomeC, _SpireHomeB, _SpireHomeD, _SpireFloorC, _SpireFloorB, _SpireDecor, _SpireDecorY; float4x4 _SpireRoomM; float _SpireRoomLive; float4 _SpireLampP[8], _SpireLampC[8]; float _SpireLampN;
         void Open_(float3 w)
@@ -47,6 +49,8 @@ Shader "Spire/Room"
             #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D_ARRAY(_SpireMap); SAMPLER(sampler_SpireMap); float _SpireMapOn, _SpireCaveN, _SpireHallOn; TEXTURE2D_ARRAY(_SpireHall); SAMPLER(sampler_SpireHall); TEXTURE2D(_SpireRock); SAMPLER(sampler_SpireRock);
@@ -79,7 +83,7 @@ Shader "Spire/Room"
             #include "SpireRay.hlsl"
             half4 frag(V i) : SV_Target
             {
-                if (_SpireDoorS.z > .5 && _SpireDoorS.z < 1.5 && !Thru(i.w)) discard; Open_(i.w);
+                Behind(i.w); Open_(i.w);
                 float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w), b = i.c.rgb, fine = n; float m = floor(i.c.a * 255 / 50 + .5), smooth = .4, rr_ = 0; bool hall = _SpireCaveN > 2.5 && _SpireHallOn > .5; if (_SpireCaveN > 2.5 && !hall && m > 3.5) m = 2;
                 if (hall) { } else if (m > 4.5) { b = Ground(i.o); m = _SpireFloorC.w > .5 && _SpireFloorC.w < 2.5 ? 2 : 1; } else if (m > 3.5) { if (i.c.g > .5) { b = Paper(i.o, i.on); m = _SpireHomeC.w > 3.5 && _SpireHomeC.w < 4.5 ? 1 : 0; } else { b = _SpireHomeD.rgb * i.c.b * 255 / 138; m = 1; } }
                 if (hall && i.g < .1 && m > 1.5)
@@ -104,8 +108,11 @@ Shader "Spire/Room"
                     #endif
                     }
                 }
+                float street = _Dusk < .01 ? 0 : _Dusk * saturate(1 + mul(_SpireDoorM, float4(i.w, 1)).z / .6);
                 float flick = 1 + .10 * sin(_Time.y * 9.3) + .07 * sin(_Time.y * 14.7 + 1) + .05 * sin(_Time.y * 23);
                 float3 light = i.l.rgb * 2 + i.l.a * 1.6 * flick * float3(1, .56, .26);
+                // the leaf of a door has the light of the street, sun or shade, as the painted door had it a moment before; the further it swings into the room, the more the light of the room
+                if (street > 0) { Light sun = GetMainLight(TransformWorldToShadowCoord(i.w)); light = lerp(light, lerp(_SpireShade.rgb * lerp(1, 1.12, saturate(n.y)), float3(1.13, 1.07, .97), smoothstep(.02, .16, dot(n, sun.direction)) * smoothstep(.28, .62, sun.shadowAttenuation)), street); }
                 // the relief of a surface catches the light a little, from above and from the fire
                 float3 tof = normalize(_SpireRoomFire.xyz - i.w + float3(0, .4, 0)); light *= 1 + (dot(fine, normalize(float3(.2, 1, .1))) - dot(n, normalize(float3(.2, 1, .1)))) * .55; light += i.l.a * .9 * saturate(dot(fine, tof) - dot(n, tof)) * float3(1, .56, .26);
                 // lamps one has put up; furniture is lit by the fire as well
@@ -121,7 +128,7 @@ Shader "Spire/Room"
                 float lum = max(light.r, max(light.g, light.b)), st = lum * 5; st = (floor(st) + smoothstep(.25, .75, frac(st))) / 5; light *= lerp(1, st / max(lum, .02), .45);
                 // who stands there throws a soft shadow
                 float2 u = i.w.xz - _SpireRoomHero.xz; light *= 1 - .45 * _SpireRoomHero.w * exp(-dot(u, u) * 7) * step(abs(i.w.y - _SpireRoomHero.y), .25) * saturate(n.y);
-                float3 r = b * light; float3 h = normalize(v + tof);
+                light *= 1 + _SpireDay.rgb * street; float3 r = b * light; float3 h = normalize(v + tof);
                 #if defined(_SPIRE_PBR)
                 {
                     float rough = (m == 3 ? .40 : m == 1 ? .62 : m == 2 ? .70 : .86) - (smooth - .35) * .45 + rr_; float3 L = normalize(tof * (.35 + i.l.a * 2) + float3(.2, .9, .1)), up = reflect(-v, fine), glow = i.l.a * flick * float3(1, .56, .26) * 2.2 + i.l.rgb * 1.3;
@@ -164,7 +171,7 @@ Shader "Spire/Room"
             #pragma fragment frag
             struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; };
             V vert(A i) { V o; o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); return o; }
-            half4 frag(V i) : SV_Target { if (_SpireDoorS.z > .5 && _SpireDoorS.z < 1.5 && !Thru(i.w)) discard; Open_(i.w); return 0; }
+            half4 frag(V i) : SV_Target { Behind(i.w); Open_(i.w); return 0; }
             ENDHLSL
         }
         Pass
@@ -177,7 +184,7 @@ Shader "Spire/Room"
             #pragma fragment frag
             struct V { float4 pos : SV_POSITION; float3 w : TEXCOORD0; float3 n : TEXCOORD1; };
             V vert(A i) { V o; o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); return o; }
-            half4 frag(V i) : SV_Target { if (_SpireDoorS.z > .5 && _SpireDoorS.z < 1.5 && !Thru(i.w)) discard; Open_(i.w); return half4(normalize(i.n), 0); }
+            half4 frag(V i) : SV_Target { Behind(i.w); Open_(i.w); return half4(normalize(i.n), 0); }
             ENDHLSL
         }
     }

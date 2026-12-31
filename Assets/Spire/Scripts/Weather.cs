@@ -64,7 +64,7 @@ namespace SpireTest
         }
 
         // ---- what falls ----
-        static bool Roof { get { return Inside.On || Cave.On; } }
+        static bool Roof { get { return Inside.Roofed || Cave.On; } }
         static void Fall(Vector3 eye, float dt, Look_ c)
         {
             float amount = Mathf.Max(Rain, Snow); if (amount < .02f || Roof || eye.y > 400) return; if (!drops) Net(); if (!mat) { var s = Resources.Load<Shader>("SpireShaders/SpireRain"); if (!s) return; mat = new Material(s) { name = "Rain" }; } bool sn = Snow > Rain; var w = Breeze.Way * (Breeze.Force * (.35f + .65f * Breeze.At(eye)));
@@ -92,7 +92,7 @@ namespace SpireTest
         /// the lamps that burn near the hero at night, for the shaders. n lights are taken already
         public static int Lamps(Vector4[] P, Vector4[] C, int n)
         {
-            var H = Fight.P; if (!On || H == null || Night < .03f || Inside.On || Cave.On) return n; if (lamps.Count == 0) { var t = Resources.Load<TextAsset>("SpireData/lamps"); if (t) foreach (var l in t.text.Split('\n')) { var q = l.Trim().Split(' '); if (q.Length == 3) lamps.Add(new Vector3(F(q[0]), F(q[1]), F(q[2]))); } if (lamps.Count == 0) lamps.Add(Vector3.up * -999); }
+            var H = Fight.P; if (!On || H == null || Night < .03f || Inside.EyeIn || Cave.On) return n; if (lamps.Count == 0) { var t = Resources.Load<TextAsset>("SpireData/lamps"); if (t) foreach (var l in t.text.Split('\n')) { var q = l.Trim().Split(' '); if (q.Length == 3) lamps.Add(new Vector3(F(q[0]), F(q[1]), F(q[2]))); } if (lamps.Count == 0) lamps.Add(Vector3.up * -999); }
             // the lantern one carries
             int lamp = Menus.On ? Bag.Me.w[6] : 0; if (lamp != 0 && Bag.Me.lamp > 0 && n < 8) { int kind = Mathf.Clamp(Gear.Kind(lamp), 1, 5); P[n] = new Vector4(H.pos.x + Mathf.Sin(H.a) * .5f, H.pos.y + 1.2f, H.pos.z + Mathf.Cos(H.a) * .5f, 5.5f + kind * 1.6f); C[n++] = Glows[kind] * (Night * .95f); }
             near.Clear(); foreach (var q in lamps) { float d = (q - H.pos).sqrMagnitude; if (d < 60 * 60) near.Add(new KeyValuePair<float, Vector3>(d, q)); } near.Sort((a, b) => a.Key.CompareTo(b.Key)); int room = 8 - n; float edge = near.Count > room ? Mathf.Sqrt(near[room].Key) : 60; for (int i = 0; i < near.Count && n < 8; i++) { float k = 1 - S(.80f, 1, Mathf.Sqrt(near[i].Key) / edge); var q = near[i].Value; P[n] = new Vector4(q.x, q.y, q.z, 9.5f); C[n++] = new Color(1.15f, .74f, .36f) * (Night * k); } return n;

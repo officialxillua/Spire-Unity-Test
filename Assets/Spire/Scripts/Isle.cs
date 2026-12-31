@@ -129,7 +129,7 @@ namespace SpireTest
                     int nv = BitConverter.ToInt32(p, at), nt = BitConverter.ToInt32(p, at + 4); foot[i][k] = new Vector4(BitConverter.ToSingle(p, at + 8), BitConverter.ToSingle(p, at + 12), BitConverter.ToSingle(p, at + 16), BitConverter.ToSingle(p, at + 20)); at += 24; bool wide = nv > 65535; var m = new Mesh { name = names[i] };
                     int at0 = at; if (Rays.Can) Fine(m, p, at, nv, foot[i][k].w > 90); else { m.SetVertexBufferParams(nv, Lay); m.SetVertexBufferData(p, at, 0, nv * 16, 0, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds); } at += nv * 16; int nb = nt * (wide ? 4 : 2); int kept = nt; m.SetIndexBufferParams(nt, wide ? IndexFormat.UInt32 : IndexFormat.UInt16);
                     if (wide) { var I4 = new uint[nt]; Buffer.BlockCopy(p, at, I4, 0, nb); kept = Through(names[i], p, at0, nt, foot[i][k], I4, null); m.SetIndexBufferData(I4, 0, 0, nt, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds); } else { var I2 = new ushort[nt]; Buffer.BlockCopy(p, at, I2, 0, nb); kept = Through(names[i], p, at0, nt, foot[i][k], null, I2); m.SetIndexBufferData(I2, 0, 0, nt, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds); } at += (nb + 3) & ~3;
-                    m.subMeshCount = 1; m.SetSubMesh(0, new SubMeshDescriptor(0, kept), MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds); int bx = 0, by = 0, bz = 0; for (int v = 0, e = at0; v < nv; v++, e += 16) { int a = p[e] | p[e + 1] << 8, b = p[e + 2] | p[e + 3] << 8, h = p[e + 4] | p[e + 5] << 8; if (a > bx) bx = a; if (b > by) by = b; if (h > bz) bz = h; } var top = new Vector3(bx, by, bz) / 65535f; m.bounds = new Bounds(top / 2, top); made.Add(m); meshes[i][k] = m;
+                    m.subMeshCount = 1; m.SetSubMesh(0, new SubMeshDescriptor(0, kept), MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds); int bx = 0, by = 0, bz = 0; for (int v = 0, e = at0; v < nv; v++, e += 16) { int a = p[e] | p[e + 1] << 8, b = p[e + 2] | p[e + 3] << 8, h = p[e + 4] | p[e + 5] << 8; if (a > bx) bx = a; if (b > by) by = b; if (h > bz) bz = h; } var top = new Vector3(bx, by, bz) / 65535f; m.bounds = new Bounds(top / 2, top); m.UploadMeshData(true); /* only the graphics card keeps it, like the squares of the land; everything else asks for its bounds alone */ made.Add(m); meshes[i][k] = m;
                 }
                 if (names[i] == "leaf0" || names[i] == "leaf1") { int s = names[i][4] - '0'; outer[s] = meshes[i][0]; outerAt[s] = foot[i][0]; }
             }
@@ -212,30 +212,41 @@ namespace SpireTest
             for (int i = 0; i < nv; i++, o += 28) { P[i] = new Vector3(BitConverter.ToSingle(d, o), BitConverter.ToSingle(d, o + 4), BitConverter.ToSingle(d, o + 8)); N[i] = new Vector3((sbyte)d[o + 12], (sbyte)d[o + 13], (sbyte)d[o + 14]).normalized; U[i] = new Vector2(BitConverter.ToSingle(d, o + 16), BitConverter.ToSingle(d, o + 20)); C[i] = new Color32(d[o + 24], d[o + 25], d[o + 26], d[o + 27]); }
             Buffer.BlockCopy(d, o, B, 0, nb * 4); o += nb * 4; Buffer.BlockCopy(d, o, L, 0, nl * 4); o += nl * 4; var m = new Mesh { name = "Tree, far" }; m.vertices = P; m.normals = N; m.uv = U; m.colors32 = C; m.subMeshCount = 2; m.SetTriangles(B, 0); m.SetTriangles(L, 1); m.RecalculateBounds(); made.Add(m); return m;
         }
+        // Which trees throw a shadow: only those whose shadow can fall on something that shows shadows (Gfx.Shades metres from the eye). Trees beside and behind the picture are drawn for their shadow alone, and only if that reaches into the picture (Otto, 30 December: Fernshade sent four million triangles for shadows, a third of them for nobody)
+        readonly Plane[] broad = new Plane[6]; Vector3 ray; float lean_; const float Drop = 15; /* so far below a tree the ground may lie and still get its shadow */
         void DrawForest(Camera cam)
         {
-            var eye = cam.transform.position; GeometryUtility.CalculateFrustumPlanes(cam, planes); foreach (var c in cells)
+            var eye = cam.transform.position; GeometryUtility.CalculateFrustumPlanes(cam, planes); for (int i = 0; i < 6; i++) broad[i] = new Plane(planes[i].normal, planes[i].distance + 12); // a camera that still moves in this picture finds no gap at the edge
+            ray = Gfx.Sun ? Gfx.Sun.transform.forward : Vector3.down; lean_ = 1 / Mathf.Max(.2f, -ray.y); float a1 = 58 * Trees_, a2 = 250 * Trees_, far = Gfx.Shades; bool rough = Gfx.Slices < 4;
+            foreach (var c in cells)
             {
-                float cd = Mathf.Sqrt(c.box.SqrDistance(eye)); if (cd > 90 && !GeometryUtility.TestPlanesAABB(planes, c.box)) continue;
-                float a1 = 58 * Trees_, a2 = 250 * Trees_, end = cd + c.wide; int whole = cd > a2 * 1.12f ? 2 : cd > a1 * 1.12f && end < a2 ? cd > 135 ? 3 : 1 : -1;
-                if (whole >= 0) { for (int g = 0; g < c.sort.Length; g++) Kin(c.sort[g], whole).Add(c.all[g]); continue; }
+                float cd = Mathf.Sqrt(c.box.SqrDistance(eye)); bool seen = cd < 1 || GeometryUtility.TestPlanesAABB(cd > 90 ? planes : broad, c.box); if (cd > 90 && !seen) continue;
+                float end = cd + c.wide; int whole = cd > a2 * 1.12f ? 2 : cd > a1 * 1.12f && end < a2 && (cd > 135 || cd > far + (c.box.size.y * 1.4f + Drop) * lean_ + 25) ? 4 : -1;
+                if (whole >= 0) { if (seen) for (int g = 0; g < c.sort.Length; g++) Kin(c.sort[g], whole).Add(c.all[g]); continue; }
                 for (int i = 0; i < c.m.Length; i++)
                 {
-                    float D = Vector3.Distance(eye, c.at[i]); int l = D < a1 ? 0 : D < a2 ? 1 : 2; Tree(ref c.m[i], c.kind[i], l, D);
+                    float D = Vector3.Distance(eye, c.at[i]); int l = D < a1 ? 0 : D < a2 ? 1 : 2, k = c.kind[i]; bool casts = l < 2 && D <= 135 && Casts(ref c.m[i], c.at[i], eye, far, seen); if (!seen && !casts) continue;
+                    // light and middle quality: the coarser tree throws the shadow of the fine one
+                    if (casts && l == 0 && rough) { Kin(k, 9).Add(ref c.m[i]); if (seen) Kin(k, 3).Add(ref c.m[i]); continue; }
+                    int how = casts ? seen ? 0 : 6 : l == 2 ? 0 : 3; Kin(k, l + how).Add(ref c.m[i]);
                     // just behind the line between two grades both are drawn, one woven into the other
-                    if (l > 0 && D < (l == 1 ? a1 : a2) * 1.12f) Tree(ref c.m[i], c.kind[i], l - 1, D);
+                    if (l > 0 && D < (l == 1 ? a1 : a2) * 1.12f) Kin(k, l == 2 ? 4 : how).Add(ref c.m[i]);
                 }
             }
             if (sketch != null && IsTree(sketch.k)) DrawSketch(eye); Draw(kinds.Values, eye);
         }
-        void Tree(ref Matrix4x4 m, int kind, int l, float D)
+        // the tree swept along the light, as a round bar: does it come near enough, and (for one that is not seen itself) into the picture?
+        bool Casts(ref Matrix4x4 m, Vector3 at, Vector3 eye, float far, bool seen)
         {
-            Kin(kind, l == 1 && D > 135 ? 3 : l).Add(ref m);
+            float h = m.m11 * 1.4f, r = Mathf.Sqrt(m.m00 * m.m00 + m.m20 * m.m20) * .9f + h * .5f + 1, /* the widest and the highest of the twenty shapes */ len = (h + Drop) * lean_; at.y += h * .5f; float t = Mathf.Clamp(Vector3.Dot(eye - at, ray), 0, len); if ((at + ray * t - eye).sqrMagnitude > (far + r) * (far + r)) return false; if (seen) return true;
+            return GeometryUtility.TestPlanesAABB(broad, new Bounds(at + ray * (len * .5f), new Vector3(Mathf.Abs(ray.x) * len + r * 2, Mathf.Abs(ray.y) * len + r * 2, Mathf.Abs(ray.z) * len + r * 2)));
         }
+        void Tree(ref Matrix4x4 m, int kind, int l, float D) { Kin(kind, l == 1 && D > 135 ? 4 : l).Add(ref m); }
+        // grade: 0 to 2 the three grades as they were, + 3 without a shadow, + 6 the shadow alone, 9 the shadow of a near tree made by the middle grade
         Kind Kin(int kind, int grade)
         {
-            int k = kind * 4 + grade, l = grade == 3 ? 1 : grade; Kind q; if (!kinds.TryGetValue(k, out q)) { kinds[k] = q = new Kind { mesh = shape[kind / 9][l], a = bark, b = tint[kind % 9], shade = grade < 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, block = new MaterialPropertyBlock() }; }
-            if (q.n == 0) q.block.SetVector(Band, new Vector4(l == 0 ? 0 : (l == 1 ? 58 : 250) * Trees_, l == 0 ? 58 * Trees_ : l == 1 ? 250 * Trees_ : 1e6f, 0, 0)); return q;
+            int k = kind * 10 + grade, l = grade == 9 ? 1 : grade % 3; Kind q; if (!kinds.TryGetValue(k, out q)) { kinds[k] = q = new Kind { mesh = shape[kind / 9][l], a = bark, b = tint[kind % 9], shade = grade < 2 ? ShadowCastingMode.On : grade < 6 ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly, block = new MaterialPropertyBlock() }; }
+            if (q.n == 0) q.block.SetVector(Band, new Vector4(l == 0 || grade == 9 ? 0 : (l == 1 ? 58 : 250) * Trees_, l == 0 ? 58 * Trees_ : l == 1 ? 250 * Trees_ : 1e6f, 0, 0)); return q;
         }
         void Draw(IEnumerable<Kind> all, Vector3 eye)
         {

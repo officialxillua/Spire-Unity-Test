@@ -26,10 +26,11 @@ namespace SpireTest
         {
             Forget(); if (In.Robot || Who.Between || Menus.Showing) return; bool has = Heroes.Has(cls); var c = Read(); if (c == null && !has) return; int back = 0; bool changed = false;
             if (c == null) { c = new CommonS(); if (PlayerPrefs.HasKey(Key + ".before")) c.ever = Array.ConvertAll(DB.Classes, q => q.id); /* it was lost: the copies in the bags count once, and nobody is paid again */ else Keep(); foreach (var q in Newest(b, cls)) Bring(c, q.Value, q.Key, ref back); changed = true; }
-            else if (has && Array.IndexOf(c.who, cls) < 0) { Bring(c, b, cls, ref back); changed = true; }
+            else if (has && Array.IndexOf(c.who, cls) < 0) { Bring(c, b, cls, ref back, true); changed = true; }
             if (!c.whelp && cls != "warlock" && ClassQuests.Whelped) { c.whelp = true; changed = true; }
-            var goods = new List<string>(); if (has && Gone(c, goods, ref back)) changed = true; var moved = Rebuilt(c); if (moved != "") changed = true; now = c; whose = b; may = has; b.hs = c.hs; b.pt = c.pt; b.furn = c.furn; if (back > 0) { b.m += back; Menus.Say(back + " marks came back for a house that is no longer yours"); }
+            var goods = new List<string>(); if (has && Gone(c, goods, ref back)) changed = true; int till = 0; var lost = has ? Lapsed(c, goods, ref till, ref changed) : ""; if (lost != "") changed = true; if (has) foreach (var h in c.hs) if (HomeFee.Set(h, Home.Now)) changed = true; var moved = Rebuilt(c); if (moved != "") changed = true; now = c; whose = b; may = has; b.hs = c.hs; b.pt = c.pt; b.furn = c.furn; if (back > 0) { b.m += back; Menus.Say(back + " marks came back for a house that is no longer yours"); }
             if (moved != "") Menus.Say(moved + (moved.Contains(" and ") ? " were" : " was") + " rebuilt. Your furniture waits in your store");
+            if (lost != "") { b.m += till; Menus.Say(lost + (lost.Contains(" and ") ? " were" : " was") + " not paid for three months and " + (lost.Contains(" and ") ? "are" : "is") + " no longer yours. Your furniture waits in your store"); } if (has) foreach (var h in c.hs) { var w = HomeFee.Word(h, Home.Now); if (w != "") Menus.Say(w); }
             foreach (var g in goods) { string k; int n, m; Home.Good(g, out k, out n, out m); int got = Bag.Put(k, n); var it = MD.Item(k); if (got < n && it != null) b.m += (n - got) * Mathf.Max(1, it.v); }
             if (changed && has) Bag.Save();
         }
@@ -51,6 +52,16 @@ namespace SpireTest
                 foreach (var s in h.L ?? new string[0]) { var p = Home.Read(s); if (p != null) c.furn = Bag.Add(c.furn, 1000 + p.k); } if (h.goods != null) goods.AddRange(h.goods); back += (h.paid > 0 ? h.paid : Home.Lots[0].Old) + h.till; c.hs = Bag.Cut(c.hs, i); any = true;
             }
             return any;
+        }
+        // houses that were not paid for three months (HomeFee.cs): no refund. What stood in them, the goods and the till stay with the player. How the house was lies under ".lost", should a clock have been wrong
+        static string Lapsed(CommonS c, List<string> goods, ref int till, ref bool changed)
+        {
+            string s = ""; for (int i = c.hs.Length - 1; i >= 0; i--)
+            {
+                var h = c.hs[i]; var l = Home.LotOf(h.d); if (l == null || !HomeFee.Lost(h, Home.Now, ref changed)) continue; PlayerPrefs.SetString(Key + ".lost", PlayerPrefs.GetString(Key + ".lost", "") + JsonUtility.ToJson(h) + "\n");
+                foreach (var q in h.L ?? new string[0]) { var p = Home.Read(q); if (p != null) c.furn = Bag.Add(c.furn, 1000 + p.k); } if (h.goods != null) goods.AddRange(h.goods); till += h.till; c.hs = Bag.Cut(c.hs, i); s = s == "" ? l.n : s + " and " + l.n;
+            }
+            return s;
         }
         // a house whose room was built anew: what stood in the old one goes into the store, once. The shop in it keeps its goods, its till and its sign; the kept plans were made for other walls and go. Says which house it was
         static string Rebuilt(CommonS c)
@@ -75,17 +86,18 @@ namespace SpireTest
         static void Age(BagS b, out int v, out long t) { v = 0; t = 0; if (b != null) foreach (var h in b.hs ?? new HouseS[0]) if (h != null) { v = Math.Max(v, h.v); t = Math.Max(t, h.t); } }
 
         // the first time everything adds up. When the same hero comes over once more, what is here already does not count again
-        static void Bring(CommonS c, BagS b, string cls, ref int back)
+        static void Bring(CommonS c, BagS b, string cls, ref int back, bool later = false)
         {
             bool first = Array.IndexOf(c.ever, cls) < 0; if (first) c.ever = Bag.Add(c.ever, cls); if (Array.IndexOf(c.who, cls) < 0) c.who = Bag.Add(c.who, cls); if (b == null) return;
             // the same house with the same time on it, or with the very same pieces in the very same places, is no second house, but the copy that an older version left in this bag: then nothing in it counts twice (Bebo's test 6)
             if (first && Array.Exists(b.hs ?? new HouseS[0], h => h != null && h.t > 0 && Array.Exists(c.hs, q => q.d == h.d && (q.t == h.t || Any(h.L) && q.L != null && string.Join("|", q.L) == string.Join("|", h.L))))) first = false;
             // what was paid is noted only by versions in which all share their houses: there nobody can own the same one twice, so this is a copy too, also when the house is a shop whose time has moved on (Bebo's test 7)
             if (first && Array.Exists(b.hs ?? new HouseS[0], h => h != null && h.paid > 0 && Array.Exists(c.hs, q => q.d == h.d))) first = false;
+            if (later && first && Array.Exists(b.hs ?? new HouseS[0], h => h != null && HomeFee.Lapsed(h, Home.Now))) first = false; /* only a bag that shared its houses knows until when they were paid */
             if (b.home >= 0 && b.home < 3) { if (!Any(b.hs)) b.hs = new[] { new HouseS { d = Home.Lots[b.home].room } }; b.home = -1; }
             foreach (var h in b.hs ?? new HouseS[0])
             {
-                if (h == null) continue; if (Home.LotOf(h.d) == null) { if (first) c.hs = Bag.Add(c.hs, h); continue; } h.L = h.L ?? new string[0]; h.goods = h.goods ?? new string[0]; if (h.paid <= 0) h.paid = Home.LotOf(h.d).Old; /* a save without it is older than the new prices. h.t cannot tell: a shop moves it on with every customer */ int i = Array.FindIndex(c.hs, q => q.d == h.d); if (i < 0) { c.hs = Bag.Add(c.hs, h); continue; }
+                if (h == null || later && HomeFee.Lapsed(h, Home.Now)) continue; /* the copy of a house that was lost since: its things came back then */ if (Home.LotOf(h.d) == null) { if (first) c.hs = Bag.Add(c.hs, h); continue; } h.L = h.L ?? new string[0]; h.goods = h.goods ?? new string[0]; if (h.paid <= 0) h.paid = Home.LotOf(h.d).Old; /* a save without it is older than the new prices. h.t cannot tell: a shop moves it on with every customer */ int i = Array.FindIndex(c.hs, q => q.d == h.d); if (i < 0) { c.hs = Bag.Add(c.hs, h); continue; }
                 if (!first || JsonUtility.ToJson(c.hs[i]) == JsonUtility.ToJson(h)) continue; var stay = c.hs[i]; var go = h; if (h.L.Length > stay.L.Length) { go = stay; stay = c.hs[i] = h; }
                 foreach (var s in go.L) { var p = Home.Read(s); if (p != null) c.furn = Bag.Add(c.furn, 1000 + p.k); } foreach (var g in go.goods) stay.goods = Bag.Add(stay.goods, g); stay.till += go.till; stay.shop |= go.shop; if (string.IsNullOrEmpty(stay.sign)) stay.sign = go.sign; back += go.paid > 0 ? go.paid : Home.LotOf(h.d).Old; /* what was paid, in full */
             }

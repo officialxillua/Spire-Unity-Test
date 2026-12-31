@@ -110,7 +110,7 @@ namespace SpireTest
         public static void Extra(bool full)
         {
             Ready(); if (Red > 0 && !full) { var c = new Color(1, .12f, .20f, Red * .42f); Fade(0, 0, W * .22f, H, c, true); Fade(W * .78f, 0, W * .22f, H, c); } if (noteT > 0 && note != "" && !full) { float a = Mathf.Clamp01(noteT * 2.5f) * Mathf.Clamp01((noteL - noteT) * 5 + .15f), w = Mathf.Min(W - 80, Mx.Wide(note, 27, Mx.Bold) + 150); Mx.A = a; Mx.Nine("plaque", W / 2 - w / 2, H * .19f, w, 66, 60, 31, Color.white, 50, 27); Mx.Text(W / 2 - w / 2 + 40, H * .19f - 1, w - 80, 66, note, 27, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.A = 1; }
-            if (SpireTest.Set.Fps && !full) Mx.Text(W - 130, 6, 112, 24, Mathf.RoundToInt(fps) + " fps", 16, new Color(1, 1, 1, .7f), TextAnchor.MiddleRight); if (panel == Panel.Test) { DevLine(Game.I.hero); DevMenu(Game.I.hero); } click = false;
+            if (SpireTest.Set.Fps && !full) { Mx.Text(W - 130, 6, 112, 24, Mathf.RoundToInt(fps) + " fps", 16, new Color(1, 1, 1, .7f), TextAnchor.MiddleRight); Mx.Text(W - 560, 6, 314, 24, FrameLine.Says, 14, new Color(1, 1, 1, .6f), TextAnchor.MiddleRight); } if (panel == Panel.Test) { DevLine(Game.I.hero); DevMenu(Game.I.hero); } click = false;
         }
     }
 }

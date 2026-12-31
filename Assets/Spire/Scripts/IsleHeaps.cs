@@ -38,7 +38,7 @@ namespace SpireTest
         public static IsleHeaps Build(Transform up)
         {
             var s = Resources.Load<Shader>("SpireShaders/SpireHeaps"); var t = Resources.Load<TextAsset>("SpireIsle/clouds"); if (!s || !s.isSupported || !t || !SystemInfo.supports3DTextures) { Debug.LogWarning("Clouds: shader or shapes are missing"); return null; }
-            var g = new GameObject("Drifting clouds"); g.transform.SetParent(up, false); var h = g.AddComponent<IsleHeaps>(); h.Read(t.bytes, s); return h;
+            var g = new GameObject("Drifting clouds"); g.transform.SetParent(up, false); var h = g.AddComponent<IsleHeaps>(); h.Read(t.bytes, s); Resources.UnloadAsset(t); return h;
         }
 
         // the shapes: five whole numbers (breadth, height, depth, shapes, side of the billows), then 16 bit distance and openness, then 16 bit billows
@@ -117,7 +117,7 @@ namespace SpireTest
         void LateUpdate()
         {
             var C = Camera.main; if (!C || !box) return; float now = Time.time; if (Speed != lastSpeed) { shift += now * (lastSpeed - Speed); lastSpeed = Speed; } clock = now * Speed + shift;
-            Place(clock); var eye = C.transform.position; Open(eye); float c = Mathf.Repeat(clock, 20000); behind.SetFloat("_Clock", c); before.SetFloat("_Clock", c); mist.SetFloat("_Clock", c);
+            Place(clock); var eye = C.transform.position; Open(eye); float c = Mathf.Repeat(clock, 20000); behind.SetFloat("_Clock", c); before.SetFloat("_Clock", c); mist.SetFloat("_Clock", c); float few = Gfx.Slices < 2 ? 1 : 0; /* the light quality: without the small billows */ behind.SetFloat("_Few", few); before.SetFloat("_Few", few); mist.SetFloat("_Few", few);
             // three groups: what stands behind the tower goes under its falls, what stands before it over them, the mist last. Each from the farthest to the nearest
             var to = new Vector2(AxisX - eye.x, AxisZ - eye.z); for (int g = 0; g < 3; g++)
             {

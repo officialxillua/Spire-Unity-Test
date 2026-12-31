@@ -18,7 +18,7 @@ namespace SpireTest
         static Raw Load(string name)
         {
             Raw r; if (known.TryGetValue(name, out r) && (r == null || r.mesh)) return r; var ta = Resources.Load<TextAsset>("SpireLords/" + name); if (!ta) { known[name] = null; return null; }
-            var d = ta.bytes; int o = 0; Func<int> I = () => { o += 4; return BitConverter.ToInt32(d, o - 4); }; Func<float> F = () => { o += 4; return BitConverter.ToSingle(d, o - 4); }; Func<Vector3> V = () => new Vector3(F(), F(), F());
+            var d = ta.bytes; Resources.UnloadAsset(ta); int o = 0; Func<int> I = () => { o += 4; return BitConverter.ToInt32(d, o - 4); }; Func<float> F = () => { o += 4; return BitConverter.ToSingle(d, o - 4); }; Func<Vector3> V = () => new Vector3(F(), F(), F());
             if (I() != 0x4c4f5244) { known[name] = null; return null; } int nv = I(), ni = I(), nb = I(); r = new Raw { H = F(), sole = F(), low = F(), ra = F(), rb = F(), gown = F(), arm = F(), twist = F(), hand = F(), hot = new Vector4(F(), F(), F(), F()), up = new int[nb], J = new Vector3[nb], B = new Quaternion[nb] };
             for (int i = 0; i < nb; i++) { r.up[i] = I(); r.J[i] = V(); r.B[i] = Quaternion.FromToRotation(Vector3.down, V()); if (i > 12) r.B[i] = Quaternion.identity; }
             for (int n = I(); n > 0; n--) { int k = I(), p = I(), q = I(); var a = new int[q + 2]; a[0] = k; a[1] = p; for (int i = 0; i < q; i++) a[i + 2] = I(); r.chains.Add(a); }

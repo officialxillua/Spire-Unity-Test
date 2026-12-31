@@ -252,7 +252,7 @@ namespace SpireTest
 
         public void Flash(Color c, float a) { if (a <= 0 && !lit) return; lit = a > 0; block.SetColor(Mats.Flash, new Color(c.r, c.g, c.b, a)); foreach (var r in looks) if (r) r.SetPropertyBlock(block); }
         bool lit; public void Show(bool on) { foreach (var r in looks) if (r) r.enabled = on && (Seen(r) || !arms.Contains(r)); }
-        public void Destroy() { if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
+        public void Destroy() { if (distant != null) distant.Free(); distant = null; if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
 
         float Leg(int i) { return ((thigh + .01f) * Mathf.Cos(cur[i]) + shin * Mathf.Cos(cur[i] + cur[i + 3])) * Mathf.Cos(cur[i + 2]); }
         void Turn(int i, float x, float y, float z) { b[i].localRotation = Quaternion.Euler(x * Deg, -y * Deg, -z * Deg); }
@@ -265,9 +265,10 @@ namespace SpireTest
         }
         // how much of this one is worked out just now (Lean): owed is the time that has gone by since the last time
         float owed, stepT; bool due = true, set_, plainWas, shadeWas = true; int shadeN; bool Mine { get { return Game.I != null && Game.I.hero != null && Game.I.hero.rig == this; } }
+        PeopleFar distant; // the simpler bodies for when one stands further off (PeopleFar.cs)
         void Weigh(Vector3 at, float dt)
         {
-            bool plain, shade; due = Lean.Due(!drawn && man != null || Mine, at, dt, ref owed, out plain, out shade); owed += dt; if (!due) return; stepT = owed; owed = 0; set_ = true;
+            if (man != null && stage == 0) { if (distant == null) distant = new PeopleFar(); distant.Tend(man, at, Mine); } bool plain, shade; due = Lean.Due(!drawn && man != null || Mine, at, dt, ref owed, out plain, out shade); owed += dt; if (!due) return; stepT = owed; owed = 0; set_ = true;
             if (man != null && plain != plainWas) { plainWas = plain; man.plain = plain; if (!plain) { man.soft.Still(); if (man.wear != null) man.wear.Still(); } }
             if (shade != shadeWas || --shadeN < 0 && !shade) { shadeWas = shade; shadeN = 40; var m = shade ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off; foreach (var r in looks) if (r) r.shadowCastingMode = m; if (man != null) foreach (var r in man.Renderers) if (r) r.shadowCastingMode = m; }
         }

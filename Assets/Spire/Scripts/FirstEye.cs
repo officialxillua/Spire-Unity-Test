@@ -23,7 +23,7 @@ namespace SpireTest
         /// the camera of the game is where it belongs: from here it goes into the head
         public static void Eye(Camera C, float dt)
         {
-            if (!On || Cam.Watch != null) return; var P = Game.I.hero; if (P == null) return; var f = P.rig.man; var rot = Quaternion.Euler(Cam.Pitch * Mathf.Rad2Deg, Cam.Yaw * Mathf.Rad2Deg, 0); var ahead = new Vector3(Mathf.Sin(Cam.Yaw), 0, Mathf.Cos(Cam.Yaw));
+            Inside.Ease(C, dt); if (!On || Cam.Watch != null) return; var P = Game.I.hero; if (P == null) return; var f = P.rig.man; var rot = Quaternion.Euler(Cam.Pitch * Mathf.Rad2Deg, Cam.Yaw * Mathf.Rad2Deg, 0); var ahead = new Vector3(Mathf.Sin(Cam.Yaw), 0, Mathf.Cos(Cam.Yaw));
             bool there = f != null && f.bones != null && f.Head >= 0 && f.Head < f.bones.Length && f.bones[f.Head] && f.root.gameObject.activeInHierarchy; float s = there ? f.size : 1; var h = there ? f.bones[f.Head].position - P.pos : Vector3.up * (1.55f + P.height);
             if (fresh || (h - off).sqrMagnitude > 1) { off = h; fresh = false; } else off = Vector3.Lerp(off, h, 1 - Mathf.Exp(-Soft * dt));
             var e = P.pos + off + (Vector3.up * Above + ahead * Before) * s; float k = Fight.trauma * Fight.trauma * .08f * SpireTest.Set.Shake / 100; e += rot * new Vector3(Mathf.PerlinNoise(Time.unscaledTime * 25, 0) - .5f, Mathf.PerlinNoise(0, Time.unscaledTime * 25) - .5f, 0) * k;

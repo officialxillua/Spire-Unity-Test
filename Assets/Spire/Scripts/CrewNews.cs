@@ -8,13 +8,13 @@ using UnityEngine.Networking;
 
 namespace SpireTest
 {
-    public class CrewSay { public string id, name, job, now; public bool working; public long finished; }
+    public class CrewSay { public string id, name, job, now; public bool working; public long finished; /* the building one works at, -1 none, -2 the file says nothing about it */ public int works = -2; }
 
     public static class CrewNews
     {
         public const string Address = "https://axtbylhdlmqqomasiidq.supabase.co/storage/v1/object/public/photos/agents.json";
         public const int Most = 12, NameLong = 24, NowLong = 120, Big = 64 * 1024; public const float Every = 180; public const long Old = 12L * 3600 * 1000;
-        [Serializable] class AgentD { public string id = "", name = "", job = "", state = "", now = ""; public long finished = 0; } [Serializable] class FileD { public long at = 0; public AgentD[] agents = null; }
+        [Serializable] class AgentD { public string id = "", name = "", job = "", state = "", now = ""; public long finished = 0; public int works = -2; } [Serializable] class FileD { public long at = 0; public AgentD[] agents = null; }
 
         // ---- reading ----
         /// null when it is no such file. Whether it is too old is asked later (Fresh), because an answer that is kept grows old too
@@ -24,7 +24,7 @@ namespace SpireTest
             var o = new List<CrewSay>(); foreach (var a in f.agents)
             {
                 if (a == null) continue; string id = Id(a.id); if (id == "" || o.Exists(q => q.id == id)) continue; string n = Plain(a.name, NameLong); if (n == "") n = Plain(id, NameLong);
-                o.Add(new CrewSay { id = id, name = n, job = Plain(a.job, 40), now = Plain(a.now, NowLong), working = a.state == "working", finished = a.finished }); if (o.Count == Most) break;
+                o.Add(new CrewSay { id = id, name = n, job = Plain(a.job, 40), now = Plain(a.now, NowLong), working = a.state == "working", finished = a.finished, works = a.works < -2 || a.works > 999 ? -2 : a.works }); if (o.Count == Most) break;
             }
             at = f.at; return o;
         }

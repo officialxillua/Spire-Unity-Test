@@ -6,10 +6,12 @@ using UnityEngine;
 
 namespace SpireTest
 {
-    public enum CrewAct { Look, List, Moves, Stance, Cloth, Hammer, Wall, Inspect, Notes, Board, Read, Listen, Spark, Juggle, Sweep, Haul }
-    public class CrewSpot { public Vector2 p, to; public CrewAct act; public float wait; public int haul = -1; /* 0 and up: boxes of CrewPlaces.Hauls */ public CrewSpot(float x, float z, float tx, float tz, CrewAct a, float w) { p = new Vector2(x, z); to = new Vector2(tx, tz); act = a; wait = w; } }
+    public enum CrewAct { Look, List, Moves, Stance, Cloth, Hammer, Wall, Inspect, Notes, Board, Read, Listen, Spark, Juggle, Sweep, Haul, /* a hammer against the wall of a house */ Nail }
+    public class CrewSpot { public Vector2 p, to; public CrewAct act; public float wait, high; /* Nail: how high the hammer meets the wall */ public int haul = -1; /* 0 and up: boxes of CrewPlaces.Hauls */ public CrewSpot(float x, float z, float tx, float tz, CrewAct a, float w) { p = new Vector2(x, z); to = new Vector2(tx, tz); act = a; wait = w; } }
     // boxes that go from one place to another and back: always the same four, so they never grow more. On the second place may stand a cart
     public class CrewHaul { public int kind; public bool cart; public readonly Vector2[] pile = new Vector2[2]; public readonly float[] yaw = new float[2]; public readonly CrewSpot[] stand = new CrewSpot[2]; }
+    // a building one can work at: where one hammers, where one steps back to look, the way there from the ring, and the trestle (x, z, degrees; w 0: there is no room for one)
+    public class CrewSite { public int id; public string n; public CrewSpot look; public CrewSpot[] jobs; public Vector2[] way; public Vector4 prop; }
     public class CrewSeat { public Vector2 p, front; public float yaw; }
 
     public static class CrewPlaces
@@ -24,6 +26,8 @@ namespace SpireTest
         public static readonly CrewSpot[] Abel = { new CrewSpot(-12.6f, -2.6f, -15, -4.2f, CrewAct.Spark, 18), H(2), new CrewSpot(-12.4f, 2.8f, -15, 3.8f, CrewAct.Juggle, 14) };
         // he listens to the water, to the street and to the stalls, and writes down what he hears
         public static readonly CrewSpot[] Gordo = { G(56.5f, CrewAct.Listen), G(303.5f, CrewAct.Notes), G(236.5f, CrewAct.Listen), G(146.5f, CrewAct.Notes) };
+        // when she has no house to work at
+        public static readonly CrewSpot[] Tilda = { G(78.5f, CrewAct.Notes), new CrewSpot(-2.8f, 27.4f, -5, 31.2f, CrewAct.Wall, 11), G(281.5f, CrewAct.List) };
         // for helpers nobody has made a look for yet
         public static readonly CrewSpot[] Any = { G(11.5f, CrewAct.Notes), G(168.5f, CrewAct.Sweep), G(56.5f, CrewAct.Notes), G(303.5f, CrewAct.Sweep), G(348.5f, CrewAct.Notes), G(191.5f, CrewAct.Sweep), G(146.5f, CrewAct.Notes), G(236.5f, CrewAct.Look) };
         static CrewSpot G(float deg, CrewAct a) { float g = deg * Mathf.Deg2Rad, s = Mathf.Sin(g), c = Mathf.Cos(g); return new CrewSpot(s * 12.4f, c * 12.4f, s * 4, c * 4, a, 12); }
@@ -66,8 +70,69 @@ namespace SpireTest
         /// fills o with the corners of the way, the last one is b. False: there is none, o stays empty
         public static bool Way(Vector2 a, Vector2 b, int lane, List<Vector2> o)
         {
-            o.Clear(); if ((b - a).magnitude < 11 && Clear(a, b)) { o.Add(b); return true; } int s = Near(a, lane), e = Near(b, lane); if (s < 0 || e < 0) return false; int d = ((e - s) % Ring + Ring) % Ring, step = d <= Ring / 2 ? 1 : -1; if (d > Ring / 2) d = Ring - d;
+            o.Clear(); if ((b - a).magnitude < 11 && Clear(a, b)) { o.Add(b); return true; } if (Afar(a) || Afar(b)) return Trek(a, b, lane, o); int s = Near(a, lane), e = Near(b, lane); if (s < 0 || e < 0) return false; int d = ((e - s) % Ring + Ring) % Ring, step = d <= Ring / 2 ? 1 : -1; if (d > Ring / 2) d = Ring - d;
             for (int k = 0; k <= d; k++) o.Add(Node(s + k * step, lane)); o.Add(b); return true;
+        }
+
+        // ---- the building sites (Owen, 30 December: whoever builds a house goes out there and hammers at it) ----
+        static Dictionary<int, CrewSite> sites; static Dictionary<string, int> works;
+        static float[] Nums(string s) { return Array.ConvertAll(s.Split(','), v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)); }
+        static IEnumerable<string[]> Rows(string file) { var t = Resources.Load<TextAsset>("SpireData/" + file); if (t) foreach (var l in t.text.Split('\n')) { var s = l.Trim(); if (s != "" && s[0] != '#') yield return s.Split('|'); } }
+        public static CrewSite SiteOf(int id)
+        {
+            if (sites == null)
+            {
+                sites = new Dictionary<int, CrewSite>(); foreach (var q in Rows("worksites")) try
+                    {
+                        var l = Nums(q[2]); var L = new List<CrewSpot>(); foreach (var s in q[3].Split(';')) { var v = Nums(s); L.Add(new CrewSpot(v[0], v[1], v[2], v[3], CrewAct.Nail, 31) { high = v[4] }); } var look = new CrewSpot(l[0], l[1], l[2], l[3], CrewAct.Wall, 7); var p = q[5] == "" ? null : Nums(q[5]);
+                        L.Insert(1, look); if (L.Count == 4) L.Add(look); sites[int.Parse(q[0])] = new CrewSite { id = int.Parse(q[0]), n = q[1], look = look, jobs = L.ToArray(), way = Array.ConvertAll(q[4].Split(';'), s => { var v = Nums(s); return new Vector2(v[0], v[1]); }), prop = p == null ? Vector4.zero : new Vector4(p[0], p[1], p[2], 1) };
+                    }
+                    catch (Exception) { }
+            }
+            CrewSite o; return sites.TryGetValue(id, out o) ? o : null;
+        }
+        /// the building this helper works at, as it stood when the game was made. -1: none
+        public static int WorksAt(string id) { if (works == null) { works = new Dictionary<string, int>(); foreach (var q in Rows("works")) { int n; if (q.Length > 1 && int.TryParse(q[1], out n)) works[q[0].Trim().ToLowerInvariant()] = n; } } int k; return works.TryGetValue(id, out k) ? k : -1; }
+        /// how far the body stands from the wall it hammers at (tools/sites.py)
+        public const float Arm = .56f;
+        static bool Afar(Vector2 p) { return p.sqrMagnitude > 15.2f * 15.2f && OnWay(p) != null; }
+        // the site on whose way, or at whose wall, somebody stands. k: the corner of the way behind him, seen from the ring; the number of corners at the site itself
+        static int wayK; static CrewSite OnWay(Vector2 p, CrewSite only = null)
+        {
+            if (sites == null) return null; CrewSite b = null; float bd = 1.1f; if (only != null) At(only, p, ref b, ref bd); else foreach (var s in sites.Values) At(s, p, ref b, ref bd); return b;
+        }
+        static void At(CrewSite s, Vector2 p, ref CrewSite b, ref float bd)
+        {
+            foreach (var j in s.jobs) if ((j.p - p).magnitude < Mathf.Min(bd, 1.05f)) { b = s; bd = (j.p - p).magnitude; wayK = s.way.Length; }
+            for (int i = 0; i + 1 < s.way.Length; i++) { var u = s.way[i]; var v = s.way[i + 1] - u; float t = Mathf.Clamp01(Vector2.Dot(p - u, v) / Mathf.Max(.001f, v.sqrMagnitude)), d = (u + v * t - p).magnitude; if (d < bd - .02f) { bd = d; b = s; wayK = i; } }
+        }
+        // one step back from the wall
+        static Vector2 Yard(CrewSite s, Vector2 p) { foreach (var j in s.jobs) if (j.act == CrewAct.Nail && (j.p - p).magnitude < .6f) return j.p - (j.to - j.p); return p; }
+        // out to a site, back from it, or from one of its walls to the next. These ways were measured on the model of the city: here they are only put together
+        static bool Trek(Vector2 a, Vector2 b, int lane, List<Vector2> o)
+        {
+            CrewSite B = Afar(b) ? OnWay(b) : null, A = null; int ak = 0; if (Afar(a)) { if (B != null) A = OnWay(a, B); if (A == null) A = OnWay(a); if (A != null) { OnWay(a, A); ak = wayK; } }
+            if (A != null && A == B) { if (ak < A.way.Length) for (int i = ak + 1; i < A.way.Length; i++) o.Add(A.way[i]); else { var y = Yard(A, a); if ((y - a).magnitude > .3f) o.Add(y); } var z = Yard(B, b); var from = o.Count > 0 ? o[o.Count - 1] : a; if (!Clear(from, z) && (from - B.look.p).magnitude > .3f) o.Add(B.look.p); if ((z - b).magnitude > .3f) o.Add(z); o.Add(b); return true; }
+            int s, e; if (A != null) { if (ak >= A.way.Length) { var y = Yard(A, a); if ((y - a).magnitude > .3f) o.Add(y); ak = A.way.Length - 1; } for (int i = ak; i >= 0; i--) o.Add(A.way[i]); s = Node(A.way[0]); } else s = Near(a, lane); e = B != null ? Node(B.way[0]) : Near(b, lane); if (s < 0 || e < 0) { o.Clear(); return false; }
+            int d = ((e - s) % Ring + Ring) % Ring, step = d <= Ring / 2 ? 1 : -1; if (d > Ring / 2) d = Ring - d; for (int k = 0; k <= d; k++) o.Add(Node(s + k * step, lane)); if (B != null) { for (int i = 0; i < B.way.Length; i++) o.Add(B.way[i]); var z = Yard(B, b); if ((z - b).magnitude > .3f && (z - o[o.Count - 1]).magnitude > .3f) o.Add(z); } o.Add(b); return true;
+        }
+        static int Node(Vector2 p) { return (Mathf.RoundToInt(Mathf.Atan2(p.x, p.y) / (Mathf.PI * 2) * Ring) % Ring + Ring) % Ring; }
+
+        // Hammering at a wall: five blows, a breath, five blows, and then the back of the hand over the brow. hit goes up to 1 and is there when the head meets the wall
+        public struct Blow { public float on, hit, left, brow; public Vector3 hand, other, wall; public Quaternion turn; }
+        const float Round = 15.5f, One = .84f, Meets = .72f;
+        /// which blow it is, and how far on. Below 0 no blow
+        public static float Knock(float T, float seed) { float c = Mathf.Repeat(T + seed * 7, Round); if (c >= 6.2f && c < 6.2f + 5 * One) c -= 6.2f; else if (c >= 5 * One) return -1; return c / One; }
+        public static Blow Nail(float T, float seed, Vector3 at, float yaw, float high, float[] q)
+        {
+            Rest(q); var b = new Blow(); float c = Mathf.Repeat(T + seed * 7, Round), u = Knock(T, seed), br = Wave(T, 1.6f, seed); System.Func<float, float, float, float> S = (x, m, n) => Mathf.SmoothStep(0, 1, Mathf.Clamp01((x - m) / (n - m)));
+            float end = 5 * One, k = 0; b.on = Mathf.Max(Mathf.Max(1 - S(c, end, end + .5f), S(c, Round - .6f, Round)), S(c, 5.6f, 6.2f) * (1 - S(c, 6.2f + end, 6.2f + end + .5f))); b.brow = S(c, 11.6f, 12.3f) * (1 - S(c, 13.9f, 14.6f)); b.left = b.on * (1 - b.brow);
+            if (u >= 0) { float v = u % 1; k = v < .50f ? S(v, 0, .50f) : v < Meets ? 1 - Mathf.Pow((v - .50f) / (Meets - .50f), 2) : .10f * Mathf.Sin(Mathf.Clamp01((v - Meets) / .24f) * Mathf.PI); b.hit = v < Meets ? v / Meets : 0; } else k = 0;
+            Vector3 f = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)), r = new Vector3(f.z, 0, -f.x), up = new Vector3(0, 1, 0); b.wall = new Vector3(at.x, high, at.z) + f * Arm + r * .12f; var hand = b.wall - f * .055f - up * .235f; var mid = hand - f * .24f - up * .10f;
+            b.hand = mid + up * (.15f * k) + r * (.15f * k) + Quaternion.AngleAxis(-56 * k, r) * (hand - mid); b.turn = Quaternion.AngleAxis(-78 * k, r) * Quaternion.LookRotation(up, f); b.other = b.wall - r * .32f - up * .14f - f * .11f;
+            // the body goes along: back with the hammer, into the blow, and it eases down while it breathes
+            float low = Mathf.Clamp01((1.44f - high) / .24f); q[4] = .06f + .012f * br + b.on * (.05f - .10f * k + .22f * low); q[5] = b.on * -.14f * k; q[7] = b.on * (.10f + .10f * low) - .10f * (1 - b.on) * (1 - b.brow) * S(Wave(T, .5f, seed), .2f, .8f) + .10f * b.brow; q[8] = -.10f * b.on; q[10] = -.22f; q[11] = .06f; q[13] = -.55f; q[14] = -.05f; q[17] = -.22f; q[26] = 1.45f;
+            q[18] = -.13f; q[21] = .16f; q[20] = -.07f; q[22] = .10f; q[25] = .10f; q[24] = .07f; return b;
         }
 
         // ---- how they hold themselves: the 29 numbers of Rig, written into q ----

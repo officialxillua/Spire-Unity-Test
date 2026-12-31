@@ -22,7 +22,7 @@ namespace SpireTest
 
         /// she is on her rounds, and not in the city
         public static bool Out { get { return Wanted && placed; } }
-        public static bool Wanted { get { return PlayerPrefs.GetInt("spire.dev.bebo", 1) == 1; } set { PlayerPrefs.SetInt("spire.dev.bebo", value ? 1 : 0); PlayerPrefs.Save(); if (!value) { Along = false; Drop(); placed = false; } } }
+        public static bool Wanted { get { return CrewFolk.Wanted && PlayerPrefs.GetInt("spire.dev.bebo", 1) == 1; } set { PlayerPrefs.SetInt("spire.dev.bebo", value ? 1 : 0); PlayerPrefs.Save(); if (!value) { Along = false; Drop(); placed = false; } } }
         /// the hero stays with her: when she is off to a far place, he is put down beside her there
         public static bool Along;
         public static string Now { get { return quest == "" ? "Nothing yet" : quest + ", step " + Mathf.Min(stop + 1, stops.Count) + " of " + stops.Count; } }

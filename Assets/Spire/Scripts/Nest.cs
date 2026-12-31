@@ -14,7 +14,8 @@ namespace SpireTest
         public static bool Here { get { return room != null; } }
 
         // ---- coming in and going out ----
-        public static void Begin(HouseS h, RoomD d, Transform r) { End(); H = h; D = d; room = r; if (own == null) { own = new Material(Mats.Get("SpireRoom")); own.SetFloat("_Leaf", 1); mark = new MaterialPropertyBlock(); } Home.Paint(h != null ? h.w : 0, h != null ? h.f : 0); if (h == null) return; foreach (var s in h.L) { var p = Home.Read(s); if (p != null) { p.area = Mathf.Min(p.area, Count - 1); All.Add(p); Show(p); } } Rest(); int sold = h.shop ? Home.Away(h) : 0; if (sold > 0) Menus.Say(sold + (sold == 1 ? " thing was" : " things were") + " sold while you were away"); next = 25; }
+        public static void Begin(HouseS h, RoomD d, Transform r) { End(); H = h; D = d; room = r; Stuff_(); Home.Paint(h != null ? h.w : 0, h != null ? h.f : 0); if (h == null) return; foreach (var s in h.L) { var p = Home.Read(s); if (p != null) { p.area = Mathf.Min(p.area, Count - 1); All.Add(p); Show(p); } } Rest(); int sold = h.shop ? Home.Away(h) : 0; if (sold > 0) Menus.Say(sold + (sold == 1 ? " thing was" : " things were") + " sold while you were away"); next = 25; }
+        static void Stuff_() { if (own == null) { own = new Material(Mats.Get("SpireRoom")); own.SetFloat("_Leaf", 1); mark = new MaterialPropertyBlock(); } }
         public static void End() { WhelpOff(); if (On) Stop(); foreach (var p in All) if (p.g) UnityEngine.Object.Destroy(p.g); All.Clear(); room = null; H = null; D = null; Shader.SetGlobalVector("_SpireDecor", Vector4.zero); }
         static void Show(Put p) { if (!p.g) { p.g = new GameObject(Home.P[p.k].n); p.g.transform.SetParent(room, false); p.g.AddComponent<MeshFilter>(); var r = p.g.AddComponent<MeshRenderer>(); r.sharedMaterial = own; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; } p.g.GetComponent<MeshFilter>().sharedMesh = Home.Shape(p.k, p.v); Set(p); }
         static void Set(Put p) { p.g.transform.localPosition = new Vector3(-p.x, Base(p.area) + p.y, p.z); p.g.transform.localRotation = Quaternion.Euler(0, -p.a * Mathf.Rad2Deg, 0); }
@@ -42,7 +43,7 @@ namespace SpireTest
                 if (o.q == null) continue; for (int i = 0; i + 2 < o.q.Length; i += 3) { var w = room.TransformPoint(new Vector3(-(p.x + c * o.q[i] + s * o.q[i + 1]), up, p.z - s * o.q[i] + c * o.q[i + 1])); var seat = new Folk.Seat { p = w, a = room.eulerAngles.y * Mathf.Deg2Rad - p.a - o.q[i + 2], h = o.h < .7f ? o.h : .5f }; L.Add(new Spot { p = w, r = .75f, quiet = true, say = "Sit down", go = () => { Folk.Sitting = seat; } }); }
             }
         }
-        public static void Tick(float dt) { Whelp(dt); /* NestPet.cs */ if (H == null || !H.shop || On) return; next -= dt; if (next > 0) return; next = UnityEngine.Random.Range(28f, 70f); var s = Home.Visit(H, new System.Random(Environment.TickCount)); if (s != null) { Bag.Tell(s); Sfx.Play("metal", .4f); H.t = Home.Now; Bag.Save(); } }
+        public static void Tick(float dt) { Thumbs(); Whelp(dt); /* NestPet.cs */ if (H == null || !H.shop || On) return; next -= dt; if (next > 0) return; next = UnityEngine.Random.Range(28f, 70f); var s = Home.Visit(H, new System.Random(Environment.TickCount)); if (s != null) { Bag.Tell(s); Sfx.Play("metal", .4f); H.t = Home.Now; Bag.Save(); } }
 
         /// how high it is over a place, in a house whose floors know it: under a slope less than in the middle
         static float Over(Put p) { var F = D.High ? D.lv[p.area].h : null; if (F == null || F.Length < 3) return 1e9f; var o = Home.P[p.k]; float c = Mathf.Cos(p.a), s = Mathf.Sin(p.a), low = 1e9f; for (int i = 0; i < 4; i++) { float u = (i % 2 == 0 ? -1 : 1) * o.w / 2, v = (i < 2 ? -1 : 1) * o.d / 2, x = p.x + u * c + v * s, z = p.z - u * s + v * c; for (int k = 0; k + 2 < F.Length; k += 3) low = Mathf.Min(low, F[k] + F[k + 1] * x + F[k + 2] * z); } return low; }
@@ -60,10 +61,10 @@ namespace SpireTest
         }
         // puts a plan into the room with what one owns: all goes into the store first
         static int Lay(string[] L) { foreach (var p in All) { Home.Store(p.k, 1); if (p.g) UnityEngine.Object.Destroy(p.g); } All.Clear(); int miss = 0; foreach (var s in L) { var p = Home.Read(s); if (p == null) continue; p.area = Mathf.Min(p.area, Count - 1); if (Home.Have(p.k) < 1) { miss++; continue; } Home.Store(p.k, -1); All.Add(p); Show(p); } Rest(); Keep(); return miss; }
-        /// takes a piece into the hand: from the store, or bought now
+        /// takes a piece into the hand, out of the store. Nothing is bought in the house: furniture is sold in one place of the city (Owen, 30 December)
         static void Take(int k)
         {
-            var o = Home.P[k]; if (All.Count >= Home.Places) { Menus.Say("The house is full"); return; } if (held != null) Away(); if (Home.Have(k) < 1) { if (o.x != null) foreach (var q in o.x) { int n; string id = MD.Key(q, out n); if (Bag.Count(id) < n) { Menus.Say("That also takes " + MD.List(o.x).ToLower()); return; } } if (!Bag.Pay(o.p)) return; if (o.x != null) foreach (var q in o.x) { int n; string id = MD.Key(q, out n); Bag.Take(id, n); } } else Home.Store(k, -1);
+            var o = Home.P[k]; if (All.Count >= Home.Places) { Menus.Say("The house is full"); return; } if (held != null) Away(); if (Home.Have(k) < 1) { Menus.Say(SoldAt); return; } Home.Store(k, -1);
             Mark(); held = new Put { k = k, area = area, x = mid.x, z = mid.z, y = o.k == "w" || o.k == "c" ? o.y : 0, v = lastV }; All.Add(held); was = null; Show(held); Sfx.Play("tick", .5f);
         }
         public static int Try(string[] L) { return Lay(L); } public static string Check() { string o = ""; foreach (var p in All) { var w = Why(p); if (w != "") o += Home.P[p.k].n + ": " + w + "; "; } return o; }
@@ -158,10 +159,12 @@ namespace SpireTest
         }
         // small pictures of the pieces: one each frame
         static readonly Dictionary<int, RenderTexture> pics = new Dictionary<int, RenderTexture>(); static readonly Queue<int> wish = new Queue<int>(); static Camera eye;
+        /// the picture of a piece, for the counter that sells it (MenusTown.cs). It is there a moment later
+        public static Texture Picture(int k) { return Home.P != null && k >= 0 && k < Home.P.Length ? Pic(k) : null; }
         static Texture Pic(int k) { RenderTexture t; if (pics.TryGetValue(k, out t) && t && t.IsCreated()) return t; if (!wish.Contains(k)) wish.Enqueue(k); return null; }
         static void Thumbs()
         {
-            if (wish.Count == 0) return; int k = wish.Dequeue(); var o = Home.P[k]; if (!eye) { eye = new GameObject("Furniture pictures").AddComponent<Camera>(); eye.enabled = false; eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0, 0, 0, 0); eye.cullingMask = 1 << 31; eye.fieldOfView = 24; eye.allowHDR = false; eye.nearClipPlane = .05f; eye.farClipPlane = 40; } var rt = new RenderTexture(176, 176, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; pics[k] = rt;
+            if (wish.Count == 0) return; Stuff_(); int k = wish.Dequeue(); var o = Home.P[k]; if (!eye) { eye = new GameObject("Furniture pictures").AddComponent<Camera>(); eye.enabled = false; eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0, 0, 0, 0); eye.cullingMask = 1 << 31; eye.fieldOfView = 24; eye.allowHDR = false; eye.nearClipPlane = .05f; eye.farClipPlane = 40; } var rt = new RenderTexture(176, 176, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; pics[k] = rt;
             var g = new GameObject("piece") { layer = 31 }; g.transform.position = new Vector3(0, -900, 0); g.AddComponent<MeshFilter>().sharedMesh = Home.Shape(k, 0); g.AddComponent<MeshRenderer>().sharedMaterial = own; float s = Mathf.Sqrt(o.w * o.w + o.h * o.h + o.d * o.d) * .5f; var at = g.transform.position + Vector3.up * o.h / 2; var dir = new Vector3(-.55f, .42f, 1).normalized; if (o.k == "r") dir = new Vector3(-.3f, 1.2f, .7f).normalized; eye.transform.position = at + dir * (s / Mathf.Tan(12 * Mathf.Deg2Rad) * 1.02f); eye.transform.LookAt(at); eye.targetTexture = rt; eye.Render(); eye.targetTexture = null; UnityEngine.Object.DestroyImmediate(g);
         }
     }

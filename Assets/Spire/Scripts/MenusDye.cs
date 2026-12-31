@@ -19,12 +19,12 @@ namespace SpireTest
         }
         static void Dab(float x, float y, float d, Color c) { Mx.Img("pip", x, y, d, d, new Color(.35f, .22f, .16f)); Mx.Img("pip", x + d * .09f, y + d * .09f, d * .82f, d * .82f, c); }
         /// the old single dye of an outfit one owns stays with it when it is put on
-        static int OldDye(int set) { foreach (var L in new[] { Bag.Me.w, Bag.Me.e, Bag.Me.c }) foreach (int c in L) if (c != 0 && Gear.Place(c) == 1 && Gear.Kind(c) == set) return Gear.Dye(c) < 11 ? Gear.Dye(c) : 0; return 0; }
+        static int OldDye(int set) { foreach (var L in new[] { Bag.Me.w, Bag.Me.e, Bag.Me.c, SpireTest.Bank.Pieces(Id) }) foreach (int c in L) if (c != 0 && Gear.Place(c) == 1 && Gear.Kind(c) == set) return Gear.Dye(c) < 11 ? Gear.Dye(c) : 0; return 0; }
 
         // all outfits that can be dyed: what is worn first, then what lies in the bag and in the chest, and the one that is looked at
         static void Gather(int look = -1)
         {
-            var b = Bag.Me; robes.Clear(); robesOf = b; robesW = b.w; robesE = b.e; robesC = b.c; var all = new List<int>(); foreach (var L in new[] { b.w, b.e, b.c }) foreach (int c in L) if (c != 0 && Gear.Place(c) < 6) all.Add(c); var seen = new HashSet<int>(); if (look >= 0) all.Add(-1 - look);
+            var b = Bag.Me; robes.Clear(); robesOf = b; robesW = b.w; robesE = b.e; robesC = b.c; var all = new List<int>(); foreach (var L in new[] { b.w, b.e, b.c, SpireTest.Bank.Pieces(Id) }) foreach (int c in L) if (c != 0 && Gear.Place(c) < 6) all.Add(c); var seen = new HashSet<int>(); if (look >= 0) all.Add(-1 - look);
             foreach (int c in all)
             {
                 int k = c < 0 ? -1 - c : Gear.Kind(c); if (!seen.Add(k)) continue; var mine = all.FindAll(v => v > 0 && Gear.Kind(v) == k); bool own = c > 0, set = k < 20; var w = new int[6]; Array.Copy(b.w, w, 6); if (set) { var s = Suit.Set(Id, k); for (int i = 0; i < 6; i++) if (s[i] != 0 && (!own || mine.Exists(v => Gear.Place(v) == i))) w[i] = s[i]; } else foreach (int v in mine) w[Gear.Place(v)] = v & ~15;

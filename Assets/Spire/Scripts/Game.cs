@@ -39,7 +39,7 @@ namespace SpireTest
             foreach (var name in Geo.Names("city_")) if (Geo.World(name, city.transform)) n++;
             if (n == 0) Geo.Put(Geo.Lathe(new[] { new Vector2(70, -.1f), new Vector2(0, 0) }, 48, new Color(.7f, .65f, .55f)), city.transform, Vector3.zero, false);
             BuildTower(city.transform, new Vector3(0, -40, -520), 8); }
-            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
+            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } try { Bare.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
             portal = new GameObject("Portal"); portal.transform.SetParent(city.transform, false);
             spots.Add(new Spot { p = new Vector3(10.04f, 0, -22.79f), r = 3.4f, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) });
             spots.Add(new Spot { p = new Vector3(20.77f, 0, -7.18f), r = 3.2f, say = "Change character", go = ToPick });
@@ -176,7 +176,7 @@ namespace SpireTest
             if (MapView.Open) { MapView.Tick(); if (In.Down(Act.Pause) || In.Down(Act.Map)) Map(false); } else { if (Now == Mode.City && Isle.I && !Hud.Open && In.Down(Act.Map)) Map(true); else Hud.Tick(dt); } float real = dt; dt *= Dev.Speed;
             if (Now == Mode.City && !Hud.Open)
             {
-                here = null; foreach (var s in Inside.Here(spots)) { var d = hero.pos - s.p; d.y = 0; if (d.magnitude < s.r) here = s; } if (Cave.On) here = null; if (here == null && !Inside.On && !Inside.Auto) here = Wild.Here; if (here != null && In.Down(Act.Use)) here.go();
+                here = null; float nearest = 1; /* where circles overlap, the one he stands deepest in */ foreach (var s in Inside.Here(spots)) { var d = hero.pos - s.p; d.y = 0; float q = d.magnitude / Mathf.Max(.01f, s.r); if (q < nearest) { nearest = q; here = s; } } if (Cave.On) here = null; if (here == null && !Inside.On && !Inside.Auto) here = Wild.Here; if (here != null && In.Down(Act.Use)) here.go();
             }
             else here = null;
             // other clothes on: the figure is dressed anew
@@ -186,7 +186,7 @@ namespace SpireTest
         void DrawPortals()
         {
             float T = Time.time; if (Gates.Ready) Gates.Draw(T, Cam.C.transform.position); else { Pane(new Vector3(10.66f, 2.97f, -24.2f), 2.8f, 2.88f, new Color(.3f, .9f, .8f), T, 1); Pane(new Vector3(-10.6f, 2.58f, -24.05f), 2.6f, 2.44f, new Color(1, .5f, .3f), T, -1); } Fx.Dot(new Vector3(0, 5.8f, 0), 1.6f, Fx.Teal, .3f);
-            foreach (var s in Inside.Here(spots)) if (!s.quiet && (hero.pos - s.p).magnitude < 30) { Fx.Ring(s.p + Vector3.up * .12f, .75f, .85f, here == s ? Fx.Gold : Fx.Teal, .7f, .7f); Fx.Ring(s.p + Vector3.up * .12f, 0, .75f, here == s ? Fx.Gold : Fx.Teal, .03f, .2f); }
+            // no circles on the ground where one can do something: the words at the bottom say it (Owen, 30 December)
         }
         static void Pane(Vector3 c, float w, float h, Color k, float T, int s)
         {
@@ -203,6 +203,10 @@ namespace SpireTest
         public static Camera C; public static float Yaw, Pitch = .16f, Dist = 5.6f, Sens = 1; public static Vector3 Eye, Look = Vector3.forward; public static System.Action<Camera> Watch; static Vector3 at; static float near = 1, zoom, fov = 60, kick, kickA, kickL = .2f, kickYaw;
         // a blow knocks the camera the way it goes, once, and it comes straight back
         public static void Kick(float yaw, bool big) { if (Game.I.hero.c.far > 0 && !big) return; kick = 1; kickA = big ? .13f : .035f; kickL = big ? .26f : .14f; kickYaw = yaw; }
+        /// the wheel: from close behind the shoulder to far off, in finer steps close by (Owen, 30 December: closer than the 3 metres of before)
+        public static void Closer() { Dist = Mathf.Clamp(Dist - In.Wheel * (Dist < 3.05f ? .25f : .5f), 1.2f, 9); }
+        /// how far the eye stands behind him in a room
+        public static float Indoors { get { return Mathf.Min(3.4f, 1.05f + (Dist - 1.2f) * .5341f); } }
         public static void Init() { C = Camera.main; if (!C) { var g = new GameObject("Main Camera") { tag = "MainCamera" }; C = g.AddComponent<Camera>(); g.AddComponent<AudioListener>(); } C.nearClipPlane = .1f; C.farClipPlane = 2500; C.fieldOfView = 58; C.clearFlags = CameraClearFlags.Skybox; near = 1; }
         public static void Tick(float dt)
         {
@@ -214,7 +218,7 @@ namespace SpireTest
                 float h = P.rig.root.localScale.y, near = Hud.Tab >= 2 ? 1 : 0; zoom = Mathf.Lerp(zoom, near, 1 - Mathf.Exp(-6 * dt)); var t = P.pos + new Vector3(0, Mathf.Lerp(.93f, 1.665f, zoom) * h, 0); float d = Mathf.Lerp(4.3f, 1.42f, zoom); C.fieldOfView = 38; C.transform.position = t + new Vector3(0, .10f * (1 - zoom), -d); C.transform.LookAt(t); Eye = C.transform.position; Look = C.transform.forward; return;
             }
             kick = Mathf.Max(0, kick - dt / kickL); float kq = kick <= 0 ? 0 : (1 - kick) < .12f ? (1 - kick) / .12f : Mathf.Pow(kick / .88f, 2.4f); fov = Mathf.Lerp(fov, 60 + (P.Dashing ? 9 : P.speed > 7 ? 6 : 0) - kq * kickA * 26, 1 - Mathf.Exp(-9 * dt)); C.fieldOfView = fov * SpireTest.Set.Fov / 100;
-            if (!Hud.Open) { var m = In.Look * Sens * (In.Aim && !P.peace ? .034f : .052f); m.y *= .7f; Yaw += m.x; Pitch = Mathf.Clamp(Pitch - (SpireTest.Set.Invert ? -m.y : m.y), FirstEye.Lo(-.5f), FirstEye.Hi(1.25f)); Dist = Mathf.Clamp(Dist - In.Wheel * .5f, 3, 9); }
+            if (!Hud.Open) { var m = In.Look * Sens * (In.Aim && !P.peace ? .034f : .052f); m.y *= .7f; Yaw += m.x; Pitch = Mathf.Clamp(Pitch - (SpireTest.Set.Invert ? -m.y : m.y), FirstEye.Lo(-.5f), FirstEye.Hi(1.25f)); Closer(); }
             if (Fight.Lock != null && !Hud.Open) { var d = Fight.Lock.pos - P.pos; Yaw += Mathf.DeltaAngle(Yaw * Mathf.Rad2Deg, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-5 * dt)); }
             at = Vector3.Lerp(at, P.pos + Vector3.up * (1.5f + Steed.Lift + Afloat.Lift + P.height * (Dev.Fly > 0 ? 1 : .55f)), (at - P.pos).magnitude > 8 ? 1 : 1 - Mathf.Exp(-14 * dt)); bool aim = In.Aim && !P.peace; float want = aim ? 3.3f : Dist + Steed.Lift * 2 + Afloat.Lift * 3.4f + (Steed.Riding ? Steed.Speed * .10f : 0); var rot = Quaternion.Euler(Pitch * Mathf.Rad2Deg, Yaw * Mathf.Rad2Deg, 0); var side = rot * Vector3.right * (aim ? .75f : .35f); var back = rot * Vector3.back * want; float k = 1;
             if (Game.Now == Mode.City && Isle.I && Isle.Outside(at)) k = Isle.I.Free(at, back);
