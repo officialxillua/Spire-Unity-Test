@@ -149,7 +149,7 @@ namespace SpireTest
         public static void Leave() { if (!On) return; if (Rival != null) Tell(Rival, "x"); Rival = null; On = false; Phase = ""; Other = null; Stake = 0; darts.Clear(); if (place) place.SetActive(false); }
         // ---- somebody real ----
         public static NetPeer Rival; static MoveD saidMove; public static bool AgainMe, AgainHim; static int asked = -1, askedStake; static float askedAt;
-        public static void Tell(NetPeer p, string s) { var r = NetPlay.Live; if (r != null) r.Tell(p.id, s); }
+        public static void Tell(NetPeer p, string s) { var r = NetPlay.Live; if (r != null) { r.Tell(p.id, s); SeenWords.Spent(); /* NET-WORDS: a duel goes first, but counts */ } }
         public static void Ask(NetPeer p, int stake) { if (stake > Bag.Me.m) { Menus.Say("You do not have that much"); return; } asked = p.id; askedStake = stake; askedAt = Time.unscaledTime; Tell(p, "q|" + stake); Menus.Say("You asked " + p.name + " for a duel"); }
         static bool Open_ { get { return Game.Now == Mode.City && !On; } }
         public static void Told(NetPeer p, string m)

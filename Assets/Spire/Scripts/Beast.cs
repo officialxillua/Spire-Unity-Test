@@ -9,12 +9,22 @@ namespace SpireTest
 {
     public class Beast
     {
-        class Raw { public Mesh mesh; public Texture2D tex; public Material mat; public int[] up; public Vector3[] J; public Quaternion[] B; public float H, sole, low, ra, rb, gown, arm, twist, hand; public Vector4 hot; public List<int[]> chains = new List<int[]>(); public List<float[]> live = new List<float[]>(); }
+        class Raw { /* Juno: how heavy its file is, and the skins that wear it */ public long size; public readonly List<SkinnedMeshRenderer> worn = new List<SkinnedMeshRenderer>(); public Mesh mesh; public Texture2D tex; public Material mat; public int[] up; public Vector3[] J; public Quaternion[] B; public float H, sole, low, ra, rb, gown, arm, twist, hand; public Vector4 hot; public List<int[]> chains = new List<int[]>(); public List<float[]> live = new List<float[]>(); }
         static readonly Dictionary<string, Raw> known = new Dictionary<string, Raw>();
         class Row { public int kind, parent; public int[] id; public float[] len; public Vector3[] x, v, home, old; public bool on; }
         class Live { public int kind; public float v; public int[] id; public float n; }
         readonly Raw R; readonly Rig rig; readonly Transform[] t; readonly List<Row> rows = new List<Row>(); readonly List<Live> live = new List<Live>(); readonly float th, sh; float clock, step; Vector3 last; public readonly float legK; public readonly SkinnedMeshRenderer skin; readonly float[] c = new float[29];
 
+        // Juno: every lord and every one of his folk ever met stayed until the game was closed (40 files, 128 MB). Now those met last stay, up to 48 MB of files (about three levels);
+        // the oldest goes when another is read. Never one that somebody still wears, nor one that was worn within the last 600 pictures (a level begun anew must not read them again).
+        public static readonly Hold Bodies = new Hold("lord bodies", 48L << 20, 600, k => { Raw r; return known.TryGetValue(k, out r) && r != null && Worn(r); }); static int born;
+        static bool Worn(Raw r) { for (int i = r.worn.Count - 1; i >= 0; i--) if (!r.worn[i]) r.worn.RemoveAt(i); return r.worn.Count > 0; }
+        static readonly List<string> names_ = new List<string>();
+        static void Trim()
+        {
+            int now = Time.frameCount; names_.Clear(); foreach (var q in known) if (q.Value != null && q.Value.mesh && Worn(q.Value)) names_.Add(q.Key); foreach (var k in names_) Bodies.Use(k, known[k].size, now); // whoever is worn now is as new as can be
+            foreach (var k in Bodies.Over(now)) { Raw r; if (known.TryGetValue(k, out r) && r != null) { if (r.mesh) UnityEngine.Object.Destroy(r.mesh); if (r.tex) UnityEngine.Object.Destroy(r.tex); if (r.mat) UnityEngine.Object.Destroy(r.mat); } known.Remove(k); Bodies.Gone(k); }
+        }
         static Raw Load(string name)
         {
             Raw r; if (known.TryGetValue(name, out r) && (r == null || r.mesh)) return r; var ta = Resources.Load<TextAsset>("SpireLords/" + name); if (!ta) { known[name] = null; return null; }
@@ -32,7 +42,7 @@ namespace SpireTest
             var X = new int[ni]; Buffer.BlockCopy(d, o, X, 0, ni * 4); o += ni * 4; var m = new Mesh { name = "lord " + name, indexFormat = IndexFormat.UInt32 }; m.vertices = P; m.normals = N; m.tangents = T; m.SetUVs(0, U); m.colors32 = C; m.boneWeights = W; m.triangles = X;
             var bp = new Matrix4x4[nb + 2]; bp[nb] = bp[nb + 1] = Matrix4x4.identity; for (int i = 0; i < nb; i++) bp[i] = Matrix4x4.TRS(r.J[i], r.B[i], Vector3.one).inverse; m.bindposes = bp; m.RecalculateBounds(); r.mesh = m;
             int len = I(); var jpg = new byte[len]; Buffer.BlockCopy(d, o, jpg, 0, len); r.tex = Kept.Pic("lord_" + name, jpg); r.tex.name = "lord " + name; r.tex.anisoLevel = 4;
-            r.mat = new Material(Mats.Get("SpireBeast", 0)) { name = "lord " + name }; r.mat.SetTexture("_Body", r.tex); r.mat.SetFloat("_Line", .0034f); r.mat.SetFloat("_World", 0); r.mat.SetVector("_Hot", r.hot); known[name] = r; return r;
+            r.mat = new Material(Mats.Get("SpireBeast", 0)) { name = "lord " + name + (born++ == 0 ? "" : " " + born) /* Juno: Rig.Coat keeps its coloured copies by this name; a body read again must not find the copy of the one that went */ }; r.mat.SetTexture("_Body", r.tex); r.mat.SetFloat("_Line", .0034f); r.mat.SetFloat("_World", 0); r.mat.SetVector("_Hot", r.hot); known[name] = r; r.size = d.Length; Bodies.Use(name, r.size, Time.frameCount); Trim(); /* Juno */ return r;
         }
 
         public static Beast Make(string theme, Rig rig) { var r = Load(theme); return r == null ? null : new Beast(r, rig); }
@@ -47,7 +57,7 @@ namespace SpireTest
             rig.b[11].localPosition = rig.b[15].localPosition = new Vector3(0, -r.hand, 0);
             foreach (var a in r.chains) { int q = a.Length - 2; var w = new Row { kind = a[0], parent = a[1], id = new int[q], len = new float[q], x = new Vector3[q], v = new Vector3[q], home = new Vector3[q], old = new Vector3[q] }; for (int i = 0; i < q; i++) { w.id[i] = a[i + 2]; if (i > 0) w.len[i] = (r.J[w.id[i]] - r.J[w.id[i - 1]]).magnitude; } rows.Add(w); }
             int legs = 0; foreach (var a in r.live) { var l = new Live { kind = (int)a[0], v = a[1], id = new int[a.Length - 2] }; for (int i = 0; i < l.id.Length; i++) l.id[i] = (int)a[i + 2]; if (l.kind == 3) l.n = legs++; live.Add(l); }
-            var g = new GameObject("skin"); g.transform.SetParent(rig.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = r.mat; var bones = new Transform[n + 2]; Array.Copy(t, bones, n); bones[n] = rig.b[11]; bones[n + 1] = rig.b[15]; skin.bones = bones; skin.rootBone = t[0]; skin.sharedMesh = r.mesh; skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 5); skin.updateWhenOffscreen = false; clock = UnityEngine.Random.value * 9;
+            var g = new GameObject("skin"); g.transform.SetParent(rig.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = r.mat; r.worn.Add(skin); /* Juno */ var bones = new Transform[n + 2]; Array.Copy(t, bones, n); bones[n] = rig.b[11]; bones[n + 1] = rig.b[15]; skin.bones = bones; skin.rootBone = t[0]; skin.sharedMesh = r.mesh; skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 5); skin.updateWhenOffscreen = false; clock = UnityEngine.Random.value * 9;
         }
         float Leg(int i) { return (th * Mathf.Cos(c[i]) + sh * Mathf.Cos(c[i] + c[i + 3])) * Mathf.Cos(c[i + 2]); }
         static Quaternion Turn(float x, float y, float z) { return Quaternion.Euler(x * Mathf.Rad2Deg, -y * Mathf.Rad2Deg, -z * Mathf.Rad2Deg); }

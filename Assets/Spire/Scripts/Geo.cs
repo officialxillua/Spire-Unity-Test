@@ -81,24 +81,29 @@ namespace SpireTest
 
         // the maps of cloth, skin, hair, metal, leather, stone, wood, engraving, grass, roof tiles, plaster and paving, as one stack
         static Texture2DArray maps;
-        public static void Maps()
+        public static void Maps() { foreach (var f in MapParts()) { } }
+        /// Juno: the same, one picture at a time, for the start behind the loading screen. Says how far it is, 0 to 1
+        // Juno: all 28 kept pictures are asked for at once, beside the game, before the first is needed
+        static void Ahead_() { for (int i = 0; i < 12; i++) { var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (d) Kept.Ahead("map" + i, d.bytes); } for (int i = 0; i < 16; i++) { var d = Resources.Load<TextAsset>("SpireMaps/hue" + i); if (d) Kept.Ahead("hue" + i, d.bytes); } }
+        public static IEnumerable<float> MapParts()
         {
-            if (maps) { Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); Hues(); return; } for (int i = 0; i < 12; i++)
+            if (!maps) { Ahead_(); yield return 0; }
+            if (maps) { Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); foreach (var f in HueParts()) yield return f; yield break; } for (int i = 0; i < 12; i++)
             {
-                var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (!d) { Shader.SetGlobalFloat("_SpireMapOn", 0); return; } var t = Kept.Pic("map" + i, d.bytes, true);
-                if (!maps) maps = new Texture2DArray(t.width, t.height, 12, t.format, true, true) { name = "Spire maps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, maps, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
+                var d = Resources.Load<TextAsset>("SpireMaps/map" + i); if (!d) { Shader.SetGlobalFloat("_SpireMapOn", 0); yield break; } var t = Kept.Pic("map" + i, d.bytes, true);
+                if (!maps) maps = new Texture2DArray(t.width, t.height, 12, t.format, true, true) { name = "Spire maps", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, maps, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d); yield return (i + 1) / 29f;
             }
-            Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); Hues();
+            Shader.SetGlobalTexture("_SpireMap", maps); Shader.SetGlobalFloat("_SpireMapOn", 1); foreach (var f in HueParts()) yield return f;
         }
 
         // the painted colours that lie over the maps (SpireHue.hlsl says which is which); without them the world wears its plain colours as before
         static Texture2DArray hues;
-        static void Hues()
+        static IEnumerable<float> HueParts() // Juno: was Hues()
         {
             if (!hues) for (int i = 0; i < 16; i++)
             {
-                var d = Resources.Load<TextAsset>("SpireMaps/hue" + i); if (!d) { Shader.SetGlobalFloat("_SpireHueOn", 0); hues = null; return; } var t = Kept.Pic("hue" + i, d.bytes, true);
-                if (!hues) hues = new Texture2DArray(t.width, t.height, 16, t.format, true, true) { name = "Spire colours", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, hues, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d);
+                var d = Resources.Load<TextAsset>("SpireMaps/hue" + i); if (!d) { Shader.SetGlobalFloat("_SpireHueOn", 0); hues = null; yield break; } var t = Kept.Pic("hue" + i, d.bytes, true);
+                if (!hues) hues = new Texture2DArray(t.width, t.height, 16, t.format, true, true) { name = "Spire colours", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 6 }; for (int k = 0; k < t.mipmapCount; k++) Graphics.CopyTexture(t, 0, k, hues, i, k); if (Application.isPlaying) UnityEngine.Object.Destroy(t); else UnityEngine.Object.DestroyImmediate(t); Resources.UnloadAsset(d); yield return (13 + i) / 29f;
             }
             Shader.SetGlobalTexture("_SpireHue", hues); Shader.SetGlobalFloat("_SpireHueOn", 1);
         }

@@ -41,7 +41,7 @@ namespace SpireTest
             for (int k = 0; k < 2; k++) { float cz = k * 92, dx = p.x, dz = p.z - cz, r = Mathf.Sqrt(dx * dx + dz * dz); if (r < 65 && r > .1f) { p.x = dx / r * 65; p.z = cz + dz / r * 65; } }
             for (int k = 0; k < 2; k++)
             {
-                List<int> l; if (near.TryGetValue(Key(Mathf.FloorToInt(p.x / Net), Mathf.FloorToInt(p.z / Net)), out l)) foreach (int id in l)
+                HouseBlocks.Out(ref p); List<int> l; if (near.TryGetValue(Key(Mathf.FloorToInt(p.x / Net), Mathf.FloorToInt(p.z / Net)), out l)) foreach (int id in l)
                 {
                     if (id >= 0) { float dx = p.x - plan.solid[id * 4], dz = p.z - plan.solid[id * 4 + 1], w = plan.solid[id * 4 + 2] + .32f, m = dx * dx + dz * dz; if (m < w * w && m > 1e-5f) { m = Mathf.Sqrt(m); p.x += dx / m * (w - m); p.z += dz / m * (w - m); } }
                     else { int o = (-id - 1) * 6; float X = p.x - plan.walls[o], Z = p.z - plan.walls[o + 1], s = Mathf.Sin(plan.walls[o + 2]), c = Mathf.Cos(plan.walls[o + 2]), u = X * c - Z * s, v = X * s + Z * c, w = plan.walls[o + 3] + .32f, d = plan.walls[o + 4] + .32f; if (Mathf.Abs(u) >= w || Mathf.Abs(v) >= d) continue; if (w - Mathf.Abs(u) < d - Mathf.Abs(v)) u = u < 0 ? -w : w; else v = v < 0 ? -d : d; p.x = plan.walls[o] + u * c + v * s; p.z = plan.walls[o + 1] - u * s + v * c; }

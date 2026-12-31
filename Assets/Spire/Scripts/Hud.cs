@@ -32,7 +32,7 @@ namespace SpireTest
             if (Menus.Mine) { Menus.Tick(dt); return; }
             if (panel == Panel.Pick && Menus.Stepped && In.Down(Act.Pause)) { Menus.StepBack(); return; }
             age += dt; Red = Mathf.Max(0, Red - dt * 2); noteT -= dt; comboPop = Mathf.Max(0, comboPop - dt * 5); held = In.Fire; if (In.FireDown) click = true; if (!held) drag = -1; if (Time.unscaledDeltaTime > 0) fps = Mathf.Lerp(fps, 1 / Time.unscaledDeltaTime, .05f);
-            if (panel == Panel.Pick) { if (drag == 99) TurnV = In.Look.x * 6; Turn += TurnV * dt * 1.6f; TurnV *= Mathf.Exp(-5 * dt); if (dirty && (dirtyT -= dt) <= 0) { dirty = false; dirtyT = .05f; PeopleStage.Apply(); } }
+            if (panel == Panel.Pick) { if (drag == 99) TurnV = -In.Look.x * 6; /* the side one takes hold of goes with the mouse, as in the menus */ Turn += TurnV * dt * 1.6f; TurnV *= Mathf.Exp(-5 * dt); if (dirty && (dirtyT -= dt) <= 0) { dirty = false; dirtyT = .05f; PeopleStage.Apply(); } }
             if (In.Down(Act.Photo)) Photo.Take(null);
             if (In.Down(Act.Pause)) { if (panel == Panel.None) Show(Panel.Pause); else if (panel == Panel.Pause || panel == Panel.Talents || panel == Panel.Levels || panel == Panel.Test) Show(Panel.None); }
             else if (In.Down(Act.Tree) && (panel == Panel.None || panel == Panel.Talents)) Show(panel == Panel.None ? Panel.Talents : Panel.None);
@@ -93,7 +93,8 @@ namespace SpireTest
         }
         static void DrawPops()
         {
-            foreach (var p in Pops.All) { var s = Cam.C.WorldToScreenPoint(p.p); if (s.z < 0) continue; float k = p.t / .95f, z = k < .12f ? Mathf.Lerp(2.1f, 1, k / .12f) : 1 - Mathf.Max(0, k - .6f) * .5f, x = s.x / scale + p.dx * (1 + k), y = H - s.y / scale - 70 * (1 - (1 - k) * (1 - k)); Spin(x, y, p.tilt * (1 - k), z); face = slant; Text(x - 200, y - 34, 400, 68, p.s, (int)p.size, new Color(p.c.r, p.c.g, p.c.b, Mathf.Clamp01((1 - k) * 2.8f)), TextAnchor.MiddleCenter, true, false, .95f); face = null; Even(); }
+            float big_ = Menus.WSize(HudPlan.WPops), clear_ = Menus.WClear(HudPlan.WPops); // HUD-LAY
+            foreach (var p in Pops.All) { var s = Cam.C.WorldToScreenPoint(p.p); if (s.z < 0 || !OnView(s, 500 * big_)) continue; /* HUD-LAY: not beside the screen */ float k = p.t / .95f, z = k < .12f ? Mathf.Lerp(2.1f, 1, k / .12f) : 1 - Mathf.Max(0, k - .6f) * .5f, x = s.x / scale + p.dx * (1 + k), y = H - s.y / scale - 70 * (1 - (1 - k) * (1 - k)); Spin(x, y, p.tilt * (1 - k), z * big_ /* HUD-LAY */); face = slant; Text(x - 200, y - 34, 400, 68, p.s, (int)p.size, new Color(p.c.r, p.c.g, p.c.b, Mathf.Clamp01((1 - k) * 2.8f) * clear_), TextAnchor.MiddleCenter, true, false, .95f); face = null; Even(); }
         }
         static void DrawCity(Hero P)
         {

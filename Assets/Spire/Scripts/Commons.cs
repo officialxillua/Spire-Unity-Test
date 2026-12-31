@@ -48,8 +48,8 @@ namespace SpireTest
         {
             if (Home.Far.Length == 0) return false; /* the list of the towns could not be read: then nothing is judged */ bool any = false; for (int i = c.hs.Length - 1; i >= 0; i--)
             {
-                var h = c.hs[i]; var l = Home.LotOf(h.d); if (l != null) { if (h.paid <= 0) { h.paid = l.Old; any = true; } continue; }
-                foreach (var s in h.L ?? new string[0]) { var p = Home.Read(s); if (p != null) c.furn = Bag.Add(c.furn, 1000 + p.k); } if (h.goods != null) goods.AddRange(h.goods); back += (h.paid > 0 ? h.paid : Home.Lots[0].Old) + h.till; c.hs = Bag.Cut(c.hs, i); any = true;
+                var h = c.hs[i]; var l = Home.LotOf(h.d); if (l == null) { /* the house has grown into a larger one: it stays his, for what he paid, and his furniture goes into the store (Rebuilt) */ var g = Array.Find(Home.Lots, q => q.from > 0 && q.from == h.d); if (g != null && !Array.Exists(c.hs, q => q.d == g.room)) { if (h.paid <= 0) h.paid = g.Old; h.d = g.room; h.v = 0; l = g; any = true; } } if (l != null) { if (h.paid <= 0) { h.paid = l.Old; any = true; } continue; }
+                foreach (var s in h.L ?? new string[0]) { var p = Home.Read(s); if (p != null) c.furn = Bag.Add(c.furn, 1000 + p.k); } if (h.goods != null) goods.AddRange(h.goods); int paid = h.paid > 0 ? h.paid : Home.Lots[0].Old; back += paid + h.till; /* and the months paid ahead, a fifth of the price each */ if (h.pu > Home.Now) back += (int)(Math.Min(h.pu - Home.Now, HomeFee.Ahead * HomeFee.Month) * .2 * paid / HomeFee.Month); c.hs = Bag.Cut(c.hs, i); any = true;
             }
             return any;
         }

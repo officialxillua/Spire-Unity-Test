@@ -132,7 +132,7 @@ namespace SpireTest
 
         class Keeper : MonoBehaviour
         {
-            static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); }
+            static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: nothing here is laid out by Unity: one pass less for every picture */ }
             [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { made.Clear(); saidFor = -9; worn.Clear(); chosen = null; lab = false; WarlockLook.Reset(); Wipe(); PetsAnew(); if (Application.isBatchMode) return;
 #if UNITY_EDITOR
                 Begin(); DevTree.Add(Cls, Skills_, "abelskills,abelpets", Lab, Picked);

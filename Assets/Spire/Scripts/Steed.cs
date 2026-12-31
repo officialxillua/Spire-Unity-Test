@@ -108,6 +108,9 @@ namespace SpireTest
             var y = o.p; Game.I.Keep(ref y); o.p = new Vector3(y.x, Mathf.Lerp(o.p.y, y.y, 1 - Mathf.Exp(-12 * dt)), y.z); o.q.Tick(o.p, o.a, o.sp > .2f ? o.sp : 0, dt);
         }
         static readonly Dictionary<string, float> sizes = new Dictionary<string, float>(); static float SizeOf(string k) { float v; if (!sizes.TryGetValue(k, out v)) sizes[k] = v = Quad.SizeOf(k); return v; }
+        // NET-STEED: for those who play with him (SteedSeen.cs). state 0 it comes or stands, 1 ridden, 2 he gets on, 3 he gets off
+        public static bool Seen(out int state, out HorseS s, out Vector3 p, out float a, out float jump, out bool grazes) { var o = H; bool on = o != null && o.st != St.Flee && o.q != null; state = !on ? -1 : o.st == St.Ride ? 1 : o.st == St.On ? 2 : o.st == St.Off ? 3 : 0; s = on ? o.s : null; p = on ? o.p : Vector3.zero; a = on ? o.a : 0; jump = on ? o.jump : -1; grazes = on && o.st == St.Stay && o.t > 14; return on; }
+        public static Quad MakeFor(int coat, int cloth, bool own) { return Make(own ? SteedSpirit.Lull : new HorseS { coat = coat, cloth = cloth }); } // NET-STEED
         public static void Reset() { H = null; yard.Clear(); made = false; pet = null; lift = 0; }
     }
 }

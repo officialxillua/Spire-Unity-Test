@@ -295,20 +295,20 @@ namespace SpireTest
     // a helmet on a head: a piece of its own, so that it can come from another set than the rest
     public class FigureHelm
     {
-        public readonly HelmData h; readonly Figure f; readonly GameObject g; readonly Mesh mesh; readonly Material mat; public readonly SkinnedMeshRenderer skin; readonly Vector3[] at, low, now; HairData hair; /// where its places are on this body
+        public readonly HelmData h; readonly Figure f; readonly GameObject g; readonly Mesh mesh; readonly Material mat; public readonly SkinnedMeshRenderer skin; readonly Vector3[] low; Vector3[] at, now; /* KIT-POOL: these two may be longer than the helmet asks (Hand.cs) */ HairData hair; /// where its places are on this body
         public Vector3[] Places { get { return at; } }
         public FigureHelm(Figure f, HelmData h)
         {
             hangs = Dangle.Of(h); foreach (var q in hangs) joints += q.n; own = new Transform[joints]; J = new Vector3[joints + hangs.Count]; X = new Vector3[J.Length]; V = new Vector3[J.Length]; for (int i = 0; i < joints; i++) own[i] = f.Bone("Dangle " + i);
-            this.f = f; this.h = h; var d = h.d; int n = h.corner.Length; at = new Vector3[d.nw]; now = new Vector3[d.nw]; low = d.low; var W = new BoneWeight[n]; var uv = new Vector4[n]; for (int i = 0; i < n; i++) { W[i] = d.W[h.corner[i]]; uv[i] = d.uv[h.corner[i]]; uv[i].z = (int)uv[i].z & 7; } Bind(W); mat = new Material(Mats.Get("SpireWear")) { name = "Helmet " + d.id }; var t = d.Paint; mat.SetFloat("_Pic", t ? 1 : 0); if (t) mat.SetTexture("_MainTex", t);
-            mesh = new Mesh { name = "Helmet " + d.id }; mesh.MarkDynamic(); mesh.SetVertices(new Vector3[n]); mesh.SetNormals(new Vector3[n]); mesh.SetUVs(0, uv); mesh.boneWeights = W; mesh.triangles = h.tris; g = new GameObject("Helmet " + d.id); g.transform.SetParent(f.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = mat;
+            this.f = f; this.h = h; var d = h.d; int n = h.corner.Length; at = Hand.Take<Vector3>(d.nw); now = Hand.Take<Vector3>(d.nw); low = d.low; var W = Hand.Take<BoneWeight>(n, true); var uv = Hand.Take<Vector4>(n); /* KIT-POOL */ for (int i = 0; i < n; i++) { W[i] = d.W[h.corner[i]]; uv[i] = d.uv[h.corner[i]]; uv[i].z = (int)uv[i].z & 7; } Bind(W); mat = new Material(Mats.Get("SpireWear")) { name = "Helmet " + d.id }; var t = d.Paint; mat.SetFloat("_Pic", t ? 1 : 0); if (t) mat.SetTexture("_MainTex", t);
+            mesh = new Mesh { name = "Helmet " + d.id }; mesh.MarkDynamic(); var none = Hand.Take<Vector3>(n); mesh.SetVertices(none, 0, n); mesh.SetNormals(none, 0, n); mesh.SetUVs(0, uv, 0, n); mesh.boneWeights = W; Hand.Back(ref none); Hand.Back(ref uv); Hand.Back(ref W); /* KIT-POOL */ mesh.triangles = h.tris; g = new GameObject("Helmet " + d.id); g.transform.SetParent(f.root, false); skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = mat;
         }
         /// the hair it is worn over (null: none). A circlet lies on the hair
         public void Over(HairData d) { if (hair == d) return; hair = d; if (h.open) Shape(); }
         public void Shape()
         {
-            var d = h.d; int n = h.corner.Length; d.Place(f.look, at); h.Widen(hair, f.body, at); d.Normals(at, now); var P = new Vector3[n]; var N = new Vector3[n]; var T = new Vector4[n]; for (int i = 0; i < n; i++) { int v = h.corner[i], w = d.weld[v]; P[i] = at[w]; N[i] = Facing.Unit(d.N[v] + now[w] - low[w]); T[i] = new Vector4(now[w].x, now[w].y, now[w].z, 1); }
-            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); if (joints == 0) { mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; } else Joints(P); skin.sharedMesh = mesh; f.Soft(skin);
+            var d = h.d; int n = h.corner.Length; d.Place(f.look, at); h.Widen(hair, f.body, at); d.Normals(at, now); var P = Hand.Take<Vector3>(n); var N = Hand.Take<Vector3>(n); var T = Hand.Take<Vector4>(n); /* KIT-POOL */ for (int i = 0; i < n; i++) { int v = h.corner[i], w = d.weld[v]; P[i] = at[w]; N[i] = Facing.Unit(d.N[v] + now[w] - low[w]); T[i] = new Vector4(now[w].x, now[w].y, now[w].z, 1); }
+            mesh.SetVertices(P, 0, n); mesh.SetNormals(N, 0, n); mesh.SetTangents(T, 0, n); if (joints == 0) { mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; } else Joints(P); skin.sharedMesh = mesh; f.Soft(skin); Hand.Back(ref P); Hand.Back(ref N); Hand.Back(ref T); /* KIT-POOL */
         }
         // ---- what hangs from it and swings
         readonly List<Dangle> hangs; readonly int joints; readonly Transform[] own; readonly Vector3[] J, X, V; bool still = true; Vector3 rootWas; Quaternion turnWas = Quaternion.identity; Vector3 headWas; Vector3[] over = new Vector3[0];
@@ -363,6 +363,6 @@ namespace SpireTest
             foreach (var x in X) if (!Sound(x)) { still = true; break; } Lay(); /* something went wrong before it: as it was sewn, and from there anew */
         }
         public void Still() { still = true; }
-        public void Destroy() { foreach (var b in own) f.Unbone(b); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); UnityEngine.Object.Destroy(mat); }
+        public void Destroy() { foreach (var b in own) f.Unbone(b); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); UnityEngine.Object.Destroy(mat); Hand.Back(ref at); Hand.Back(ref now); /* KIT-POOL */ }
     }
 }

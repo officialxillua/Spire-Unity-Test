@@ -19,39 +19,61 @@ namespace SpireTest
         string Key(string k) { return Who.P + "spire.unity." + DB.Classes[classI].id + "." + k; }
 
         public static string Woke = ""; // how long the parts of the start took
-        void Awake()
+        // ---- Juno: the start in parts (Owen, 30 December: no standing still without a picture). What Awake did in one go is now a row of parts in the same order
+        // (only the maps moved behind the settings). Awake does the first of them, Update the rest, about 20 ms of them for each picture, while Loading shows how far it is.
+        // Until the last part there is no hero, nothing of the game steps and the eye sees nothing. A self-test (its file lies in Temp) and batch mode get everything at once, as before.
+        IEnumerator<float> parts; bool whole, blind; int mask; readonly System.Diagnostics.Stopwatch woke = new System.Diagnostics.Stopwatch();
+        /// the world is still being made; how far, 0 to 1 (the shares are guessed, not measured)
+        public static bool Building { get { return I && I.parts != null; } } public static float Built = 1;
+        static bool Tested() { try { return System.IO.Directory.Exists("Temp") && System.IO.Directory.GetFiles("Temp", "spire-*").Length > 0; } catch (Exception) { return false; } }
+        void Awake() { I = this; Now = Mode.Pick; Built = 0; whole = Application.isBatchMode || Tested(); parts = Parts(); if (whole) while (Part()) { } else Part(); }
+        bool Part()
         {
-            useGUILayout = false; /* nothing here is laid out by Unity: one pass less for every picture */ var woke = System.Diagnostics.Stopwatch.StartNew(); System.Action<string> lap = n => Woke += n + " " + woke.ElapsedMilliseconds + " ms, "; Woke = "start: "; I = this; In.Robot = In.Chat = false; Cam.Watch = null; Time.captureDeltaTime = 0; Steed.Reset(); Afloat.Reset(); Towns.Reset(); Cave.Reset(); Wild.Reset(); Acts.Reset(); Duel.Reset(); Loot.Reset(); Suit.Reset(); Mark.Reset(); Weather.Reset(); Geo.Reset(); Fight.Reset(); Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; DB.Load(); Looks.Init(); lap("data"); Geo.Maps(); lap("maps"); Dev.Reset(); Fx.Init(); Sfx.Init(gameObject); lap("sounds"); Cam.Init(); Cam.Yaw = 0; Cam.Pitch = .16f; Post.Init(gameObject, Cam.C); Hud.Reset(); Pops.Clear(); God = OpenAll = false; Next = null;
+            bool more = false; woke.Start(); try { more = parts.MoveNext(); } catch (Exception e) { Debug.LogException(e); Debug.LogError("Spire: the start stopped at " + Mathf.RoundToInt(Built * 100) + " % because of the error above. What was to come after it is missing, as when Awake broke off before"); } woke.Stop(); if (more) { Built = parts.Current; return true; }
+            parts = null; Built = 1; if (blind && Cam.C) Cam.C.cullingMask = mask; blind = false; return false;
+        }
+        // a fault in one row of parts ends that row alone, and the start goes on with what comes after it (before, a fault in the maps ended the whole start)
+        static IEnumerable<float> Safe(IEnumerable<float> row) { var e = row.GetEnumerator(); while (true) { bool more; try { more = e.MoveNext(); } catch (Exception x) { Debug.LogException(x); yield break; } if (!more) yield break; yield return e.Current; } }
+        void Slice() { float t = Time.realtimeSinceStartup; while (Part() && Time.realtimeSinceStartup - t < .02f) { } }
+        IEnumerator<float> Parts()
+        {
+            useGUILayout = false; /* nothing here is laid out by Unity: one pass less for every picture */ System.Action<string> lap = n => Woke += n + " " + woke.ElapsedMilliseconds + " ms, "; Woke = "start: "; I = this; In.Robot = In.Chat = false; Cam.Watch = null; Time.captureDeltaTime = 0; Steed.Reset(); Afloat.Reset(); Towns.Reset(); Cave.Reset(); Wild.Reset(); Acts.Reset(); Duel.Reset(); Loot.Reset(); Suit.Reset(); Mark.Reset(); Weather.Reset(); Geo.Reset(); Fight.Reset(); Application.targetFrameRate = -1; QualitySettings.vSyncCount = 1; DB.Load(); Looks.Init(); lap("data"); Dev.Reset(); Fx.Init(); Sfx.Init(gameObject); lap("sounds"); Cam.Init(); if (!whole) { mask = Cam.C.cullingMask; Cam.C.cullingMask = 0; blind = true; } Cam.Yaw = 0; Cam.Pitch = .16f; Post.Init(gameObject, Cam.C); Hud.Reset(); Pops.Clear(); God = OpenAll = false; Next = null;
             QualitySettings.shadowDistance = 60; if (QualitySettings.pixelLightCount < 1) QualitySettings.pixelLightCount = 1;
             sun = Gfx.Sun = FindSun(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.intensity = 1; sun.shadowStrength = 1; sun.transform.rotation = Quaternion.LookRotation(new Vector3(-.55f, -.72f, .42f));
             RenderSettings.skybox = Mats.Get("SpireSky"); RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.gray; RenderSettings.fog = false;
-            var t = Resources.Load<TextAsset>("SpireData/hub"); blocks = t ? JsonUtility.FromJson<ObFile>(t.text).obstacles : new Ob[0];
-            lap("settings"); BuildCity(); lap("city"); BuildArena(); lap("arena"); if (!In.Robot) { Who.Adopt(); var code = Who.Waiting(); if (code != null) { string said; Moving.Take(code, out said); Menus.Say(said); } } classI = Mathf.Clamp(PlayerPrefs.GetInt(Who.P + "spire.unity.class", 0), 0, DB.Classes.Length - 1); female = PlayerPrefs.GetInt(Who.P + "spire.unity.female", 0) == 1; ToPick(); if (Menus.On) { SpireTest.Set.Read(); if (!In.Robot) Menus.Open(Win.Main); } People.Early(); Quad.Early(); Mx.Letters(); lap("people"); lap("all");
+            var t = Resources.Load<TextAsset>("SpireData/hub"); blocks = t ? JsonUtility.FromJson<ObFile>(t.text).obstacles : new Ob[0]; blocks = BigHouses.Blocks(blocks);
+            lap("settings"); yield return .03f; foreach (var f in Safe(Geo.MapParts())) yield return .03f + .09f * f; lap("maps"); yield return .12f; foreach (var f in Safe(BuildCity())) yield return .12f + .66f * f; lap("city"); yield return .78f; BuildArena(); lap("arena"); yield return .80f; if (!In.Robot) { Who.Adopt(); var code = Who.Waiting(); if (code != null) { string said; Moving.Take(code, out said); Menus.Say(said); } } classI = Mathf.Clamp(PlayerPrefs.GetInt(Who.P + "spire.unity.class", 0), 0, DB.Classes.Length - 1); female = PlayerPrefs.GetInt(Who.P + "spire.unity.female", 0) == 1; ToPick(); lap("hero"); yield return .90f; if (Menus.On) { SpireTest.Set.Read(); if (!In.Robot) Menus.Open(Win.Main); } People.Early(); Quad.Early(); Mx.Letters(); lap("people"); lap("all");
         }
         Light FindSun() { if (RenderSettings.sun) return RenderSettings.sun; var g = new GameObject("Sun"); g.transform.SetParent(transform, false); return g.AddComponent<Light>(); }
 
         // ---- places ----
         // before the door of the great tower
         const float TowerDoor = -703.6f;
-        void BuildCity()
+        IEnumerable<float> BuildCity() // Juno: in parts, each says how far it is
         {
             city = Prefab("City", transform); int n = 0; if (city) n = 1; else { city = new GameObject("City"); city.transform.SetParent(transform, false); if (Geo.World("town", city.transform)) n++;
             foreach (var name in Geo.Names("city_")) if (Geo.World(name, city.transform)) n++;
             if (n == 0) Geo.Put(Geo.Lathe(new[] { new Vector2(70, -.1f), new Vector2(0, 0) }, 48, new Color(.7f, .65f, .55f)), city.transform, Vector3.zero, false);
             BuildTower(city.transform, new Vector3(0, -40, -520), 8); }
-            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } try { Bare.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
+            yield return .06f;
+            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } try { Bare.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); yield return .09f; Trees.City(city.transform); Plants.City(city.transform); yield return .12f; Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } try { BigHouses.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy(); yield return .16f;
             portal = new GameObject("Portal"); portal.transform.SetParent(city.transform, false);
             spots.Add(new Spot { p = new Vector3(10.04f, 0, -22.79f), r = 3.4f, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) });
             spots.Add(new Spot { p = new Vector3(20.77f, 0, -7.18f), r = 3.2f, say = "Change character", go = ToPick });
             spots.Add(new Spot { p = new Vector3(-20.26f, 0, -8.18f), r = 3.4f, say = "Duels", go = () => { Menus.DuelOver = false; Menus.Open(Win.Duel); } }); spots.Add(new Spot { p = new Vector3(-10.04f, 0, -22.79f), r = 3.4f, say = "Free for all", go = Duel.Brawl });
             spots.Add(new Spot { p = new Vector3(18.6f, 0, -12.9f), r = 2.4f, say = "Practice on a dummy", go = () => Enter(0) });
             // Floor One round the city. If something is wrong with it, the city stands alone as before
-            try { foreach (Transform c in city.transform) if (c.name == "Great tower") c.gameObject.SetActive(false); Isle.Build(city.transform); spots.Add(new Spot { p = new Vector3(0, Isle.I.Floor(0, TowerDoor), TowerDoor), r = 4, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) }); }
-            catch (Exception e) { Debug.LogException(e); if (Isle.I) { Destroy(Isle.I.gameObject); Isle.I = null; } foreach (Transform c in city.transform) if (c.name == "Great tower") c.gameObject.SetActive(true); }
+            IEnumerator<float> isle = null; // Juno: part by part; a fault in any of them leaves the city alone, as before
+            try { foreach (Transform c in city.transform) if (c.name == "Great tower") c.gameObject.SetActive(false); isle = Isle.Parts(city.transform); } catch (Exception e) { NoIsle(e); isle = null; }
+            while (isle != null) { bool more; try { more = isle.MoveNext(); if (!more) spots.Add(new Spot { p = new Vector3(0, Isle.I.Floor(0, TowerDoor), TowerDoor), r = 4, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) }); } catch (Exception e) { NoIsle(e); break; } if (!more) break; yield return .16f + .72f * isle.Current; }
+            yield return .88f;
             try { Inside.Build(city.transform); } catch (Exception e) { Debug.LogException(e); }
+            yield return .93f;
             try { Inn.Build(city.transform); } catch (Exception e) { Debug.LogException(e); }
+            yield return .97f;
             if (Menus.On) try { Menus.Places(spots); } catch (Exception e) { Debug.LogException(e); }
         }
+        void NoIsle(Exception e) { Debug.LogException(e); if (Isle.I) { Destroy(Isle.I.gameObject); Isle.I = null; } foreach (Transform c in city.transform) if (c.name == "Great tower") c.gameObject.SetActive(true); }
         // the great tower far behind the gate: turned stone with rings and rows of lit windows
         public static void BuildTower(Transform up, Vector3 at, float s)
         {
@@ -165,8 +187,9 @@ namespace SpireTest
         public const int DuelPlace = -9;
         public void Retry() { var w = Fight.Wave; var f = Fight.Floor; Enter(f); if (w > 1) Fight.StartWave(w); }
 
-        void Update() { Lean.Tick(); Step(Mathf.Min(Time.deltaTime, .05f)); }
+        void Update() { if (parts != null) { Slice(); return; } /* Juno: the world is still being made */ Lean.Tick(); Step(Mathf.Min(Time.deltaTime, .05f)); }
         void Map(bool on) { MapView.Show(on, hero.pos); if (!In.Robot) { Cursor.lockState = on ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = on; } }
+        static readonly Unity.Profiling.ProfilerMarker markInn = new Unity.Profiling.ProfilerMarker("Spire towns: the tavern");
         public void Step(float dt)
         {
             if (Next != null) { var n = Next; Next = null; n(); }
@@ -176,12 +199,12 @@ namespace SpireTest
             if (MapView.Open) { MapView.Tick(); if (In.Down(Act.Pause) || In.Down(Act.Map)) Map(false); } else { if (Now == Mode.City && Isle.I && !Hud.Open && In.Down(Act.Map)) Map(true); else Hud.Tick(dt); } float real = dt; dt *= Dev.Speed;
             if (Now == Mode.City && !Hud.Open)
             {
-                here = null; float nearest = 1; /* where circles overlap, the one he stands deepest in */ foreach (var s in Inside.Here(spots)) { var d = hero.pos - s.p; d.y = 0; float q = d.magnitude / Mathf.Max(.01f, s.r); if (q < nearest) { nearest = q; here = s; } } if (Cave.On) here = null; if (here == null && !Inside.On && !Inside.Auto) here = Wild.Here; if (here != null && In.Down(Act.Use)) here.go();
+                here = null; float nearest = 1; /* where circles overlap, the one he stands deepest in */ foreach (var s in Inside.Here(spots)) { if (SeatSeen.Taken(s)) continue; /* NET-SEAT: a seat another player sits on is not offered */ var d = hero.pos - s.p; d.y = 0; float q = d.magnitude / Mathf.Max(.01f, s.r); if (q < nearest) { nearest = q; here = s; } } if (Cave.On) here = null; if (here == null && !Inside.On && !Inside.Auto) here = Wild.Here; if (here != null && In.Down(Act.Use)) here.go();
             }
             else here = null;
             // other clothes on: the figure is dressed anew
             if (hero != null && Dyes.Changed(hero.rig, hero.c.id)) { hero.rig.Outfit = Suit.Mine(hero.c.id); hero.rig.Gown = Masks.Gown(hero.c.id, hero.rig.Outfit); hero.rig.WearHero(hero.c.id, hero.female, Looks.Of(hero.c.id, hero.female)); }
-            if (!Hud.Paused && dt > 0) { int n = Mathf.CeilToInt(Dev.Speed); for (int i = 0; i < n; i++) { Dev.Before(hero); Mark_.Wild.Begin(); Wild.Tick(dt / n); Mark_.Wild.End(); Mark_.Fight.Begin(); Fight.Tick(dt / n); Mark_.Fight.End(); Mark_.Rest.Begin(); Duel.Tick(dt / n); Loot.Tick(dt / n); Afloat.Tick(dt / n); Cave.Tick(dt / n); Mark_.Rest.End(); Mark_.Towns.Begin(); Towns.Tick(dt / n); Inn.Tick(dt / n); Mark_.Towns.End(); Mark.Tick(hero, dt / n); Loot.Glow(hero, dt / n); Dev.Tick(hero, dt / n); } } if (motes && landOf == 0) { var me = motes.emission; me.enabled = !Inside.On && !Cave.On && !Inn.In; motes.transform.position = hero.pos; } if (city.activeSelf) { DrawPortals(); petals = Inside.On || Cave.On ? 0 : petals + dt * 9; while (petals > 1) { petals--; var o = hero.pos + new Vector3(UnityEngine.Random.Range(-13f, 13f), UnityEngine.Random.Range(2.5f, 7f), UnityEngine.Random.Range(-13f, 13f)); Fx.Petal(o, UnityEngine.Random.value < .7f ? new Color(1, .74f, .82f) : new Color(1, .93f, .90f), new Vector3(.9f, -.55f, .5f), UnityEngine.Random.Range(5f, 9f)); } } if (Now == Mode.Pick) hero.a = Mathf.PI + Hud.Turn; PeopleStage.Tick(dt); Steed.Tick(dt); Rescue.Away(dt); Post.Tick(real, hero.peace ? 100 : hero.hp); if (Now == Mode.Spire && Fight.Floor > 1) Motes(dt); Cam.Tick(real); Mark_.Fx.Begin(); Fx.Draw(Cam.C); Mark_.Fx.End();
+            if (!Hud.Paused && dt > 0) { int n = Mathf.CeilToInt(Dev.Speed); for (int i = 0; i < n; i++) { Dev.Before(hero); Mark_.Wild.Begin(); Wild.Tick(dt / n); Mark_.Wild.End(); Mark_.Fight.Begin(); Fight.Tick(dt / n); Mark_.Fight.End(); Mark_.Rest.Begin(); Duel.Tick(dt / n); Loot.Tick(dt / n); Afloat.Tick(dt / n); Cave.Tick(dt / n); Mark_.Rest.End(); Mark_.Towns.Begin(); Towns.Tick(dt / n); markInn.Begin(); Inn.Tick(dt / n); markInn.End(); /* Juno: the tavern was counted as "towns" */ Mark_.Towns.End(); Mark.Tick(hero, dt / n); Loot.Glow(hero, dt / n); Dev.Tick(hero, dt / n); } } if (motes && landOf == 0) { var me = motes.emission; me.enabled = !Inside.On && !Cave.On && !Inn.In; motes.transform.position = hero.pos; } if (city.activeSelf) { DrawPortals(); petals = Inside.On || Cave.On ? 0 : petals + dt * 9; while (petals > 1) { petals--; var o = hero.pos + new Vector3(UnityEngine.Random.Range(-13f, 13f), UnityEngine.Random.Range(2.5f, 7f), UnityEngine.Random.Range(-13f, 13f)); Fx.Petal(o, UnityEngine.Random.value < .7f ? new Color(1, .74f, .82f) : new Color(1, .93f, .90f), new Vector3(.9f, -.55f, .5f), UnityEngine.Random.Range(5f, 9f)); } } if (Now == Mode.Pick) hero.a = Mathf.PI + Hud.Turn; PeopleStage.Tick(dt); Steed.Tick(dt); Rescue.Away(dt); Post.Tick(real, hero.peace ? 100 : hero.hp); if (Now == Mode.Spire && Fight.Floor > 1) Motes(dt); Cam.Tick(real); if (Isle.I) Isle.I.ForestAhead(); /* Juno: the eye has its place; the wood may be chosen beside the game (IsleFast.cs, Isle.Fast 3) */ Mark_.Fx.Begin(); Fx.Draw(Cam.C); Mark_.Fx.End();
         }
         void DrawPortals()
         {
@@ -193,7 +216,7 @@ namespace SpireTest
             var side = new Vector3(.915f, 0, .403f * s); var up = Vector3.up; for (int j = 5; j > 0; j--) Fx.Dot(c, Mathf.Max(w, h) * .3f * j, Color.Lerp(k, new Color(.03f, .1f, .16f), .85f), .55f, false); for (int j = 0; j < 5; j++) for (int i = 0; i < 26; i++) { float a = i * .2f + T * .8f * s + j * Mathf.PI * .4f, r = 1 - i / 26f; var p = c + side * Mathf.Cos(a) * r * w * .92f + up * Mathf.Sin(a) * r * h * .92f; var q = c + side * Mathf.Cos(a + .24f) * (r - .04f) * w * .92f + up * Mathf.Sin(a + .24f) * (r - .04f) * h * .92f; Fx.Strip(p, q, .075f * r + .03f, .075f * r + .03f, k, .24f * (1.1f - r * .6f), .24f * (1.1f - r * .6f)); } Fx.Dot(c, 1.1f, Color.Lerp(k, Color.white, .3f), .5f);
         }
         static void Motes(float dt) { float T = Time.time; for (int i = 0; i < 18; i++) { float s = i * 17.3f; Fx.Dot(new Vector3((s * 5.1f + T * .6f) % 26 - 13, .3f + (i * .71f + T * .35f) % 4, (s * 9.7f + T * .4f) % 26 - 13), .09f, Fight.FloorCol, .6f + .3f * Mathf.Sin(T * 2.3f + i)); } }
-        public static bool NoHud; void OnGUI() { if (Cam.Watch != null || NoHud) return; Mark_.Hud.Begin(); if (MapView.Open) MapView.Draw(hero.pos, hero.a); else Hud.Draw(); Mark_.Hud.End(); }
+        public static bool NoHud; void OnGUI() { if (parts != null || Cam.Watch != null || NoHud) return; Mark_.Hud.Begin(); if (MapView.Open) MapView.Draw(hero.pos, hero.a); else Hud.Draw(); Mark_.Hud.End(); }
         void OnDestroy() { if (hero != null) hero.rig.Destroy(); Fight.Clear(); Flow.Drop(); }
         void OnApplicationQuit() { if (Now != Mode.Pick) Save(); }
     }

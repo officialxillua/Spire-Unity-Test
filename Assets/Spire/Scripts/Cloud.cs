@@ -67,7 +67,7 @@ namespace SpireTest
         static string lastSeal = ""; static void Seal() { if (U == null || U.Refresh == lastSeal) return; lastSeal = U.Refresh; /* only while the launcher keeps one: it takes the file away when one does not want to stay logged in */ try { if (!System.IO.File.Exists(Book)) return; var b = Turn(Encoding.UTF8.GetBytes("{\"refresh\":" + Js.Q(U.Refresh) + ",\"id\":" + Js.Q(U.Id) + ",\"mail\":" + Js.Q(U.Mail) + "}"), true); if (b == null) return; string t = Book + ".new"; System.IO.File.WriteAllBytes(t, b); if (System.IO.File.Exists(Book)) System.IO.File.Replace(t, Book, null); } catch (Exception) { } }
         void Update()
         {
-            if (!tried && Time.realtimeSinceStartup - born > 1) Again();
+            if (!tried && !Game.Building /* Juno: nobody is logged in under a world that is still being made */ && Time.realtimeSinceStartup - born > 1) Again();
             if (job != null && job.IsCompleted) { var j = job; var f = then; job = null; then = null; Exception e = j.IsFaulted ? j.Exception.GetBaseException() : null; f?.Invoke(e); return; } if (!On || In.Robot) return; Seal(); if (keeping != null) { if (!keeping.IsCompleted) return; if (keeping.IsFaulted) next = Time.unscaledTime + 60; else sent = going; keeping = null; }
             if (Time.unscaledTime < next || Busy) return; next = Time.unscaledTime + 20; Pack(); if (packed != "" && packed != sent) { going = packed; keeping = U.Keep("unity", going); }
         }

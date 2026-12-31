@@ -18,7 +18,7 @@ using UnityEngine.InputSystem;
 namespace SpireTest
 {
     [DefaultExecutionOrder(900)]
-    public class NetPlay : MonoBehaviour
+    public partial class NetPlay : MonoBehaviour /* HUD-LAY: the chat and the server line are drawn in HudPlaces.cs */
     {
         // is the server on this very computer? Then the game goes to it straight and not through the internet and back
         static class Beside
@@ -36,8 +36,8 @@ namespace SpireTest
 
         [Serializable] class Config { public bool on; public string address, lookup, room; }
         public static NetPlay I; public static bool Typing { get { return I && I.typing; } } public static NetRoom Live { get { return I && I.room != null && I.room.State == NetState.On ? I.room : null; } } public NetRoom Room { get { return room; } } Config set; NetRoom room; string live; float ask; UnityWebRequest asking;
-        class Figure { public Rig rig; public int dress = -1; public Vector3 at; public bool seen; public MoveD blow; public float blowAt; public int word; } readonly Dictionary<int, Figure> figures = new Dictionary<int, Figure>(); float build, sendIn; readonly NetSnap mine = new NetSnap(); Hero dressed; string dressedLook = "";
-        class Bubble { public string text; public float until; } readonly Dictionary<int, Bubble> bubbles = new Dictionary<int, Bubble>(); class Row { public string s; public float at; public bool plain; } readonly List<Row> rows = new List<Row>(); bool typing, naming, quiet, letGo; string text = ""; Font body, bold; GUIStyle st;
+        class Figure { public Rig rig; public int dress = -1; public Vector3 at; public bool seen; public MoveD blow; public float blowAt; public int word; } readonly Dictionary<int, Figure> figures = new Dictionary<int, Figure>(); float build, sendIn, lookAt /* Otto 4/02 */; readonly NetSnap mine = new NetSnap(); Hero dressed; string dressedLook = "";
+        class Bubble { public string text; public float until, w, h; /* HUD-LAY: measured once */ } readonly Dictionary<int, Bubble> bubbles = new Dictionary<int, Bubble>(); class Row { public string s; public float at, tall; /* HUD-LAY */ public bool plain, all; /* all: the server to everybody */ } readonly List<Row> rows = new List<Row>(); bool typing, naming, quiet, letGo; string text = ""; Font body, bold; GUIStyle st;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -64,6 +64,7 @@ namespace SpireTest
         // for the test run in the editor: a server on this computer, and the robot that plays may be connected too
         public static bool Test; public static void Begin(string address, string room) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, address = address, room = room }); }
         static readonly List<Vector3> near = new List<Vector3>(); public static List<Vector3> Near() { near.Clear(); if (I != null) foreach (var f in I.figures.Values) if (f.seen) near.Add(f.at); return near; }
+        public Rig RigOf(int id) { Figure f; return figures.TryGetValue(id, out f) && f.seen && f.rig != null && f.rig.root && f.rig.root.gameObject.activeSelf ? f.rig : null; } // NET-FISH: the figure of another player, to put something into its hands (FishSeen.cs)
         public Vector3? Where(int id) { Figure f; return figures.TryGetValue(id, out f) && f.seen ? f.at : (Vector3?)null; }
         static bool Offline { get { return !Test && PlayerPrefs.GetInt("spire.net.off", 0) == 1; } set { PlayerPrefs.SetInt("spire.net.off", value ? 1 : 0); PlayerPrefs.Save(); } }
         static string Called { get { return PlayerPrefs.GetString("spire.net.name", ""); } set { PlayerPrefs.SetString("spire.net.name", value); PlayerPrefs.Save(); } }
@@ -85,13 +86,14 @@ namespace SpireTest
         void Start() { useGUILayout = false; }
         void Update()
         {
+            using var mark_ = Mark_.Net.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */
             if (letGo) { letGo = false; In.Chat = false; } var G = Game.I; var H = G ? G.hero : null; if (H == null || In.Robot && !Test) { if (typing) Hush(); return; }
             if (Offline) { if (room != null) { Leave(); Tell("You play alone now. /online brings the others back."); } }
             else
             {
                 Look_up(); if (room == null && (live != null || line != null)) Enter(H); if (room != null)
                 {
-                    if (H != dressed || Time.unscaledTime > build + 2 && Game.Now != Mode.Pick) { string k = Full(H); if (H != dressed || k != dressedLook) { dressed = H; dressedLook = k; room.Dress(MyName(H), H.c.id, H.female, k); } }
+                    if (H != dressed || Time.unscaledTime > build + 2 && Game.Now != Mode.Pick && Time.unscaledTime >= lookAt /* Otto 4/02: twice a second is enough, it was every picture */) { lookAt = Time.unscaledTime + .5f; string k = Full(H); if (H != dressed || k != dressedLook) { dressed = H; dressedLook = k; room.Dress(MyName(H), H.c.id, H.female, k); } }
                     var was = room.State; room.Tick(); if (room.State != was) { if (room.State == NetState.On) { Tell((over ? "You are connected." : "You are on the Spire server.") + (room.Peers.Count == 0 ? " Nobody else is here yet." : "")); if (Called == "" && string.IsNullOrEmpty(Bag.Me.name) && !Test && !typing && Game.Now == Mode.City && !Hud.Open) Type(true); } else if (room.Note != "" && (was == NetState.On || room.State == NetState.Ended)) Tell(room.Note); }
                     Stand(H);
                 }
@@ -103,7 +105,7 @@ namespace SpireTest
         void Look_up()
         {
             if (asking != null) { if (!asking.isDone) return; try { if (asking.result == UnityWebRequest.Result.Success && asking.downloadedBytes < 4096) { var c = JsonUtility.FromJson<Config>(asking.downloadHandler.text); string a = c != null && c.on && NetRoom.Good(c.address) ? c.address : null; if (a != null && Beside.Here) a = Beside.Address; if (a != live && (room == null || room.State != NetState.On || over && a != null)) { live = a; if (room != null) Leave(); } } } catch (Exception) { } asking.Dispose(); asking = null; return; }
-            if (string.IsNullOrEmpty(set.lookup) || !set.lookup.StartsWith("https://") || NetRoom.Good(set.address) || Time.unscaledTime < ask || room != null && !over && (room.State == NetState.On || room.State == NetState.Ended) || over && Game.Now == Mode.Duel) return; ask = Time.unscaledTime + (room != null && !over ? 12 : 40); Beside.Look(); asking = UnityWebRequest.Get(set.lookup); asking.timeout = 10; asking.SendWebRequest();
+            if (string.IsNullOrEmpty(set.lookup) || !set.lookup.StartsWith("https://") || NetRoom.Good(set.address) || Time.unscaledTime < ask || room != null && !over && (room.State == NetState.On || room.State == NetState.Ended) || over && Game.Now == Mode.Duel) return; ask = Time.unscaledTime + 12; Beside.Look(); asking = UnityWebRequest.Get(set.lookup); asking.timeout = 10; asking.SendWebRequest();
         }
         void Enter(Hero H) { Application.runInBackground = true; dressed = H; dressedLook = Full(H); over = live == null; room = over ? new NetRoom(line, MyName(H), H.c.id, H.female, dressedLook) : new NetRoom(live, set.room, Version(), MyName(H), H.c.id, H.female, dressedLook); room.Told += Duel.Told; room.Left += Duel.Gone; room.Came += p => { if (!p.was) Tell(p.name + " came in"); }; room.Left += p => { Tell(p.name + " left"); Away(p.id, true); }; room.Spoke += Heard; }
         static string Version() { var b = new System.Text.StringBuilder(); foreach (char c in Application.version) if (b.Length < 20 && (c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '.' || c == '-')) b.Append(c); return b.Length == 0 ? "0" : b.ToString(); }
@@ -120,7 +122,7 @@ namespace SpireTest
         void Stand(Hero H)
         {
             if (Loading.On) return; /* the others see him when he is in */ sendIn -= Time.unscaledDeltaTime; if (sendIn > 0) return; bool city = Game.Now == Mode.City, moves = H.speed > .15f || H.height > 0 || H.Dashing || H.move != null; sendIn = Game.Now == Mode.Duel ? .045f : !city ? .5f : moves ? .05f : .1f;
-            mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a + H.turn; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.emote = Word(H); Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
+            mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a + H.turn; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.flags |= InsideSeen.Bit; /* NET-IN: says "indoors" (InsideSeen.cs) */ mine.emote = Word(H); if (Steed.Riding && (Steed.Seat - H.pos).sqrMagnitude < 9) { mine.x = Steed.Seat.x; mine.y = Steed.Seat.y; mine.z = Steed.Seat.z; mine.flags |= SteedWord.Rides; } /* NET-STEED: on horseback his place is the saddle's (SteedSeen.cs) */ if (Afloat.On) { var seat = Afloat.NetSeat; if ((seat - H.pos).sqrMagnitude < 16) { mine.x = seat.x; mine.y = seat.y; mine.z = seat.z; } if (Afloat.Aboard) mine.flags |= BoatWord.Aboard; } /* NET-BOAT: in a boat his place is the seat's (BoatSeen.cs) */ Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
         }
 
         // ---- the others ----
@@ -128,7 +130,7 @@ namespace SpireTest
         {
             bool city = Game.Now == Mode.City; foreach (var f in figures.Values) f.seen = false; float dt = Mathf.Min(Time.deltaTime, .05f); double now = NetRoom.Now; if (room != null) foreach (var p in room.Peers.Values)
             {
-                var s = city ? p.At(now) : null; if (s == null || p.last.place != 0 || (p.last.flags & 1024) != 0 || Lean.On && (new Vector3(s.x, s.y, s.z) - Cam.Eye).sqrMagnitude > Lean.See * Lean.See) continue; Figure f; figures.TryGetValue(p.id, out f); var at = new Vector3(s.x, s.y, s.z);
+                var s = city ? p.At(now) : null; if (s == null || p.last.place != 0 || (p.last.flags & 1024) != 0 || Lean.On && (new Vector3(s.x, s.y, s.z) - Cam.Eye).sqrMagnitude > Lean.See * Lean.See) continue; Figure f; figures.TryGetValue(p.id, out f); var at = new Vector3(s.x, s.y, s.z); if (!InsideSeen.Shows(p, at)) continue; /* NET-IN: nobody is drawn inside walls, or outside them from indoors */
                 if (f == null || f.dress != p.dress) { if (Time.unscaledTime < build || !Gowns.Ready(p.cls, Worn(p.look, p.cls), p.fem)) { if (f == null) continue; } else { build = Time.unscaledTime + .2f; if (f != null) f.rig.Destroy(); var r = Make(p); if (r == null) continue; if (f == null) { figures[p.id] = f = new Figure(); Fx.Burst(at + Vector3.up, 14, Fx.Teal, 3, -3); } f.rig = r; f.dress = p.dress; Array.Copy(s.pose, r.cur, 29); } }
                 if (f.rig.Fitting()) { f.seen = true; f.at = at; continue; } f.seen = true; if (!f.rig.root.gameObject.activeSelf) { f.rig.root.gameObject.SetActive(true); f.rig.Still(); } if ((f.at - at).sqrMagnitude > 25) f.rig.Still(); f.at = at; f.rig.Armed((s.flags & 4) != 0); f.rig.Air = (s.flags & 1) != 0; f.rig.Free = (s.flags & 7) == 0 && s.speed > .3f; f.rig.Steps = (s.flags & 3) == 0 && s.speed > .3f; f.rig.Dashing((s.flags & 2) != 0, at, p.last.yaw); if ((s.flags & 24) != 0) f.rig.Halt(); Hear(f, p.cls, s.emote); if (f.blow != null && ((s.flags & 24) != 0 || Time.time - f.blowAt >= f.blow.d * .97f)) f.blow = null; bool hits = f.blow != null && (s.flags & 4) != 0; f.rig.Ready = !hits && (s.flags & 31) == 4 && s.speed <= .3f && f.rig.Rests(s.pose); f.rig.Set(at, s.yaw, s.pose, 40, dt); if (hits) { f.rig.Blow = f.blow.id; f.rig.BlowT = Time.time - f.blowAt; f.rig.Steps = false; } if ((at - Cam.Eye).sqrMagnitude < 90 * 90) f.rig.After(dt);
             }
@@ -142,7 +144,7 @@ namespace SpireTest
 
         // ---- words ----
         void Tell(string s) { rows.Add(new Row { s = s, at = Time.unscaledTime, plain = true }); if (rows.Count > 40) rows.RemoveAt(0); }
-        void Heard(NetPeer p, string t) { if (quiet && p != null) return; rows.Add(new Row { s = room.Said[room.Said.Count - 1], at = Time.unscaledTime }); if (rows.Count > 40) rows.RemoveAt(0); int id = p != null ? p.id : room.Said[room.Said.Count - 1].StartsWith("Server:") ? -1 : 0; if (id >= 0) bubbles[id] = new Bubble { text = t, until = Time.unscaledTime + Mathf.Clamp(3 + t.Length * .07f, 4, 9) }; }
+        void Heard(NetPeer p, string t) { if (quiet && p != null) return; rows.Add(new Row { s = room.Said[room.Said.Count - 1], at = Time.unscaledTime, all = p == null && room.Said[room.Said.Count - 1].StartsWith("Server:") /* HUD-LAY */ }); if (rows.Count > 40) rows.RemoveAt(0); int id = p != null ? p.id : room.Said[room.Said.Count - 1].StartsWith("Server:") ? -1 : 0; if (id >= 0) bubbles[id] = new Bubble { text = t, until = Time.unscaledTime + Mathf.Clamp(3 + t.Length * .07f, 4, 9) }; }
         void Type(bool name) { typing = true; naming = name; text = ""; for (int i = 0; i < In.RHeld.Length; i++) In.RHeld[i] = In.RDown[i] = false; In.RFire = In.RFireDown = In.RAim = false; In.RLook = Vector2.zero; In.Chat = true; }
         // the keys come back one picture later, so that the Esc or Enter that ended it does nothing else
         void Hush() { typing = naming = false; text = ""; letGo = true; }
@@ -181,19 +183,17 @@ namespace SpireTest
         static void Box(float x, float y, float w, float h, float a) { var o = GUI.color; GUI.color = new Color(.07f, .09f, .20f, a); GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture); GUI.color = o; }
         void OnGUI()
         {
+            using var mark_ = Mark_.NetGui.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */
             if (Event.current.type != EventType.Repaint || Cam.Watch != null || !Cam.C || Game.Now == Mode.Pick || Hud.Open || room == null && rows.Count == 0) return; if (st == null) { st = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = false, clipping = TextClipping.Overflow }; body = Resources.Load<Font>("SpireFonts/Kanit-Regular"); bold = Resources.Load<Font>("SpireFonts/Kanit-SemiBold"); }
-            float k = Screen.height / 1080f, H = 1080, W = Screen.width / k, T = Time.unscaledTime; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 5;
-            if (room != null && Game.Now == Mode.City) { foreach (var p in room.Peers.Values) { Figure f; if (!figures.TryGetValue(p.id, out f) || !f.seen) continue; Over(f.at, p.id, p.name, k, T); } if (Game.I.hero != null) Over(Game.I.hero.pos + Vector3.up * Game.I.hero.height, 0, "", k, T); }
-            // the last words, at the left
-            float y = H - 300; int n = 0; for (int i = rows.Count - 1; i >= 0 && n < (typing ? 9 : 5); i--) { float age = T - rows[i].at, A = typing ? 1 : Mathf.Clamp01(11 - age); if (A <= 0) break; n++; y -= 27; Put(34, y, 640, 27, rows[i].s, 19, rows[i].plain ? new Color(.70f, .92f, .88f, A * .95f) : new Color(1, .98f, .92f, A), TextAnchor.MiddleLeft, false); }
-            if (typing) { Box(28, H - 292, 640, 40, .82f); Put(42, H - 292, 610, 40, (naming ? "What should the others call you?  " : "Say:  ") + text + (T % 1 < .5f ? "|" : ""), 20, Color.white, TextAnchor.MiddleLeft, false); }
-            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (over ? "" : "Spire server online.   ") + (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
+            float k = Screen.height / 1080f, T = Time.unscaledTime; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 5; // HUD-LAY: without W and H
+            if (room != null && Game.Now == Mode.City) { foreach (var p in room.Peers.Values) { Figure f; if (!figures.TryGetValue(p.id, out f) || !f.seen) continue; Over(f.at + Vector3.up * SteedSeen.Lift(p.id) /* NET-STEED */, p.id, p.name, k, T); } if (Game.I.hero != null) Over(Game.I.hero.pos + Vector3.up * Game.I.hero.height, 0, "", k, T); }
+            Words(T); // HUD-LAY: the chat and the line of the server (HudPlaces.cs)
             GUI.matrix = keep;
         }
         void Over(Vector3 at, int id, string name, float k, float T)
         {
-            var v = Cam.C.WorldToScreenPoint(at + Vector3.up * 2.12f); if (v.z < .3f || v.z > 55) return; float x = v.x / k, y = (Screen.height - v.y) / k, A = Mathf.Clamp01((55 - v.z) / 12); if (name != "") Put(x - 200, y - 26, 400, 26, name, 19, new Color(1, .97f, .88f, A), TextAnchor.MiddleCenter, true);
-            Bubble b; if (!bubbles.TryGetValue(id, out b)) return; if (T > b.until) { bubbles.Remove(id); return; } st.font = body; st.fontSize = 19; st.wordWrap = true; float w = Mathf.Min(320, st.CalcSize(new GUIContent(b.text)).x + 8), h = st.CalcHeight(new GUIContent(b.text), w); A *= Mathf.Clamp01((b.until - T) * 2); Box(x - w / 2 - 12, y - 40 - h, w + 24, h + 10, .78f * A); Put(x - w / 2, y - 36 - h, w, h, b.text, 19, new Color(1, 1, 1, A), TextAnchor.UpperCenter, false); st.wordWrap = false;
+            var v = Cam.C.WorldToScreenPoint(at + Vector3.up * 2.12f); if (v.z < .3f || v.z > 55 || v.x < -800 * k || v.y < -400 * k || v.x > Screen.width + 800 * k || v.y > Screen.height + 400 * k) return; /* HUD-LAY: nor beside the screen */ float x = v.x / k, y = (Screen.height - v.y) / k, A = Mathf.Clamp01((55 - v.z) / 12), A0 = A; if (name != "" && Menus.WOn(HudPlan.WNames)) { A *= Menus.WClear(HudPlan.WNames); var m_ = Menus.WAt(HudPlan.WNames, x, y); Put(x - 200, y - 26, 400, 26, name, 19, Menus.Tint(HudPlan.WNames, new Color(1, .97f, .88f, A)) /* HUD-LAY */, TextAnchor.MiddleCenter, true); GUI.matrix = m_; } A = A0 * Menus.WClear(HudPlan.WWords); // HUD-LAY
+            Bubble b; if (!bubbles.TryGetValue(id, out b)) return; if (T > b.until) { bubbles.Remove(id); return; } if (!Menus.WOn(HudPlan.WWords)) return; var k_ = Menus.WAt(HudPlan.WWords, x, y - 30); /* HUD-LAY */ st.font = body; st.fontSize = 19; st.wordWrap = true; if (b.w == 0) { said_.text = b.text; b.w = Mathf.Min(320, st.CalcSize(said_).x + 8); b.h = st.CalcHeight(said_, b.w); } float w = b.w, h = b.h; A *= Mathf.Clamp01((b.until - T) * 2); Box(x - w / 2 - 12, y - 40 - h, w + 24, h + 10, .78f * A); Put(x - w / 2, y - 36 - h, w, h, b.text, 19, new Color(1, 1, 1, A), TextAnchor.UpperCenter, false); st.wordWrap = false; GUI.matrix = k_; // HUD-LAY
         }
     }
 }

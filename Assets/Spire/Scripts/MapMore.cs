@@ -74,7 +74,7 @@ namespace SpireTest
         static void Pins()
         {
             if (Time.unscaledTime < pinsAt + 1) return; pinsAt = Time.unscaledTime; string was = hot != null ? hot.name : null; pins.Clear(); MD.Load();
-            foreach (var s in MD.F.shops) { var p = new Vector2(s.x, s.z); if (s.x == 0 && s.z == 0 && !Inside.DoorOf(s.n, out p) && !Towns.StandOf(Array.IndexOf(MD.F.shops, s), out p)) continue; pins.Add(new Pin { at = p, name = s.n, line = Sells(s), sign = SignOf(s.k) }); }
+            foreach (var s in MD.F.shops) { var p = new Vector2(s.x, s.z); if (s.x == 0 && s.z == 0 && !Inside.DoorOf(s.n, out p, s.town) && !Towns.StandOf(Array.IndexOf(MD.F.shops, s), out p)) continue; pins.Add(new Pin { at = p, name = s.n, line = Sells(s), sign = SignOf(s.k) }); }
             var F = Quests.Followed; foreach (var g in MD.F.givers) { int k = Quests.Mark(g); if (k == 0) continue; string l = "Waits for you"; if (k == 1) { var o = Quests.Offers(g); var a = new List<string>(); foreach (var id in o) { var q = Quests.Get(id); if (q != null && a.Count < 3) a.Add(q.name); } l = a.Count > 0 ? "New: " + string.Join(", ", a.ToArray()) + (o.Count > 3 ? " and more" : "") : "Has work for you"; } var at = Giver.Place(g); pins.Add(new Pin { at = new Vector2(at.x, at.z), name = g.n, line = l, kind = k }); }
             foreach (var id in Quests.Running) { var q = Quests.Get(id); if (q == null || q.on != 1) continue; for (int i = 0; i < q.goals.Length; i++) { var g = q.goals[i]; if (q.have[i] >= g.n || g.x == 0 && g.z == 0) continue; pins.Add(new Pin { at = QuestStar.At(g), name = q.name, line = g.l + (g.n > 1 ? "  " + q.have[i] + " / " + g.n : ""), kind = F != null && F.name == q.name ? 4 : 3 }); } }
             if (was != null) hot = pins.Find(p => p.name == was);
@@ -229,9 +229,14 @@ namespace SpireTest
             float wide = Mathf.Min(720 * u, mw - 20 * u); Strip(new Rect(mw / 2 - wide / 2, sh - 56 * u, wide, 42 * u), u); Words(new Vector2(mw / 2, sh - 36 * u), Keys_, Mathf.RoundToInt(Mathf.Lerp(18, 14, Glided) * u), new Color(.36f, .22f, .13f), body);
             if (spot != null && !In.Robot) Note_(new Vector2(In.Pointer.x, sh - In.Pointer.y), spot.name, spot.text, layZoom < 2 ? "Click: look closer" : "", u);
         }
+        // Juno: the islands of the tower's picture (17 pictures, about 38 MB with their lights) stayed after the map was shut. Now they go when they were not drawn for 1800 pictures
+        // (half a minute), down to 12 MB, each together with its white outline. While the map shows them they are drawn in every picture, so none of them can go. Read again when the map opens.
+        public static readonly Hold Plates = MakePlates();
+        static Hold MakePlates() { var h = new Hold("map islands", 12L << 20, 1800); Hold.Sweeps.Add(now => { if (h.Total <= h.Limit) return; foreach (var k in h.Over(now)) { Texture2D o; if (plates.TryGetValue(k, out o) && o) UnityEngine.Object.Destroy(o); plates.Remove(k); if (shades.TryGetValue(k, out o) && o && o != Texture2D.whiteTexture) UnityEngine.Object.Destroy(o); shades.Remove(k); h.Gone(k); } }); return h; }
+        static Texture2D Used(string i, Texture2D t) { if (t) Plates.Use(i, t.width * (long)t.height * 16 / 3, Time.frameCount); return t; }
         static Texture2D Plate(string i)
         {
-            Texture2D t; if (plates.TryGetValue(i, out t) && t) return t; if (i.StartsWith("plan", StringComparison.Ordinal)) return plates[i] = Plan("island" + i.Substring(4) + ".png", true); var a = Resources.Load<TextAsset>("SpireIsle/" + i); if (!a) return null; t = new Texture2D(2, 2, TextureFormat.RGBA32, true, false) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; t.LoadImage(a.bytes, true); Resources.UnloadAsset(a); return plates[i] = t;
+            Texture2D t; if (plates.TryGetValue(i, out t) && t) return Used(i, t); if (i.StartsWith("plan", StringComparison.Ordinal)) return Used(i, plates[i] = Plan("island" + i.Substring(4) + ".png", true)); var a = Resources.Load<TextAsset>("SpireIsle/" + i); if (!a) return null; t = new Texture2D(2, 2, TextureFormat.RGBA32, true, false) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave }; t.LoadImage(a.bytes, true); Resources.UnloadAsset(a); return Used(i, plates[i] = t);
         }
     }
 }

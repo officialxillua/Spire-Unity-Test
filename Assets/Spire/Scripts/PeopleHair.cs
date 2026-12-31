@@ -138,6 +138,19 @@ namespace SpireTest
         }
     }
 
+    // KIT-CORES: all that is worked out for the hair of one person in one picture, on another core. First what the head did since the last time: carried along, or put there anew; then the swinging as ever
+    [BurstCompile(FloatMode = FloatMode.Fast, DisableSafetyChecks = true)]
+    public struct HairWork : IJob
+    {
+        public Swinging w; public bool begin, carries, swings; public Quaternion q, r; public Vector3 o, t;
+        public void Execute()
+        {
+            int nb = w.L.Length; if (carries) for (int i = 0; i < nb; i++) { w.X[i] = q * w.X[i] + o; w.V[i] = q * w.V[i]; w.R[i] = q * w.R[i]; }
+            if (begin) for (int i = 0; i < nb; i++) { w.X[i] = r * w.L[i].rest + t; w.R[i] = r * w.L[i].turn; w.V[i] = new Vector3(0, 0, 0); }
+            if (swings) w.Execute();
+        }
+    }
+
     // measures the walls: from the middle of a part of the body, how far skin and clothes reach in every direction
     public static class Shells
     {
@@ -188,15 +201,16 @@ namespace SpireTest
         public FigureHair(Figure f, HairData d)
         {
             this.f = f; this.d = d; int k = f.look.female ? 0 : 1; const Allocator A = Allocator.Persistent; L = new NativeArray<Strand>(d.nb, A); K = new NativeArray<Knot>(d.ties.Length / 2, A); X = new NativeArray<Vector3>(d.nb, A); V = new NativeArray<Vector3>(d.nb, A); T = new NativeArray<Vector3>(d.nb, A); R = new NativeArray<Quaternion>(d.nb, A);
-            bones = new Transform[d.nb + 1]; for (int i = 0; i <= d.nb; i++) bones[i] = f.Bone(i == 0 ? "Hair" : "Strand " + i); var uv = paint = new Vector4[d.n]; for (int i = 0; i < d.n; i++) uv[i] = new Vector4(-d.P[k][i].x, d.P[k][i].y, d.P[k][i].z, d.grow[i] / 255f);
-            mesh = new Mesh { name = "Hair " + d.style }; mesh.SetVertices(d.P[k]); mesh.SetNormals(d.N[k]); mesh.SetUVs(0, painted = uv); mesh.boneWeights = d.W; mesh.triangles = shown = d.tris; g = new GameObject("Hair " + d.style); g.transform.SetParent(f.root, false); mat = new Material(Mats.Get("SpirePersonHair")) { name = "Hair" }; skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = mat;
+            bones = new Transform[d.nb + 1]; for (int i = 0; i <= d.nb; i++) bones[i] = f.Bone(i == 0 ? "Hair" : "Strand " + i); var uv = paint = Hand.Take<Vector4>(d.n); /* KIT-POOL: may be longer than the hair */ for (int i = 0; i < d.n; i++) uv[i] = new Vector4(-d.P[k][i].x, d.P[k][i].y, d.P[k][i].z, d.grow[i] / 255f);
+            mesh = new Mesh { name = "Hair " + d.style }; mesh.SetVertices(d.P[k]); mesh.SetNormals(d.N[k]); mesh.SetUVs(0, painted = uv, 0, d.n); mesh.boneWeights = d.W; mesh.triangles = shown = d.tris; g = new GameObject("Hair " + d.style); g.transform.SetParent(f.root, false); mat = new Material(Mats.Get("SpirePersonHair")) { name = "Hair" }; skin = g.AddComponent<SkinnedMeshRenderer>(); skin.sharedMaterial = mat;
         }
         public void Paint(Vector4 hair, Vector4 tip) { mat.SetVector("_HairC", hair); mat.SetVector("_TipC", tip); }
         // beneath a helmet (PeopleHelm.cs), or free again
-        int[] shown; readonly Vector4[] paint; Vector4[] painted; float brim, brimR; HelmData.Pressed under; public void Under(HelmData h) { brim = h != null ? h.brimY : 0; brimR = h != null ? h.brimR : 0; int k = f.look.female ? 0 : 1; under = h != null ? h.Press(d, f.body) : null; mesh.SetVertices(under != null ? under.P : d.P[k]); mesh.SetNormals(under != null && under.N != null ? under.N : d.N[k]); mesh.boneWeights = under != null ? under.W : d.W; { var t = under != null && under.tris != null ? under.tris : d.tris; if (t != shown) mesh.triangles = shown = t; var u = under != null && under.U != null ? under.U : paint; if (u != painted) mesh.SetUVs(0, painted = u); } if (h != null && f.helm != null) f.helm.Over(d); }
+        int[] shown; Vector4[] paint; Vector4[] painted; float brim, brimR; HelmData.Pressed under; public void Under(HelmData h) { brim = h != null ? h.brimY : 0; brimR = h != null ? h.brimR : 0; int k = f.look.female ? 0 : 1; under = h != null ? h.Press(d, f.body) : null; mesh.SetVertices(under != null ? under.P : d.P[k]); mesh.SetNormals(under != null && under.N != null ? under.N : d.N[k]); mesh.boneWeights = under != null ? under.W : d.W; { var t = under != null && under.tris != null ? under.tris : d.tris; if (t != shown) mesh.triangles = shown = t; var u = under != null && under.U != null ? under.U : paint; if (u != painted) mesh.SetUVs(0, painted = u, 0, d.n); } if (h != null && f.helm != null) f.helm.Over(d); }
         // sits the hair on this head, and notes what is in its way
         public void Fit()
         {
+            Fetch(false); /* KIT-CORES */
             int k = f.look.female ? 0 : 1; bool m = k == 1; float hs = 1 + .07f * People.Curve(!m, "head", f.look["head"] / 100f); Vector3 J0 = f.body.J[f.Head], c = J0 + new Vector3(0, .02f, -.018f), move = f.J[f.Head] - J0; Func<Vector3, Vector3> on = p => (p - c) * hs + c + move; var B = new Matrix4x4[d.nb + 1]; var fit = Matrix4x4.TRS(c * (1 - hs) + move, Quaternion.identity, Vector3.one * hs); B[0] = Matrix4x4.Translate(-f.J[f.Head]) * fit;
             var S_ = under != null && under.S != null ? under.S : d.start[k]; var E_ = under != null && under.E != null ? under.E : d.end[k]; for (int i = 0; i < d.nb; i++) { Vector3 s = on(S_[i]), e = on(E_[i]); L[i] = new Strand { start = s, end = e, off = d.par[i] < 0 ? Vector3.zero : s - L[d.par[i]].end, len = Mathf.Max(.004f, (e - s).magnitude), lie = (e - s) / Mathf.Max(.004f, (e - s).magnitude), rest = e, turn = Quaternion.identity, w = d.w[i], cos = under != null && under.stiff[i] ? 1 : d.cos[i], sin = under != null && under.stiff[i] ? 0 : d.sin[i], t = d.top[i] ? -.72f : d.deep[i] / (float)Mathf.Max(1, d.longest), par = d.par[i], pull = d.par[i] >= 0 && !(under != null && under.stiff[i]) ? (d.top[d.par[i]] ? .10f : .88f) / d.kids[d.par[i]] : 0, thick = d.thick[i] * hs, rigid = under != null && under.stiff[i], front = under != null && under.front != null && under.front[i] }; B[i + 1] = Matrix4x4.Translate(-e) * fit; }
             for (int i = 0; i < K.Length; i++) { int a = d.ties[i * 2], b = d.ties[i * 2 + 1]; K[i] = new Knot { a = a, b = b, l = (L[a].end - L[b].end).magnitude }; /* what comes out of a hood is not tied to what stays inside */ if (under != null && under.front != null && (under.front[a] || under.front[b])) K[i] = new Knot { a = a, b = a }; }
@@ -216,6 +230,7 @@ namespace SpireTest
         // what is in its way: measured from the skin and the outfit as they are shaped now. Head, chest, hips; then neck, arms and hands
         void Walls()
         {
+            right = false; /* KIT-HAIR */
             var B = f.body; Func<string, int> N = B.Bone; Func<string, Vector3> P = n => f.J[N(n)]; const int M = Shells.Size; const Allocator Al = Allocator.Persistent; worn = f.wear; bool on = worn != null && worn.skin.sharedMesh; int nb = d.nb;
             if (!C.IsCreated) { C = new NativeArray<Rod>(7, Al); S = new NativeArray<Shell>(4, Al); wall = new NativeArray<Vector4>(4 * M + Rows * 2, Al); clear = new NativeArray<float>(15 * nb, Al); }
             part[0] = N("Head"); part[1] = N("UpperChest"); part[2] = N("Hips"); core[0] = P("Head") + new Vector3(0, .115f, -.005f); core[1] = new Vector3(0, P("LeftUpperArm").y - .06f, P("UpperChest").z); core[2] = new Vector3(0, P("Hips").y + .04f, P("Hips").z);
@@ -294,26 +309,52 @@ namespace SpireTest
             for (int q = 0; q < 2; q++) { for (int n = 1, k = -1; n < Rows; n++) { if (cape[q, n - 1] > 0) k = n - 1; if (k < 0 || cape[q, n] > 0) continue; int m = n; while (m < Rows && cape[q, m] <= 0) m++; for (int i = n; i < m; i++) cape[q, i] = m < Rows ? Mathf.Lerp(cape[q, k], cape[q, m], (i - k) / (float)(m - k)) : cape[q, i - 1] - .010f; n = m - 1; } /* rows without a corner of the cape lie between their neighbours */ for (int n = 0; n < Rows; n++) { float a = cape[q, n] > 0 ? cape[q, n] + .005f : 0; capeWas[q, n] = caped ? Mathf.Max(a, Mathf.Lerp(capeWas[q, n], a, .3f)) : a; } } caped = true;
             for (int n = 0; n < Rows; n++) wall[4 * M + n] = new Vector4(Mathf.Max(fore[0, n] - core[1].z, capeWas[0, n]), Mathf.Max(fore[1, n] - core[1].z, capeWas[1, n]), top, 1);
         }
+        // KIT-HAIR: far off the hair does not swing: every lock lies as it rests, seen from the head. So there the locks hang on the head itself, and only the head is moved, not a hundred locks one by one. They stand in the same places
+        bool laid, right; bool Lies()
+        {
+            if (!PeopleFar.One || !f.plain || f.wear != worn && (f.wear == null || f.wear.skin.sharedMesh)) { if (laid) { laid = false; for (int i = 0; i < d.nb; i++) bones[i + 1].SetParent(f.root, false); } return false; }
+            if (!laid || !right) { for (int i = 0; i < d.nb; i++) { if (!laid) bones[i + 1].SetParent(bones[0], false); bones[i + 1].SetLocalPositionAndRotation(L[i].rest - f.J[f.Head], L[i].turn); } laid = right = true; } bones[0].SetLocalPositionAndRotation(f.at[f.Head], f.rot[f.Head]); fresh = true; return true;
+        }
         public void Swing(float dt, float clock)
         {
+            Fetch(); if (dt <= 0 && Lies()) return; if (laid) Lies(); /* the head carries them no longer */
             if (home != null && worn != null) Capes();
             var r = f.rot[f.Head]; var t = f.at[f.Head] - r * f.J[f.Head]; bool begin = fresh || dt > .25f || !((t - t0).sqrMagnitude < 4); /* nobody's head moves two metres in one picture: it was set down somewhere else, or something before it went wrong */ if (f.wear != worn && (f.wear == null || f.wear.skin.sharedMesh)) Walls(); for (int i = 0; i < col.Length; i++) { var q = C[i]; q.a1 = On(col[i].bone, col[i].a); q.b1 = On(col[i].bone, col[i].b); q.ra = col[i].ra; q.rb = col[i].rb; if (begin) { q.a0 = q.a1; q.b0 = q.b1; } C[i] = q; } for (int i = 0; i < 4; i++) { var q = S[i]; q.c1 = On(part[i], core[i]); q.q1 = f.rot[part[i]]; if (begin) { q.c0 = q.c1; q.q0 = q.q1; } S[i] = q; }
-            if (begin) { for (int i = 0; i < d.nb; i++) { X[i] = r * L[i].rest + t; R[i] = r * L[i].turn; V[i] = Vector3.zero; } fresh = false; r0 = r; t0 = t; }
-            dt = Mathf.Min(dt, .10f); int n = dt > 0 ? Mathf.Max(1, Mathf.CeilToInt(dt * (Off() ? 60 : 120) - .01f)) : 0; if (n > 0) { /* a leap in an attack throws the head about far faster than any run: then the hair keeps together and does not roll itself up */ wild = begin ? 0 : Mathf.Max(wild - dt * 2.5f, Mathf.Clamp01(((r * mid + t - r0 * mid - t0).magnitude / dt - 8.5f) / 5)); new Swinging { wild = wild, steps = n, H = dt / n, clock = clock, wind = Wind, damp = d.damp, r0 = r0, t0 = t0, r1 = r, t1 = t, was = r0, wasT = t0, reach = reach, mid = mid, brim = brim, brimR = brimR, L = L, K = K, C = C, S = S, wall = wall, clear = clear, X = X, V = V, T = T, R = R }.Run(); r0 = r; t0 = t; for (int i = 0; i < col.Length; i++) { var q = C[i]; q.a0 = q.a1; q.b0 = q.b1; C[i] = q; } for (int i = 0; i < 4; i++) { var q = S[i]; q.c0 = q.c1; q.q0 = q.q1; S[i] = q; } }
+            bool later = f.later; if (!later) { Quiet(); Carried(); } if (begin) { if (!later) for (int i = 0; i < d.nb; i++) { X[i] = r * L[i].rest + t; R[i] = r * L[i].turn; V[i] = Vector3.zero; } fresh = false; r0 = r; t0 = t; }
+            dt = Mathf.Min(dt, .10f); int n = dt > 0 ? Mathf.Max(1, Mathf.CeilToInt(dt * (Off() ? 60 : 120) - .01f)) : 0; if (n > 0) { /* a leap in an attack throws the head about far faster than any run: then the hair keeps together and does not roll itself up */ wild = begin ? 0 : Mathf.Max(wild - dt * 2.5f, Mathf.Clamp01(((r * mid + t - r0 * mid - t0).magnitude / dt - 8.5f) / 5)); } var work = new Swinging { wild = wild, steps = n, H = n > 0 ? dt / n : 0, clock = clock, wind = Wind, damp = d.damp, r0 = r0, t0 = t0, r1 = r, t1 = t, was = r0, wasT = t0, reach = reach, mid = mid, brim = brim, brimR = brimR, L = L, K = K, C = C, S = S, wall = wall, clear = clear, X = X, V = V, T = T, R = R };
+            // KIT-CORES: the hero is worked out here and now, everybody else on another core; the end of the picture fetches it (FetchAll, with the cloth)
+            if (later) { bones[0].SetLocalPositionAndRotation(f.at[f.Head], r); Lean.GiveH.Begin(); run = new HairWork { w = work, begin = begin, carries = carries, swings = n > 0, q = cq, o = co, r = r, t = t }.Schedule(Reads); Reads = default(JobHandle); Lean.GiveH.End(); running = true; swung = n > 0; carries = false; if (n > 0) { r0 = r; t0 = t; } open.Add(this); return; }
+            if (n > 0) { work.Run(); r0 = r; t0 = t; Turned(); }
             bones[0].SetLocalPositionAndRotation(f.at[f.Head], r); for (int i = 0; i < d.nb; i++) bones[i + 1].SetLocalPositionAndRotation(X[i], R[i]);
         }
+        // ---- KIT-CORES: the work on another core ----
+        /// who still notes where the locks are (PeopleCloth.cs, LocksWork)
+        public JobHandle Reads;
+        JobHandle run; bool running, swung, carries; Quaternion cq; Vector3 co; static readonly List<FigureHair> open = new List<FigureHair>();
+        /// what has to be done before anybody reads where the locks are: the cloth that lies under them
+        public JobHandle Run { get { return running ? run : default(JobHandle); } } public NativeArray<Vector3> Places { get { return X; } } public NativeArray<Quaternion> Turns { get { return R; } } public int[] Whose { get { return whose; } } public Vector3[] Where { get { return spot; } }
+        // the walls and bars are where they are now: that is where they were, the next time
+        void Turned() { for (int i = 0; i < col.Length; i++) { var q = C[i]; q.a0 = q.a1; q.b0 = q.b1; C[i] = q; } for (int i = 0; i < 4; i++) { var q = S[i]; q.c0 = q.c1; q.q0 = q.q1; S[i] = q; } }
+        void Fetch(bool show = true) { if (!running) return; running = false; Lean.WaitH.Begin(); run.Complete(); Lean.WaitH.End(); if (swung) Turned(); if (!show) return; Lean.Hang.Begin(); int nb = d.nb; if (px.Length < nb) { px = new Vector3[nb + 40]; pr = new Quaternion[nb + 40]; } NativeArray<Vector3>.Copy(X, 0, px, 0, nb); NativeArray<Quaternion>.Copy(R, 0, pr, 0, nb); /* KIT-CORES: read in one go, not one by one */ for (int i = 0; i < nb; i++) bones[i + 1].SetLocalPositionAndRotation(px[i], pr[i]); Lean.Hang.End(); }
+        static Vector3[] px = new Vector3[0]; static Quaternion[] pr = new Quaternion[0];
+        /// the end of a picture (FigureWear.FinishAll)
+        public static void FetchAll() { if (open.Count == 0) return; Lean.Hair.Begin(); foreach (var h in open) h.Fetch(); open.Clear(); Lean.Hair.End(); }
+        // nobody else may be reading the places while they are written here
+        void Quiet() { Reads.Complete(); if (f.wear != null) f.wear.Wait(); }
+        void Carried() { if (!carries) return; carries = false; for (int i = 0; i < d.nb; i++) { X[i] = cq * X[i] + co; V[i] = cq * V[i]; R[i] = cq * R[i]; } }
         // the hair keeps its own place in the world while the body moves on. q and o: how the old space of the body lies in the new one
         public void Carry(Quaternion q, Vector3 o)
         {
-            if (fresh) return;
+            if (fresh) { carries = false; return; } Fetch();
             // whoever turns round in a moment takes the hair along: left behind in the world it would lie before the chest afterwards
             float yaw = 2 * Mathf.Atan2(q.y, q.w) * Mathf.Rad2Deg; if (yaw > 180) yaw -= 360; else if (yaw < -180) yaw += 360; if (Mathf.Abs(yaw) > 10) { Vector3 h = r0 * f.J[f.Head] + t0, to = q * h + o; q = Quaternion.Euler(0, Mathf.Clamp(yaw, -10, 10) - yaw, 0) * q; o = to - q * h; }
-            for (int i = 0; i < d.nb; i++) { X[i] = q * X[i] + o; V[i] = q * V[i]; R[i] = q * R[i]; } t0 = q * t0 + o; r0 = q * r0; for (int i = 0; i < col.Length; i++) { var c = C[i]; c.a0 = q * c.a0 + o; c.b0 = q * c.b0 + o; C[i] = c; } for (int i = 0; i < 4; i++) { var c = S[i]; c.c0 = q * c.c0 + o; c.q0 = q * c.q0; S[i] = c; }
+            if (carries) { co = q * co + o; cq = q * cq; } else { cq = q; co = o; carries = true; } if (!f.later) { Quiet(); Carried(); } t0 = q * t0 + o; r0 = q * r0; for (int i = 0; i < col.Length; i++) { var c = C[i]; c.a0 = q * c.a0 + o; c.b0 = q * c.b0 + o; C[i] = c; } for (int i = 0; i < 4; i++) { var c = S[i]; c.c0 = q * c.c0 + o; c.q0 = q * c.q0; S[i] = c; }
         }
         public Vector3 End(int i) { return X[i]; }
         // for what lies on it behind the head (PeopleHelm.cs): the outermost corners of the hair there, one for every 1.6 cm, where they are now. Says how many
         int[] outer; Vector3[] outP; BoneWeight[] outW; public int Surface(ref Vector3[] o)
         {
+            if (running) run.Complete();
             if (outer == null) { var P = under != null ? under.P : d.P[f.look.female ? 0 : 1]; var W = under != null ? under.W : d.W; var fit = mesh.bindposes[0]; var best = new Dictionary<int, int>(); var q = new Vector3[d.n]; for (int i = 0; i < d.n; i++) { q[i] = fit.MultiplyPoint3x4(P[i]); if (q[i].z > -.05f || Mathf.Abs(q[i].x) > .13f || q[i].y > .20f || q[i].y < -.20f) continue; int c = Mathf.FloorToInt(q[i].x / .016f) * 100 + Mathf.FloorToInt(q[i].y / .016f), b; if (!best.TryGetValue(c, out b) || q[i].z < q[b].z) best[c] = i; } outer = new List<int>(best.Values).ToArray(); outP = Array.ConvertAll(outer, i => P[i]); outW = Array.ConvertAll(outer, i => W[i]); bind = mesh.bindposes; }
             if (o.Length < outer.Length) o = new Vector3[outer.Length]; var r = f.rot[f.Head]; var t = f.at[f.Head]; for (int i = 0; i < outer.Length; i++) { var w = outW[i]; o[i] = Go(w.boneIndex0, outP[i], r, t) * w.weight0 + (w.weight1 > 0 ? Go(w.boneIndex1, outP[i], r, t) * w.weight1 : Vector3.zero) + (w.weight2 > 0 ? Go(w.boneIndex2, outP[i], r, t) * w.weight2 : Vector3.zero) + (w.weight3 > 0 ? Go(w.boneIndex3, outP[i], r, t) * w.weight3 : Vector3.zero); } return outer.Length;
         }
@@ -327,7 +368,7 @@ namespace SpireTest
             var a = new List<int>(); var b = new List<Vector3>(); for (int i = 0; i < d.nb; i++) { if (L[i].end.z > f.J[f.Head].z + .02f || L[i].rigid) continue; a.Add(i); b.Add(Vector3.zero); if (!d.top[i]) { a.Add(i); b.Add(L[i].lie * (-.5f * L[i].len)); } if (!seen[i]) continue; if (far[i].sqrMagnitude > .0004f) { a.Add(i); b.Add(far[i] * .85f); } if (other[i].sqrMagnitude > .0004f) { a.Add(i); b.Add(other[i] * .85f); } }
             spot = b.ToArray(); deep_ = new float[a.Count]; for (int i = 0; i < a.Count; i++) deep_[i] = L[a[i]].thick; whose = a.ToArray();
         }
-        public void Destroy() { foreach (var b in bones) f.Unbone(b); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); UnityEngine.Object.Destroy(mat); Free(); }
-        public void Free() { if (L.IsCreated) { L.Dispose(); K.Dispose(); X.Dispose(); V.Dispose(); T.Dispose(); R.Dispose(); } if (C.IsCreated) { C.Dispose(); S.Dispose(); wall.Dispose(); clear.Dispose(); } }
+        public void Destroy() { foreach (var b in bones) f.Unbone(b); UnityEngine.Object.Destroy(g); UnityEngine.Object.Destroy(mesh); UnityEngine.Object.Destroy(mat); Free(); painted = null; Hand.Back(ref paint); /* KIT-POOL */ }
+        public void Free() { Fetch(false); Reads.Complete(); FigureWear.WaitAll(); /* KIT-CORES: nobody reads or writes it any more */ if (L.IsCreated) { L.Dispose(); K.Dispose(); X.Dispose(); V.Dispose(); T.Dispose(); R.Dispose(); } if (C.IsCreated) { C.Dispose(); S.Dispose(); wall.Dispose(); clear.Dispose(); } }
     }
 }

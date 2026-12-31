@@ -101,8 +101,8 @@ namespace SpireTest
         // ---- while one plays: the hand at work, and the brew ----
         static void CraftHud()
         {
-            if (!Crafts.On) return; var g = Crafts.Brew; if (g != null && !Duel.On) { Mx.Img("slot", 386, 42, 50, 50); Ware_(g.k, 390, 46, 42); Mx.Ring(386, 68, 46, 22, Mathf.CeilToInt(Crafts.Left / 60) + "m", 14, Mx.Cream, TextAnchor.MiddleRight); } if (!Hands.Busy || win != SpireTest.Win.None) return;
-            float w = 360, x = Cx - w / 2, y = H * .66f, v = Hands.At, a = Hands.Mid - Hands.Half, b = Hands.Half * 2; Mx.Veil(x, y - 6, w, 66, .8f); Mx.Text(x, y - 8, w, 30, Hands.Hint, 18, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x, y + 32, w, 14, v, Mx.Lit(Mx.Accent)); Mx.Box(x + w * a, y + 29, w * b, 20, new Color(1, .82f, .38f, Hands.Good(v) ? .95f : .6f), 6); Mx.Img("star", x + w * v - 15, y + 24, 30, 30, Hands.Good(v) ? Color.white : Mx.Gold);
+            if (!Crafts.On) return; /* HUD-LAY: the brew stands below the face, HudPlaces.cs */ if (!Hands.Busy || win != SpireTest.Win.None || !Put("craft")) return;
+            float w = 360, x = Cx - w / 2, y = H * .66f, v = Hands.At, a = Hands.Mid - Hands.Half, b = Hands.Half * 2; Mx.Veil(x, y - 6, w, 66, .8f); Mx.Text(x, y - 8, w, 30, Hands.Hint, 18, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x, y + 32, w, 14, v, Mx.Lit(Mx.Accent)); Mx.Box(x + w * a, y + 29, w * b, 20, new Color(1, .82f, .38f, Hands.Good(v) ? .95f : .6f), 6); Mx.Img("star", x + w * v - 15, y + 24, 30, 30, Hands.Good(v) ? Color.white : Mx.Gold); Off(); // HUD-LAY
         }
     }
 }

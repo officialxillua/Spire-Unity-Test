@@ -36,7 +36,7 @@ namespace SpireTest
 #endif
                 if (f == null) return; byte[] d; using (var o = new MemoryStream()) { using (var g = new GZipStream(new MemoryStream(f), CompressionMode.Decompress)) g.CopyTo(o); d = o.ToArray(); } if (Encoding.ASCII.GetString(d, 0, 4) != "SPW1") return; int n = BitConverter.ToInt32(d, 4), p = 8;
                 for (int i = 0; i < n; i++, p += 20) { int k = BitConverter.ToInt32(d, p); if (k < 0 || k >= bare.Length) continue; Func<int, Color32> c = q => new Color32(d[p + q], d[p + q + 1], d[p + q + 2], d[p + q + 3]); Change(k, new Cell_ { h = BitConverter.ToInt16(d, p + 4), bare = d[p + 6], c = c(8), a = c(12), b = c(16) }); }
-                int l = BitConverter.ToInt32(d, p); var w = JsonUtility.FromJson<BuiltFile>(Encoding.UTF8.GetString(d, p + 4, l)); Built.AddRange(w.all); foreach (var m in w.moved) Moved[m.i] = m;
+                int l = BitConverter.ToInt32(d, p); var w = JsonUtility.FromJson<BuiltFile>(Encoding.UTF8.GetString(d, p + 4, l)); Built.AddRange(w.all); StonePaths.Aside(Built); foreach (var m in w.moved) Moved[m.i] = m;
             }
             catch (Exception e) { Debug.LogError("Spire: the hand made world could not be read (" + e.Message + ")"); }
         }

@@ -18,7 +18,7 @@ namespace SpireTest
 
         static void Pass(bool inTo)
         {
-            var P = Fight.P; if (Auto || P == null || inTo == me_ || leaf[0] == null) return; Steed.Off(); goingIn = inTo; autoT = 0; rest = 1; closing = false; if (open < .03f) inward = inTo; eye = Cam.C.transform.position; look = Cam.Look; Fight.Lock = null; Street(true); foreach (float w in inTo ? new[] { Leafw + 1.35f, Leafw + .05f, 2.65f } : new[] { 3.8f, Leafw - .05f, Leafw + 2.3f }) way.Add(World(0, w));
+            var P = Fight.P; if (Auto || P == null || inTo == me_ || leaf[0] == null) return; Steed.Off(); goingIn = inTo; DoorSeen.Went(DoorSeen.Tavern, inTo); /* NET-DOOR 1 */ autoT = 0; rest = 1; closing = false; if (open < .03f) inward = inTo; eye = Cam.C.transform.position; look = Cam.Look; Fight.Lock = null; Street(true); foreach (float w in inTo ? new[] { Leafw + 1.35f, Leafw + .05f, 2.65f } : new[] { 3.8f, Leafw - .05f, Leafw + 2.3f }) way.Add(World(0, w));
         }
         /// the way he is led; nothing when he walks by himself
         public static Vector3? Lead(Vector3 p)
@@ -39,6 +39,7 @@ namespace SpireTest
             {
                 var c = Cam.C ? Cam.C.transform.position : P.pos; clear = reach.Free(P.pos, inward, open) && reach.Free(c, inward, open); if (closing) { if (clear && Time.time > shut) closing = false; else if (Time.time > shut + .6f && (Time.time > shut + 4 || !Cam.C || !reach.Seen(Cam.C)) && reach.Free(P.pos, !inward, open) && reach.Free(c, !inward, open)) { inward = !inward; closing = false; clear = true; } }
             }
+            DoorSeen.Sway(DoorSeen.Tavern, Mid, Outward, 1.13f, Auto || closing, reach, open, ref want, ref inward, ref clear); // NET-DOOR 2: others on their way through hold it open
             float was = open; if (want || !closing && clear) open = Mathf.MoveTowards(open, want ? 1 : 0, dt / (inward ? .8f : .65f)); var at = Mid + Vector3.up; if (open > was && !stood) { stood = true; Sfx.Play("door_o", .45f, 1, at); } if (stood && !want && open < .06f) { stood = false; Sfx.Play("door_c", .40f, 1, at); }
             float a = Mathf.SmoothStep(0, 1, open); for (int s = 0; s < 2; s++) { int k = s == 0 ? -1 : 1; leaf[s].localPosition = new Vector3(k * (1.135f - (inward ? .05f * a : 0)), Fy, 26.04f); leaf[s].localRotation = Quaternion.Euler(0, -k * a * (inward ? -84 : 102), 0); }
         }

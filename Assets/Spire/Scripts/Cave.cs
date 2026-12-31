@@ -29,6 +29,10 @@ namespace SpireTest
         /// for the pictures: goes to a place of the plan, does what can be done there, says what it is
         public static void Put(float x, float z, float yaw) { P.pos = World(x, z); P.a = Cam.Yaw = yaw; P.rig.Still(); near = 1; } public static Vector3 Spot(float x, float z, float up = 0) { return World(x, z, up); } public static string Poke(float x, float z) { Put(x, z, Cam.Yaw); Use best = null; float bs = 1e9f; foreach (var u in uses) { float d = new Vector2(u.x - x, u.z - z).magnitude; if (d < u.r && d < bs && u.t() != null) { bs = d; best = u; } } if (best == null) return "nothing"; string s = best.t(); best.f(); return s; } public static string State { get { return string.Join(" ", Array.ConvertAll(S.doors, d => d.k + (d.on ? "+" : "-"))) + " water " + water.ToString("0.00"); } } public static List<Den> Folk { get { return here; } }
         static Hero P { get { return Game.I ? Game.I.hero : null; } } static PlaceD S { get { return raw.d; } }
+        // NET-FOES: for the shared enemies and for who is seen in a cave (NetFoes.cs, InsideSeen.cs). Number: which cave, -1 none (100 and more: the great tower, each one's own).
+        // NetFolk: its dens, in the order every game has them. Holds: does this spot lie within this cave's ground?
+        public static int Number { get { return On && raw != null && raw.d != null ? raw.d.i : -1; } } public static List<Den> NetFolk { get { return On ? here : null; } }
+        public static bool Holds(Vector3 p) { if (!On || raw == null || raw.d == null) return false; var D = raw.d; float u = (D.gx - (p.x - D.ox)) / D.gs, v = (p.z - D.oz - D.gz) / D.gs; return u > -2 && u < D.nx + 2 && v > -2 && v < D.nz + 2; }
         static void Load() { if (mouths != null) return; var t = Resources.Load<TextAsset>("SpireCaves/list"); var L = new List<MouthD>(t ? JsonUtility.FromJson<ListD>(t.text).l : new MouthD[0]); L.Add(new MouthD { i = 100 + UnityEngine.Random.Range(0, Mazes), k = "tower", n = "The Great Tower", t = "Enter the great tower", x = 0, z = -698.6f, a = 0, r = 6 }); mouths = L.ToArray(); }
 
         // ---- reading, beside the game ----
