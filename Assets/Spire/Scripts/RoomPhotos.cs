@@ -100,6 +100,19 @@ namespace SpireTest
             var G = Game.I; int cls = System.Array.FindIndex(DB.Classes, c => c.id == "dance"); G.Choose(cls, true); G.ToCity(true); yield return Wait(90); Time.captureDeltaTime = 1 / 30f; var I = Inside.I; if (!I) { Say("no doors"); yield break; } Menus.Force = true;
             Lean.Still = true; if (words.Remove("load")) Say("pictures kept " + Kept.Taken + ", made " + Kept.Made); Say((Isle.I ? Isle.I.Report : "") + "\n" + Game.Woke);
             if (words.Remove("films")) { yield return StartCoroutine(Films(words)); if (words.Count == 0) words.Add("99"); }
+            // light that goes on from thing to thing (Bounce.cs), without and with. "nobounce": the rooms after it without
+            if (words.Remove("bounce"))
+            {
+                bool ray0 = Gfx.Ray, glob0 = Gfx.Glob, still0 = Lean.Still; Lean.Still = true; Gfx.Ray = false; Weather.FixKind = 0; Weather.FixHour = 16; Say("bounce can " + Bounce.Can); var spots = new[] { "0 14 0 .12", "-37 -20 .4 .05", "-3 -128 .1 .15", "-14 40 2.4 .1", "8 -4 3.6 .06" }; for (int s = 0; s < spots.Length; s++)
+                {
+                    var f = System.Array.ConvertAll(spots[s].Split(' '), t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)); G.hero.pos = new Vector3(f[0], 0, f[1]); G.Keep(ref G.hero.pos); Cam.Yaw = f[2]; Cam.Pitch = f[3]; yield return Wait(90);
+                    foreach (bool on in new[] { false, true }) { Gfx.Glob = on; Gfx.Apply(); yield return Wait(30); float cap = Time.captureDeltaTime; Time.captureDeltaTime = 0; QualitySettings.vSyncCount = 0; yield return Wait(10); var ft = new FrameTiming[1]; double gpu = 0, cpu = 0; int got = 0; for (int q = 0; q < 90; q++) { FrameTimingManager.CaptureFrameTimings(); yield return null; if (FrameTimingManager.GetLatestTimings(1, ft) > 0 && ft[0].gpuFrameTime > 0) { gpu += ft[0].gpuFrameTime; cpu += ft[0].cpuMainThreadFrameTime; got++; } } Say("bounce " + on + " spot " + s + " graphics card " + (got > 0 ? (gpu / got).ToString("0.00") + " ms, main thread " + (cpu / got).ToString("0.00") : "?") + " ms " + Bounce.Said); Time.captureDeltaTime = cap; yield return Snap("bounce_" + s + (on ? "_on" : "_off")); }
+                }
+                Gfx.Glob = glob0; Gfx.Ray = ray0; Lean.Still = still0; Gfx.Apply(); Weather.FixKind = -1; Weather.FixHour = -1; if (words.Count == 0) words.Add("99");
+            }
+            if (words.Remove("nobounce")) { Gfx.Glob = false; Gfx.Apply(); }
+            if (words.Exists(w => w.StartsWith("umbra"))) yield return StartCoroutine(UmbraPhotos.Run(words, Say)); // how the Warlock moves and casts
+            if (words.Exists(w => w.StartsWith("grace"))) yield return StartCoroutine(GracePhotos.Run(words, Say)); // how the Enchantress moves and casts
             if (words.Exists(w => w.StartsWith("waltz"))) yield return StartCoroutine(WaltzPhotos.Run(words, Say)); // how the Blade Dancer moves
             if (words.Exists(w => w.StartsWith("dancered") || w.StartsWith("dancefilm"))) yield return StartCoroutine(CrimsonPhotos.Run(words, Say)); // black and red, Blade Dancer
             if (words.Remove("skills")) { yield return StartCoroutine(Skills_(words)); if (words.Count == 0) words.Add("99"); }

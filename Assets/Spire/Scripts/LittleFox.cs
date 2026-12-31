@@ -44,7 +44,7 @@ namespace SpireTest
         public static bool Events(Hero h, string m, Ev into)
         {
             if (m != Move) return false; if (!Allowed) return true; Foe f; var at = h.Aim(out f, Far); int who = Friend(at); bool gone = Sent && Out; var x = Fight.cx;
-            into.Add(new KeyValuePair<float, Action>(.14f, () => { if (!gone) return; Come(); Fx.Burst(h.Chest, 8, Fx.Gold, 2); Sfx.Play("heal", .3f, 1.5f); if (x != null && x.s != null) { h.energy = Mathf.Min(100, h.energy + x.s.cost * x.C); int i = Array.IndexOf(h.c.skills, x.s); if (i >= 0) h.ready[i] = Fight.T + .5f; } }));
+            into.Add(new KeyValuePair<float, Action>(.14f, () => { if (!gone) return; Come(); Fx.Burst(h.Chest, 8, Fx.Gold, 2); Sfx.Play("heal", .3f, 1.5f); if (x != null && x.s != null) { h.energy = Mathf.Min(100, h.energy + x.s.cost * x.C / h.Pool); int i = Array.IndexOf(h.c.skills, x.s); if (i >= 0) h.ready[i] = Fight.T + .5f; } }));
             into.Add(new KeyValuePair<float, Action>(.4f, () => { if (!gone) Send(h, at, who, x); })); return true;
         }
         static void Send(Hero h, Vector3 at, int who, Cast x)

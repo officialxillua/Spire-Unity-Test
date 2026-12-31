@@ -57,7 +57,7 @@ namespace SpireTest
         }
         static void ThreeBars(float hp, float lag, bool mana, bool drunk)
         {
-            Bar3(HudPlan.Health, hp, lag, P.hp < 30 ? Color.Lerp(new Color(1, .30f, .34f), new Color(1, .62f, .55f), Mx.Pulse(8)) : new Color(.95f, .36f, .44f), HudWords.Num(Mathf.CeilToInt(P.hp * Bag.Bonus("health")))); Bar3(HudPlan.Energy, P.energy / 100, 0, mana ? new Color(.36f, .62f, 1) : drunk ? new Color(1, .66f, .24f) : new Color(.62f, .58f, 1), HudWords.Num((int)P.energy)); Bar3(HudPlan.Breath, P.stamina / 100, 0, P.winded ? Mx.Rose : Mx.Mint, null);
+            Bar3(HudPlan.Health, hp, lag, P.hp < 30 ? Color.Lerp(new Color(1, .30f, .34f), new Color(1, .62f, .55f), Mx.Pulse(8)) : new Color(.95f, .36f, .44f), HudWords.Num(Mathf.CeilToInt(P.hp * Bag.Bonus("health")))); Bar3(HudPlan.Energy, P.energy / 100, 0, mana ? new Color(.36f, .62f, 1) : drunk ? new Color(1, .66f, .24f) : new Color(.62f, .58f, 1), HudWords.Num((int)(P.energy * P.Pool))); Bar3(HudPlan.Breath, P.stamina / 100, 0, P.winded ? Mx.Rose : Mx.Mint, null);
             if (AsUsual(HudPlan.Health) && AsUsual(HudPlan.Energy)) { float y = H - 156 - HudPlan.Lift[HudPlan.Health]; Mx.Img("disc", Cx - 15, y - 4, 30, 30); Mx.Img("star", Cx - 9, y + 2, 18, 18, Mx.Gold); }
         }
         static bool AsUsual(int k) { return HudPlan.On[k] && !HudPlan.Kept[k] && (wish[k] == null || !wish[k].Up && wish[k].Size == 1 && wish[k].Tall == 1); }

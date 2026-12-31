@@ -65,6 +65,6 @@ namespace SpireTest
         }
         static int[] Take(WearData d, WearData.Part p, bool[] on, bool want) { var o = new List<int>(p.n); for (int t = 0; t < p.n / 3; t++) if (on == null || on[t] == want) for (int k = 0; k < 3; k++) o.Add(d.tri[p.from + t * 3 + k]); return o.ToArray(); }
         /// the outfit by its name when hood and mask are not worn together. null: nothing special, the codes say it all
-        public static string Gown(string cls, int[] worn) { if (worn == null || worn.Length == 0 || (worn[0] & (NoMask | Only)) == 0) return null; string g = Gowns.Of(cls, worn); return g.IndexOf('|') < 0 ? g : g + ((worn[0] & Only) != 0 ? "~m" : "~h"); }
+        public static string Gown(string cls, int[] worn) { if (worn == null || worn.Length == 0 || (worn[0] & (NoMask | Only | Parts.All)) == 0) return null; string g = Gowns.Of(cls, worn); if ((worn[0] & (NoMask | Only)) != 0 && g.IndexOf('|') >= 0) g += (worn[0] & Only) != 0 ? "~m" : "~h"; return Parts.Into(g, worn[0]); }
     }
 }

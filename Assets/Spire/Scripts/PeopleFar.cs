@@ -48,7 +48,7 @@ namespace SpireTest
         static int lookAt = -9; static Vector3 eye, ahead; static float zoom; static bool sees; static readonly float[] close = new float[Fine]; static float third;
         static void Look()
         {
-            if (lookAt == Time.frameCount) return; lookAt = Time.frameCount; joinedWas = joinedNow; nearWas = nearNow; piecesWas = piecesNow; joinedNow = nearNow = piecesNow = 0; third = close[Fine - 1]; for (int i = 0; i < Fine; i++) close[i] = 1e9f; var c = Cam.C; sees = On && Lean.On && !Rays.On && c && Time.captureDeltaTime <= 0; // the rays must not look at a body that changes (People.cs, Clothe), so with them on nothing is touched
+            if (lookAt == Time.frameCount) return; lookAt = Time.frameCount; joinedWas = joinedNow; nearWas = nearNow; piecesWas = piecesNow; joinedNow = nearNow = piecesNow = 0; third = close[Fine - 1]; for (int i = 0; i < Fine; i++) close[i] = 1e9f; var c = Cam.C; sees = On && Lean.On && !Rays.Busy && c && Time.captureDeltaTime <= 0; // the rays must not look at a body that changes (People.cs, Clothe), so with them on nothing is touched
             if (sees) { eye = c.transform.position; ahead = c.transform.forward; zoom = Mathf.Max(.2f, Mathf.Tan(c.fieldOfView * .5f * Mathf.Deg2Rad) / .577f); }
         }
         /// who: the person. at: where. hero: the one who is played, who is never simplified
@@ -126,14 +126,14 @@ namespace SpireTest
         }
         static Raw Cloth(WearData d, BoneWeight[] w, bool hang)
         {
-            int n = d.n; var r = new Raw { P = new Vector3[n], N = d.N, uv = d.uv, W = w, T = d.still, tex = true }; for (int i = 0; i < n; i++) r.P[i] = d.P[d.weld[i]]; if (!hang || d.net == null) return r;
+            int n = d.n; var r = new Raw { P = new Vector3[n], N = d.N, uv = d.uv, W = w, T = d.still, tex = true }; for (int i = 0; i < n; i++) r.P[i] = d.P[d.weld[i]]; if (d.src != null) { /* what is of different sets has different paint: 320 for each, beyond all seats (Dyes.Seat) */ r.uv = (Vector4[])d.uv.Clone(); for (int i = 0; i < n; i++) r.uv[i].z += 320 * d.src[i]; } if (!hang || d.net == null) return r;
             int m = d.still.Length; r.T = new int[m + d.free.Length]; Array.Copy(d.still, r.T, m); for (int i = 0; i < d.free.Length; i++) r.T[m + i] = d.corner[d.free[i]]; return r; // the mesh of an outfit holds the corners of its hanging cloth as well, it only does not draw them
         }
         static Raw Copy(Mesh m, bool tex) { m.GetUVs(0, C); return new Raw { P = m.vertices, N = m.normals, T = m.triangles, W = m.boneWeights, uv = C.ToArray(), tex = tex }; }
         // at most one step in a picture for everybody together
         void Make(Part p, int slot, Figure who, bool outfit)
         {
-            var m = p.full; bool skin = p.r == who.Skin; if (!m.isReadable || m.subMeshCount != 1 || m.vertexCount < 400) return; Kind k; if (!kinds.TryGetValue(p.sign, out k)) { Room(); kinds[p.sign] = k = new Kind(); } k.used = Time.frameCount; if (k.bad) return; Loading.Thins();
+            var m = p.full; bool skin = p.r == who.Skin; if (!m.isReadable || m.subMeshCount != 1 && !(outfit && who.wear.d.from != null) || m.vertexCount < 400) return; Kind k; if (!kinds.TryGetValue(p.sign, out k)) { Room(); kinds[p.sign] = k = new Kind(); } k.used = Time.frameCount; if (k.bad) return; Loading.Thins();
             if (k.work != null) { if (!k.work.IsCompleted) return; if (k.work.IsFaulted) { k.bad = true; Debug.LogWarning("Spire: no simpler body for " + p.sign + ". " + k.work.Exception); k.work = null; return; } k.work = null; }
             BoneWeight[] W = null; if (outfit) W = who.wear.d.Soft(who.body); var t = k.t[slot];
             if (t == null)
@@ -148,7 +148,7 @@ namespace SpireTest
             if (!Turn(1)) return; var uv = outfit ? who.wear.d.uv : skin ? who.body.uv : k.own.uv; if (W == null) W = skin ? who.body.SoftW : k.own.W; int c = t.from.Length; if (W.Length != m.vertexCount) { k.bad = true; return; }
             var v = new Vector3[c]; var o = new Vector3[c]; var w = new BoneWeight[c]; m.GetVertices(A); m.GetNormals(B); if (A.Count == 0 || B.Count != A.Count) return; for (int i = 0; i < c; i++) { int a = t.from[i]; v[i] = A[a]; w[i] = W[a]; o[i] = B[t.look[i]]; }
             var q = new Mesh { name = m.name + ", far" }; q.vertices = v; q.normals = o; if (!outfit) m.GetTangents(C); else C.Clear(); /* clothes are drawn without */ if (C.Count == A.Count) { var g = new Vector4[c]; for (int i = 0; i < c; i++) g[i] = C[t.from[i]]; q.tangents = g; } if (uv.Length == A.Count) { var u = new Vector4[c]; for (int i = 0; i < c; i++) u[i] = uv[t.look[i]]; q.SetUVs(0, u); }
-            q.boneWeights = w; q.bindposes = m.bindposes; q.SetTriangles(t.tri, 0, false); q.bounds = m.bounds; q.UploadMeshData(!One); p.thin[slot] = q; p.last[slot] = Time.unscaledTime;
+            q.boneWeights = w; q.bindposes = m.bindposes; if (outfit && who.wear.d.from != null) { var d = who.wear.d; q.subMeshCount = d.from.Length; for (int s = 0; s < d.from.Length; s++) { var T = new List<int>(); for (int i = 0; i < t.tri.Length; i += 3) if (d.src[t.look[t.tri[i]]] == s) { T.Add(t.tri[i]); T.Add(t.tri[i + 1]); T.Add(t.tri[i + 2]); } q.SetTriangles(T, s, false); } } else q.SetTriangles(t.tri, 0, false); q.bounds = m.bounds; q.UploadMeshData(!One); p.thin[slot] = q; p.last[slot] = Time.unscaledTime;
         }
         // whoever was not asked for the longest goes first
         static void Room() { if (kinds.Count < Kinds) return; string old = null; int at = int.MaxValue; foreach (var e in kinds) if (e.Value.used < at && (e.Value.work == null || e.Value.work.IsCompleted)) { at = e.Value.used; old = e.Key; } if (old != null) kinds.Remove(old); }

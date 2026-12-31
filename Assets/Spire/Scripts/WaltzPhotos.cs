@@ -82,6 +82,50 @@ namespace SpireTest
                 }
                 sheet.Apply(); File.WriteAllBytes(Dir + "waltzsteer" + tail + ".jpg", sheet.EncodeToJPG(88)); UnityEngine.Object.Destroy(sheet); Fight.Lock = null; CrimsonPhotos.Tidy();
             }
+            // another player's Blade Dancer, over the same line that the real ones use: is she seen moving by the recordings?
+            if (words.Remove("waltznet"))
+            {
+                const int cw = 480, ch = 360, nx = 6; var L = new[] { "stands", "runs", "sideways", "dash", "nC1", "nC2", "nC3", "nk1", "nT5", "dn1_0", "dn2_2" }; sheet = new Texture2D(cw * nx, ch * L.Length, TextureFormat.RGB24, false); var buses = new List<MemBus>(); NetPlay.Test = true; NetPlay.Join(() => new PeerLine(new MemBus(buses), true));
+                ClassD cd = Array.Find(DB.Classes, q => q.id == "dance"); var her = Looks.Fresh("dance", true); var o = new NetRoom(() => new PeerLine(new MemBus(buses), true), "Mira", "dance", true, NetPlay.Pack(her)); var way = new Way("dance", true); var sn = new NetSnap { hp = 100 }; float yaw1 = 0, clock_ = 0, phase = 0; int turn = 0; Vector3 spot = new Vector3(0, 0, 17), v = Vector3.zero; P.pos = new Vector3(0, 0, 9); P.peace = true;
+                Action<float> send = dt => { clock_ += dt; spot += v * dt; phase += v.magnitude * dt * way.Cadence(v.magnitude) * 1.1f; sn.x = spot.x; sn.z = spot.z; sn.yaw = yaw1; sn.speed = v.magnitude; Array.Copy(sn.speed > .3f ? way.Run(phase, sn.speed, (sn.flags & 4) == 0) : (sn.flags & 4) == 0 ? way.Ease(clock_) : way.Stand(clock_), sn.pose, 29); o.Tick(); o.Stand(sn); };
+                CrimsonPhotos.Back(); for (int i = 0; i < 240; i++) { send(Time.captureDeltaTime); yield return null; }
+                for (int k = 0; k < L.Length; k++)
+                {
+                    string m = L[k]; spot = new Vector3(0, 0, 17); v = Vector3.zero; yaw1 = Mathf.PI; sn.flags = m == "stands" || m == "runs" ? 0 : 4; sn.emote = 0; for (int i = 0; i < 70; i++) { send(Time.captureDeltaTime); yield return null; }
+                    int word = NetPlay.Number("dance", m); if (word > 0) { turn ^= 1; sn.emote = word + 50 * turn; } if (m == "runs") { v = new Vector3(5, 0, 0); yaw1 = Mathf.PI / 2; } if (m == "sideways") v = new Vector3(3, 0, 0); if (m == "dash") { v = new Vector3(9, 0, 0); yaw1 = Mathf.PI / 2; sn.flags |= 2; }
+                    string heard = ""; float t = 0, end = word > 0 ? 1.4f : m == "dash" ? .5f : 1; for (int n = 0; n < nx && t < 5;) { if (m == "dash" && t > .3f) { sn.flags &= ~2; v = Vector3.zero; } send(Time.captureDeltaTime); var r = NetPlay.I.Another; if (r != null) { { var c0 = r.root.position; Cam.Watch = c => { c.transform.position = c0 + new Vector3(1.6f, 1.5f, -3.6f); c.transform.LookAt(c0 + new Vector3(0, 1, 0)); c.fieldOfView = 46; }; } string st = r.waltz == null ? "none" : r.waltz.State.Split(' ')[0] + " " + r.waltz.State.Split(' ')[1] + (r.waltz.On ? "" : " NOT LED"); if (!heard.Contains(st)) heard += (heard == "" ? "" : ", ") + st; } if (t >= (n + .6f) * end / nx) { yield return CrimsonPhotos.Shoot(sheet, n * cw, (L.Length - 1 - k) * ch, cw, ch, 1); n++; } else yield return null; t += Time.captureDeltaTime; }
+                    say("  the others see " + m + ": " + heard);
+                }
+                sheet.Apply(); File.WriteAllBytes(Dir + "waltznet" + tail + ".jpg", sheet.EncodeToJPG(88)); UnityEngine.Object.Destroy(sheet); o.Dispose(); NetPlay.End(); NetPlay.Test = false; CrimsonPhotos.Tidy();
+            }
+            // clothes on and off, hidden and shown, some hundred times with ray tracing: does the graphics card bear it?
+            if (words.Remove("waltzdress"))
+            {
+                float cap0 = Time.captureDeltaTime; Time.captureDeltaTime = 0; QualitySettings.vSyncCount = 0; bool ray = Gfx.Ray; Gfx.Ray = true; Gfx.Apply(); var b = new BagS { m = 10 }; for (int i = 0; i < 6; i++) b.w[i] = Gear.Code(i, 28); Bag.Bench(b, "dance"); P.peace = true; P.pos = new Vector3(0, 0, 14); CrimsonPhotos.Follow(P.pos, 0, .8f); yield return CrimsonPhotos.Wait(150);
+                var r = new System.Random(4); int n = 0, on = 0; for (int i = 0; i < 400; i++)
+                {
+                    b = Bag.Me; switch (r.Next(7)) { case 0: case 1: b.hd ^= 2; break; case 2: b.hd ^= 1; break; case 3: b.hd ^= 1 << r.Next(6); break; case 4: b.w[1] = b.w[1] == 0 ? Gear.Code(1, 28) : 0; break; case 5: b.w[1] = Gear.Code(1, 20 + r.Next(19)); b.w[0] = Gear.Code(0, 20 + r.Next(19)); break; case 6: b.w[1] = Gear.Code(1, r.Next(12)); break; }
+                    n++; int wait = r.Next(4) == 0 ? 1 + r.Next(4) : 8 + r.Next(24); for (int k = 0; k < wait; k++) { if (Rays.On) on++; yield return null; } if (i % 50 == 49) say("  " + n + " changes, rays on in " + on + " pictures, " + Rays.Count + " things");
+                }
+                say("dressed " + n + " times, the graphics card is still there"); Gfx.Ray = ray; Gfx.Apply(); Time.captureDeltaTime = cap0; CrimsonPhotos.Tidy();
+            }
+            // the action style: CombatPhotos.cs
+            if (words.Remove("waltzwhere")) { var it = BlocksPhotos.Where(say); while (it.MoveNext()) yield return it.Current; }
+            if (words.Remove("waltztown")) { var it = BlocksPhotos.Run(say); while (it.MoveNext()) yield return it.Current; }
+            if (words.Remove("waltzcombat")) { var it = CombatPhotos.Run(say); while (it.MoveNext()) yield return it.Current; }
+            // mixed armour: every piece out of another set, in pictures, and then two hundred changes of single pieces with ray tracing
+            if (words.Remove("waltzmix"))
+            {
+                const int cw = 300, ch = 420; int[][] M = { new[] { 0, 28, 0, 0, 0, 0 }, new[] { 0, 28, 3, 28, 28, 0 }, new[] { 0, 28, 3, 7, 28, 0 }, new[] { 0, 28, 3, 7, 9, 5 }, new[] { 0, 2, 25, 8, 30, 33 }, new[] { 0, 11, 6, 24, 4, 21 }, new[] { 0, 35, 9, 1, 26, 8 }, new[] { 0, 5, 38, 31, 10, 2 } }; var sheet = new Texture2D(cw * M.Length, ch * 2, TextureFormat.RGB24, false); var face = new[] { Mathf.PI, 0f }; string last = "";
+                for (int k = 0; k < M.Length; k++)
+                {
+                    var b = new BagS { m = 10 }; for (int i = 1; i < 6; i++) b.w[i] = k == 0 || M[k][i] > 0 ? Gear.Code(i, k == 0 ? 28 : M[k][i]) : 0; Bag.Bench(b, "dance"); P.peace = true; P.pos = at; float t0 = Time.realtimeSinceStartup; int fr = 0; string now = ""; while (Time.realtimeSinceStartup - t0 < 6 && (fr < 90 || now == last)) { fr++; string h_; Dyes.Seen("dance", Suit.Mine("dance"), out now, out h_); yield return null; } yield return CrimsonPhotos.Wait(120);
+                    for (int j = 0; j < 2; j++) { CrimsonPhotos.Follow(P.pos, face[j], .62f); yield return CrimsonPhotos.Wait(4); yield return CrimsonPhotos.Shoot(sheet, k * cw, (1 - j) * ch, cw, ch, 1); } say("  " + now + " after " + fr + " pictures"); last = now;
+                }
+                sheet.Apply(); File.WriteAllBytes(Dir + "waltzmix" + tail + ".jpg", sheet.EncodeToJPG(90)); UnityEngine.Object.Destroy(sheet);
+                { float cap0 = Time.captureDeltaTime; Time.captureDeltaTime = 0; bool ray = Gfx.Ray; Gfx.Ray = true; Gfx.Apply(); yield return CrimsonPhotos.Wait(60); var r = new System.Random(7); float worst = 0, sum = 0; int over = 0, n = 0; for (int i = 0; i < 200; i++) { var b = Bag.Me; int s = 1 + r.Next(5); b.w[s] = r.Next(8) == 0 ? 0 : Gear.Code(s, r.Next(2) == 0 ? r.Next(12) : 20 + r.Next(19)); int wait = 10 + r.Next(50); for (int q = 0; q < wait; q++) { yield return null; float ms = Time.unscaledDeltaTime * 1000; sum += ms; n++; if (ms > worst) worst = ms; if (ms > 100) over++; } } say("  200 single pieces changed with ray tracing: slowest picture " + worst.ToString("0") + " ms, " + over + " over 100 ms, mean " + (sum / n).ToString("0.0") + " ms"); Gfx.Ray = ray; Gfx.Apply(); Time.captureDeltaTime = cap0; }
+                CrimsonPhotos.Tidy();
+            }
             // the second leap: not learned, learned in the tree with one point, and a third press that must do nothing
             if (words.Remove("waltzjump"))
             {

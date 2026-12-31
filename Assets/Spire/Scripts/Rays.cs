@@ -20,14 +20,17 @@ namespace SpireTest
                 if (!cs) cs = Resources.Load<ComputeShader>("SpireShaders/SpireRays"); if (!cs || !cs.IsSupported(cs.FindKernel("Trace"))) { On = false; Said = "the rays could not be built"; return; }
                 world = new RayTracingAccelerationStructure(new RayTracingAccelerationStructure.Settings(RayTracingAccelerationStructure.ManagementMode.Manual, RayTracingAccelerationStructure.RayTracingModeMask.Everything, ~0)); pass = new Pass(); keep = new KeepPass(); have = false; look = 0; RenderPipelineManager.beginCameraRendering += Begin; Application.quitting += Off;
             }
-            else { RenderPipelineManager.beginCameraRendering -= Begin; Application.quitting -= Off; Shader.DisableKeyword("_SPIRE_RT"); if (world != null) world.Dispose(); world = null; if (last != null) last.Release(); last = null; have = false; }
+            else { RenderPipelineManager.beginCameraRendering -= Begin; Application.quitting -= Off; Shader.DisableKeyword("_SPIRE_RT"); Drop(world, last); world = null; last = null; have = false; }
         }
-        static void Off() { Turn(false); }
+        static void Off() { leaving = true; Turn(false); }
+        // the graphics card is a few pictures behind the game: what it may still be reading is only thrown away when it is through with it. Thrown away at once it stopped the card for good (30 December, a chest that was hidden)
+        const int Behind = 6; static bool leaving; static void Drop(RayTracingAccelerationStructure w, RTHandle l) { System.Action go = () => { if (w != null) w.Dispose(); if (l != null) l.Release(); }; if (leaving || !Application.isPlaying) go(); else Later.Do(Behind, go); }
         // Whoever changes a mesh somebody can see (other triangles, another outfit, helmet or hair) says so here first: the graphics card stops for good when the rays look at a body that is being exchanged.
         // So they are taken down for a few pictures and built anew. Several calls at once are one rest
-        static bool rests; static int until;
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin0() { rests = false; until = 0; }
-        public static void Rest(int pictures = 6) { if (!Application.isPlaying) return; until = Mathf.Max(until, Time.frameCount + pictures); if (rests || !On) return; rests = true; Turn(false); Later.Do(pictures, Wake); }
+        static bool rests; static int until; /// on, or only resting: they come back by themselves
+        public static bool Busy { get { return On || rests; } }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin0() { rests = false; until = 0; leaving = false; }
+        public static void Rest(int pictures = Behind + 3) /* the old world is gone before the new one is built */ { if (!Application.isPlaying) return; until = Mathf.Max(until, Time.frameCount + pictures); if (rests || !On) return; rests = true; Turn(false); Later.Do(pictures, Wake); }
         static void Wake() { int left = until - Time.frameCount; if (left > 0) { Later.Do(left, Wake); return; } rests = false; if (Gfx.Ray) Turn(true); }
         public static int Count { get { return world == null ? 0 : (int)world.GetInstanceCount(); } } public static ulong Size { get { return world == null ? 0 : world.GetSize(); } }
 

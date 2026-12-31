@@ -67,6 +67,8 @@ namespace SpireTest
             if (t == null) throw new Exception("Spire: the data file " + name + " is missing from Resources/SpireData");
             return JsonUtility.FromJson<T>(t.text);
         }
+        /// how much of its energy and stamina a class spends. The Blade Dancer half (Dalton, 31 December): on abilities, blows, dashes, jumps and running
+        public static float Thrift(string cls) { return cls == "dance" ? .5f : 1; }
         public static void Load()
         {
             if (Classes != null) return;
@@ -75,7 +77,7 @@ namespace SpireTest
             foreach (var b in Foes.attacks) Blows[b.id] = b;
             foreach (var k in Foes.kinds) Kinds[k.id] = k;
             Floors = Read<FloorFile>("floors").floors;
-            Classes = Read<ClassFile>("classes").classes;
+            Classes = Read<ClassFile>("classes").classes; foreach (var c in Classes) if (Thrift(c.id) != 1) { foreach (var s in c.skills) s.cost *= Thrift(c.id); c.dash *= Thrift(c.id); c.lc *= Thrift(c.id); }
         }
     }
 }

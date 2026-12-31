@@ -19,9 +19,18 @@ namespace SpireTest
         static string K(Hero P) { return "spire.dev.copy." + P.c.id; }
         // how he was before the first change
         public static void Touch(Hero P) { if (In.Robot || PlayerPrefs.HasKey(K(P))) return; Game.I.Save(); PlayerPrefs.SetString(K(P), Game.I.Pack()); PlayerPrefs.Save(); }
-        public static void Restore(Hero P) { if (!PlayerPrefs.HasKey(K(P))) { Hud.Note("This hero has not been changed", 1.6f); return; } Game.I.Unpack(PlayerPrefs.GetString(K(P))); PlayerPrefs.DeleteKey(K(P)); PlayerPrefs.Save(); Hud.Note("Hero restored", 1.6f); }
+        public static void Restore(Hero P) { if (!PlayerPrefs.HasKey(K(P))) { Hud.Note("This hero has not been changed", 1.6f); return; } Game.I.Unpack(PlayerPrefs.GetString(K(P)));
+#if UNITY_EDITOR
+            if (DevTree.One) DevTree.Before();
+#endif
+             PlayerPrefs.DeleteKey(K(P)); PlayerPrefs.Save(); Hud.Note("Hero restored", 1.6f); }
         public static void Level(Hero P, int n) { Touch(P); P.level = Mathf.Clamp(n, 1, 50); P.xp = 0; Game.I.Save(); }
-        public static void All(Hero P, bool upgrades) { Touch(P); for (int i = 0; i < P.c.skills.Length; i++) { if (P.own[i] < 0) { P.own[i] = 0; int s = Array.IndexOf(P.slots, -1); if (s >= 0) P.slots[s] = i; } if (upgrades) P.own[i] = 7; } Game.I.Save(); }
+        public static void All(Hero P, bool upgrades) { Touch(P); for (int i = 0; i < P.c.skills.Length; i++) { if (P.own[i] < 0) { P.own[i] = 0; int s = Array.IndexOf(P.slots, -1); if (s >= 0) P.slots[s] = i; } if (upgrades) P.own[i] = 7; } Game.I.Save();
+#if UNITY_EDITOR
+            // the big tree says what this hero has, so it is the tree that has to be filled
+            if (DevTree.One && DevTree.Tree != null) { int n = DevTree.Everything(upgrades); Hud.Note("All " + n + " skills" + (upgrades ? ", with every upgrade" : ""), 1.8f); }
+#endif
+        }
         // marks for trying things out. What this hero had before the first of them is kept, until he gets it back
         static string MK { get { return Who.P + "spire.dev.marks." + Game.I.hero.c.id; } } public static int MarksBefore { get { return PlayerPrefs.GetInt(MK, -1); } }
         public static void Marks(int n) { if (MarksBefore < 0) PlayerPrefs.SetInt(MK, Bag.Me.m); Bag.Me.m = (int)Math.Min(9999999L, Math.Max(0L, (long)Bag.Me.m + n)); Bag.Save(); PlayerPrefs.Save(); Sfx.Play("metal", .3f); }
@@ -46,7 +55,7 @@ namespace SpireTest
             if (Hud.Open && Fly > 0) { P.pos = was; P.height = alt; P.Hover(); return; }
             if (Fly > 0)
             {
-                float f = (In.Held(Act.Fwd) ? 1 : 0) - (In.Held(Act.Back) ? 1 : 0), r = (In.Held(Act.Right) ? 1 : 0) - (In.Held(Act.Left) ? 1 : 0), u = (In.Held(Act.Dodge) ? 1 : 0) - (In.Held(Act.Launch) ? 1 : 0), v = FlySpeed * (In.Held(Act.Sprint) ? 3 : 1); var d = new Vector3(Mathf.Sin(Cam.Yaw) * f + Mathf.Cos(Cam.Yaw) * r, 0, Mathf.Cos(Cam.Yaw) * f - Mathf.Sin(Cam.Yaw) * r); if (d.sqrMagnitude > 1) d.Normalize();
+                float f = (In.Held(Act.Fwd) ? 1 : 0) - (In.Held(Act.Back) ? 1 : 0), r = (In.Held(Act.Right) ? 1 : 0) - (In.Held(Act.Left) ? 1 : 0), u = (In.Held(Act.Dodge) || Combat.On && In.Held(Act.Jump) ? 1 : 0) - (In.Held(Act.Launch) ? 1 : 0), v = FlySpeed * (In.Held(Act.Sprint) ? 3 : 1); var d = new Vector3(Mathf.Sin(Cam.Yaw) * f + Mathf.Cos(Cam.Yaw) * r, 0, Mathf.Cos(Cam.Yaw) * f - Mathf.Sin(Cam.Yaw) * r); if (d.sqrMagnitude > 1) d.Normalize();
                 P.pos = was + d * v * dt; if (Fly == 1) P.pos = P.Inside(P.pos); alt = Mathf.Max(0, alt + u * v * .8f * dt); P.height = alt; P.Hover(); if (d.sqrMagnitude > .01f) P.a = Mathf.Atan2(d.x, d.z);
             }
             else { alt = P.height; if (Run > 1.01f && !Hud.Open && !P.down) { var d = P.pos - was; d.y = 0; if (d.magnitude > 1e-4f && d.magnitude < 1.5f) P.pos = P.Inside(P.pos + d * (Run - 1)); } }

@@ -1,0 +1,34 @@
+// Light that goes on from one thing to the next: a sunlit floor warms the wall beside it, a red cloth tints the stone below it (Bounce.cs).
+// Everything is taken from the picture itself, half as large: how each point faces, then what the lit things round it send towards it, then that is smoothed along the surface.
+#pragma kernel Face
+#pragma kernel Gather
+#pragma kernel Smooth
+Texture2D<float4> _Pic; Texture2D<float4> _Nor, _In; RWTexture2D<float4> _Out; float4 _Size, _Tan, _Set; // _Size: width, height, 1/width, 1/height. _Tan: how wide the eye sees, x and y. _Set: reach in metres, how strong, how far off it still counts, step of the smoothing
+SamplerState sampler_LinearClamp;
+#define COUNT 14
+float3 Pos(float2 px, float z) { return float3(((px + .5) * _Size.zw * 2 - 1) * _Tan.xy * z, z); }
+float Z(int2 p) { return _Pic.Load(int3(clamp(p, 0, (int2)_Size.xy - 1), 0)).a; }
+[numthreads(8, 8, 1)] void Face(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy; if (any(p >= (int2)_Size.xy)) return; float z = Z(p); if (z > _Set.z) { _Out[p] = 0; return; } float zr = Z(p + int2(1, 0)), zl = Z(p - int2(1, 0)), zu = Z(p + int2(0, 1)), zd = Z(p - int2(0, 1)); float3 w = Pos(p, z);
+    float3 dx = abs(zr - z) < abs(zl - z) ? Pos(p + int2(1, 0), zr) - w : w - Pos(p - int2(1, 0), zl), dy = abs(zu - z) < abs(zd - z) ? Pos(p + int2(0, 1), zu) - w : w - Pos(p - int2(0, 1), zd); float3 n = normalize(cross(dx, dy) + 1e-9); if (dot(n, w) > 0) n = -n; _Out[p] = float4(n, 1);
+}
+[numthreads(8, 8, 1)] void Gather(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy; if (any(p >= (int2)_Size.xy)) return; float z = Z(p); if (z > _Set.z) { _Out[p] = 0; return; } float3 w = Pos(p, z), n = _Nor[p].xyz; float R = _Set.x * (1 + z * .05), px = clamp(R / (z * _Tan.y) * _Size.y * .5, 8, _Size.y * .42);
+    // the same grain in every picture: nothing crawls, and the smoothing takes it away
+    float g = frac(52.9829189 * frac(dot(float2(p), float2(.06711056, .00583715)))), g2 = frac(52.9829189 * frac(dot(float2(p.yx) + 17.3, float2(.06711056, .00583715)))); float3 sum = 0; float all = 0;
+    for (int i = 0; i < COUNT; i++)
+    {
+        float t = (i + .15 + g2 * .85) / COUNT, r = t * px, a = (g + i * .381966) * 6.2831853; all += t; float2 q = p + float2(cos(a), sin(a)) * r; if (any(q < 0) || any(q >= _Size.xy)) continue; int2 qi = (int2)q; float zq = Z(qi); if (zq > _Set.z * 1.3) continue;
+        float3 d = Pos(qi, zq) - w; float l2 = dot(d, d); float3 u = d * rsqrt(max(l2, 1e-6)); float c = dot(n, u) - .04; if (c <= 0) continue; float e = saturate(dot(_Nor[qi].xyz, -u) * 1.15 + .12), near = 1 / (1 + 3 * l2 / (R * R)) * saturate(1.6 - l2 / (R * R) * .4);
+        float3 col = min(_Pic.SampleLevel(sampler_LinearClamp, (q + .5) * _Size.zw, clamp(log2(max(r, 1)) - 1.6, 0, 4)).rgb, 1.6); sum += col * (c * e * near * t);
+    }
+    sum *= _Set.y / max(all, 1e-3) * (1 - smoothstep(_Set.z * .6, _Set.z, z)); float m = dot(sum, float3(.3, .5, .2)); _Out[p] = float4(max(lerp(m.xxx, sum, 1.3), 0), z);
+}
+[numthreads(8, 8, 1)] void Smooth(uint3 id : SV_DispatchThreadID)
+{
+    int2 p = id.xy, top = (int2)_Size.xy - 1; if (any(p > top)) return; float4 o = _In[p]; if (o.a <= 0) { _Out[p] = 0; return; } float3 n = _Nor[p].xyz; float3 w0 = Pos(p, o.a), s = 0; float all = 0; int st = (int)_Set.w; float wide = .02 + o.a * .012 * st;
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { int2 q = clamp(p + int2(i, j) * st, 0, top); float4 v = _In[q]; if (v.a <= 0) continue; float off = abs(dot(Pos(q, v.a) - w0, n)), k = exp(-(i * i + j * j) * .16 - off / wide) * pow(saturate(dot(n, _Nor[q].xyz)), 6); s += v.rgb * k; all += k; }
+    _Out[p] = float4(all > 1e-4 ? s / all : o.rgb, o.a);
+}

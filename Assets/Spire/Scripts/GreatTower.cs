@@ -2,7 +2,7 @@
 //   GreatTower.On     false brings the old tower back exactly as it was: its files are all still there, nothing of them was changed. Set Wanted to false below and start the game
 //   GreatTower.Build  hides the old tower, the ruined court before its door and the gate at its back, sets the new ones. Called by Isle.Make after the models stand
 //   GreatTower.Floor  the paving of the court; Solids: what one cannot walk through; Gone: where trees made room
-// Resources/SpireGreat: a, b (the pieces, in one or two grades), water (falls and basins), float (where crystals float).
+// Resources/SpireGreat: a, b (the pieces, in one to three grades: near, middle, far. The lower floors are cut into eight slices, "_all" is such a floor whole, from far off), water (falls and basins), float (where crystals float).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -56,8 +56,8 @@ namespace SpireTest
         }
 
         // ---- building ----
-        class Part { public MeshFilter f; public Mesh[] m; public Bounds box; public int now = -1; public float near; } class Crystal { public Transform t; public float y, way, off, size, band; }
-        readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>(); readonly List<Part> parts = new List<Part>(); readonly List<Crystal> crystals = new List<Crystal>(); readonly Transform[] rings = new Transform[3]; Material motes, glow;
+        class Part { public MeshFilter f; public MeshRenderer r; public Mesh[] m; public Bounds box; public int now = -1; public float[] to; public Part all; public bool whole; public float way, half = -1, inner, outer; } const float Slices = 650; class Crystal { public Transform t; public MeshFilter f; public bool far; public float y, way, off, size, band; }
+        readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>(); readonly List<Part> parts = new List<Part>(); readonly List<Crystal> crystals = new List<Crystal>(); readonly Transform[] rings = new Transform[3]; Material motes, glow; Mesh[] crystal; Vector3 last; bool looked;
         static readonly float[] RingY = { 436, 1140, 2064 }, RingS = { 1, .66f, .46f }, RingV = { .075f, -.094f, .112f };
         static readonly VertexAttributeDescriptor[] Lay = { new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4) };
         public static void Build(Transform up)
@@ -81,21 +81,28 @@ namespace SpireTest
             }
         }
         Material Mat(string s, string n) { var m = new Material(Resources.Load<Shader>("SpireShaders/" + s)) { name = n }; made.Add(m); return m; }
-        Transform Put(string n, Mesh[] m, Material a, float near, bool shade)
+        // to: up to what distance each grade is shown, the last one from there on
+        Part Put(string n, Mesh[] m, Material a, bool shade, params float[] to)
         {
-            var g = new GameObject(n); g.transform.SetParent(transform, false); var p = new Part { f = g.AddComponent<MeshFilter>(), m = m, near = near }; p.f.sharedMesh = m[p.now = m.Length - 1]; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = a; r.shadowCastingMode = shade ? ShadowCastingMode.On : ShadowCastingMode.Off; p.box = m[0].bounds; p.box.center += transform.position; parts.Add(p); return g.transform;
+            var g = new GameObject(n); g.transform.SetParent(transform, false); var p = new Part { f = g.AddComponent<MeshFilter>(), m = m, to = to }; p.f.sharedMesh = m[p.now = m.Length - 1]; var r = p.r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = a; r.shadowCastingMode = shade ? ShadowCastingMode.On : ShadowCastingMode.Off; p.box = m[0].bounds; p.box.center += transform.position; parts.Add(p); return p;
         }
+        // a floor in eight slices. inner: how thick the tower is behind it, outer: how far it stands out
+        void Floor(string n, Dictionary<string, Mesh[]> M, Material a, float near, float inner, float outer) { var all = Put(n, M[n + "_all"], a, false); all.whole = true; for (int i = 0; i < 8; i++) { var p = Put(n + " " + i, M[n + "_" + i], a, false, near); p.all = all; Turned(p, i * 45, 22.5f, inner, outer); } }
+        static void Turned(Part p, float way, float half, float inner, float outer) { p.way = way; p.half = half; p.inner = inner; p.outer = outer; }
+        // can the eye see this side of the tower, or does the tower itself stand before it (from high up one looks over it, so then all is shown)
+        static bool Faces(Part p, Vector3 e) { if (p.half < 0 || e.y > 150) return true; float x = e.x, z = e.z - Z, d = Mathf.Sqrt(x * x + z * z); return d <= p.outer + 1 || Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(x, z) * Mathf.Rad2Deg, p.way)) < (Mathf.Acos(p.inner / d) + Mathf.Acos(p.inner / p.outer)) * Mathf.Rad2Deg + p.half + 3; }
         void Raise()
         {
             var M = new Dictionary<string, Mesh[]>(); Read(File("a"), M); Read(File("b"), M); var floats = File("float"); var stone = Mat("SpireIsle", "Great tower"); stone.SetFloat("_World", 1); stone.SetFloat("_Line", 0); motes = Mat("SpireMotes", "Motes of the tower"); motes.SetFloat("_Power", .9f); glow = Mat("SpireMotes", "Glow of the crystals"); glow.SetFloat("_Power", .34f);
-            for (int i = 0; i < 9; i++) Put("tier " + i, M["tier" + i], stone, 300, false); Put("crown", M["crown"], stone, 0, false); Put("foot", M["foot"], stone, 90, false); Put("side towers", M["sats"], stone, 150, false); Put("gate", M["gate"], stone, 200, false); Put("court", M["court"], stone, 70, true);
-            for (int i = 0; i < 3; i++) { var t = rings[i] = Put("ring " + i, M["ring"], stone, 260, false); t.localPosition = new Vector3(0, RingY[i], 0); t.localScale = Vector3.one * RingS[i]; var p = parts[parts.Count - 1]; float s = RingS[i]; p.box = new Bounds(transform.position + new Vector3(0, RingY[i] + 10 * s, 0), new Vector3(360, 120, 360) * s); }
+            Floor("tier0", M, stone, 300, 97, 137); Floor("tier1", M, stone, 300, 82, 118); for (int i = 2; i < 9; i++) Put("tier" + i, M["tier" + i], stone, false, 650); Put("crown", M["crown"], stone, false, 900); Floor("foot", M, stone, 90, 117, 152);
+            for (int i = 0; i < 6; i++) Turned(Put("side " + i, M["side" + i], stone, false, 150, 450), Side[i], 10, 82, 153); Turned(Put("gate", M["gate"], stone, false, 200, 700), 0, 27, 97, 180); Put("court", M["court"], stone, true, 70, 400);
+            for (int i = 0; i < 3; i++) { float s = RingS[i]; var p = Put("ring " + i, M["ring"], stone, false, 260 * s, 750 * s); var t = rings[i] = p.f.transform; t.localPosition = new Vector3(0, RingY[i], 0); t.localScale = Vector3.one * s; p.box = new Bounds(transform.position + new Vector3(0, RingY[i] + 10 * s, 0), new Vector3(360, 120, 360) * s); }
             // the crystals, each with a soft light
             var quad = new Mesh { name = "Glow" }; made.Add(quad); quad.vertices = new Vector3[4]; quad.SetUVs(0, new List<Vector4> { new Vector4(-1, -1, 0, .78f), new Vector4(1, -1, 0, .78f), new Vector4(1, 1, 0, .78f), new Vector4(-1, 1, 0, .78f) }); quad.triangles = new[] { 0, 2, 1, 0, 3, 2 }; quad.bounds = new Bounds(new Vector3(0, .1f, 0), Vector3.one * 1.8f);
             for (int o = 0; o + 24 <= floats.Length; o += 24)
             {
-                Func<int, float> f = k => BitConverter.ToSingle(floats, o + k * 4); var g = new GameObject("crystal"); g.transform.SetParent(transform, false); g.transform.localScale = Vector3.one * f(3); g.AddComponent<MeshFilter>().sharedMesh = M["crystal"][0]; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = stone; r.shadowCastingMode = ShadowCastingMode.Off;
-                var h = new GameObject("glow"); h.transform.SetParent(g.transform, false); h.transform.localPosition = new Vector3(0, .1f, 0); h.AddComponent<MeshFilter>().sharedMesh = quad; r = h.AddComponent<MeshRenderer>(); r.sharedMaterial = glow; r.shadowCastingMode = ShadowCastingMode.Off; crystals.Add(new Crystal { t = g.transform, y = f(0), way = f(1), off = f(2), size = f(3), band = f(5) });
+                Func<int, float> f = k => BitConverter.ToSingle(floats, o + k * 4); var g = new GameObject("crystal"); g.transform.SetParent(transform, false); g.transform.localScale = Vector3.one * f(3); var cf = g.AddComponent<MeshFilter>(); cf.sharedMesh = (crystal = M["crystal"])[0]; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = stone; r.shadowCastingMode = ShadowCastingMode.Off;
+                var h = new GameObject("glow"); h.transform.SetParent(g.transform, false); h.transform.localPosition = new Vector3(0, .1f, 0); h.AddComponent<MeshFilter>().sharedMesh = quad; r = h.AddComponent<MeshRenderer>(); r.sharedMaterial = glow; r.shadowCastingMode = ShadowCastingMode.Off; crystals.Add(new Crystal { t = g.transform, f = cf, y = f(0), way = f(1), off = f(2), size = f(3), band = f(5) });
             }
             // the motes: all in one mesh, the shader leads them up
             const int N = 700; var P = new Vector3[N * 4]; var K = new List<Vector4>(N * 4); var I = new int[N * 6]; var dice = new System.Random(4); for (int i = 0; i < N; i++) { var p = new Vector3((float)dice.NextDouble(), (float)dice.NextDouble(), (float)dice.NextDouble()); for (int k = 0; k < 4; k++) { P[i * 4 + k] = p; K.Add(new Vector4(k == 1 || k == 2 ? 1 : -1, k > 1 ? 1 : -1, 1, .30f + .45f * p.z)); } int q = i * 6, v = i * 4; I[q] = v; I[q + 1] = v + 2; I[q + 2] = v + 1; I[q + 3] = v; I[q + 4] = v + 3; I[q + 5] = v + 2; }
@@ -111,7 +118,13 @@ namespace SpireTest
         void LateUpdate()
         {
             Move(); var c = Camera.main; if (!c) return; if (c.farClipPlane < Far) c.farClipPlane = Far; /* the top lies farther off than the eye of the game used to see */ var eye = c.transform.position;
-            foreach (var p in parts) { if (p.m.Length < 2) continue; float d = Mathf.Sqrt(p.box.SqrDistance(eye)); int l = d < p.near * (p.now == 0 ? 1.08f : 1) ? 0 : 1; if (l != p.now) p.f.sharedMesh = p.m[p.now = l]; }
+            if (looked && (eye - last).sqrMagnitude < .25f) return; looked = true; last = eye;
+            foreach (var p in parts)
+            {
+                bool show = p.whole ? p.box.SqrDistance(eye) >= Slices * Slices : (p.all == null || p.all.box.SqrDistance(eye) < Slices * Slices) && Faces(p, eye); if (p.r.enabled != show) p.r.enabled = show; if (!show || p.m.Length < 2) continue;
+                float d = Mathf.Sqrt(p.box.SqrDistance(eye)); int l = 0; while (l < p.to.Length && l < p.m.Length - 1 && d > p.to[l] * (p.now <= l ? 1.06f : 1)) l++; if (l != p.now) p.f.sharedMesh = p.m[p.now = l];
+            }
+            foreach (var k in crystals) { bool far = (k.t.position - eye).magnitude > k.size * 13; if (far != k.far) { k.far = far; k.f.sharedMesh = crystal[far ? 1 : 0]; } }
         }
         void OnDestroy() { foreach (var m in made) if (m) Destroy(m); }
     }
