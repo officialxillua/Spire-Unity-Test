@@ -70,8 +70,10 @@ namespace SpireTest
         /// 0 as the file says, 1 all at work, -1 all at rest (menu Spire, in the editor)
         public static int Try; /// a photo run may want them on its pictures. The file is not read there all the same
         public static bool Show;
+        /// the helpers are in the game only when somebody wants them (Owen, 30 December): dev menu, page Agents. Bebo's walk through the quests goes with it
+        public static bool Wanted { get { if (shown < 0) shown = PlayerPrefs.GetInt("spire.dev.crew", 0); return shown == 1; } set { shown = value ? 1 : 0; PlayerPrefs.SetInt("spire.dev.crew", shown); PlayerPrefs.Save(); } } static int shown = -1;
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { all.Clear(); known = null; turn = -1; fresh = false; dirty = true; whose = null; I = null; owed.Clear(); cur = null; Try = 0; Show = false; meshes = null; board = null; clips = null; opening = null; CrewPlaces.Stands.Clear(); CrewPlaces.Open = null; }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { all.Clear(); known = null; turn = -1; fresh = false; dirty = true; whose = null; I = null; owed.Clear(); cur = null; Try = 0; Show = false; shown = -1; meshes = null; board = null; clips = null; opening = null; CrewPlaces.Stands.Clear(); CrewPlaces.Open = null; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Begin() { if (I || Application.isBatchMode) return; var g = new GameObject("Crew"); DontDestroyOnLoad(g); I = g.AddComponent<CrewFolk>(); I.names = g.AddComponent<CrewNames>(); I.names.enabled = false; }
         static bool Robot { get { return In.Robot || Application.isBatchMode || Time.captureDeltaTime > 0; } }
         // on the streets, not in one of the rooms
@@ -79,7 +81,7 @@ namespace SpireTest
 
         void LateUpdate()
         {
-            var G = Game.I; var H = G ? G.hero : null; if (whose != G) { Clear(); whose = G; } bool city = H != null && Game.Now == Mode.City && !Cave.On && new Vector2(H.pos.x, H.pos.z).magnitude < 90 && (!Robot || Show); if (!city) { if (all.Count > 0 || names.enabled) Clear(); return; }
+            var G = Game.I; var H = G ? G.hero : null; if (whose != G) { Clear(); whose = G; } bool city = H != null && Game.Now == Mode.City && !Cave.On && new Vector2(H.pos.x, H.pos.z).magnitude < 90 && (Robot ? Show : Wanted); if (!city) { if (all.Count > 0 || names.enabled) Clear(); return; }
             if (!Robot && !Isle.Outside(H.pos)) CrewNews.Tick(); if ((look -= Time.unscaledDeltaTime) < 0) { look = 1; Listen(); } if (all.Count == 0) return; if (!Street) { foreach (var o in all) { if (o.rig != null && o.rig.root && o.rig.root.gameObject.activeSelf) o.rig.root.gameObject.SetActive(false); Boxed(o, false); if (o.trestle && o.trestle.activeSelf) o.trestle.SetActive(false); } names.enabled = false; if (board) board.SetActive(false); return; }
             float dt = Mathf.Min(Time.deltaTime, .05f); wait -= Time.unscaledDeltaTime; bool any = false; float best = 2.4f; One who = null; planned = false; Clips(); Crowd(H); Visits(dt);
             foreach (var o in all) { Tick(o, H, dt); if (o.rig == null || o.soon) continue; any = true; float d = o.far; if (d < best && !(cur != null && cur.stage > 0 && (o == cur.who || o == cur.host))) { best = d; who = o; } } names.enabled = any; if (board && !board.activeSelf) board.SetActive(true);

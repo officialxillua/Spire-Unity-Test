@@ -11,6 +11,8 @@ namespace SpireTest
 {
     public class Outlook : MonoBehaviour
     {
+        /// false: the glass glows inside just as it does in the street (Owen, 30 December, 18:54: all windows the same inside and out). true: it turns clear as one walks in, and shows the street
+        public static readonly bool Clear = false;
         const float In = 1.3f, Out = .9f; // seconds to turn clear, and back
         class Pane { public Material m; public float k = -1; public bool ready; } readonly List<Pane> panes = new List<Pane>();
         readonly List<UnityEngine.Object> made = new List<UnityEngine.Object>(); Vector3 door, way; bool known, been; float deep = 9; static readonly int CLEAR = Shader.PropertyToID("_Clear");
@@ -25,7 +27,7 @@ namespace SpireTest
         }
         void Update()
         {
-            if (panes.Count == 0) return; bool leaving; float may = May(out leaving), dt = Mathf.Min(Time.deltaTime, .05f); foreach (var p in panes)
+            if (panes.Count == 0 || !Clear) return; bool leaving; float may = May(out leaving), dt = Mathf.Min(Time.deltaTime, .05f); foreach (var p in panes)
             {
                 float to = !p.ready ? 0 : leaving ? 0 : may, k = Mathf.Max(p.k, 0); if (k == to && p.k >= 0) continue; // finished: nothing more is done
                 k = Mathf.MoveTowards(k, to, dt / (to > k ? In : Out)); if (leaving || !Inside.On) k = Mathf.Min(k, may); p.k = k; p.m.SetFloat(CLEAR, k);
@@ -50,6 +52,7 @@ namespace SpireTest
                 var mat = new Material(s) { name = "Outside" }; made.Add(mat); mat.SetVector("_Glow", k < glow.Length ? glow[k] : glow.Length > 0 ? glow[0] : Usual); mat.SetFloat(CLEAR, 0); panes.Add(new Pane { m = mat }); var g = new GameObject("Glass"); g.transform.SetParent(up, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off;
             }
             yield return null;
+            if (!Clear) yield break;
             // then what lies behind it, one picture after the other; a pane whose picture is late glows until it is there, and then turns as softly as the others
             for (int k = 0; k < count && up; k++)
             {

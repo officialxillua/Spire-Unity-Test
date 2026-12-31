@@ -58,12 +58,12 @@ namespace SpireTest
         {
             if (!Pane || i > 0) return; if (!clear) { var s = Resources.Load<Shader>("SpireShaders/SpirePane"); if (!s || !s.isSupported) return; clear = new Material(s) { name = "Glass of a door" }; }
             float x = D.leaf[0], z = -thick * .5f; var q = D.pane; sheet = new Mesh { name = "Glass of a door", vertices = new[] { new Vector3(q[0] - x, q[1], z), new Vector3(q[2] - x, q[1], z), new Vector3(q[2] - x, q[3], z), new Vector3(q[0] - x, q[3], z) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } }; sheet.RecalculateBounds();
-            var g = new GameObject("Glass"); g.transform.SetParent(leaf.transform, false); g.AddComponent<MeshFilter>().sharedMesh = sheet; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = clear; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; ask = Resources.LoadAsync<TextAsset>("SpireOut/d" + id);
+            var g = new GameObject("Glass"); g.transform.SetParent(leaf.transform, false); g.AddComponent<MeshFilter>().sharedMesh = sheet; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = clear; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false; if (Outlook.Clear) ask = Resources.LoadAsync<TextAsset>("SpireOut/d" + id);
         }
         /// eye: metres of the eye before the opening. In the street the glass glows yellow as on the painted door, and turns clear as one goes in. street: is the street drawn? If not, a picture of it stands behind the glass
         public void Look(bool street, float eye)
         {
-            if (!clear) return; clear.SetFloat("_In", Mathf.SmoothStep(0, 1, -eye / .9f)); clear.SetFloat("_Shut", !street && pic ? 1 : 0); if (ask == null || !ask.isDone) return;
+            if (!clear) return; clear.SetFloat("_In", Outlook.Clear ? Mathf.SmoothStep(0, 1, -eye / .9f) : 0); clear.SetFloat("_Shut", !street && pic ? 1 : 0); if (ask == null || !ask.isDone) return;
             // the picture of the street: a place, the way out, a box (12 numbers), and a jpg
             var t = ask.asset as TextAsset; ask = null; if (!t) return; var b = t.bytes; Resources.UnloadAsset(t); if (b.Length < 60 || BitConverter.ToInt32(b, 0) != 2) return; Func<int, Vector4> f = k => new Vector4(BitConverter.ToSingle(b, 4 + k * 12), BitConverter.ToSingle(b, 8 + k * 12), BitConverter.ToSingle(b, 12 + k * 12), 0); var j = new byte[b.Length - 52]; Buffer.BlockCopy(b, 52, j, 0, j.Length);
             var p = new Texture2D(2, 2, TextureFormat.RGB24, true, true) { name = "Street behind a door", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; if (!p.LoadImage(j, false)) { UnityEngine.Object.Destroy(p); return; } p.Compress(false); p.Apply(false, true); pic = p;
