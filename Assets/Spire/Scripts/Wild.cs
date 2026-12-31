@@ -264,12 +264,14 @@ namespace SpireTest
         /// the same person once more, far below the world, to be photographed (Faces)
         public static Person Likeness(GiverD d) { return Make(d, new Vector3(0, -900, 0), 0); }
         public static void Reset() { all.Clear(); wait = 1; }
+        /// how many who should stand near the hero are not there yet (Loading)
+        public static int Left() { int n = 0; var P = Fight.P; if (P == null || !Menus.On || Inside.On || Cave.On || Game.Now != Mode.City) return 0; foreach (var o in all) if ((P.pos - o.p).magnitude < 46 && (o.who == null || !o.who.rig.Dressed)) n++; return n; }
         // away from the city nobody of them stands about
         public static void Hide() { foreach (var o in all) if (o.who != null) { o.who.Destroy(); o.who = null; } }
         public static Vector3 Place(GiverD g) { var p = new Vector3(g.x, 0, g.z); foreach (var d in Inside.Doors) { var v = p - d.Key; v.y = 0; if (v.magnitude < 2.3f) { var s = new Vector3(d.Value.z, 0, -d.Value.x); bool horses = g.n == "Stablehand Juno"; p = d.Key + d.Value * (horses ? 4.7f : 1.0f) + s * (Vector3.Dot(v, s) >= 0 ? 1 : -1) * (horses ? 1.5f : 2.1f); } } Game.I.Keep(ref p); return p; }
         public static void Tick(float dt)
         {
-            if (!Menus.On) return; MD.Load(); if (all.Count == 0) foreach (var g in MD.F.givers) { var p = Place(g); var o = new One { d = g, p = p }; float cz = p.z > 60 ? 92 : 0; var to = new Vector3(0, 0, cz) - p; if (p.z < -100) to = Vector3.back; o.yaw = Mathf.Atan2(to.x, to.z); all.Add(o); } var P = Fight.P; wait -= Time.unscaledDeltaTime; bool street = !Inside.On && !Cave.On; foreach (var o in all)
+            if (!Menus.On) return; MD.Load(); if (all.Count == 0) foreach (var g in MD.F.givers) { var p = Place(g); var o = new One { d = g, p = p }; float cz = p.z > 60 ? 92 : 0; var to = new Vector3(0, 0, cz) - p; if (p.z < -100) to = Vector3.back; o.yaw = Mathf.Atan2(to.x, to.z); all.Add(o); } var P = Fight.P; wait -= Loading.On ? 9 : Time.unscaledDeltaTime; bool street = !Inside.On && !Cave.On; foreach (var o in all)
             {
                 float D = (P.pos - o.p).magnitude; if (o.who == null) { if (D < 46 && wait <= 0 && street) { wait = .35f; o.who = Make(o.d, o.p, o.yaw); } continue; } if (D > 70 || !street && D > 30) { o.who.Destroy(); o.who = null; continue; } if (!street) { o.who.rig.root.gameObject.SetActive(false); continue; } bool near = D < 4.5f; if (near) o.who.Face(P.pos, dt); else o.who.Face(o.p + new Vector3(Mathf.Sin(o.yaw), 0, Mathf.Cos(o.yaw)), dt, 1.5f); o.who.Tick(dt, near); var v = P.pos - o.p; v.y = 0; if (v.magnitude < .55f && v.magnitude > .01f && !Steed.Riding) P.pos = o.p + v.normalized * .55f + Vector3.up * (P.pos.y - o.p.y);
                 // a mark over those who have something for the hero, or wait for a word

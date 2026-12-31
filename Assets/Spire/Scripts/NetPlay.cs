@@ -2,6 +2,8 @@
 // Off unless a file server.json lies beside the game (the launcher brings it with a release) and says so. Without it, without a server or without
 // the internet nothing here exists and the game is exactly as it was. Nothing else in the project knows about this file.
 //   server.json   { "on": true, "address": "", "lookup": "https://.../live.json", "room": "hub" }
+// Without that file (since 30 December) the game asks the place where the accounts are whether a server runs just now (server_where): Owen starts one on his PC
+// (Spire Server). While it runs everybody plays over it; without it, as before, everybody tells everybody else once he is logged in (NetCloud.cs).
 // address wins; lookup is asked for the address of the day, in the same form. Never put anything secret in either: everybody can read them.
 // Keys: Enter to talk. Words that begin with a stroke: /name Dalton, /who, /quiet (their words on or off), /offline, /online.
 using System;
@@ -18,6 +20,20 @@ namespace SpireTest
     [DefaultExecutionOrder(900)]
     public class NetPlay : MonoBehaviour
     {
+        // is the server on this very computer? Then the game goes to it straight and not through the internet and back
+        static class Beside
+        {
+            public const string Address = "ws://127.0.0.1:7777"; public static volatile bool Here; static int busy;
+            public static void Look()
+            {
+                if (System.Threading.Interlocked.Exchange(ref busy, 1) == 1) return; System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool yes = false; try { using (var c = new System.Net.Sockets.TcpClient()) { var w = c.BeginConnect(System.Net.IPAddress.Loopback, 7777, null, null); if (w.AsyncWaitHandle.WaitOne(400) && c.Connected) { c.ReceiveTimeout = 800; var n = c.GetStream(); var q = System.Text.Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"); n.Write(q, 0, q.Length); var b = new byte[1024]; int k = 0, m; while (k < b.Length && (m = n.Read(b, k, b.Length - k)) > 0) k += m; yes = System.Text.Encoding.ASCII.GetString(b, 0, k).Contains("Spire server."); } } } catch (Exception) { }
+                    Here = yes; System.Threading.Interlocked.Exchange(ref busy, 0);
+                });
+            }
+        }
+
         [Serializable] class Config { public bool on; public string address, lookup, room; }
         public static NetPlay I; public static bool Typing { get { return I && I.typing; } } public static NetRoom Live { get { return I && I.room != null && I.room.State == NetState.On ? I.room : null; } } public NetRoom Room { get { return room; } } Config set; NetRoom room; string live; float ask; UnityWebRequest asking;
         class Figure { public Rig rig; public int dress = -1; public Vector3 at; public bool seen; public MoveD blow; public float blowAt; public int word; } readonly Dictionary<int, Figure> figures = new Dictionary<int, Figure>(); float build, sendIn; readonly NetSnap mine = new NetSnap(); Hero dressed; string dressedLook = "";
@@ -27,12 +43,24 @@ namespace SpireTest
         static void Boot()
         {
             I = null; Config c = null; try { string f = Path.Combine(Application.dataPath, "..", "server.json"); if (File.Exists(f) && new FileInfo(f).Length < 4096) c = JsonUtility.FromJson<Config>(File.ReadAllText(f)); } catch (Exception) { }
-            if (c != null && c.on && !Application.isBatchMode) Begin(c);
+            if (c == null) c = Usual(); if (c != null && c.on && !Application.isBatchMode) Begin(c);
         }
+        [Serializable] class Home_ { public string url, key; }
+        static Config Usual() { var t = Resources.Load<TextAsset>("SpireData/server"); Home_ w = null; try { if (t) w = JsonUtility.FromJson<Home_>(t.text); } catch (Exception) { } if (w == null || w.url == null || w.key == null || !w.url.StartsWith("https://")) return null; return new Config { on = true, room = "hub", lookup = w.url.TrimEnd('/') + "/rest/v1/rpc/server_where?apikey=" + Uri.EscapeDataString(w.key) }; }
         static void Begin(Config c) { var g = new GameObject("Together"); DontDestroyOnLoad(g); I = g.AddComponent<NetPlay>(); I.set = c; if (string.IsNullOrEmpty(c.room)) c.room = "hub"; if (NetRoom.Good(c.address)) I.live = c.address; }
         // over the servers of the browser game, once somebody is logged in
-        Func<ILine> line; public static void Join() { if (I && I.line == null && I.live != null || Application.isBatchMode) return; Join(() => new PeerLine(new CloudBus(SpireTest.Cloud.U))); }
-        public static void Join(Func<ILine> l) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, room = "hub" }); I.line = l; } public static void End() { if (I && I.line != null) DestroyImmediate(I.gameObject); }
+        Func<ILine> line; public static void Join() { if (Application.isBatchMode) return; Func<ILine> l = () => new PeerLine(new CloudBus(SpireTest.Cloud.U)); if (I && !string.IsNullOrEmpty(I.set.lookup)) { if (I.room != null && I.over) I.Leave(); I.line = l; return; } if (I && I.line == null && I.live != null) return; Join(l); }
+        public static void Join(Func<ILine> l) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, room = "hub" }); I.line = l; } public static void End() { if (!I || I.line == null) return; if (string.IsNullOrEmpty(I.set.lookup)) { DestroyImmediate(I.gameObject); return; } I.line = null; if (I.over) I.Leave(); }
+        bool over; // the line of now goes from player to player, not over the server
+        /// for the pause menu: how it stands with the server. 0 nothing there, 1 on the way or only from player to player, 2 on the server
+        public static int Line(out string head, out string text)
+        {
+            head = "Server offline"; text = "You play on your own. The game joins by itself when the server is started."; if (!I) return 0; if (Offline) { head = "Playing alone"; text = "You chose this. Say /online to look for the others."; return 0; } var r = I.room; if (r == null) return 0;
+            if (r.State == NetState.On) { int n = r.Peers.Count + 1; head = I.over ? "Connected to the other players" : "Connected to the Spire server"; text = (n == 1 ? "Nobody else is here yet" : n + " playing") + (I.over ? ". The server itself is offline." : "     " + Mathf.Max(1, Mathf.RoundToInt((float)r.Ping)) + " ms"); return I.over ? 1 : 2; }
+            if (r.State == NetState.Ended) { head = "Not connected"; text = r.Note; return 0; } if (I.over) return 0; head = "Connecting to the server"; text = "One moment."; return 1;
+        }
+        /// playing over Owen's server just now
+        public static bool Served { get { return Live != null && !I.over; } }
         // for the test run in the editor: a server on this computer, and the robot that plays may be connected too
         public static bool Test; public static void Begin(string address, string room) { if (I) DestroyImmediate(I.gameObject); Begin(new Config { on = true, address = address, room = room }); }
         static readonly List<Vector3> near = new List<Vector3>(); public static List<Vector3> Near() { near.Clear(); if (I != null) foreach (var f in I.figures.Values) if (f.seen) near.Add(f.at); return near; }
@@ -64,7 +92,7 @@ namespace SpireTest
                 Look_up(); if (room == null && (live != null || line != null)) Enter(H); if (room != null)
                 {
                     if (H != dressed || Time.unscaledTime > build + 2 && Game.Now != Mode.Pick) { string k = Full(H); if (H != dressed || k != dressedLook) { dressed = H; dressedLook = k; room.Dress(MyName(H), H.c.id, H.female, k); } }
-                    var was = room.State; room.Tick(); if (room.State != was) { if (room.State == NetState.On) { Tell(room.Peers.Count == 0 ? "You are connected. Nobody else is here yet." : "You are connected."); if (Called == "" && string.IsNullOrEmpty(Bag.Me.name) && !Test && !typing && Game.Now == Mode.City && !Hud.Open) Type(true); } else if (room.Note != "" && (was == NetState.On || room.State == NetState.Ended)) Tell(room.Note); }
+                    var was = room.State; room.Tick(); if (room.State != was) { if (room.State == NetState.On) { Tell((over ? "You are connected." : "You are on the Spire server.") + (room.Peers.Count == 0 ? " Nobody else is here yet." : "")); if (Called == "" && string.IsNullOrEmpty(Bag.Me.name) && !Test && !typing && Game.Now == Mode.City && !Hud.Open) Type(true); } else if (room.Note != "" && (was == NetState.On || room.State == NetState.Ended)) Tell(room.Note); }
                     Stand(H);
                 }
             }
@@ -74,10 +102,10 @@ namespace SpireTest
         // ---- where the server is ----
         void Look_up()
         {
-            if (asking != null) { if (!asking.isDone) return; try { if (asking.result == UnityWebRequest.Result.Success && asking.downloadedBytes < 4096) { var c = JsonUtility.FromJson<Config>(asking.downloadHandler.text); string a = c != null && c.on && NetRoom.Good(c.address) ? c.address : null; if (a != live && (room == null || room.State != NetState.On)) { live = a; if (room != null) Leave(); } } } catch (Exception) { } asking.Dispose(); asking = null; return; }
-            if (string.IsNullOrEmpty(set.lookup) || !set.lookup.StartsWith("https://") || NetRoom.Good(set.address) || Time.unscaledTime < ask || room != null && (room.State == NetState.On || room.State == NetState.Ended)) return; ask = Time.unscaledTime + 90; asking = UnityWebRequest.Get(set.lookup); asking.timeout = 10; asking.SendWebRequest();
+            if (asking != null) { if (!asking.isDone) return; try { if (asking.result == UnityWebRequest.Result.Success && asking.downloadedBytes < 4096) { var c = JsonUtility.FromJson<Config>(asking.downloadHandler.text); string a = c != null && c.on && NetRoom.Good(c.address) ? c.address : null; if (a != null && Beside.Here) a = Beside.Address; if (a != live && (room == null || room.State != NetState.On || over && a != null)) { live = a; if (room != null) Leave(); } } } catch (Exception) { } asking.Dispose(); asking = null; return; }
+            if (string.IsNullOrEmpty(set.lookup) || !set.lookup.StartsWith("https://") || NetRoom.Good(set.address) || Time.unscaledTime < ask || room != null && !over && (room.State == NetState.On || room.State == NetState.Ended) || over && Game.Now == Mode.Duel) return; ask = Time.unscaledTime + (room != null && !over ? 12 : 40); Beside.Look(); asking = UnityWebRequest.Get(set.lookup); asking.timeout = 10; asking.SendWebRequest();
         }
-        void Enter(Hero H) { Application.runInBackground = true; dressed = H; dressedLook = Full(H); room = line != null ? new NetRoom(line, MyName(H), H.c.id, H.female, dressedLook) : new NetRoom(live, set.room, Version(), MyName(H), H.c.id, H.female, dressedLook); room.Told += Duel.Told; room.Left += Duel.Gone; room.Came += p => { if (!p.was) Tell(p.name + " came in"); }; room.Left += p => { Tell(p.name + " left"); Away(p.id, true); }; room.Spoke += Heard; }
+        void Enter(Hero H) { Application.runInBackground = true; dressed = H; dressedLook = Full(H); over = live == null; room = over ? new NetRoom(line, MyName(H), H.c.id, H.female, dressedLook) : new NetRoom(live, set.room, Version(), MyName(H), H.c.id, H.female, dressedLook); room.Told += Duel.Told; room.Left += Duel.Gone; room.Came += p => { if (!p.was) Tell(p.name + " came in"); }; room.Left += p => { Tell(p.name + " left"); Away(p.id, true); }; room.Spoke += Heard; }
         static string Version() { var b = new System.Text.StringBuilder(); foreach (char c in Application.version) if (b.Length < 20 && (c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '.' || c == '-')) b.Append(c); return b.Length == 0 ? "0" : b.ToString(); }
         void Leave() { room?.Dispose(); room = null; foreach (var id in new List<int>(figures.Keys)) Away(id, false); bubbles.Clear(); }
         void OnDestroy() { Leave(); In.Chat = false; asking?.Dispose(); if (I == this) I = null; }
@@ -91,7 +119,7 @@ namespace SpireTest
         // ---- me, as the others see me ----
         void Stand(Hero H)
         {
-            sendIn -= Time.unscaledDeltaTime; if (sendIn > 0) return; bool city = Game.Now == Mode.City, moves = H.speed > .15f || H.height > 0 || H.Dashing || H.move != null; sendIn = Game.Now == Mode.Duel ? .045f : !city ? .5f : moves ? .05f : .1f;
+            if (Loading.On) return; /* the others see him when he is in */ sendIn -= Time.unscaledDeltaTime; if (sendIn > 0) return; bool city = Game.Now == Mode.City, moves = H.speed > .15f || H.height > 0 || H.Dashing || H.move != null; sendIn = Game.Now == Mode.Duel ? .045f : !city ? .5f : moves ? .05f : .1f;
             mine.place = Game.Now == Mode.Spire ? Mathf.Clamp(Fight.Floor, 1, 10) : Game.Now == Mode.Duel ? Duel.Free ? 12 : 11 : 0; mine.x = H.pos.x; mine.y = H.pos.y + H.height; mine.z = H.pos.z; mine.yaw = H.a + H.turn; mine.speed = H.speed; mine.hp = H.hp; mine.flags = (H.height > 0 ? 1 : 0) | (H.Dashing ? 2 : 0) | (H.peace && !H.drawn ? 0 : 4) | (H.down ? 8 : 0) | (H.hurt > 0 ? 16 : 0) | (city || Game.Now == Mode.Spire || Game.Now == Mode.Duel ? 0 : 1024); mine.emote = Word(H); Array.Copy(H.rig.cur, mine.pose, 29); room.Stand(mine);
         }
 
@@ -159,7 +187,7 @@ namespace SpireTest
             // the last words, at the left
             float y = H - 300; int n = 0; for (int i = rows.Count - 1; i >= 0 && n < (typing ? 9 : 5); i--) { float age = T - rows[i].at, A = typing ? 1 : Mathf.Clamp01(11 - age); if (A <= 0) break; n++; y -= 27; Put(34, y, 640, 27, rows[i].s, 19, rows[i].plain ? new Color(.70f, .92f, .88f, A * .95f) : new Color(1, .98f, .92f, A), TextAnchor.MiddleLeft, false); }
             if (typing) { Box(28, H - 292, 640, 40, .82f); Put(42, H - 292, 610, 40, (naming ? "What should the others call you?  " : "Say:  ") + text + (T % 1 < .5f ? "|" : ""), 20, Color.white, TextAnchor.MiddleLeft, false); }
-            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
+            if (room != null) { bool on = room.State == NetState.On; int here = 1; foreach (var p in room.Peers.Values) if (p.last == null || p.last.place == 0) here++; string s = on ? (over ? "" : "Spire server online.   ") + (room.Peers.Count + 1) + " playing" + (Game.Now == Mode.City ? ", " + here + " in the city" : "") + "   T or Enter to talk" : room.State == NetState.Ended ? room.Note : "Looking for the others" + (room.Note != "" ? ".  " + (room.Note.Length > 110 ? room.Note.Substring(0, 110) : room.Note) : ""); Put(34, H - 34, 1200, 24, s, 16, on ? new Color(.62f, .95f, .86f, .85f) : new Color(1, .86f, .62f, .75f), TextAnchor.MiddleLeft, false); }
             GUI.matrix = keep;
         }
         void Over(Vector3 at, int id, string name, float k, float T)

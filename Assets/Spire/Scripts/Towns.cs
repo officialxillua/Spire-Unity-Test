@@ -16,7 +16,18 @@ namespace SpireTest
         public static LotD[] Lots { get { Load(); return F.lots; } } public static string SayOf(string n) { Load(); var s = Array.Find(F.says, q => q.n == n); return s == null ? "" : s.t; }
         static void Load() { if (F != null) return; var t = Resources.Load<TextAsset>("SpireData/towns"); F = t ? JsonUtility.FromJson<FileD>(t.text) : new FileD { people = new ManD[0], wagons = new CartD[0], lots = new LotD[0], says = new SayD[0] }; }
         static Vector3 On(float x, float z) { var p = new Vector3(x, 0, z); if (Isle.Outside(p)) p.y = Isle.I.Floor(x, z); return p; } static double Clock { get { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; } }
-        public static void Reset() { men.Clear(); carts.Clear(); fires.Clear(); wait = 1; }
+        public static void Reset() { men.Clear(); carts.Clear(); fires.Clear(); wait = 1; away.Clear(); streetOff = false; }
+        // Otto, step 08: with the eye in a room and its door shut, nobody of the street can be seen, and Tick (below) leaves them standing. So they are put away for that time, as the quest givers are (Giver.Tick), and come back
+        // just as they stood, in the same picture in which the street is drawn again. Whoever is still being dressed is not shown yet anyway and is left alone. Called by Unseen at the end of every picture
+        static readonly List<GameObject> away = new List<GameObject>(); static bool streetOff;
+        static void Put(Transform t) { if (t && t.gameObject.activeSelf) { t.gameObject.SetActive(false); away.Add(t.gameObject); } }
+        public static void Street(bool on)
+        {
+            if (streetOff == !on) return; streetOff = !on;
+            if (on) { foreach (var g in away) if (g) g.SetActive(true); away.Clear(); return; }
+            foreach (var m in men) if (m.who != null && m.who.rig != null) Put(m.who.rig.root);
+            foreach (var c in carts) { if (c.who != null && c.who.rig != null) Put(c.who.rig.root); Put(c.t); if (c.horse != null) Put(c.horse.root); }
+        }
 
         static void Begin()
         {
@@ -31,9 +42,16 @@ namespace SpireTest
         /// every step, after the wild has said what E does
         public static void Tick(float dt)
         {
-            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
+            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= Loading.On ? 9 : dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
             float best = 2.1f; int door = -1; string dn = ""; Vector3 dp = Vector3.zero; if (free && !Inside.Auto) Inside.NearDoor(me.pos, ref best, ref door, ref dn, ref dp); if (door >= 0) { int k = door; Wild.Here = new Spot { p = dp, r = 3, say = "Enter " + dn, go = () => Inside.I.EnterBy(k) }; }
             double T = Clock; foreach (var m in men) One(m, me, T, dt, free && door < 0); foreach (var c in carts) Roll(c, me, T, dt, free && door < 0); foreach (var f in fires) Burn(f, me, dt);
+        }
+        /// how many who should be near the hero are not there yet (Loading)
+        public static int Left()
+        {
+            var me = P; if (me == null || Game.Now != Mode.City || !Isle.I || me.pos.z >= 175 || Inside.Roofed || Cave.On) return 0; int n = 0; double T = Clock;
+            foreach (var m in men) { var p = new Vector3(m.d.x, 0, m.d.z); float a; if (m.d.W != null && m.d.W.Length > 5) Way(m.d, T, out p, out a); if (new Vector2(p.x - me.pos.x, p.z - me.pos.z).magnitude < 57 && (m.who == null || !m.who.rig.Dressed)) n++; }
+            foreach (var c in carts) if (c.there && (c.who == null || !c.who.rig.Dressed)) n++; return n;
         }
         static void Away() { foreach (var m in men) if (m.who != null) { m.who.Destroy(); m.who = null; m.here = false; } foreach (var c in carts) Drop(c); }
         static void Aside(Hero me, Vector3 p, float r) { var v = me.pos - p; v.y = 0; float m = v.magnitude; if (m < r && m > .01f && me.height < 1.2f) me.pos += v / m * (r - m); }

@@ -49,14 +49,15 @@ namespace SpireServer
             return b.ToString().Trim();
         }
         public static string Say(string s) { var b = new StringBuilder(); foreach (char c in s ?? "") { if (Hidden(c)) continue; b.Append(c); if (b.Length >= SayMax) break; } if (b.Length > 0 && char.IsHighSurrogate(b[b.Length - 1])) b.Length--; return b.ToString().Trim(); }
+        public static string Plain(string s) { var b = new StringBuilder(s.Length); foreach (char c in s) if (!char.IsControl(c)) b.Append(c); return b.ToString(); }
         public static bool Room(string s) { if (s == null || s.Length < 1 || s.Length > 24) return false; foreach (char c in s) if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-')) return false; return true; }
         // whole numbers with commas, each held between bounds. null: not that many numbers
         public static int[] Ints(string s, int count) { if (s == null) return null; var q = s.Split(','); if (q.Length != count) return null; var o = new int[count]; for (int i = 0; i < count; i++) if (!int.TryParse(q[i], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out o[i])) return null; return o; }
         static int In(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
-        // time ms, place 0..10, x y z in cm, turn, speed, life, flags, emote; then the 29 numbers of the pose in hundredths
+        // time ms, place 0..10 (11 and 12: the arenas), x y z in cm, turn, speed, life, flags, emote; then the 29 numbers of the pose in hundredths
         public static string Snap(string s, out int place, out int x, out int z)
         {
-            place = x = z = 0; var v = Ints(s, SnapCount); if (v == null) return null; if (v[0] < 0) return null; v[1] = place = In(v[1], 0, 10); v[2] = x = In(v[2], -200000, 200000); v[3] = In(v[3], -5000, 200000); v[4] = z = In(v[4], -200000, 200000); v[5] = In(v[5], -400, 400); v[6] = In(v[6], 0, 4000); v[7] = In(v[7], 0, 100); v[8] = In(v[8], 0, 4095); v[9] = In(v[9], 0, 99); for (int i = 10; i < v.Length; i++) v[i] = In(v[i], -900, 900); return string.Join(",", v);
+            place = x = z = 0; var v = Ints(s, SnapCount); if (v == null) return null; if (v[0] < 0) return null; v[1] = place = In(v[1], 0, 12); v[2] = x = In(v[2], -200000, 200000); v[3] = In(v[3], -5000, 200000); v[4] = z = In(v[4], -200000, 200000); v[5] = In(v[5], -400, 400); v[6] = In(v[6], 0, 4000); v[7] = In(v[7], 0, 100); v[8] = In(v[8], 0, 4095); v[9] = In(v[9], 0, 99); for (int i = 10; i < v.Length; i++) v[i] = In(v[i], -900, 900); return string.Join(",", v);
         }
         // the look of a figure: 4 colours (0xRRGGBB), style, hat, eyes, brows, fade, then 17 measures in hundredths
         public static string Look(string s) { var v = Ints(s, LookCount) ?? Ints(s, LookCount + 6); /* with six more numbers: what is worn */ if (v == null) return null; for (int i = 0; i < 4; i++) v[i] = In(v[i], 0, 0xffffff); v[4] = In(v[4], 0, 90); v[5] = In(v[5], 0, 30); v[6] = In(v[6], 0, 10); v[7] = In(v[7], 0, 10); v[8] = In(v[8], 0, 1); for (int i = 9; i < v.Length; i++) v[i] = i < LookCount ? In(v[i], -100, 100) : In(v[i], 0, 0xffffff); return string.Join(",", v); }
@@ -111,7 +112,7 @@ namespace SpireServer
 
     class Player
     {
-        public int id, place, x, z; public string name = "", cls = "", sex = "m", look = "", snap, token; public Line line; public long heard, lostAt, stamp; public bool fresh; public readonly Bucket snaps = new Bucket(26, 40), others = new Bucket(3, 12), says = new Bucket(.5, 5), bytes = new Bucket(24000, 48000); public int bad;
+        public int id, place, x, z; public string name = "", cls = "", sex = "m", look = "", snap, token; public Line line; public long heard, lostAt, stamp; public bool fresh; public readonly Bucket snaps = new Bucket(26, 40), others = new Bucket(3, 12), says = new Bucket(.5, 5), whispers = new Bucket(40, 80), bytes = new Bucket(24000, 48000); public int bad;
         public string Card() { return id + "|" + name + "|" + cls + "|" + sex + "|" + look; }
     }
     class Room { public string name; public readonly Dictionary<int, Player> all = new Dictionary<int, Player>(); }
@@ -190,6 +191,8 @@ namespace SpireServer
                     case 'P': if (!p.others.Take()) { p.bad++; break; } if (rest.Length > 16) { p.bad += 5; break; } foreach (char c in rest) if (c < '0' || c > '9') rest = "0"; p.line.Say("p|" + rest); break;
                     case 'I': { if (!p.others.Take(2)) { p.bad++; break; } var q = rest.Split('|'); string lk = q.Length == 4 ? Words.Look(q[3]) : null; if (lk == null || !Words.Class(q[1])) { p.bad += 5; break; } Dress(r, p, Words.Name(q[0]), q[1], q[2] == "f" ? "f" : "m", lk); Tell(r, "I|" + p.Card(), null); break; }
                     case 'C': { if (!p.says.Take()) { p.line.Say("E|slow|A little slower, please."); p.bad++; break; } string t = Words.Say(rest); if (t != "") Tell(r, "C|" + p.id + "|" + t, null); break; }
+                    // a word of the game itself for one player alone (duels, pets): passed on as it is, without what cannot be seen
+                    case 'D': { if (!p.whispers.Take()) { p.bad++; break; } int k = rest.IndexOf('|'), id; Player o; if (k < 1 || k > 9 || rest.Length > 1800 || !int.TryParse(rest.Substring(0, k), NumberStyles.None, CultureInfo.InvariantCulture, out id)) { p.bad += 5; break; } if (id != p.id && r.all.TryGetValue(id, out o) && o.line != null) o.line.Say("D|" + p.id + "|" + Words.Plain(rest.Substring(k + 1))); break; }
                     default: p.bad += 10; break;
                 }
                 if (p.bad > 200) { Kick(p, "The server did not understand your game any more."); return false; } return true;

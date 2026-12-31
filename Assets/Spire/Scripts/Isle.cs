@@ -184,7 +184,7 @@ namespace SpireTest
         void Sheet(string name, List<Vector3> P, List<Vector3> U, List<int> T, Material m) { var q = new Mesh { name = name, indexFormat = IndexFormat.UInt32 }; q.SetVertices(P); q.SetUVs(0, U); q.SetTriangles(T, 0); q.RecalculateBounds(); made.Add(q); var g = new GameObject(name); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = q; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; }
 
         // ---- the woods ----
-        class Kind { public MaterialPropertyBlock block; public Mesh mesh; public Material a, b; public Matrix4x4[] list = new Matrix4x4[64]; public int n; public ShadowCastingMode shade; public void Add(ref Matrix4x4 m) { if (n == list.Length) Array.Resize(ref list, n * 2); list[n++] = m; } public void Add(Matrix4x4[] m) { while (n + m.Length > list.Length) Array.Resize(ref list, list.Length * 2); Array.Copy(m, 0, list, n, m.Length); n += m.Length; } }
+        class Kind { public MaterialPropertyBlock block; public Mesh mesh; public Material a, b; public Matrix4x4[] list = new Matrix4x4[64]; public int n; public ShadowCastingMode shade; public void Add(ref Matrix4x4 m) { if (n == list.Length) Array.Resize(ref list, n * 2); list[n++] = m; } public void Add(Matrix4x4[] m) { Add(m, m.Length); } public void Add(Matrix4x4[] m, int c) { while (n + c > list.Length) Array.Resize(ref list, list.Length * 2); Array.Copy(m, 0, list, n, c); n += c; } }
         class Cell
         {
             public Bounds box; public Matrix4x4[] m; public Vector3[] at; public int[] kind; public float wide; public Matrix4x4[] m0; public Vector3[] at0; public int[] kind0; public int[] sort; public Matrix4x4[][] all, half, third;
@@ -234,8 +234,12 @@ namespace SpireTest
                     if (l > 0 && D < (l == 1 ? a1 : a2) * 1.12f) Kin(k, l == 2 ? 4 : how).Add(ref c.m[i]);
                 }
             }
-            if (sketch != null && IsTree(sketch.k)) DrawSketch(eye); Draw(kinds.Values, eye);
+            if (sketch != null && IsTree(sketch.k)) DrawSketch(eye);
+            // the wood of a tree is the same whatever the colour of its leaves: the trunks of all nine colours go to the picture together, which saves a third of the calls (Otto)
+            foreach (var e in kinds) { var q = e.Value; if (q.n == 0) continue; int g = e.Key % 10, k = e.Key / 90 * 10 + g; Kind t; if (!trunks.TryGetValue(k, out t)) trunks[k] = t = new Kind { mesh = q.mesh, a = bark, shade = q.shade, block = q.block }; if (t.n == 0) t.block = q.block; t.Add(q.list, q.n); }
+            Draw(trunks.Values, eye); Draw(kinds.Values, eye);
         }
+        readonly Dictionary<int, Kind> trunks = new Dictionary<int, Kind>();
         // the tree swept along the light, as a round bar: does it come near enough, and (for one that is not seen itself) into the picture?
         bool Casts(ref Matrix4x4 m, Vector3 at, Vector3 eye, float far, bool seen)
         {
@@ -246,7 +250,7 @@ namespace SpireTest
         // grade: 0 to 2 the three grades as they were, + 3 without a shadow, + 6 the shadow alone, 9 the shadow of a near tree made by the middle grade
         Kind Kin(int kind, int grade)
         {
-            int k = kind * 10 + grade, l = grade == 9 ? 1 : grade % 3; Kind q; if (!kinds.TryGetValue(k, out q)) { kinds[k] = q = new Kind { mesh = shape[kind / 9][l], a = bark, b = tint[kind % 9], shade = grade < 2 ? ShadowCastingMode.On : grade < 6 ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly, block = new MaterialPropertyBlock() }; }
+            int k = kind * 10 + grade, l = grade == 9 ? 1 : grade % 3; Kind q; if (!kinds.TryGetValue(k, out q)) { kinds[k] = q = new Kind { mesh = shape[kind / 9][l], /* a: the trunks, see DrawForest */ b = tint[kind % 9], shade = grade < 2 ? ShadowCastingMode.On : grade < 6 ? ShadowCastingMode.Off : ShadowCastingMode.ShadowsOnly, block = new MaterialPropertyBlock() }; }
             if (q.n == 0) q.block.SetVector(Band, new Vector4(l == 0 || grade == 9 ? 0 : (l == 1 ? 58 : 250) * Trees_, l == 0 ? 58 * Trees_ : l == 1 ? 250 * Trees_ : 1e6f, 0, 0)); return q;
         }
         void Draw(IEnumerable<Kind> all, Vector3 eye)

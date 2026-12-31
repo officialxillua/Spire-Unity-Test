@@ -147,13 +147,13 @@ namespace SpireTest
         public void Choose(int i, bool fem) { if (hero != null) Save(); classI = i; female = fem; MakeHero(new Vector3(0, 0, -17), Mathf.PI); hero.peace = true; }
         public void ToCity(bool fresh = false)
         {
-            if (!Kept_()) return; Save(); Fight.Clear(); Now = Mode.City; Place(0); Air(0); if (fresh) { back = new Vector3(0, 0, -17); backYaw = 0; } MakeHero(back, backYaw); hero.peace = true; Cam.Yaw = backYaw; Cam.Pitch = .16f; Hud.Show(Panel.None); if (fresh) Hud.Note(Isle.I ? "Walk out through the great gate behind you to see Floor One. M opens the map" : "The gate to the Spire stands behind you, on the right", Isle.I ? 7 : 4);
+            if (!Kept_()) return; Save(); Fight.Clear(); Now = Mode.City; Place(0); Air(0); if (fresh) { back = new Vector3(0, 0, -17); backYaw = 0; } MakeHero(back, backYaw); hero.peace = true; Cam.Yaw = backYaw; Cam.Pitch = .16f; Hud.Show(Panel.None); Loading.Begin(); if (fresh) Loading.After(() => Hud.Note(Isle.I ? "Walk out through the great gate behind you to see Floor One. M opens the map" : "The gate to the Spire stands behind you, on the right", Isle.I ? 7 : 4));
         }
         // level 1 to 10, or 0 for the training dummy
         public void Enter(int floor)
         {
             if (!Kept_()) return; if (Cave.On) Cave.Out_(); Save(); if (Now == Mode.City && Isle.I && Isle.Outside(hero.pos)) { back = hero.pos; backYaw = Mathf.PI; } else if (Now != Mode.Spire || !Isle.I || !Isle.Outside(back)) { back = new Vector3(8.6f, 0, -19.6f); backYaw = Mathf.PI; } if (floor == 0) { back = new Vector3(16.6f, 0, -11.4f); backYaw = 0; } Now = floor == 0 ? Mode.Practice : Mode.Spire; Fight.Clear(); Place(Mathf.Max(1, floor)); MakeHero(new Vector3(0, 0, -9), 0); hero.peace = false; Cam.Yaw = 0; Cam.Pitch = .18f; Air(Mathf.Max(1, floor)); Hud.Show(Panel.None);
-            if (floor == 0) { Fight.Floor = 1; Fight.Practice(); Hud.Note("Practice. Esc takes you back", 3); } else Fight.Start(floor);
+            if (floor == 0) { Fight.Floor = 1; Fight.Practice(); Hud.Note("Practice. Esc takes you back", 3); } else { Fight.Start(floor); Loading.Begin(); }
         }
         public static Vector3 lordAt; public void FloorWon() { int f = Fight.Floor; if (Menus.On && !In.Robot) { Loot.Spill(f, lordAt); Quests.Do("win"); } if (!In.Robot && !Heroes.Free && f < 10 && PlayerPrefs.GetInt(Key("floor"), 1) <= f) PlayerPrefs.SetInt(Key("floor"), f + 1); Save(); Fight.Later(Loot.Any ? 3.2f : 1.2f, () => Hud.Show(Panel.Won)); }
         public void HeroFell() { Save(); if (Wild.Fell() || Duel.Fell()) return; Fight.Later(1.4f, () => { if (Now == Mode.Practice) Next = () => Enter(0); else Hud.Show(Panel.Fell); }); }

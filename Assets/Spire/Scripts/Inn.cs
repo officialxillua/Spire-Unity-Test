@@ -98,7 +98,7 @@ namespace SpireTest
         static readonly List<Renderer> inner = new List<Renderer>(); static Renderer shellR;
         static bool Shown(bool door)
         {
-            bool on = me_ && Game.Now == Mode.City || open > 0 || door; if (!on && Cam.C) { var e = Cam.C.transform.position; float u, w; Local(e, out u, out w); on = e.y < 6.3f && On(Out0, u, w, 0); }
+            Lit(Time.deltaTime); bool on = me_ && Game.Now == Mode.City || open > 0 || door; if (!on && Cam.C) { var e = Cam.C.transform.position; float u, w; Local(e, out u, out w); on = e.y < 6.3f && On(Out0, u, w, 0); }
             foreach (var r in inner) if (r && r.enabled != on) r.enabled = on; return on;
         }
         // a guest nobody sees: made and dressed little by little, but neither drawn nor moved
@@ -115,7 +115,7 @@ namespace SpireTest
             }
             var home = city; for (var t = shell.transform; t && t != city; t = t.parent) if (t.name == "City") home = t; up = new GameObject("The Gilded Lute").transform; up.SetParent(home, false); up.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 22.5f, 0)); { var e = Eaves(); keep.Add(e); Put("Eaves", e, up, mat); e = Windows(); keep.Add(e); Put("Windows", e, up, mat); }
             for (int s = 0; s < 2; s++) { leaf[s] = null; if (!free) continue; var d = Door(s == 0 ? -1 : 1); keep.Add(d); var g = Put("Door", d, up, mat); g.transform.localPosition = new Vector3(s == 0 ? -1.135f : 1.135f, Fy, 26.04f); leaf[s] = g.transform; } if (!free) open = 1; made = keep.ToArray();
-            chairs.Clear(); float[] turn = { .4f, .9f, .2f }; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { float a = turn[i] + j * Mathf.PI / 2; chairs.Add(new Chair { u = Rounds[i * 3] + Mathf.Sin(a) * 1.02f, w = Rounds[i * 3 + 1] + Mathf.Cos(a) * 1.02f, a = a + Mathf.PI }); } foreach (float x in new[] { 2.15f, 4.95f }) foreach (int s in new[] { -1, 1 }) foreach (float o in new[] { -.5f, .5f }) chairs.Add(new Chair { u = x + o, w = -3.62f + s * .82f, a = s > 0 ? Mathf.PI : 0 }); for (int i = 0; i < 4; i += 2) foreach (int s in new[] { -1, 1 }) chairs.Add(new Chair { u = Upper[i] + s * .88f, w = Upper[i + 1], a = -s * Mathf.PI / 2, l = 1 }); foreach (int i in Taken) chairs[i].taken = true; built = true; Shown(false);
+            chairs.Clear(); float[] turn = { .4f, .9f, .2f }; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { float a = turn[i] + j * Mathf.PI / 2; chairs.Add(new Chair { u = Rounds[i * 3] + Mathf.Sin(a) * 1.02f, w = Rounds[i * 3 + 1] + Mathf.Cos(a) * 1.02f, a = a + Mathf.PI }); } foreach (float x in new[] { 2.15f, 4.95f }) foreach (int s in new[] { -1, 1 }) foreach (float o in new[] { -.5f, .5f }) chairs.Add(new Chair { u = x + o, w = -3.62f + s * .82f, a = s > 0 ? Mathf.PI : 0 }); for (int i = 0; i < 4; i += 2) foreach (int s in new[] { -1, 1 }) chairs.Add(new Chair { u = Upper[i] + s * .88f, w = Upper[i + 1], a = -s * Mathf.PI / 2, l = 1 }); foreach (int i in Taken) chairs[i].taken = true; built = true; Lay(); Shown(false);
         }
 
         // ---- the people ----

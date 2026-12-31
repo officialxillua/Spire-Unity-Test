@@ -74,19 +74,19 @@ namespace SpireTest
         // at most one step in a picture for everybody together
         static void Make(Part p, int slot, Figure who, bool outfit)
         {
-            var m = p.full; bool skin = p.r == who.Skin; if (!m.isReadable || m.subMeshCount != 1 || m.vertexCount < 400) return; Kind k; if (!kinds.TryGetValue(p.sign, out k)) { Room(); kinds[p.sign] = k = new Kind(); } k.used = Time.frameCount; if (k.bad) return;
+            var m = p.full; bool skin = p.r == who.Skin; if (!m.isReadable || m.subMeshCount != 1 || m.vertexCount < 400) return; Kind k; if (!kinds.TryGetValue(p.sign, out k)) { Room(); kinds[p.sign] = k = new Kind(); } k.used = Time.frameCount; if (k.bad) return; Loading.Thins();
             if (k.work != null) { if (!k.work.IsCompleted) return; if (k.work.IsFaulted) { k.bad = true; Debug.LogWarning("Spire: no simpler body for " + p.sign + ". " + k.work.Exception); k.work = null; return; } k.work = null; }
             BoneWeight[] W = null; if (outfit) W = who.wear.d.Soft(who.body); var t = k.t[slot];
             if (t == null)
             {
-                if (Time.frameCount - readAt < 3) return; readAt = Time.frameCount; float cell = Cell[slot % Steps]; int n = m.vertexCount;
+                if (Time.frameCount - readAt < 3 && !Loading.Room) return; readAt = Time.frameCount; float cell = Cell[slot % Steps]; int n = m.vertexCount;
                 if (skin) { var s = Skin(who.body); var tri = who.wear != null ? who.wear.d.skin : who.body.tris; k.work = Task.Run(() => { k.t[slot] = Do(s, tri, cell); }); }
                 else if (outfit) { var d = who.wear.d; bool hang = slot >= Steps; k.work = Task.Run(() => { var s = Cloth(d, W, hang); k.t[slot] = Do(s, s.T, cell); }); }
                 // hair and helmets are read once for all their steps
                 else { var s = k.own = Copy(m, who.helm != null && p.r == who.helm.skin); if (s.N.Length != n || s.W.Length != n) { k.bad = true; return; } k.work = Task.Run(() => { for (int i = 0; i < Steps; i++) k.t[i] = Do(s, s.T, Cell[i]); s.P = s.N = null; s.T = null; }); }
                 return;
             }
-            if (Time.frameCount - builtAt < 2) return; builtAt = Time.frameCount; var uv = outfit ? who.wear.d.uv : skin ? who.body.uv : k.own.uv; if (W == null) W = skin ? who.body.SoftW : k.own.W; int c = t.from.Length; if (W.Length != m.vertexCount) { k.bad = true; return; }
+            if (Time.frameCount - builtAt < 2 && !Loading.Room) return; builtAt = Time.frameCount; var uv = outfit ? who.wear.d.uv : skin ? who.body.uv : k.own.uv; if (W == null) W = skin ? who.body.SoftW : k.own.W; int c = t.from.Length; if (W.Length != m.vertexCount) { k.bad = true; return; }
             var v = new Vector3[c]; var o = new Vector3[c]; var w = new BoneWeight[c]; m.GetVertices(A); m.GetNormals(B); if (A.Count == 0 || B.Count != A.Count) return; for (int i = 0; i < c; i++) { int a = t.from[i]; v[i] = A[a]; w[i] = W[a]; o[i] = B[t.look[i]]; }
             var q = new Mesh { name = m.name + ", far" }; q.vertices = v; q.normals = o; if (!outfit) m.GetTangents(C); else C.Clear(); /* clothes are drawn without */ if (C.Count == A.Count) { var g = new Vector4[c]; for (int i = 0; i < c; i++) g[i] = C[t.from[i]]; q.tangents = g; } if (uv.Length == A.Count) { var u = new Vector4[c]; for (int i = 0; i < c; i++) u[i] = uv[t.look[i]]; q.SetUVs(0, u); }
             q.boneWeights = w; q.bindposes = m.bindposes; q.SetTriangles(t.tri, 0, false); q.bounds = m.bounds; q.UploadMeshData(true); p.thin[slot] = q; p.last[slot] = Time.unscaledTime;

@@ -46,6 +46,8 @@ namespace SpireTest
             at = level; begun = false; failed = false; calmV = fightV = roomV = hold = 0; next = Random.Range(6f, 12f); string d = "SpireSound/level" + level + "/"; asked = new ResourceRequest[3 + Smalls.Length];
             for (int i = 0; i < asked.Length; i++) asked[i] = Resources.LoadAsync<AudioClip>(d + (i == 0 ? "calm" : i == 1 ? "fight" : i == 2 ? "room" : "small_" + Smalls[i - 3]));
         }
+        /// the music of a level is still on its way
+        public static bool Waits { get { return waits; } } static bool waits;
         // true once all is there
         bool Ready()
         {
@@ -67,7 +69,7 @@ namespace SpireTest
         {
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime); Places(dt); int here = Here;
             if (at == 0) { if (here == 0) return; Load(here); } if (asked != null && here == 0) { foreach (var q in asked) if (!q.isDone) return; }
-            if (!Ready()) { if (here == 0) Drop(); return; }
+            waits = here > 0 && asked != null; if (!Ready()) { if (here == 0) Drop(); return; }
             if (!begun || !calm.isPlaying || !fight.isPlaying) { if (here == 0) { Drop(); return; } Together(); }
             bool war = here > 0 && Fighting; if (war) hold = 4; else hold -= dt; if (Fight.Won || QuietLevel.On) hold = Mathf.Min(hold, .5f); bool loud = here > 0 && hold > 0; // it stays through the short breath between two waves
             float strong = Fight.Wave >= 4 ? 1 : Fight.Wave == 1 ? .8f : .9f;

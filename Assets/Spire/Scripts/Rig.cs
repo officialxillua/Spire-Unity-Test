@@ -93,7 +93,7 @@ namespace SpireTest
         }
         void Next()
         {
-            if (soonAt == Time.frameCount) return; soonAt = Time.frameCount; Lean.Lap("");
+            if (soonAt == Time.frameCount && !Loading.Room) return; soonAt = Time.frameCount; Lean.Lap("");
             try
             {
                 if (stage == 1) { string h = soonWho.hair; soonWho.hair = ""; try { man = new Figure(soonWho, root); } finally { soonWho.hair = h; } } else if (stage == 2) man.Wear(soonWho); else if (stage == 3) { int bar = soonGown.IndexOf('|'); if (!WearData.Warm(bar < 0 ? soonGown : soonGown.Substring(0, bar), fem)) return; man.Dress(soonGown, true); Dyes.On(man, Outfit); } else if (stage == 4) { if (man.wear != null) man.wear.Shape(); man.held = man.walk != null; }
@@ -250,7 +250,8 @@ namespace SpireTest
             foreach (int i in new[] { 7, 9 }) { P(i, limb(.09f, .065f, .43f, dark), Vector3.zero); P(i + 1, limb(.066f, .05f, .41f, dark), Vector3.zero); }
         }
 
-        public void Flash(Color c, float a) { if (a <= 0 && !lit) return; lit = a > 0; block.SetColor(Mats.Flash, new Color(c.r, c.g, c.b, a)); foreach (var r in looks) if (r) r.SetPropertyBlock(block); }
+        // Otto, step 10: when the flash is over its block is taken off again (it was left on with strength 0, which looks the same, but a renderer with a block of its own is drawn the slow way for ever after)
+        public void Flash(Color c, float a) { if (a <= 0 && !lit) return; lit = a > 0; if (!lit) { foreach (var r in looks) if (r) r.SetPropertyBlock(null); return; } block.SetColor(Mats.Flash, new Color(c.r, c.g, c.b, a)); foreach (var r in looks) if (r) r.SetPropertyBlock(block); }
         bool lit; public void Show(bool on) { foreach (var r in looks) if (r) r.enabled = on && (Seen(r) || !arms.Contains(r)); }
         public void Destroy() { if (distant != null) distant.Free(); distant = null; if (man != null) man.Destroy(); man = null; if (root) Object.Destroy(root.gameObject); }
 
