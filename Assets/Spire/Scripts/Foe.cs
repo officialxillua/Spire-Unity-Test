@@ -36,17 +36,18 @@ namespace SpireTest
 
         public virtual void Stun(float s)
         {
-            if (!Hittable) return;
+            if (!Hittable) return; NetFoes.Did(this, 1, s, 0); /* NET-FOES */
             if (boss) { po -= 9; if (po <= 0 && st != "stun") Break(); }
             else { st = "stun"; t = 0; dur = s; Drop(); }
         }
-        public virtual void Slow(float by, float s) { by *= boss ? .5f : 1; slowBy = slowUntil > Fight.T ? Mathf.Max(slowBy, by) : by; slowUntil = Fight.T + s; }
+        public virtual void Slow(float by, float s) { NetFoes.Did(this, 2, by, s); /* NET-FOES */ by *= boss ? .5f : 1; slowBy = slowUntil > Fight.T ? Mathf.Max(slowBy, by) : by; slowUntil = Fight.T + s; }
         public void Burn(float perSecond, float s = 3) { burnD = perSecond; burnT = s; burnN = .5f; }
         public void Settle(float c) { Free(c); }
         void Drop() { atk = null; after = null; chain = null; }
         public virtual void Break() { st = "stun"; t = 0; dur = 4; Drop(); po = 0; Pops.Say(pos + Vector3.up * 3, "Guard broken", Pops.Good); Sfx.Play("metal"); Sfx.Play("boom", 1, .85f, pos); Fight.Shake(1); Fx.Shock(pos, 6, Fx.Gold); }
         public virtual void Parried(bool near)
         {
+            NetFoes.Did(this, 3, near ? 1 : 0, 0); /* NET-FOES */
             if (near) openUntil = Fight.T + (boss ? 1.9f : 2.1f);
             if (boss) { po -= near ? 44 : 34; if (po <= 0) Break(); else { st = "rec"; t = 0; dur = near ? 1.9f : 1.1f; Drop(); } }
             else { st = "stun"; t = 0; dur = near ? 2.1f : 1.3f; Drop(); }
@@ -57,10 +58,10 @@ namespace SpireTest
         {
             if (!Alive || st == "spawn") return false;
             if (st == "stun") dmg *= 1.6f; if (openUntil > Fight.T) dmg *= 1.35f; if (markUntil > Fight.T) dmg *= markD;
-            dmg = Mathf.Max(1, Mathf.Round(dmg * Random.Range(.94f, 1.06f))); hp -= dmg; flash = .13f; if (onHurt != null) onHurt(dmg);
+            dmg = NetFoes.Hit(this, Mathf.Max(1, Mathf.Round(dmg * Random.Range(.94f, 1.06f))), yaw, kb, lift, big); /* NET-FOES */ hp -= dmg; flash = .13f; if (onHurt != null && !NetFoes.Remote) onHurt(dmg);
             Pops.Say(pos + Vector3.up * ((boss ? 2.9f * reach : 1.9f) + height), ((int)dmg).ToString(), big ? Pops.Big : Pops.Plain);
             var at = pos - new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * r * .7f + Vector3.up * ((boss ? 1.9f : 1.1f) + height);
-            Fx.Hit(at, yaw, big, Fight.P != null ? Fight.P.col : Fx.White); rig.Shove(yaw, boss ? .35f : big ? 1.25f : .55f); Sfx.Hit(big, at, boss ? "boss" : type, hp <= 0);
+            rig.Shove(yaw, boss ? .35f : big ? 1.25f : .55f); if (NetFoes.Remote) NetFoes.Soft(at); else /* NET-FOES */ { Fx.Hit(at, yaw, big, Fight.P != null ? Fight.P.col : Fx.White); Sfx.Hit(big, at, boss ? "boss" : type, hp <= 0); }
             var push = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * kb;
             if (boss) { if (st != "stun") { po -= dmg * .33f / Mathf.Max(1, max / 2375f); if (po <= 0) Break(); } }
             else if (!big && height <= .1f && st != "air") vel += push * .55f;
@@ -72,8 +73,9 @@ namespace SpireTest
                 else if (st != "stun" || big) { st = "hurt"; t = 0; hurtSide ^= 1; dur = .6f; }
                 Drop();
             }
-            if (hp <= 0) Die(); return true;
+            if (hp <= 0 && !NetFoes.Holds(this) /* NET-FOES */) Die(); return true;
         }
+        public virtual void NetDie() { if (Alive) Die(); } public void NetGo(string blow, float at) { Go(blow); t = at; } // NET-FOES: the server lets it die; the leader's blow begins here too
         // thrown back by the last blow; then he lies there a while before the ground takes him
         Vector3 fall; const float Lies = 2.6f;
         void Die()
@@ -114,7 +116,7 @@ namespace SpireTest
                     if (boss) { height = 9 * Mathf.Max(0, 1 - t * t * 4); if (height <= 0 && !warned) { warned = true; Fight.Shake(1); Sfx.Play("boom"); Fx.Dust(pos, 26, 9); Fx.Shock(pos, 5, Fight.FloorCol, .6f); } if (t > 2.1f && !didRoar) { didRoar = true; Sfx.Play("roar", 1, .9f, pos); Fx.Shock(pos, 6, Fight.FloorCol, .7f); Fight.Shake(.6f); } }
                     pose = Rig.Along(d.spawn.k, t, null); rate = 28; if (t > d.spawn.len) { height = 0; Free(cool); } break;
                 case "roar": Face(A, 3, dt); pose = Rig.Along(DB.Foes.roar.k, t, null); rate = 26; if (t > DB.Foes.roar.len) Free(.25f); break;
-                case "move": pose = Walk(to / D, D, A, dt * slow); break;
+                case "move": pose = NetFoes.Led(this) ? NetFoes.Step(this, dt) : /* NET-FOES */ Walk(to / D, D, A, dt * slow); break;
                 case "hurt": pose = Rig.Along(d.hurt[hurtSide % d.hurt.Length].k, t, null); rate = 26; if (t > dur) Free(Mathf.Max(cool, .5f)); break;
                 case "air": pose = Rig.Along(d.air.k, t, null); rate = 24; break;
                 case "down": pose = Rig.Along(d.down.k, t, null); rate = 24; if (t > 1.15f) Free(.7f); break;
