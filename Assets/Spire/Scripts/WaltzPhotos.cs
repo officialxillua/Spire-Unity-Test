@@ -64,10 +64,35 @@ namespace SpireTest
                 if (!words.Remove("waltzsheet:" + way) && !words.Contains("waltzsheet")) continue; const int cw = 480, ch = 330, nx = 8; if (P.path != way) P.Walk(way); Learn(P); sheet = new Texture2D(cw * nx, ch * 10, TextureFormat.RGB24, false);
                 for (int k = 0; k < 10; k++)
                 {
-                    CrimsonPhotos.Set(at, yaw); CrimsonPhotos.Follow(at, yaw, .80f); yield return CrimsonPhotos.Wait(k == 0 ? 150 : 50); CrimsonPhotos.Set(at, yaw); Fight.Lock = Fight.Foes[0]; string m = P.c.skills[k].move; var c = Waltz.Skill(m); if (c == null) { say("no recording for " + m); continue; } float end = Mathf.Min(c.end / 60f, m == "dn2_8" ? 4 : m == "dn2_9" ? 4.6f : c.free / 60f + .25f), t = 0; int n = 0; P.Begin(m, P.CastOf(k)); while (n < nx && t < 9) { if (t >= (n + .6f) * end / nx) { yield return CrimsonPhotos.Shoot(sheet, n * cw, (9 - k) * ch, cw, ch, 1); n++; } else yield return null; t += Time.captureDeltaTime; }
-                    yield return CrimsonPhotos.Wait(60); say("  " + m + " " + c.id + ": went " + (P.pos - at).magnitude.ToString("0.0") + " m, foe one " + Fight.Foes[0].hp.ToString("0") + ", " + (P.rig.waltz != null ? P.rig.waltz.State : "-"));
+                    CrimsonPhotos.Set(at, yaw); CrimsonPhotos.Follow(at, yaw, .80f); yield return CrimsonPhotos.Wait(k == 0 ? 150 : 50); CrimsonPhotos.Set(at, yaw); var f1 = Fight.Foes[0]; Fight.Lock = f1; string m = P.c.skills[k].move; var c = Waltz.Skill(m); if (c == null) { say("no recording for " + m); continue; } float end = Mathf.Min(c.end / 60f, m == "dn2_8" ? 4 : m == "dn2_9" ? 4.6f : c.free / 60f + .25f), t = 0; int n = 0; P.Begin(m, P.CastOf(k)); float low_ = 1e9f, near = 1e9f, nearT = 0; while (n < nx && t < 9) { { low_ = Mathf.Min(low_, f1.hp); float d1 = (new Vector3(f1.pos.x, 0, f1.pos.z) - new Vector3(P.pos.x, 0, P.pos.z)).magnitude - f1.r; if (d1 < near) { near = d1; nearT = t; } } if (t >= (n + .6f) * end / nx) { yield return CrimsonPhotos.Shoot(sheet, n * cw, (9 - k) * ch, cw, ch, 1); n++; } else yield return null; t += Time.captureDeltaTime; }
+                    yield return CrimsonPhotos.Wait(60); say("  " + m + " " + c.id + ": went " + (P.pos - at).magnitude.ToString("0.0") + " m, foe one lost " + (99999 - low_).ToString("0") + ", nearest " + near.ToString("0.0") + " m at " + nearT.ToString("0.00") + " s, now " + f1.hp.ToString("0") + (Fight.Foes.IndexOf(f1) != 0 ? " (moved in the list)" : "") + ", " + (P.rig.waltz != null ? P.rig.waltz.State : "-"));
                 }
                 sheet.Apply(); File.WriteAllBytes(Dir + "waltz" + way + tail + ".jpg", sheet.EncodeToJPG(88)); UnityEngine.Object.Destroy(sheet); CrimsonPhotos.Tidy();
+            }
+            // the ends of a chain out of three blows, then skills with the keys held and the camera turning; how far she went and whether a standing foot slid
+            if (words.Remove("waltzsteer"))
+            {
+                const int cw = 480, ch = 360, nx = 8; var L = new[] { "nC1", "nC2", "nC3", "0:nk1", "0:nT5", "1:dn1_0", "1:dn1_4", "1:dn1_8", "2:dn2_0", "2:dn2_2", "2:dn2_4", "2:dn2_9" }; sheet = new Texture2D(cw * nx, ch * L.Length, TextureFormat.RGB24, false);
+                for (int k = 0; k < L.Length; k++)
+                {
+                    bool chain = L[k][0] == 'n'; int way = chain ? 0 : L[k][0] - '0'; string m = chain ? L[k] : L[k].Substring(2); if (P.path != way) P.Walk(way); Learn(P); CrimsonPhotos.Set(at, yaw); CrimsonPhotos.Follow(at, yaw, .72f); yield return CrimsonPhotos.Wait(k == 0 || way > 0 ? 120 : 50); CrimsonPhotos.Set(at, yaw); Cam.Yaw = yaw; Fight.Lock = chain ? Fight.Foes[0] : null; float hp = 0; foreach (var f in Fight.Foes) hp += f.hp; var c = Waltz.Skill(m); float t = 0, end = Mathf.Min(c.end, 300) / 60f; int n = 0; P.velocity = Vector3.zero;
+                    if (chain) { for (int j = 0; j < m[2] - '0'; j++) { P.Begin(P.c.chain[j]); float w = P.move.c; for (float q = 0; q < w; q += Time.captureDeltaTime) yield return null; } }
+                    var p0 = P.pos; Vector3 last = P.pos; float way_ = 0; P.Begin(m, chain ? null : P.CastOf(Array.FindIndex(P.c.skills, s => s.move == m))); float still = 0, tEnd = 0; while (n < nx && t < 9) { Up_(); if (!chain) { Cam.Yaw = yaw + t * 1.1f; Hold(t % 1.2f < .6f ? Act.Right : Act.Fwd); } way_ += (P.pos - last).magnitude; if (P.move != null) { tEnd = t; } last = P.pos; if (t >= (n + .6f) * end / nx) { yield return CrimsonPhotos.Shoot(sheet, n * cw, (L.Length - 1 - k) * ch, cw, ch, 1); n++; } else yield return null; t += Time.captureDeltaTime; if (P.move == null && t < c.free / 60f) still += Time.captureDeltaTime; }
+                    Up_(); float hq = 0; foreach (var f in Fight.Foes) hq += f.hp; say("  " + m + " " + c.id + ": lasted " + tEnd.ToString("0.00") + " s of " + (c.end / 60f).ToString("0.00") + ", way " + way_.ToString("0.0") + " m, foes lost " + (hp - hq).ToString("0") + ", " + (P.rig.waltz != null ? P.rig.waltz.State : "-")); yield return CrimsonPhotos.Wait(40);
+                }
+                sheet.Apply(); File.WriteAllBytes(Dir + "waltzsteer" + tail + ".jpg", sheet.EncodeToJPG(88)); UnityEngine.Object.Destroy(sheet); Fight.Lock = null; CrimsonPhotos.Tidy();
+            }
+            // the second leap: not learned, learned in the tree with one point, and a third press that must do nothing
+            if (words.Remove("waltzjump"))
+            {
+                var press = typeof(Hero).GetMethod("Do", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); var own = (int[])P.own.Clone(); bool on = OneTree.On; var mine = OneTree.Mine; P.Walk(0); Learn(P); SkillD dj = Array.Find(P.c.skills, s => s.move == DoubleJump.Move); say("  in the list of skills: " + (dj != null ? dj.name : "NO"));
+                for (int k = 0; k < 2; k++)
+                {
+                    var b = new OneTree.Build("dance", m => Array.Find(P.c.skills, s => s.move == m)) { level = 2 }; if (k == 1) say("  why not: " + (b.Why(DoubleJump.Move) ?? "it can be had") + ", taken " + b.Add(DoubleJump.Move) + ", points left " + b.Left); P.move = null; P.pos = at; P.height = P.vy = 0; P.peace = true; yield return CrimsonPhotos.Wait(60);
+                    OneTree.On = true; OneTree.Mine = b; press.Invoke(P, new object[] { "jump", 0 }); OneTree.On = on; OneTree.Mine = mine; float top = 0; string s_ = ""; for (int i = 0; i < 150; i++) { yield return null; top = Mathf.Max(top, P.height); if (i == 14 || i == 34) { OneTree.On = true; OneTree.Mine = b; press.Invoke(P, new object[] { "jump", 0 }); OneTree.On = on; OneTree.Mine = mine; s_ += " press at " + P.height.ToString("0.0") + " m gives " + P.vy.ToString("0.0"); } }
+                    say("  " + (k == 0 ? "not learned" : "learned") + ": highest " + top.ToString("0.00") + " m," + s_);
+                }
+                Array.Copy(own, P.own, own.Length);
             }
             words.Remove("waltzsheet"); bool part = words.Remove("waltzfilm:short"); if (words.Remove("waltzfilm") || part)
             {

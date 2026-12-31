@@ -13,11 +13,13 @@ namespace SpireTest
         class Square { public int first, count; public Bounds box; public MaterialPropertyBlock block; }
         Square[] squares; GraphicsBuffer tufts; Material mat; Mesh near, mid, far; Transform eye;
 
+        static string next = "SpirePlants/grass"; string file; // another lawn with a file of its own
+        public static void Lawn(GameObject g, string file) { next = file; g.AddComponent<Grass>(); next = "SpirePlants/grass"; }
         public static void City(Transform city) { if (city && !city.GetComponent<Grass>()) city.gameObject.AddComponent<Grass>(); }
 
         void OnEnable()
         {
-            var t = Resources.Load<TextAsset>("SpirePlants/grass"); var s = Resources.Load<Shader>("SpireShaders/SpireGrass"); if (!t || !s || !s.isSupported || !SystemInfo.supportsComputeShaders) { Debug.LogWarning("Spire: no thick grass here, " + (!t || !s ? "a file is missing" : "this graphics card cannot draw it")); return; }
+            if (file == null) file = next; var t = Resources.Load<TextAsset>(file); var s = Resources.Load<Shader>("SpireShaders/SpireGrass"); if (!t || !s || !s.isSupported || !SystemInfo.supportsComputeShaders) { Debug.LogWarning("Spire: no thick grass here, " + (!t || !s ? "a file is missing" : "this graphics card cannot draw it")); return; }
             var d = t.bytes; if (BitConverter.ToInt32(d, 0) != 0x53415247) { Debug.LogError("Spire: grass.bytes is damaged"); return; } int n = BitConverter.ToInt32(d, 4), all = BitConverter.ToInt32(d, 8), o = 12;
             mat = new Material(s) { name = "Grass" }; tufts = new GraphicsBuffer(GraphicsBuffer.Target.Structured, all, 16); squares = new Square[n];
             for (int i = 0; i < n; i++, o += 32)
@@ -25,7 +27,7 @@ namespace SpireTest
                 var q = squares[i] = new Square { first = BitConverter.ToInt32(d, o), count = BitConverter.ToInt32(d, o + 4), block = new MaterialPropertyBlock() }; Func<int, float> f = k => BitConverter.ToSingle(d, o + 8 + k * 4);
                 q.box.SetMinMax(new Vector3(f(0) - .4f, f(1) - .1f, f(2) - .4f), new Vector3(f(3) + .4f, f(4) + .9f, f(5) + .4f)); q.block.SetBuffer("_Tufts", tufts); q.block.SetInt("_First", q.first); q.block.SetInt("_Count", q.count);
             }
-            var raw = new uint[all * 4]; Buffer.BlockCopy(d, o, raw, 0, all * 16); /* none where a house has grown into the lawn */ if (Grow.Any) { uint deep = BitConverter.ToUInt32(BitConverter.GetBytes(-60f), 0); for (int i = 0; i < all; i++) if (Grow.On(BitConverter.ToSingle(d, o + i * 16), BitConverter.ToSingle(d, o + i * 16 + 8), .34f)) raw[i * 4 + 1] = deep; } tufts.SetData(raw); near = Tuft(12, 2, 3); mid = Tuft(7, 1, 5); far = Tuft(4, 1, 8);
+            var raw = new uint[all * 4]; Buffer.BlockCopy(d, o, raw, 0, all * 16); /* none where a house has grown into the lawn */ if (Grow.Any) { uint deep = BitConverter.ToUInt32(BitConverter.GetBytes(-60f), 0); for (int i = 0; i < all; i++) if (Grow.On(BitConverter.ToSingle(d, o + i * 16), BitConverter.ToSingle(d, o + i * 16 + 8), .34f)) raw[i * 4 + 1] = deep; } if (Palace.On && file == "SpirePlants/grass") { uint deep = BitConverter.ToUInt32(BitConverter.GetBytes(-60f), 0); for (int i = 0; i < all; i++) if (Palace.Bald(BitConverter.ToSingle(d, o + i * 16), BitConverter.ToSingle(d, o + i * 16 + 8))) raw[i * 4 + 1] = deep; } tufts.SetData(raw); near = Tuft(12, 2, 3); mid = Tuft(7, 1, 5); far = Tuft(4, 1, 8);
         }
         void OnDisable() { tufts?.Dispose(); tufts = null; squares = null; foreach (var u in new UnityEngine.Object[] { mat, near, mid, far }) if (u) Destroy(u); }
 

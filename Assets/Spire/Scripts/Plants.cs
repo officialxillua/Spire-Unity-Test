@@ -91,9 +91,16 @@ namespace SpireTest
                 if (f.sharedMesh.vertexCount != old.verts || !f.sharedMesh.isReadable) { Debug.LogWarning("Spire: " + f.name + " has changed since its plants were counted, so its old plants stay. SpirePlants/places.json needs a new count."); continue; }
                 var gone = new bool[old.verts]; for (int i = 0; i + 1 < old.cuts.Length; i += 2) for (int v = old.cuts[i], e = Mathf.Min(gone.Length, v + old.cuts[i + 1]); v < e; v++) gone[v] = true;
                 f.sharedMesh = Without(f.sharedMesh, gone); Bed low = new Bed(), tall = new Bed();
-                foreach (var s in by[k]) { if (Bare.Shut(s.p[0], s.p[1], s.p[2])) continue; var q = pieces[s.s]; char c = q.name[0]; bool big = c == 'b' || c == 'p' || c == 'o' || c == 'i' && s.k[1] > .8f; (big ? tall : low).Add(q, new Vector3(s.p[0], s.p[1], s.p[2]), s.t, new Vector3(s.k[0], s.k[1], s.k[2]), s.c); }
+                foreach (var s in by[k]) { if (Palace.Gone(s.p[0], s.p[2])) continue; var q = pieces[s.s]; char c = q.name[0]; bool big = c == 'b' || c == 'p' || c == 'o' || c == 'i' && s.k[1] > .8f; (big ? tall : low).Add(q, new Vector3(s.p[0], s.p[1], s.p[2]), s.t, new Vector3(s.k[0], s.k[1], s.k[2]), s.c); }
                 low.Done("Flowers", f.transform, false); tall.Done("Bushes", f.transform, true);
             }
+        }
+        // many plants out of a file: nine numbers each, which one, its colours, x y z, turn, size. In squares, so that what is out of sight is left out
+        public static void Lay(Transform up, byte[] d, int o, int n)
+        {
+            if (!Load()) return; var low = new Dictionary<int, Bed>(); var tall = new Dictionary<int, Bed>();
+            for (int i = 0; i < n; i++, o += 36) { Func<int, float> f = k => BitConverter.ToSingle(d, o + k * 4); int p = (int)f(0); if (p < 0 || p >= pieces.Length) continue; char c = pieces[p].name[0]; var all = c == 'b' || c == 'p' || c == 'o' || c == 'i' ? tall : low; int q = Mathf.FloorToInt(f(2) / 28) * 1000 + Mathf.FloorToInt(f(4) / 28); Bed b; if (!all.TryGetValue(q, out b)) all[q] = b = new Bed(); b.Add(pieces[p], new Vector3(f(2), f(3), f(4)), f(5), new Vector3(f(6), f(7), f(8)), (int)f(1)); }
+            foreach (var b in low.Values) b.Done("Flowers", up, false); foreach (var b in tall.Values) b.Done("Bushes", up, true);
         }
         // level 3: the 22 mushrooms round the edge
         public static void Wood(Transform level)

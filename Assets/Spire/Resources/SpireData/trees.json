@@ -266,6 +266,7 @@
     {"move": "nk1", "row": 0, "place": 1, "rank": "hit"},
     {"move": "nk2", "row": 0, "place": 2, "rank": "hit", "idle": [0]},
     {"move": "nT3", "row": 1, "place": 0, "rank": "hit"},
+    {"move": "nDJ", "row": 1, "place": 1, "rank": "hit", "once": true},
     {"move": "nT4", "row": 1, "place": 2, "after": "nk2", "rank": "hit"},
     {"move": "nT5", "row": 2, "place": 0, "rank": "last"},
     {"move": "nT6", "row": 2, "place": 2, "rank": "hit"},
