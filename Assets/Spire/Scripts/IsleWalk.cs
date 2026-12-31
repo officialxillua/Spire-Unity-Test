@@ -27,7 +27,7 @@ namespace SpireTest
             // the planks of Pikeholt; who swims is under them
             if (z < -1256 && x > 215 && x < 305 && h < -.58f && !(Afloat.In && Afloat.May(new Vector3(x, 0, z))) && Afloat.OnPlanks(x, z)) h = -.58f;
             // the wide steps before the door of the great tower
-            if (z < -692 && z > -712.5f && Mathf.Abs(x) < 19.7f) h = Mathf.Max(h, Mathf.Clamp01((-692 - z) / 10.6f) * 3.2f); return h;
+            if (z < -692 && z > -712.5f && Mathf.Abs(x) < 19.7f) h = Mathf.Max(h, Mathf.Clamp01((-692 - z) / 10.6f) * 3.2f); return Mathf.Max(h, GreatTower.Floor(x, z));
         }
         // false: the city's own rules hold
         public bool Keep(ref Vector3 p)

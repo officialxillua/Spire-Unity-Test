@@ -25,7 +25,9 @@ namespace SpireTest
             new Round(860, 125, .4f, .0066f, 24, 18, 7),
             new Round(1010, 205, 3.2f, .0060f, 54, 26, 2), new Round(1065, 125, 5.8f, .0070f, 30, 20, 6),
             new Round(1250, 110, 2.2f, -.0070f, 22, 18, 7),
-            new Round(1420, 170, 5.0f, -.0064f, 40, 26, 3), new Round(1470, 110, 1.8f, -.0074f, 26, 20, 6)
+            new Round(1420, 170, 5.0f, -.0064f, 40, 26, 3), new Round(1470, 110, 1.8f, -.0074f, 26, 20, 6),
+            // only the new, higher tower has these four
+            new Round(1760, 150, .9f, .0066f, 30, 24, 2), new Round(1890, 95, 3.9f, .0074f, 24, 20, 7), new Round(2230, 130, 2.7f, -.0070f, 30, 24, 3), new Round(2480, 90, 5.4f, .0076f, 24, 18, 6)
         };
         const float AxisX = 0, AxisZ = -864, MidZ = -661, WindX = .882f, WindZ = .471f, WindYaw = -28.1f; const int Giants = 13, Drifters = 13, Foot = 9, Max = 160;
         // the breadth of the tower every 100 m of its height
@@ -58,7 +60,7 @@ namespace SpireTest
 
         static float Rnd(float a, float b) { float s = Mathf.Sin(a * 127.1f + b * 311.7f + 1.7f) * 43758.547f; return s - Mathf.Floor(s); }
         static float Step(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
-        static float Wall(float y) { float t = Mathf.Clamp(y / 100, 0, wall.Length - 1.001f); int i = (int)t; return Mathf.Lerp(wall[i], wall[i + 1], t - i); }
+        static float Wall(float y) { var wall = GreatTower.On ? GreatTower.Breadth : IsleHeaps.wall; float t = Mathf.Clamp(y / 100, 0, wall.Length - 1.001f); int i = (int)t; return Mathf.Lerp(wall[i], wall[i + 1], t - i); }
         // rank: with a smaller Amount the heaps of a high rank melt first
         void Put(Heap h, float rank) { float k = Mathf.Clamp01((Amount * 1.2f - rank) / .2f); h.melt = Mathf.Lerp(Gone, h.melt, k); h.thick *= Step(Gone * .78f, Gone * .42f, h.melt); if (h.thick < .01f || count >= Max) return; heaps[count++] = h; }
 
@@ -76,7 +78,7 @@ namespace SpireTest
         void Place(float t)
         {
             count = 0;
-            for (int i = 0; i < rounds.Length; i++)
+            for (int i = 0; i < (GreatTower.On ? rounds.Length : rounds.Length - 4); i++)
             {
                 // (front: towards the gate of the city the clouds are smaller, so that the tower stays in sight) the way round is no circle: the wind carries it far out on its own side of the tower, and there the cloud is drawn out
                 var B = rounds[i]; float r1 = Rnd(i, 3), a = B.a + t * B.turn, lee = .5f + .5f * (Mathf.Sin(a) * WindX + Mathf.Cos(a) * WindZ), y = B.y + Mathf.Sin(t * .019f + r1 * 6.28f) * 9, front = Step(.35f, .90f, Mathf.Cos(a)), size = B.size * (.90f + .20f * lee) * (1 - (B.size > 160 ? .42f : .15f) * front), r = Wall(y) + B.off + size * .16f + lee * lee * (40 + size * .50f);
