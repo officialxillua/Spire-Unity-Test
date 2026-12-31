@@ -64,7 +64,7 @@ namespace SpireTest
         }
 
         // ---- what falls ----
-        static bool Roof { get { return Inside.EyeIn || Cave.On; } }
+        static bool Roof { get { return Inside.Roofed || Cave.On; } }
         static void Fall(Vector3 eye, float dt, Look_ c)
         {
             float amount = Mathf.Max(Rain, Snow); if (amount < .02f || Roof || eye.y > 400) return; if (!drops) Net(); if (!mat) { var s = Resources.Load<Shader>("SpireShaders/SpireRain"); if (!s) return; mat = new Material(s) { name = "Rain" }; } bool sn = Snow > Rain; var w = Breeze.Way * (Breeze.Force * (.35f + .65f * Breeze.At(eye)));

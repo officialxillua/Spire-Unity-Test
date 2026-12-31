@@ -19,7 +19,7 @@ namespace SpireTest
     [Serializable] public class RoomD { public LevelD[] lv; /* 1: the last part of the file is not drawn, it holds the eye: walls, floors, steps, no rails and beams */ public int eye; /* seats that belong to the house: x, z, height of its floor, which way one looks, how high one sits */ public float[] sit; /* where the whelp sleeps */ public float[] pet; public bool High { get { return lv != null && lv.Length > 0; } } public string n, k; public float[] R, door, st, sb, B, B1, z0, z1, counter, lamps, hearth, F, at, leaf, IR, games, /* the door as it is painted outside (DoorLeaf.cs) */ hang, pane; public float U, H, RH, zf; }
     public class Inside : MonoBehaviour
     {
-        public static Inside I; public static bool On { get { return I && I.state > 0; } } public static bool Auto { get { return I && I.way.Count > 0; } } public static int Place { get { return I ? I.state > 0 ? I.now : -1 : -1; } }
+        public static Inside I; public static bool On { get { return I && I.state > 0; } } public static bool Auto { get { return I && I.way.Count > 0 || Inn.Auto; } } public static int Place { get { return I ? I.state > 0 ? I.now : -1 : -1; } }
         // ---- the doors: where they are is known at once, the rooms are not ----
         class Door { public int i, f; public string n; public Vector3 at, out_; public float w, h; public ShopD shop; } static List<Door> doors; /// doors inside the walls of the city: the first 32, and 200 to 399, the houses made to the measure of their outside
         public static bool InCity(int i) { return i < 32 || i >= 200 && i < 400; }
@@ -138,7 +138,7 @@ namespace SpireTest
         void Enter(Door d) { if (way.Count > 0 || state > 0) return; Steed.Off(); if (now != d.i) Read(d); goingIn = true; autoT = 0; way.Clear(); way.Add(d.at + d.out_ * 1.35f); way.Add(d.at + d.out_ * .05f); way.Add(d.at - d.out_ * 2.3f); want = 1; if (open < .03f) inward = true; closing = false; eye = Cam.C.transform.position; look = Cam.Look; Fight.Lock = null; }
         void Out() { if (way.Count > 0) return; var d = Dr; goingIn = false; autoT = 0; way.Add(d.at - d.out_ * 1.15f); way.Add(d.at - d.out_ * .05f); way.Add(d.at + d.out_ * 2.3f); want = 1; /* who turns back at once finds it still open */ if (open < .03f) inward = false; closing = false; eye = Cam.C.transform.position; look = Cam.Look; Street(true); }
         /// the way the hero is led while a door is passed
-        public static Vector3? Lead(Vector3 p) { if (!Auto) return null; var W = I.way; var d = W[0] - p; d.y = 0; bool wait = I.goingIn && W.Count > 1 && Vector3.Dot(p - I.Dr.at, I.Dr.out_) < 1.5f && (I.room == null || I.open < .55f); if (!I.goingIn && W.Count == 2 && I.open < .5f && Vector3.Dot(p - I.Dr.at, I.Dr.out_) < -.7f) wait = true; if (wait) return d.normalized * .04f; return d.magnitude < .02f ? Vector3.zero : d.normalized * .40f; }
+        public static Vector3? Lead(Vector3 p) { if (Inn.Auto) return Inn.Lead(p); if (!Auto) return null; var W = I.way; var d = W[0] - p; d.y = 0; bool wait = I.goingIn && W.Count > 1 && Vector3.Dot(p - I.Dr.at, I.Dr.out_) < 1.5f && (I.room == null || I.open < .55f); if (!I.goingIn && W.Count == 2 && I.open < .5f && Vector3.Dot(p - I.Dr.at, I.Dr.out_) < -.7f) wait = true; if (wait) return d.normalized * .04f; return d.magnitude < .02f ? Vector3.zero : d.normalized * .40f; }
         // the fire on the hearth: tongues that rise and thin out, and a spark now and then
         void Flame()
         {
@@ -211,18 +211,21 @@ namespace SpireTest
             else if (state > 0) { var D = raw.d; int n = 0; for (int i = 0; i + 4 < D.lamps.Length && n < 8; i += 5) { LP[n] = World(D.lamps[i], D.lamps[i + 2], D.lamps[i + 1]); LP[n].w = D.lamps[i + 3] * 1.35f; LC[n++] = D.lamps[i + 4] > 0 ? new Vector4(1.1f, .62f, .30f) : new Vector4(.95f, .74f, .48f); } Shader.SetGlobalVectorArray("_SpireLampP", LP); Shader.SetGlobalVectorArray("_SpireLampC", LC); Shader.SetGlobalFloat("_SpireLampN", n); }
         }
         /// the eye: along the axis of the door while it is passed, inside held by the walls. Says whether it took the camera
-        public static bool Eye(Camera C, float dt) { return I && I.Look(C, dt); }
+        public static bool Eye(Camera C, float dt) { return Inn.Eye(C, dt) || I && I.Look(C, dt); }
         // when the way through a door ends, the camera of the street or of the room takes over from where the eye is, in a soft moment: no cut back into the house and no pull through the doorway (Bebo's test of the doors, 30 December).
         // Called by FirstEye.Eye, which stands at the end of both
         static Vector3 fromEye; static Quaternion fromLook; static float easing = 1; bool stood, eyeIn, closing; float roof, rest; MaterialPropertyBlock dusk;
         void Handover() { if (FirstEye.On || Game.I.hero == null || !Cam.C) return; fromEye = Cam.C.transform.position - Game.I.hero.pos; fromLook = Cam.C.transform.rotation; easing = 0; }
+        /// the same for the tavern (InnDoor.cs)
+        public static void Hand() { if (I) I.Handover(); }
         public static void Ease(Camera C, float dt)
         {
             if (easing >= 1) return; if (!I || Auto || FirstEye.On || Cam.Watch != null || Game.I.hero == null) { easing = 1; return; } easing = Mathf.Min(1, easing + dt / .6f); float w = Mathf.SmoothStep(0, 1, easing); var e = Vector3.Lerp(Game.I.hero.pos + fromEye, C.transform.position, w);
             C.transform.SetPositionAndRotation(e, Quaternion.Slerp(fromLook, C.transform.rotation, w)); Cam.Eye = e; Cam.Look = C.transform.forward;
         }
         /// the eye, not only the hero, is under a roof: rain, lamps and the like go by this, so that nothing in the street vanishes while one still looks at it
-        public static bool EyeIn { get { return I && I.room && I.eyeIn; } }
+        public static bool EyeIn { get { return I && I.room && I.eyeIn; } } /// the same, with the tavern, which stands in the city itself
+        public static bool Roofed { get { return EyeIn || Inn.EyeIn; } }
         bool inward; float shut; bool hidden; bool Look(Camera C, float dt)
         {
             if (Nest.Eye(C, dt)) { if (!hidden) { hidden = true; Game.I.hero.rig.Show(false); } return true; }

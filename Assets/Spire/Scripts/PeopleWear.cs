@@ -195,7 +195,7 @@ namespace SpireTest
         {
             Finish(false);
             d.Place(f.look, at); d.Normals(at, now); for (int i = 0; i < d.n; i++) { int w = d.weld[i]; P[i] = at[w]; N[i] = Facing.Unit(d.N[i] + now[w] - d.low[w]); var t = now[w]; T[i] = new Vector4(t.x, t.y, t.z, 1); }
-            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; f.Soft(skin); if (d.net == null) return; if (folds == null) folds = FigureCloth.For(f, d); if (folds != null) { folds.Shape(at, P, N); return; }
+            mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.bindposes = f.soft.Rest(); mesh.RecalculateBounds(); skin.bones = f.skins; skin.sharedMesh = mesh; if (hang) hang.forceRenderingOff = false; /* PeopleFar.cs hides it far off, where a simpler outfit has the cloth in it */ f.Soft(skin); if (d.net == null) return; if (folds == null) folds = FigureCloth.For(f, d); if (folds != null) { folds.Shape(at, P, N); return; }
             var c = d.net; int m = d.corner.Length; for (int i = 0; i < m; i++) { cp[i] = P[d.corner[i]]; cn[i] = N[d.corner[i]]; } for (int i = 0; i < c.n; i++) { var r = Vector3.zero; for (int k = 0; k < 4; k++) r += P[c.nv[i * 4 + k]] * (c.nw[i * 4 + k] / 255f); R[i] = r; } float z = f.size; for (int l = 0; l < L.Length; l++) L[l] = new WearTie { a = c.la[l], b = c.lb[l], type = c.lt[l], l = (R[c.la[l]] - R[c.lb[l]]).magnitude * z };
             // how near each point may come to a limb: never nearer asked than it hangs at rest
             for (int q = 0; q < NL; q++)
@@ -205,7 +205,7 @@ namespace SpireTest
             }
             float hz = f.J[hips].z; for (int i = 0; i < c.n; i++) behind[i] = Mathf.Max(.02f, -(R[i].z - hz) - .01f);
         }
-        public void Still() { fresh = true; }
+        public void Still() { fresh = true; } public bool Fresh { get { return fresh; } } // Fresh: the cloth has not swung yet since then (PeopleFar.cs)
         Vector3 On(int b, Vector3 p) { return f.at[b] + f.rot[b] * (p - f.J[b]); }
         // the end of a picture, when all bones are where they belong
         // the cloth is worked out on the other cores while the rest of the picture goes on, and handed over at its end (Lean)

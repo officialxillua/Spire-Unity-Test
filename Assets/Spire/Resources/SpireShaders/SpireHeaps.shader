@@ -7,6 +7,7 @@ Shader "Spire/Heaps"
         [NoScaleOffset] _Vol ("Shapes: distance, openness", 3D) = "" {}
         [NoScaleOffset] _Bil ("Billows", 3D) = "" {}
         _Zw ("Writes depth", Float) = 1
+        _Few ("Light quality", Float) = 0
     }
     SubShader
     {
@@ -32,7 +33,7 @@ Shader "Spire/Heaps"
             TEXTURE3D(_Vol); SAMPLER(sampler_Vol); TEXTURE3D(_Bil); SAMPLER(sampler_Bil);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Box;    // half of the box in x and z, how many shapes, half a layer
-                float _Clock, _Zw;
+                float _Clock, _Zw, _Few; // few: without the small billows, for weak graphics cards
             CBUFFER_END
             float4 _SpireDay, _SpireWet, _SpireAir, _SpireRim, _SpireLow, _SpireMid, _SpireHigh;
             UNITY_INSTANCING_BUFFER_START(Heaps)
@@ -61,7 +62,7 @@ Shader "Spire/Heaps"
             float Skin(float3 p)
             {
                 float d = Raw(p).x - .5 + one.y; if (d > .17) return d;
-                float up = smoothstep(-.30, .02, p.y); float3 q = p + Own(); float a = Bil(q * 1.05), b = Bil(q * 2.7 + a * .10 + .4);
+                float up = smoothstep(-.30, .02, p.y); float3 q = p + Own(); float a = Bil(q * 1.05); if (_Few > .5) return d + one.y * .165 - (a - .5) * lerp(.095, .115, up) * two.z; float b = Bil(q * 2.7 + a * .10 + .4);
                 d += one.y * 1.1 * (Bil(p * .5 + one.z * .29) - .35); return d - ((a - .5) * lerp(.095, .115, up) + (b - .5) * lerp(.026, .046, up)) * two.z;
             }
             float3 Sky(float y) { float3 c = lerp(_SpireLow.rgb, _SpireMid.rgb, smoothstep(-.02, .16, y)); c = lerp(c, _SpireHigh.rgb, smoothstep(.08, .62, y)); return lerp(c, _SpireLow.rgb * .94, smoothstep(0., -.35, y) * .8); }

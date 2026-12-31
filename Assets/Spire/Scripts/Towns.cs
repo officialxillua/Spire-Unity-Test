@@ -31,7 +31,7 @@ namespace SpireTest
         /// every step, after the wild has said what E does
         public static void Tick(float dt)
         {
-            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.EyeIn || Cave.On) return; wait -= dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
+            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
             float best = 2.1f; int door = -1; string dn = ""; Vector3 dp = Vector3.zero; if (free && !Inside.Auto) Inside.NearDoor(me.pos, ref best, ref door, ref dn, ref dp); if (door >= 0) { int k = door; Wild.Here = new Spot { p = dp, r = 3, say = "Enter " + dn, go = () => Inside.I.EnterBy(k) }; }
             double T = Clock; foreach (var m in men) One(m, me, T, dt, free && door < 0); foreach (var c in carts) Roll(c, me, T, dt, free && door < 0); foreach (var f in fires) Burn(f, me, dt);
         }

@@ -1,4 +1,4 @@
-// The Gilded Lute, the tavern on the square, as in the browser game: one simply walks in. Its walls, tables, stairs and gallery are where they are drawn, two doors swing open for whoever comes, the eaves are closed,
+// The Gilded Lute, the tavern on the square, as in the browser game. One goes in and out as at every other house (InnDoor.cs). Its walls, tables, stairs and gallery are where they are drawn, two doors swing open for whoever comes, the eaves are closed,
 // guests sit, dance, serve and come and go, a band of four plays on the stage, and everybody hears the same bar of the same tune, because the clock of the world says which one it is.
 // A place in the house: u along the front, w towards the square (the front wall is at 4.75, the back wall at -4.75), as in the plan of the browser game.
 using System;
@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace SpireTest
 {
-    public static class Inn
+    public static partial class Inn
     {
         const float S8 = .38268343f, C8 = .92387953f, Far = 31.005f, Fy = .045f, H = 3.15f, Dw = 2.3f, Dz = 4.75f, Dh = 3.1f, Stage = .32f, Turn = Mathf.PI / 8;
         // floor and outer walls: from z0 to z1, half as wide at z0, at z1; how high
@@ -30,7 +30,7 @@ namespace SpireTest
         {
             for (int n = 0; n < 3; n++)
             {
-                float q = Mathf.Clamp(w, In0[0] + m, In0[1] - m), h = Half(In0, q) - m, au = Mathf.Clamp(u, -h, h), aw = q, bu = Mathf.Clamp(u, -Dw / 2 + m, Dw / 2 - m), bw = Mathf.Clamp(w, Dz - .6f, Dz + 1.3f); if ((new Vector2(bu - u, bw - w)).sqrMagnitude < (new Vector2(au - u, aw - w)).sqrMagnitude) { u = bu; w = bw; } else { u = au; w = aw; }
+                float q = Mathf.Clamp(w, In0[0] + m, In0[1] - m), h = Half(In0, q) - m, au = Mathf.Clamp(u, -h, h), aw = q, bu = Mathf.Clamp(u, -Dw / 2 + m, Dw / 2 - m), bw = Mathf.Clamp(w, Dz - .6f, Dz + (Auto ? 1.3f : -.15f)); if ((new Vector2(bu - u, bw - w)).sqrMagnitude < (new Vector2(au - u, aw - w)).sqrMagnitude) { u = bu; w = bw; } else { u = au; w = aw; }
                 bool hit = false; for (int i = 0; i < Boxes.Length; i += 5)
                 {
                     float a = Boxes[i] - m, c = Boxes[i + 1] + m, d = Boxes[i + 2] - m, e = Boxes[i + 3] + m; if (u <= a || u >= c || w <= d || w >= e) continue; hit = true; float W = Half(In0, w) - m; float q0 = a < -W ? 99 : u - a, q1 = c > W ? 99 : c - u, q2 = d < In0[0] + m ? 99 : w - d, q3 = e > In0[1] - m ? 99 : e - w, k = Mathf.Min(Mathf.Min(q0, q1), Mathf.Min(q2, q3)); if (k == q0) u = a; else if (k == q1) u = c; else if (k == q2) w = d; else w = e;
@@ -45,7 +45,7 @@ namespace SpireTest
             const float m = .33f; bool inside = On(In0, u, w, .15f);
             if (me)
             {
-                if (new Vector2(u - pu, w - pw).magnitude < 4) { if (inside != me_) { bool thru = Mathf.Abs(u) < Dw / 2 + .12f && Mathf.Abs(pu) < Dw / 2 + .12f && (Mathf.Abs(w - Dz) < 1.5f || Mathf.Abs(pw - Dz) < 1.5f) && level == 0 && open > .35f; if (!thru) { u = pu; w = pw; inside = me_; } } } else level = 0;
+                if (new Vector2(u - pu, w - pw).magnitude < 4) { if (inside != me_) { bool thru = Mathf.Abs(u) < Dw / 2 + .12f && Mathf.Abs(pu) < Dw / 2 + .12f && (Mathf.Abs(w - Dz) < 1.5f || Mathf.Abs(pw - Dz) < 1.5f) && level == 0 && Auto && open > .35f; if (!thru) { u = pu; w = pw; inside = me_; } } } else level = 0;
                 if (inside && Steed.Riding) { w = Out0[1] + .6f; inside = false; }
                 if (level == 0 && inside) { if (u > Sx0 + .12f && u < Sx1 + .3f && w < Sz0 + .4f && w > Sz0 - .7f) level = 1; else Floor(ref u, ref w, m); }
                 if (level == 1) { u = Mathf.Clamp(u, Sx0 + .3f, Sx1 - .25f); if (w > Sz0 + .42f) { level = 0; Floor(ref u, ref w, m); } else if (w < Sz1 - .32f) level = 2; }
@@ -56,23 +56,23 @@ namespace SpireTest
                 if (!inside) level = 0; me_ = inside;
             }
             else if (inside) { p.y = Fy; return true; }
-            if (!inside && !Gap(u, w) && On(Out0, u, w, m))
+            if (!inside && !(Auto && Gap(u, w)) && On(Out0, u, w, m))
             {
                 float h = Half(Out0, w) + m, a = w - (Out0[0] - m), b = Out0[1] + m - w, c = u + h, d = h - u, k = Mathf.Min(Mathf.Min(a, b), Mathf.Min(c, d)); if (k == a) w = Out0[0] - m; else if (k == b) w = Out0[1] + m; else if (k == c) u = -h; else u = h;
             }
-            if (me) { pu = u; pw = w; } p = World(u, w, !inside ? 0 : level == 2 ? H : level == 1 ? H * Mathf.Clamp01((Sz0 - w) / (Sz0 - Sz1)) : Fy); return inside || Gap(u, w);
+            if (me) { pu = u; pw = w; } p = World(u, w, !inside ? 0 : level == 2 ? H : level == 1 ? H * Mathf.Clamp01((Sz0 - w) / (Sz0 - Sz1)) : Fy); return inside || Auto && Gap(u, w);
         }
         // the eye comes in before a wall, the ceiling, the gallery
         static bool Stop(Vector3 q)
         {
-            float u, w; Local(q, out u, out w); if (open > .5f && Mathf.Abs(u) < Dw / 2 - .12f && w > Dz - .6f && w < Dz + .8f && q.y < Dh - .15f) return false; if (q.y > 9.6f) return false;
+            float u, w; Local(q, out u, out w); if (Auto && Mathf.Abs(u) < Dw / 2 - .12f && w > Dz - .6f && w < Dz + .8f && q.y < Dh - .15f) return false; if (q.y > 9.6f) return false;
             if (On(In0, u, w, -.24f)) { if (q.y > Roof - .2f) return true; if (w < G1 + .12f && w > G0 && q.y > H - .42f && q.y < H + .16f) return true; for (int i = 0; i < Boxes.Length; i += 5) if (Boxes[i + 4] > 2.5f && u > Boxes[i] - .1f && u < Boxes[i + 1] + .1f && w > Boxes[i + 2] - .1f && w < Boxes[i + 3] + .1f) return true; return false; } return On(Out0, u, w, .25f);
         }
         public static float Free(Vector3 at, Vector3 back) { if (!built) return 1; float u, w; Local(at, out u, out w); if (Mathf.Abs(u) > 21 || Mathf.Abs(w) > 21) return 1; for (int i = 1; i <= 24; i++) if (Stop(at + back * (i / 24f))) return Mathf.Max(.1f, (i - 1.2f) / 24); return 1; }
 
         // ---- the doors and the edge of the roof ----
         class Shape { public readonly List<Vector3> P = new List<Vector3>(), N = new List<Vector3>(); public readonly List<Color32> C = new List<Color32>(); public readonly List<int> T = new List<int>(); public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 k, bool both = false) { var n = Vector3.Cross(b - a, c - a).normalized; int i = P.Count; P.Add(a); P.Add(b); P.Add(c); P.Add(d); for (int j = 0; j < 4; j++) { N.Add(n); C.Add(k); } T.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 }); if (both) Quad(d, c, b, a, k); } public Mesh Made(string s) { var m = new Mesh { name = s }; m.SetVertices(P); m.SetNormals(N); m.SetColors(C); m.SetTriangles(T, 0); m.RecalculateBounds(); return m; } }
-        static readonly Color32 Frame = new Color32(35, 88, 106, 0), Panel = new Color32(47, 127, 136, 0), Glass = new Color32(255, 210, 138, 102), Gold = new Color32(226, 189, 114, 0), Wood = new Color32(122, 90, 64, 0), Beam = new Color32(47, 95, 116, 0);
+        static readonly Color32 Frame = new Color32(35, 88, 106, 0), Panel = new Color32(47, 127, 136, 0), Glass = new Color32(255, 210, 138, 140), Gold = new Color32(226, 189, 114, 0), Wood = new Color32(122, 90, 64, 0), Beam = new Color32(47, 95, 116, 0);
         static bool Leafy(Color32 c) { return Same(c, Frame) || Same(c, Panel) || Same(c, Glass) || Same(c, Gold); } static bool Same(Color32 a, Color32 b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
         // one leaf from its hinge to the middle, round at the top like the doorway. s 1: it reaches to the left
         static Mesh Door(int s)
@@ -88,9 +88,24 @@ namespace SpireTest
             for (int i = 0; i < 4; i++) { q.Quad(V(i, 6.02f, .03f), V(i, 6.33f, .03f), V(i + 1, 6.33f, .03f), V(i + 1, 6.02f, .03f), Beam, true); q.Quad(V(i, 6.03f, .03f), V(i + 1, 6.03f, .03f), V(i + 1, 6.03f, .75f), V(i, 6.03f, .75f), Wood, true); q.Quad(V(i, 6.0f, .62f), V(i, 6.62f, .62f), V(i + 1, 6.62f, .62f), V(i + 1, 6.0f, .62f), Beam, true); } return q.Made("Eaves of the Gilded Lute");
         }
         static GameObject Put(string n, Mesh m, Transform to, Material mat) { var g = new GameObject(n); g.transform.SetParent(to, false); g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterial = mat; return g; }
+        // the glass of the windows that were open holes: plain glowing yellow on both sides, as at every other house (Owen, 30 December). Each lies in the middle of the wall, a little larger than its hole
+        static Mesh Windows()
+        {
+            var q = new Shape(); var gold = new Color32(255, 210, 138, 140); Action<Vector2, Vector2, float, float> pane = (a, b, y0, y1) => q.Quad(new Vector3(a.x, y0, Far - a.y), new Vector3(b.x, y0, Far - b.y), new Vector3(b.x, y1, Far - b.y), new Vector3(a.x, y1, Far - a.y), gold, true); Func<int, float, Vector2> side = (s, w) => new Vector2(s * (Half(In0, w) + .159f), w);
+            foreach (int s in new[] { -1, 1 }) pane(new Vector2(s * 2.6f, 4.905f), new Vector2(s * 5.3f, 4.905f), .7f, 3.4f); pane(side(-1, 2.4f), side(-1, 4.4f), .9f, 3.2f); pane(side(-1, -3.4f), side(-1, -1.5f), .9f, 3.1f); pane(side(1, 2.3f), side(1, 3.95f), 3.75f, 5.75f); pane(side(1, -.95f), side(1, .67f), 3.75f, 5.75f); var stone = new Color32(169, 157, 139, 0); Func<float, float, float, Vector3> sill = (u, y, w) => new Vector3(u, y, Far - w); q.Quad(sill(-1.2f, .05f, 5.24f), sill(1.2f, .05f, 5.24f), sill(1.2f, .05f, 4.73f), sill(-1.2f, .05f, 4.73f), stone, true); q.Quad(sill(-1.2f, -.1f, 5.24f), sill(1.2f, -.1f, 5.24f), sill(1.2f, .05f, 5.24f), sill(-1.2f, .05f, 5.24f), stone, true); return q.Made("Windows of the Gilded Lute");
+        }
+        // ---- the inside is there only while somebody can see it: the hero is in it, the eye is, or the door is not shut ----
+        static readonly List<Renderer> inner = new List<Renderer>(); static Renderer shellR;
+        static bool Shown(bool door)
+        {
+            bool on = me_ && Game.Now == Mode.City || open > 0 || door; if (!on && Cam.C) { var e = Cam.C.transform.position; float u, w; Local(e, out u, out w); on = e.y < 6.3f && On(Out0, u, w, 0); }
+            foreach (var r in inner) if (r && r.enabled != on) r.enabled = on; return on;
+        }
+        // a guest nobody sees: made and dressed little by little, but neither drawn nor moved
+        static void Rest(Guest g) { var r = g.who.rig; r.Fitting(); if (r.root.gameObject.activeSelf) r.root.gameObject.SetActive(false); if (g.thing && g.thing.gameObject.activeSelf) g.thing.gameObject.SetActive(false); if (g.second && g.second.gameObject.activeSelf) g.second.gameObject.SetActive(false); }
         public static void Build(Transform city)
         {
-            Reset(); built = false; me_ = false; level = 0; pu = 1e6f; open = 0; foreach (var m in made) if (m) UnityEngine.Object.Destroy(m); var keep = new List<Mesh>(); MeshFilter shell = null; foreach (var f in city.GetComponentsInChildren<MeshFilter>(true)) if (f.name.StartsWith("city_41") && f.sharedMesh) shell = f; if (!shell) return;
+            Reset(); street = null; reach = null; inward = closing = stood = false; built = false; me_ = false; level = 0; pu = 1e6f; open = 0; foreach (var m in made) if (m) UnityEngine.Object.Destroy(m); var keep = new List<Mesh>(); MeshFilter shell = null; inner.Clear(); foreach (var f in city.GetComponentsInChildren<MeshFilter>(true)) { if (f.name.StartsWith("city_41") && f.sharedMesh) { shell = f; shellR = f.GetComponent<Renderer>(); } /* all that stands inside */ if (f.name.StartsWith("city_42") && f.GetComponent<Renderer>()) inner.Add(f.GetComponent<Renderer>()); } if (!shell) return;
             var mat = shell.GetComponent<MeshRenderer>().sharedMaterial; bool free = false;
             if (shell.sharedMesh.isReadable)
             {
@@ -98,9 +113,9 @@ namespace SpireTest
                 var m = UnityEngine.Object.Instantiate(shell.sharedMesh); m.name = shell.sharedMesh.name; var P = m.vertices; var C = m.colors32; var hit = new bool[P.Length]; for (int i = 0; i < P.Length; i++) { float u, w; Local(P[i], out u, out w); float v = Far - w; hit[i] = P[i].y < 2.5f && P[i].y > -.05f && Mathf.Abs(u) > 1.05f && Mathf.Abs(u) < 2.45f && v > 25.6f && v < 26.35f && C.Length == P.Length && Leafy(C[i]); }
                 for (int s = 0; s < m.subMeshCount; s++) { var I = m.GetTriangles(s); int n = 0; for (int i = 0; i < I.Length; i += 3) { if (hit[I[i]] && hit[I[i + 1]] && hit[I[i + 2]]) { free = true; continue; } I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; n += 3; } Array.Resize(ref I, n); m.SetTriangles(I, s); } shell.sharedMesh = m; keep.Add(m);
             }
-            var home = city; for (var t = shell.transform; t && t != city; t = t.parent) if (t.name == "City") home = t; up = new GameObject("The Gilded Lute").transform; up.SetParent(home, false); up.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 22.5f, 0)); { var e = Eaves(); keep.Add(e); Put("Eaves", e, up, mat); }
+            var home = city; for (var t = shell.transform; t && t != city; t = t.parent) if (t.name == "City") home = t; up = new GameObject("The Gilded Lute").transform; up.SetParent(home, false); up.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0, 22.5f, 0)); { var e = Eaves(); keep.Add(e); Put("Eaves", e, up, mat); e = Windows(); keep.Add(e); Put("Windows", e, up, mat); }
             for (int s = 0; s < 2; s++) { leaf[s] = null; if (!free) continue; var d = Door(s == 0 ? -1 : 1); keep.Add(d); var g = Put("Door", d, up, mat); g.transform.localPosition = new Vector3(s == 0 ? -1.135f : 1.135f, Fy, 26.04f); leaf[s] = g.transform; } if (!free) open = 1; made = keep.ToArray();
-            chairs.Clear(); float[] turn = { .4f, .9f, .2f }; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { float a = turn[i] + j * Mathf.PI / 2; chairs.Add(new Chair { u = Rounds[i * 3] + Mathf.Sin(a) * 1.02f, w = Rounds[i * 3 + 1] + Mathf.Cos(a) * 1.02f, a = a + Mathf.PI }); } foreach (float x in new[] { 2.15f, 4.95f }) foreach (int s in new[] { -1, 1 }) foreach (float o in new[] { -.5f, .5f }) chairs.Add(new Chair { u = x + o, w = -3.62f + s * .82f, a = s > 0 ? Mathf.PI : 0 }); for (int i = 0; i < 4; i += 2) foreach (int s in new[] { -1, 1 }) chairs.Add(new Chair { u = Upper[i] + s * .88f, w = Upper[i + 1], a = -s * Mathf.PI / 2, l = 1 }); foreach (int i in Taken) chairs[i].taken = true; built = true;
+            chairs.Clear(); float[] turn = { .4f, .9f, .2f }; for (int i = 0; i < 3; i++) for (int j = 0; j < 4; j++) { float a = turn[i] + j * Mathf.PI / 2; chairs.Add(new Chair { u = Rounds[i * 3] + Mathf.Sin(a) * 1.02f, w = Rounds[i * 3 + 1] + Mathf.Cos(a) * 1.02f, a = a + Mathf.PI }); } foreach (float x in new[] { 2.15f, 4.95f }) foreach (int s in new[] { -1, 1 }) foreach (float o in new[] { -.5f, .5f }) chairs.Add(new Chair { u = x + o, w = -3.62f + s * .82f, a = s > 0 ? Mathf.PI : 0 }); for (int i = 0; i < 4; i += 2) foreach (int s in new[] { -1, 1 }) chairs.Add(new Chair { u = Upper[i] + s * .88f, w = Upper[i + 1], a = -s * Mathf.PI / 2, l = 1 }); foreach (int i in Taken) chairs[i].taken = true; built = true; Shown(false);
         }
 
         // ---- the people ----
@@ -113,7 +128,7 @@ namespace SpireTest
             for (int i = 0; i < Taken.Length; i++) { var c = chairs[Taken[i]]; add(new Guest { n = "Guest " + i, k = "sit", fem = i % 2 == 1, u = c.u, w = c.w, a = c.a, y = c.l > 0 ? H : Fy, j = i }); } for (int i = 0; i < 4; i++) add(new Guest { n = "Dancer " + i, k = "dance", fem = i % 2 == 1, y = Fy, j = i });
             add(new Guest { n = "Barkeeper of the Lute", k = "keep", u = -3.1f, w = -3.35f, y = Fy, a = 0 }); add(new Guest { n = "At the bar 1", k = "bar", u = -4.2f, w = -1.64f, y = Fy, a = Mathf.PI + .35f }); add(new Guest { n = "At the bar 2", k = "bar", fem = true, u = -1.1f, w = -1.64f, y = Fy, a = Mathf.PI - .35f });
             add(new Guest { n = "Who serves at the Lute", k = "walk", fem = true, W = Way(1.05f, .1f, -1.4f, 5, -.9f, -.6f, 0, -1, 1.9f, 3, -1.2f, 3.1f, 0, -3, 2.6f, 3.5f, -3.65f, 1.75f, 0, -3.6f, -.3f, 3, -3.4f, -.95f, 0, -1.7f, -.95f, 0) });
-            for (int i = 0; i < 2; i++) add(new Guest { n = "Passer-by " + i, k = "walk", fem = i == 1, W = Way(1.2f, .5f, 7.2f, 0, 2.7f, 10.2f, 7, -1.6f, 10.6f, 3, -.45f, 7.2f, 0, -.45f, 3.9f, 0, .3f, 1.2f, 0, .95f, -1.5f, 13, .45f, 1.2f, 0, .5f, 3.9f, 0) }); var p = all[all.Count - 1]; var o = all[all.Count - 2]; p.ph = o.ph + o.W[o.W.Length - 3] / 2;
+            for (int i = 0; i < 2; i++) add(new Guest { n = "Passer-by " + i, k = "walk", fem = i == 1, W = Way(1.1f, -1.45f, 3.3f, 6, -.75f, 2.2f, 0, .1f, 1.2f, 0, .95f, -1.5f, 13, .3f, 1.2f, 0, -.95f, 2.4f, 0) }); var p = all[all.Count - 1]; var o = all[all.Count - 2]; p.ph = o.ph + o.W[o.W.Length - 3] / 2;
         }
         // corners with how long one stays there, walked at a pace: time, u, w
         static float[] Way(float v, params float[] Q) { var L = new List<float>(); float t = 0; int n = Q.Length / 3; for (int i = 0; i <= n; i++) { int k = i % n * 3; if (i > 0) t += new Vector2(Q[k] - L[L.Count - 2], Q[k + 1] - L[L.Count - 1]).magnitude / v; L.Add(t); L.Add(Q[k]); L.Add(Q[k + 1]); if (Q[k + 2] > 0 && i < n) { t += Q[k + 2]; L.Add(t); L.Add(Q[k]); L.Add(Q[k + 1]); } } return L.ToArray(); }
@@ -231,24 +246,24 @@ namespace SpireTest
             g.thing.SetPositionAndRotation(r.b[4].TransformPoint(new Vector3(0, -.29f, .02f)) + r.b[1].forward * .03f, r.root.rotation * Quaternion.Euler(-55 * drink, 0, 0));
         }
         static void Send(Guest g) { if (g.who != null) g.who.Destroy(); g.who = null; if (g.thing) UnityEngine.Object.Destroy(g.thing.gameObject); if (g.second) UnityEngine.Object.Destroy(g.second.gameObject); g.thing = g.second = null; }
-        public static void Reset() { foreach (var g in all) Send(g); all.Clear(); wait = .5f; if (box) UnityEngine.Object.Destroy(box.gameObject); box = null; mine = -1; me_ = false; level = 0; }
+        public static void Reset() { way.Clear(); Street(true); foreach (var g in all) Send(g); all.Clear(); wait = .5f; if (box) UnityEngine.Object.Destroy(box.gameObject); box = null; mine = -1; me_ = false; level = 0; }
 
         public static void Tick(float dt)
         {
-            var P = Fight.P; if (!built || P == null) return; bool street = Game.Now == Mode.City && !Inside.On && !Cave.On && !Duel.On; float u, w; Local(P.pos, out u, out w); float D = new Vector2(u, w).magnitude; if (Game.Now != Mode.City) { me_ = false; level = 0; } Clock(street && D < 62, u, w); if (!street || D > 46) { foreach (var g in all) if (g.who != null) Send(g); Swing(P, false, dt); return; } if (all.Count == 0) Folks();
-            float T = Time.time; double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; bool door = Mathf.Abs(u) < 2.4f && Mathf.Abs(w - Dz) < 3.4f; wait -= dt; foreach (var g in all)
+            var P = Fight.P; if (!built || P == null) return; bool street = Game.Now == Mode.City && !Inside.On && !Cave.On && !Duel.On; float u, w; Local(P.pos, out u, out w); float D = new Vector2(u, w).magnitude; if (Game.Now != Mode.City) { me_ = false; level = 0; } Clock(street && D < 62, u, w); if (!street || D > 46) { foreach (var g in all) if (g.who != null) Send(g); Doors(P, dt); Shown(false); Drawn(); return; } if (all.Count == 0) Folks();
+            float T = Time.time; double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; Doors(P, dt); bool seen = Shown(Auto); Drawn(); wait -= dt; foreach (var g in all)
             {
-                float a = g.a, sp = 0; bool go = false; if (g.k == "walk") { float L = g.W[g.W.Length - 3], t = (float)((now + g.ph) % L); int i = 0; while (i < g.W.Length - 6 && g.W[i + 3] <= t) i += 3; float k = Mathf.Clamp01((t - g.W[i]) / Mathf.Max(.01f, g.W[i + 3] - g.W[i])); float x0 = g.W[i + 1], z0 = g.W[i + 2], x1 = g.W[i + 4], z1 = g.W[i + 5]; g.u = Mathf.Lerp(x0, x1, k); g.w = Mathf.Lerp(z0, z1, k); go = Mathf.Abs(x1 - x0) + Mathf.Abs(z1 - z0) > .02f; if (go) g.a = a = Mathf.Atan2(x1 - x0, z1 - z0); g.y = On(In0, g.u, g.w, .1f) ? Fy : 0; if (Mathf.Abs(g.u) < 1.4f && Mathf.Abs(g.w - Dz) < 1.7f) door = true; sp = go ? 1.1f : 0; }
+                float a = g.a, sp = 0; bool go = false; if (g.k == "walk") { float L = g.W[g.W.Length - 3], t = (float)((now + g.ph) % L); int i = 0; while (i < g.W.Length - 6 && g.W[i + 3] <= t) i += 3; float k = Mathf.Clamp01((t - g.W[i]) / Mathf.Max(.01f, g.W[i + 3] - g.W[i])); float x0 = g.W[i + 1], z0 = g.W[i + 2], x1 = g.W[i + 4], z1 = g.W[i + 5]; g.u = Mathf.Lerp(x0, x1, k); g.w = Mathf.Lerp(z0, z1, k); go = Mathf.Abs(x1 - x0) + Mathf.Abs(z1 - z0) > .02f; if (go) g.a = a = Mathf.Atan2(x1 - x0, z1 - z0); g.y = On(In0, g.u, g.w, .1f) ? Fy : 0; sp = go ? 1.1f : 0; }
                 else if (g.k == "dance") { float x, z, f, near_; bool on = Beat >= 0; Reel(on ? Beat * (tune.quick ? 1 : .5f) : 0, g.j, out x, out z, out f, out near_); g.u = 2.5f + x; g.w = .35f + z; g.was = Mathf.Lerp(g.was, near_, .1f); a = g.a = f; }
-                var at = World(g.u, g.w, g.y); if (g.who == null) { if (wait > 0 || !Person.Ready(g.n, g.fem, g.k == "keep" ? "tavern" : null)) continue; wait = .22f; g.who = new Person(g.n, g.fem, g.k == "keep" ? "tavern" : null, at, Yaw(a)); }
+                var at = World(g.u, g.w, g.y); if (g.who == null) { if (wait > 0 || !seen && D > 34 || !Person.Ready(g.n, g.fem, g.k == "keep" ? "tavern" : null)) continue; wait = .22f; g.who = new Person(g.n, g.fem, g.k == "keep" ? "tavern" : null, at, Yaw(a)); }
+                if (!seen) { Rest(g); continue; }
                 var q = g.who; q.p = at; float d = (P.pos - at).magnitude; bool close = d < 2.4f; float want = close && (g.k == "keep" || g.k == "bar") || close && g.k == "walk" && !go ? Mathf.Atan2(P.pos.x - at.x, P.pos.z - at.z) : Yaw(a); q.a += Mathf.DeltaAngle(q.a * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-(g.k == "dance" ? 14 : 6) * dt));
                 float drink = 0; if (g.k == "walk") { q.sp = Mathf.Lerp(q.sp, sp, 1 - Mathf.Exp(-6 * dt)); q.Tick(dt, close && !go); } else { float[] p; Pose(g, T, close, out drink, out p); if (g.k == "band") Player(g, p, dt); else q.Pose(p, dt); } Hands(g, drink);
                 // nobody is walked through
-                if (Folk.Sitting == null && !Steed.Riding && P.height < 1 && Mathf.Abs(P.pos.y - at.y) < 1) { var v = P.pos - at; v.y = 0; float m = v.magnitude; if (m < .5f && m > .01f) P.pos += v / m * (.5f - m) * .6f; }
+                if (Folk.Sitting == null && !Auto && !Steed.Riding && P.height < 1 && Mathf.Abs(P.pos.y - at.y) < 1) { var v = P.pos - at; v.y = 0; float m = v.magnitude; if (m < .5f && m > .01f) P.pos += v / m * (.5f - m) * .6f; }
             }
-            Swing(P, door, dt); if (Folk.Sitting != null || !In || Steed.Riding || level == 1 || P.height > 0) return; Chair best = null; float bd = 1.15f; foreach (var c in chairs) { if (c.taken || c.l != (level == 2 ? 1 : 0)) continue; float m = new Vector2(c.u - pu, c.w - pw).magnitude; if (m < bd) { bd = m; best = c; } } if (best != null) { var c = best; Wild.Here = new Spot { p = P.pos, r = 2, quiet = true, say = "Sit down", go = () => { P.drawn = false; Folk.Sitting = new Folk.Seat { p = World(c.u, c.w, c.l > 0 ? H : Fy), a = Yaw(c.a), h = c.l > 0 ? .47f : c.w < -2.5f ? .54f : .50f }; } }; }
+            if (Prompt(P, u, w)) return; if (Folk.Sitting != null || !In || Steed.Riding || level == 1 || P.height > 0) return; Chair best = null; float bd = 1.15f; foreach (var c in chairs) { if (c.taken || c.l != (level == 2 ? 1 : 0)) continue; float m = new Vector2(c.u - pu, c.w - pw).magnitude; if (m < bd) { bd = m; best = c; } } if (best != null) { var c = best; Wild.Here = new Spot { p = P.pos, r = 2, quiet = true, say = "Sit down", go = () => { P.drawn = false; Folk.Sitting = new Folk.Seat { p = World(c.u, c.w, c.l > 0 ? H : Fy), a = Yaw(c.a), h = c.l > 0 ? .47f : c.w < -2.5f ? .54f : .50f }; } }; }
         }
-        static void Swing(Hero P, bool want, float dt) { if (!leaf[0]) return; open = Mathf.MoveTowards(open, want ? 1 : 0, dt / .55f); float a = Mathf.SmoothStep(0, 1, open) * 102; leaf[0].localRotation = Quaternion.Euler(0, a, 0); leaf[1].localRotation = Quaternion.Euler(0, -a, 0); }
 
         // ---- the band's tunes: recorded beforehand (SpireSound/lute0 to lute3), their notes in SpireData/band. Every hundred seconds the next one begins ----
         class Tune { public string n; public float L, B; public bool quick; public float[][] N; } static Tune[] tunes; static Tune tune, after; static float Beat = -1, at_, hand_, left = 99; static int mine = -1; static AudioSource box; static AudioLowPassFilter wall; static ResourceRequest asked;

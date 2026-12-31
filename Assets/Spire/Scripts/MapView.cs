@@ -10,12 +10,20 @@ namespace SpireTest
         // from a place of the world to the picture, 0 to 1
         public static Vector2 Sheet(float x, float z) { return new Vector2((AtX + x * PerX) / W, (AtZ - z * PerZ) / H); }
         // the older sheet, painted straight from above, is still the small map in the corner of the screen
-        public static Vector2 Flat(float x, float z) { return new Vector2((1880 + x) * 1.1f / 4136, (519 - z) * 1.1f / 2574); }
+        public static Vector2 Flat(float x, float z) { return new Vector2((1880 + x) * 1.1f / 4136, (519 - z) * 1.1f / tall); }
         // the strip with the keys has its own room below the picture
         static float Foot { get { return 66 * Screen.height / 1080f; } } static Vector2 Home { get { return new Vector2(.5f, Screen.height / 2f / (H * Fit * Least)); } }
         static Vector2 Held(Vector2 a, float zoom) { float sw = Screen.width, sh = Screen.height, w = W * Fit * zoom, h = H * Fit * zoom; return new Vector2(w <= sw ? .5f : Mathf.Clamp(a.x, sw / 2 / w, 1 - sw / 2 / w), h <= sh + 1 ? sh / 2 / h : Mathf.Clamp(a.y, sh / 2 / h, 1 - sh / 2 / h)); }
         public static void Show(bool on, Vector3 at) { Open = on; age = 0; if (on) Afresh(); if (on && In.Robot) { var s = Sheet(at.x, at.z); At = Vector2.Lerp(new Vector2(.5f, .5f), s, .6f); } }
-        public static Texture2D Paper { get { if (!flat) { var t = Resources.Load<TextAsset>("SpireIsle/map"); if (!t) return null; flat = new Texture2D(2, 2, TextureFormat.RGB24, true, false) { filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 1 }; flat.LoadImage(t.bytes, true); Resources.UnloadAsset(t); } return flat; } } public static Vector2 Size(float metres) { return new Vector2(metres * 1.1f / 4136, metres * 1.1f / 2574); }
+        public static Texture2D Paper { get { if (!flat) { var t = Resources.Load<TextAsset>("SpireIsle/map"); if (!t) return null; var b = t.bytes; Resources.UnloadAsset(t); flat = Pressed(b); if (!flat) { flat = new Texture2D(2, 2, TextureFormat.RGB24, false, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 1 }; flat.LoadImage(b, true); } tall = flat.height; } return flat; } } public static Vector2 Size(float metres) { return new Vector2(metres * 1.1f / 4136, metres * 1.1f / tall); }
+        // the older sheet comes pressed for the graphics card (BC7: "SMAP", width, height, then the picture from its lowest row on, packed); a plain JPG in its place still works. SpireMini.shader only ever reads the full size, so there are no smaller ones
+        static float tall = 2574;
+        static Texture2D Pressed(byte[] b)
+        {
+            if (b.Length < 12 || b[0] != 'S' || b[1] != 'M' || b[2] != 'A' || b[3] != 'P') return null; int w = System.BitConverter.ToInt32(b, 4), h = System.BitConverter.ToInt32(b, 8), n = 0, k; var raw = new byte[w * h];
+            using (var g = new System.IO.Compression.GZipStream(new System.IO.MemoryStream(b, 12, b.Length - 12), System.IO.Compression.CompressionMode.Decompress)) while (n < raw.Length && (k = g.Read(raw, n, raw.Length - n)) > 0) n += k;
+            var t = new Texture2D(w, h, TextureFormat.BC7, false, false) { name = "Paper map", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, anisoLevel = 1 }; t.LoadRawTextureData(raw); t.Apply(false, true); return t;
+        }
         static Vector2 pressed; static float moved;
         static bool Load()
         {

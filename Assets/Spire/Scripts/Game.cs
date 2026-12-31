@@ -39,7 +39,7 @@ namespace SpireTest
             foreach (var name in Geo.Names("city_")) if (Geo.World(name, city.transform)) n++;
             if (n == 0) Geo.Put(Geo.Lathe(new[] { new Vector2(70, -.1f), new Vector2(0, 0) }, 48, new Color(.7f, .65f, .55f)), city.transform, Vector3.zero, false);
             BuildTower(city.transform, new Vector3(0, -40, -520), 8); }
-            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
+            try { Grow.City(city.transform); } catch (Exception e) { Debug.LogException(e); } try { Bare.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.City(city.transform); Trees.City(city.transform); Plants.City(city.transform); Grass.City(city.transform); Fountain.City(city.transform); Water.City(city.transform); try { Gates.City(city.transform); } catch (Exception e) { Debug.LogException(e); } Lift.Tidy();
             portal = new GameObject("Portal"); portal.transform.SetParent(city.transform, false);
             spots.Add(new Spot { p = new Vector3(10.04f, 0, -22.79f), r = 3.4f, say = "Climb the Spire", go = () => Hud.Show(Panel.Levels) });
             spots.Add(new Spot { p = new Vector3(20.77f, 0, -7.18f), r = 3.2f, say = "Change character", go = ToPick });

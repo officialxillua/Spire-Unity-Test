@@ -34,12 +34,14 @@ namespace SpireTest
         public static readonly string[] Skins = { "#fbe3d4", "#f6d3bb", "#f0c8aa", "#dba57e", "#b98258", "#8f5d3c", "#6d432c", "#e4e0d2" }, Hairs = { "#2c3050", "#231c2a", "#7a4a28", "#b8432c", "#e8894a", "#f3d98a", "#f3ecdc", "#4a3a86", "#3d7fb8", "#2f8f7a", "#d86a98", "#6d2036" }, Eyes = { "#e0982f", "#35a7c9", "#3f7fe0", "#4aa36a", "#8a5be0", "#c93b52", "#8c93a8", "#4be07a" };
         public static Texture2D FaceA, FaceB, Icons, Logo; static Dictionary<string, LookD> given; static readonly Dictionary<string, Look> kept = new Dictionary<string, Look>();
         public static void Reset() { kept.Clear(); given = null; FaceA = FaceB = Icons = null; }
-        static Texture2D Pic(string n, bool mip, bool linear) { var t = Resources.Load<TextAsset>("SpireData/" + n); if (!t) return null; var p = new Texture2D(2, 2, TextureFormat.RGBA32, mip, linear); p.LoadImage(t.bytes); p.wrapMode = TextureWrapMode.Clamp; p.filterMode = FilterMode.Trilinear; return p; }
+        static Texture2D Pic(string n, bool mip, bool linear, bool own = false) { var t = Resources.Load<TextAsset>("SpireData/" + n); if (!t) return null; var p = new Texture2D(2, 2, TextureFormat.RGBA32, mip, linear); p.LoadImage(t.bytes, !own); Resources.UnloadAsset(t); p.wrapMode = TextureWrapMode.Clamp; p.filterMode = FilterMode.Trilinear; return p; }
         public static void Init()
         {
-            if (given != null && FaceA) return; given = new Dictionary<string, LookD>(); var f = JsonUtility.FromJson<LookFile>(Resources.Load<TextAsset>("SpireData/looks").text); foreach (var l in f.looks) given[l.id] = l;
-            FaceA = Pic("faceA", false, true); FaceB = Pic("faceB", false, true); Icons = Pic("icons", true, false); Logo = Pic("logo", true, false);
+            if (given != null && Icons) return; given = new Dictionary<string, LookD>(); var f = JsonUtility.FromJson<LookFile>(Resources.Load<TextAsset>("SpireData/looks").text); foreach (var l in f.looks) given[l.id] = l;
+            Icons = Pic("icons", true, false, true); /* read again when a skill picture is cut out */ Logo = Pic("logo", true, false);
         }
+        // the sheets with the drawn faces of the old figures: 60 MB. No model has such a face any more (corners numbered 5 to 7), so they are only read when somebody is dressed the old way
+        static void Faces(Material m) { if (!FaceA) { FaceA = Pic("faceA", false, true); FaceB = Pic("faceB", false, true); } if (FaceA) { m.SetTexture("_FaceA", FaceA); m.SetTexture("_FaceB", FaceB); } }
         public static Color Hex(string h) { Color c; ColorUtility.TryParseHtmlString(h, out c); return c; }
         public static Look Fresh(string cls, bool fem) { Init(); var d = given[cls + (fem ? "_f" : "_m")]; var h = Hex(d.hair); return new Look { skin = Hex(d.skin), hair = h, tip = h, eye = Hex(d.eye), style = d.style, hat = d.hat, eyes = cls == "blade" || cls == "shield" || cls == "necro" || cls == "ironfist" || cls == "dance" ? 1 : cls == "healer" || cls == "druid" ? 2 : 0, brows = cls == "ironfist" || cls == "brawl" ? 3 : 0 }; }
         public static Look Of(string cls, bool fem)
@@ -67,7 +69,7 @@ namespace SpireTest
         }
         public static void Dress(Material m, Look l, bool fem)
         {
-            var sk = SkinOf(l); m.SetColor("_Skin", sk.linear.gamma); m.SetColor("_Eye", l.eye); m.SetColor("_Brow", new Color(l.hair.r * .62f + .02f, l.hair.g * .62f + .02f, l.hair.b * .62f + .02f)); m.SetColor("_Lip", new Color(sk.r * .62f, sk.g * .33f, sk.b * .33f)); m.SetVector("_FaceS", new Vector4(1 + .16f * l.eyeSize, l.browHeight * .16f, l.browTilt * .18f, 1 + .25f * l.mouth));
+            Faces(m); var sk = SkinOf(l); m.SetColor("_Skin", sk.linear.gamma); m.SetColor("_Eye", l.eye); m.SetColor("_Brow", new Color(l.hair.r * .62f + .02f, l.hair.g * .62f + .02f, l.hair.b * .62f + .02f)); m.SetColor("_Lip", new Color(sk.r * .62f, sk.g * .33f, sk.b * .33f)); m.SetVector("_FaceS", new Vector4(1 + .16f * l.eyeSize, l.browHeight * .16f, l.browTilt * .18f, 1 + .25f * l.mouth));
         }
 
         // ---- the build ----

@@ -1,4 +1,4 @@
-// The windows of the town: counters that buy, sell and make things, the bank, the tailor, the stable, the land office, and the people who give quests.
+// The windows of the town: counters that buy, sell and make things, the tailor, the stable, the land office, and the people who give quests.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -48,15 +48,6 @@ namespace SpireTest
         }
         static string Kinds(string[] k) { var o = new List<string>(); foreach (var s in k) o.Add(s == "food" ? "food" : s == "cloth" ? "cloth and fur" : s == "hide" ? "hides and wood" : s == "smith" ? "metal and bone" : s == "alch" ? "brews and herbs" : s == "bait" ? "bait" : "rare finds"); return o.Count == 0 ? "nothing" : string.Join(", ", o.ToArray()); }
         static void Keeper(float x, float y, float w, float h, int face, string n, string line, string sheet = "keepers", int cols = 7, float cell = 256) { Mx.Plate(x, y, w, h); float s = w - 52; Mx.Face(sheet, face, cols, cell, x + 26, y + 26, s, new Color(.40f, .58f, .62f)); Mx.Nine("plaque", x + 14, y + s + 2, w - 28, 54, 60, 26, Color.white, 50, 22); Mx.Text(x + 40, y + s + 1, w - 80, 54, n == "" ? "The keeper" : n, 22, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Text(x + 30, y + s + 72, w - 60, 130, "\"" + line + "\"", 20, Mx.Soft, TextAnchor.UpperCenter, Mx.Slant, true); if (shop != null && win == Win.Shop && h > s + 260) { Mx.Section(x + 26, y + h - 132, w - 52, "Buys"); Mx.Text(x + 26, y + h - 96, w - 52, 76, Kinds(shop.buys).Substring(0, 1).ToUpper() + Kinds(shop.buys).Substring(1), 18, Mx.Soft, TextAnchor.UpperLeft, null, true); } }
-
-        // ---- the bank: bag and chest side by side ----
-        static void Bank()
-        {
-            Counter("The Tidemark Exchange", "A vault for your things, and larger bags", "chest"); var b = Bag.Me; float mw = 380, w = (R - L - mw - 48) / 2; Grid(L, T, w, B - T, "Your bag", b.e, 0, Bag.Used + " / " + Bag.Cap); float cx = L + w + 24; Grid(cx + mw + 24, T, w, B - T, "The chest", b.c, 1, b.c.Length + " / " + Bag.Chest);
-            Mx.Page(cx, T, mw, B - T); float x = cx + 32, ww = mw - 64, y = T + 28; int side = sel >= 1000 ? 1 : 0, i = sel < 0 ? -1 : sel % 1000; var A = side == 1 ? b.c : b.e; if (i >= 0 && i < A.Length) { PieceHead(x, ref y, ww, A[i], b.w[Gear.Place(A[i])]); if (Mx.Btn(x, y, ww, 54, side == 1 ? "Take it out" : "Lock it away", true, true, 21)) { if (side == 1) Bag.FromChest(i); else Bag.ToChest(i); sel = -1; } } else { Mx.Img("lantern", x + ww / 2 - 60, y + 10, 120, 180); Mx.Text(x, y + 200, ww, 70, "Choose a piece on either side to lock it away or to take it out.", 19, Mx.InkSoft, TextAnchor.UpperCenter, null, true); }
-            float yb = B - 176; Mx.Section(x, yb, ww, "A larger bag", true); if (b.z < Gear.MoreBag.Length) { Mx.Text(x, yb + 38, ww, 50, "Eight more places. " + (Gear.MoreBag.Length - b.z) + " sizes left.", 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); int c = Gear.MoreBag[b.z]; if (Mx.Btn(x, yb + 92, ww, 54, "Sew it for " + c, false, b.m >= c, 20, "bag", true)) Bag.BiggerBag(); } else Mx.Text(x, yb + 40, ww, 60, "Your bag is as large as they come.", 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); Foot("Click", "choose", "Esc", "leave the counter");
-        }
-        static void Grid(float x, float y, float w, float h, string head, int[] A, int side, string room) { Mx.Plate(x, y, w, h); Mx.Head(x + 30, y + 22, w - 200, head, 28, Mx.Cream); Mx.Text(x + w - 200, y + 22, 170, 40, room, 20, Mx.Soft, TextAnchor.MiddleRight, Mx.Bold); float g = 12, ww = w - 60; int cols = Mathf.Max(4, (int)((ww + g) / 104)); float s = (ww + g) / cols - g; int rows = (int)((h - 110 + g) / (s + g)); for (int j = 0; j < rows * cols; j++) { float X = x + 30 + j % cols * (s + g), Y = y + 84 + j / cols * (s + g); if (j < A.Length) { if (Mx.Slot(X, Y, s, Gear.Rarity(Id, A[j]), sel == side * 1000 + j)) sel = side * 1000 + j; Mx.Piece(Id, A[j], X + 6, Y + 6, s - 12); } else Mx.Img("slot", X, Y, s, s, Mx.Of(Color.white, .5f)); } }
 
         // ---- the tailor: whole outfits and dyes, with the figure in the middle ----
         static int dye;
