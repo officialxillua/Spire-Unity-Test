@@ -57,6 +57,7 @@ namespace SpireTest
         public NetRoom(string address, string room, string version, string name, string cls, bool fem, string look) { if (!Good(address)) throw new ArgumentException("address"); this.address = address; this.room = room; this.version = version; MyName = name; card = Card(name, cls, fem, look); State = NetState.Waiting; }
         /// without a server of its own: over a line somebody else opens
         public NetRoom(Func<ILine> open, string name, string cls, bool fem, string look) { this.open = open; address = ""; room = "hub"; version = "1"; MyName = name; card = Card(name, cls, fem, look); State = NetState.Waiting; }
+        public event Action<string> Extra; public void Word(string s) { if (State == NetState.On) link.Send(s); } // NET-FOES 1: words of the game that begin with F (shared enemies, NetFoes.cs)
         /// a word for one of them alone
         public void Tell(int id, string s) { if (State == NetState.On) link.Send("D|" + id + "|" + s); }
         public string How { get { var p = link as PeerLine; return p != null ? p.How : ""; } }
@@ -92,6 +93,7 @@ namespace SpireTest
                 case 'A': for (int i = 1; i < q.Length; i++) { var v = q[i].Split(','); NetPeer p; int id; if (!int.TryParse(v[0], out id) || !Peers.TryGetValue(id, out p)) continue; try { p.Put(NetSnap.Read(v, 1), now); } catch (FormatException) { } } break;
                 case 'C': { int id = int.Parse(q[1]); string t = Clean(q[2], 90); NetPeer p = null; if (id != 0 && id != Me && !Peers.TryGetValue(id, out p)) break; if (p != null) { p.say = t; p.sayAt = now; } Said.Add((id == 0 ? "Server" : p != null ? p.name : MyName) + ": " + t); if (Said.Count > 60) Said.RemoveAt(0); Spoke?.Invoke(p, t); break; }
                 case 'D': { NetPeer p; if (Peers.TryGetValue(int.Parse(q[1]), out p)) Told?.Invoke(p, m.Substring(m.IndexOf('|', 2) + 1)); break; }
+                case 'F': Extra?.Invoke(m); break; // NET-FOES 2
                 case 'p': { double s; if (double.TryParse(q[1], out s)) Ping = Math.Max(0, now % 100000000 - s); break; }
                 case 'E': { string t = q.Length > 2 ? Clean(q[2], 160) : ""; if (q[1] == "slow") { Note = t; break; } if (q[1] == "version" || q[1] == "out" || q[1] == "bad") { over = true; Note = t; link.Dispose(); link = null; State = NetState.Ended; Clear(); break; } if (q[1] == "full" || q[1] == "busy") back = Math.Max(back, 15000); token = q[1] == "closing" ? "" : token; Lose(now, t); break; }
             }

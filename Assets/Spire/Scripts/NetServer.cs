@@ -115,7 +115,7 @@ namespace SpireServer
         public int id, place, x, z; public string name = "", cls = "", sex = "m", look = "", snap, token; public Line line; public long heard, lostAt, stamp; public bool fresh; public readonly Bucket snaps = new Bucket(26, 40), others = new Bucket(3, 12), says = new Bucket(.5, 5), whispers = new Bucket(40, 80), bytes = new Bucket(24000, 48000); public int bad;
         public string Card() { return id + "|" + name + "|" + cls + "|" + sex + "|" + look; }
     }
-    class Room { public string name; public readonly Dictionary<int, Player> all = new Dictionary<int, Player>(); }
+    class Room { public string name; public readonly Foes foes = new Foes(); /* NET-FOES 1 */ public readonly Dictionary<int, Player> all = new Dictionary<int, Player>(); }
 
     public class Relay
     {
@@ -193,12 +193,13 @@ namespace SpireServer
                     case 'C': { if (!p.says.Take()) { p.line.Say("E|slow|A little slower, please."); p.bad++; break; } string t = Words.Say(rest); if (t != "") Tell(r, "C|" + p.id + "|" + t, null); break; }
                     // a word of the game itself for one player alone (duels, pets): passed on as it is, without what cannot be seen
                     case 'D': { if (!p.whispers.Take()) { p.bad++; break; } int k = rest.IndexOf('|'), id; Player o; if (k < 1 || k > 9 || rest.Length > 1800 || !int.TryParse(rest.Substring(0, k), NumberStyles.None, CultureInfo.InvariantCulture, out id)) { p.bad += 5; break; } if (id != p.id && r.all.TryGetValue(id, out o) && o.line != null) o.line.Say("D|" + p.id + "|" + Words.Plain(rest.Substring(k + 1))); break; }
+                    case 'F': r.foes.Take(r, p, rest); break; // NET-FOES 2: shared enemies (NetFoesServer.cs)
                     default: p.bad += 10; break;
                 }
                 if (p.bad > 200) { Kick(p, "The server did not understand your game any more."); return false; } return true;
             }
         }
-        void Kick(Player p, string why) { Refused++; if (p.line != null) { p.line.Say("E|out|" + why); p.line.Close(); } p.line = null; p.lostAt = Now - Keep; Log(p.name + " was sent away"); }
+        void Kick(Player p, string why) { Refused++; foreach (var r in rooms.Values) if (r.all.ContainsKey(p.id)) r.foes.Gone(r, p.id); /* NET-FOES 5 */ if (p.line != null) { p.line.Say("E|out|" + why); p.line.Close(); } p.line = null; p.lostAt = Now - Keep; Log(p.name + " was sent away"); }
 
         // twenty times a second: to each what is new about the others. Who is far away is told less often, who is in another place hardly at all
         void Beat()
@@ -211,7 +212,7 @@ namespace SpireServer
                     List<string> empty = null; foreach (var r in rooms.Values)
                     {
                         List<Player> gone = null; foreach (var p in r.all.Values) { if (p.line != null && Now - p.heard > Silent) { p.line.Drop(); p.line = null; p.lostAt = Now; } if (p.line == null && Now - p.lostAt >= Keep) (gone ?? (gone = new List<Player>())).Add(p); }
-                        if (gone != null) foreach (var p in gone) { r.all.Remove(p.id); Tell(r, "L|" + p.id, null); Log(p.name + " left (" + r.name + ", " + r.all.Count + " here)"); } if (r.all.Count == 0) { (empty ?? (empty = new List<string>())).Add(r.name); continue; }
+                        if (gone != null) foreach (var p in gone) { r.all.Remove(p.id); r.foes.Gone(r, p.id); /* NET-FOES 3 */ Tell(r, "L|" + p.id, null); Log(p.name + " left (" + r.name + ", " + r.all.Count + " here)"); } if (r.all.Count == 0) { (empty ?? (empty = new List<string>())).Add(r.name); continue; }
                         foreach (var me in r.all.Values)
                         {
                             if (me.line == null) continue; b.Length = 0; b.Append('A'); foreach (var o in r.all.Values)
@@ -221,7 +222,7 @@ namespace SpireServer
                             }
                             if (b.Length > 1) { me.line.Say(b.ToString(), true); Interlocked.Add(ref Out, b.Length); }
                         }
-                        foreach (var p in r.all.Values) p.fresh = false;
+                        foreach (var p in r.all.Values) p.fresh = false; r.foes.Beat(r); /* NET-FOES 4 */
                     }
                     if (empty != null) foreach (var n in empty) rooms.Remove(n);
                 }
