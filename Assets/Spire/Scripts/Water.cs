@@ -148,9 +148,11 @@ namespace SpireTest
     {
         static WaveField far, near; static Task work; static double clock; static float gap; static int users, drawn = -1; static bool ready; static Texture2D moveA, moveB, leanA, leanB; static Mesh net; Material mat; Transform eye; float level;
 
+        /// every sheet of water with waves there is, lake or sea (Otto, step 09: Unseen asks whether any of them can be drawn, because their shaders read the copy of the picture)
+        public static readonly List<SeaWaves> All = new List<SeaWaves>();
         public void Fill(Material m)
         {
-            mat = m; if (far == null) { far = new WaveField(128, 71, .05f, 1.95f, 4711); near = new WaveField(64, 19, 1.95f, 99, 977); }
+            mat = m; if (!All.Contains(this)) All.Add(this); if (far == null) { far = new WaveField(128, 71, .05f, 1.95f, 4711); near = new WaveField(64, 19, 1.95f, 99, 977); }
             if (!moveA) { moveA = Pic(128, false); moveB = Pic(64, false); leanA = Pic(128, true); leanB = Pic(64, true); } if (!net) net = Net(240, 190); if (!ready) { for (int i = 0; i < 24; i++) Step(.12f); ready = true; Show(); }
             m.SetTexture("_MoveA", moveA); m.SetTexture("_MoveB", moveB); m.SetTexture("_LeanA", leanA); m.SetTexture("_LeanB", leanB); gameObject.AddComponent<MeshFilter>().sharedMesh = net; var r = gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = m; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = true;
         }
@@ -173,6 +175,6 @@ namespace SpireTest
         }
         // how high the sea stands at a place of the world, for things that float
         public float HeightAt(float x, float z) { if (far == null) return transform.position.y; var a = far.At(x, z); a = far.At(x - a.x, z - a.z); return transform.position.y + a.y + near.At(x, z).y * .5f; }
-        void OnDestroy() { if (mat) Destroy(mat); }
+        void OnDestroy() { All.Remove(this); if (mat) Destroy(mat); }
     }
 }

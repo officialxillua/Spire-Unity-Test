@@ -16,7 +16,18 @@ namespace SpireTest
         public static LotD[] Lots { get { Load(); return F.lots; } } public static string SayOf(string n) { Load(); var s = Array.Find(F.says, q => q.n == n); return s == null ? "" : s.t; }
         static void Load() { if (F != null) return; var t = Resources.Load<TextAsset>("SpireData/towns"); F = t ? JsonUtility.FromJson<FileD>(t.text) : new FileD { people = new ManD[0], wagons = new CartD[0], lots = new LotD[0], says = new SayD[0] }; }
         static Vector3 On(float x, float z) { var p = new Vector3(x, 0, z); if (Isle.Outside(p)) p.y = Isle.I.Floor(x, z); return p; } static double Clock { get { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; } }
-        public static void Reset() { men.Clear(); carts.Clear(); fires.Clear(); wait = 1; }
+        public static void Reset() { men.Clear(); carts.Clear(); fires.Clear(); wait = 1; away.Clear(); streetOff = false; }
+        // Otto, step 08: with the eye in a room and its door shut, nobody of the street can be seen, and Tick (below) leaves them standing. So they are put away for that time, as the quest givers are (Giver.Tick), and come back
+        // just as they stood, in the same picture in which the street is drawn again. Whoever is still being dressed is not shown yet anyway and is left alone. Called by Unseen at the end of every picture
+        static readonly List<GameObject> away = new List<GameObject>(); static bool streetOff;
+        static void Put(Transform t) { if (t && t.gameObject.activeSelf) { t.gameObject.SetActive(false); away.Add(t.gameObject); } }
+        public static void Street(bool on)
+        {
+            if (streetOff == !on) return; streetOff = !on;
+            if (on) { foreach (var g in away) if (g) g.SetActive(true); away.Clear(); return; }
+            foreach (var m in men) if (m.who != null && m.who.rig != null) Put(m.who.rig.root);
+            foreach (var c in carts) { if (c.who != null && c.who.rig != null) Put(c.who.rig.root); Put(c.t); if (c.horse != null) Put(c.horse.root); }
+        }
 
         static void Begin()
         {

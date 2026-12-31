@@ -12,7 +12,7 @@ namespace SpireTest
         public static readonly Color Cream = new Color(1, .965f, .88f), Soft = new Color(.80f, .86f, .93f), Faint = new Color(.60f, .70f, .81f), Gold = new Color(1, .84f, .50f), Mint = new Color(.56f, .95f, .84f), Rose = new Color(1, .56f, .52f), Ink = new Color(.20f, .15f, .25f), InkSoft = new Color(.42f, .33f, .36f), InkGold = new Color(.60f, .38f, .10f), InkGood = new Color(.10f, .46f, .36f), InkBad = new Color(.72f, .22f, .20f), Night = new Color(.066f, .145f, .225f), Night2 = new Color(.12f, .25f, .36f);
         public static Color Accent = new Color(.29f, .56f, .91f);
         public static Font Body, Bold, Slant, Title; static GUIStyle st; static readonly Dictionary<string, Texture2D> tex = new Dictionary<string, Texture2D>(); static readonly Dictionary<int, Texture2D> cut = new Dictionary<int, Texture2D>(); static readonly Dictionary<int, float> ease = new Dictionary<int, float>(); static int salt;
-        public static void Reset() { wide.Clear(); tex.Clear(); cut.Clear(); ease.Clear(); st = null; Body = null; }
+        public static void Reset() { wide.Clear(); tex.Clear(); cut.Clear(); ease.Clear(); st = null; Body = null; whole = null; }
 
         // ---- the start of every picture ----
         public static void Begin()
@@ -58,8 +58,20 @@ namespace SpireTest
             var t = T(n); if (by < 0) { by = b; uy = u; } float k = Mathf.Min(1, Mathf.Min(w / 2 / u, h / 2 / uy)); u *= k; uy *= k; float bu = b / t.width, bv = by / t.height; GUI.color = Al(c);
             // the edges lie on whole dots of the screen, or fine lines show between the parts
             float x1 = Dot(x), x2 = Dot(x + u), x3 = Mathf.Max(x2, Dot(x + w - u)), x4 = Dot(x + w), y1 = Dot(y), y2 = Dot(y + uy), y3 = Mathf.Max(y2, Dot(y + h - uy)), y4 = Dot(y + h);
+            if (Nines > 0 && Whole(t, x1, x2, x3, x4, y1, y2, y3, y4, b, by)) { GUI.color = Color.white; return; }
             for (int j = 0; j < 3; j++) { float Y = j == 0 ? y1 : j == 1 ? y2 : y3, hh = (j == 0 ? y2 : j == 1 ? y3 : y4) - Y, V = j == 0 ? 1 - bv : j == 1 ? bv : 0, vh = j == 1 ? 1 - 2 * bv : bv; if (hh <= .01f) continue; for (int i = 0; i < 3; i++) { float X = i == 0 ? x1 : i == 1 ? x2 : x3, ww = (i == 0 ? x2 : i == 1 ? x3 : x4) - X, U = i == 0 ? 0 : i == 1 ? bu : 1 - bu, uw = i == 1 ? 1 - 2 * bu : bu; if (ww > .01f) GUI.DrawTextureWithTexCoords(new Rect(X, Y, ww, hh), t, new Rect(U, V, uw, vh)); } }
             GUI.color = Color.white;
+        }
+        /// Otto, step 11, A TEST THAT IS OFF: how the nine-part brush draws. 0: nine pieces, as always. 1: in one piece (one draw call instead of up to nine) wherever that fills exactly the same dots as today,
+        /// that is where the corners of both sides come out equally wide. 2: always in one piece; the right and the lower corners may then be one dot wider or narrower than today. Developer menu > Picture
+        public static int Nines; static GUIStyle whole;
+        // one picture with a border, as Unity's own buttons are drawn: the corners keep their size, the rest is stretched. The border counts in dots of the picture, so the brush is scaled until a corner is as large as it is drawn
+        static bool Whole(Texture2D t, float x1, float x2, float x3, float x4, float y1, float y2, float y3, float y4, float b, float by)
+        {
+            int bi = (int)b, bj = (int)by; float a = x2 - x1, e = y2 - y1; if (Event.current == null || Event.current.type != EventType.Repaint || bi != b || bj != by || bi < 1 || bj < 1 || bi * 2 > t.width || bj * 2 > t.height || a <= .01f || e <= .01f) return false;
+            if (Nines < 2 ? Mathf.Abs(x4 - x3 - a) > .001f || Mathf.Abs(y4 - y3 - e) > .001f : x4 - x1 < a * 2 - .001f || y4 - y1 < e * 2 - .001f) return false;
+            if (whole == null) whole = new GUIStyle(); whole.normal.background = t; var o = whole.border; o.left = o.right = bi; o.top = o.bottom = bj; float sx = a / bi, sy = e / bj; var m = GUI.matrix;
+            GUI.matrix = m * Matrix4x4.TRS(new Vector3(x1, y1, 0), Quaternion.identity, new Vector3(sx, sy, 1)); whole.Draw(new Rect(0, 0, (x4 - x1) / sx, (y4 - y1) / sy), false, false, false, false); GUI.matrix = m; return true;
         }
         static readonly string[] Signs = "hero bag skills quest map book people gear sound screen mouse keys log fish paw horse cup chat party swords heart bolt boot shield sword clock gift hammer scales chest house cards wheel smile door play eye flask plus minus cross left right down up tower rock leaf pot pick pen shirt sort drop sun moon walk camera".Split(' ');
         public static void Sign(string n, float x, float y, float s, Color c) { int i = Array.IndexOf(Signs, n); if (i >= 0) Cell("glyphs", i, 10, 96, x, y, s, s, c); }
