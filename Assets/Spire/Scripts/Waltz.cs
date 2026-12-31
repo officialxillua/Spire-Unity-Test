@@ -15,7 +15,9 @@ namespace SpireTest
         public class Clip
         {
             public string id; public int n; public bool loop; public Vector2 way; public float[] gait; public int[] cut, air; public short[][] q; public float[][] h; public float[][] g; public short[][] sq; public float[][] sp; public byte[] con, on; public float g0, g1;
-            public bool still, skill, tr; public int free, end, gone0, gone1; public Vector2[] tg; public Cut[] cuts; public Mark[] fx;
+            public bool still, skill, tr; public int free, end, gone0, gone1; public Vector2[] tg; public Cut[] cuts; public Mark[] fx; short[][] left_;
+            /// how many pictures a foot goes on doing what it does at picture i: standing, or on its way (e: 0 right, 1 left)
+            public int Lasts(int e, int i) { if (left_ == null) left_ = new short[2][]; if (left_[e] == null) { var o = new short[n]; int b = 1 - e; for (int k = n - 1; k >= 0; k--) o[k] = (short)(k == n - 1 ? (con[k] >> b & 1) == 1 ? 60 : 1 : (con[k + 1] >> b & 1) == (con[k] >> b & 1) ? o[k + 1] + 1 : 1); left_[e] = o; } return left_[e][Mathf.Clamp(i, 0, n - 1)]; }
             /// the way she has come by picture t: x to her right, y ahead
             public Vector2 Way(float t) { t = Mathf.Clamp(t, 0, n - 1); int i = Mathf.Min(n - 2, (int)t); float u = t - i; return new Vector2(g[0][i] + (g[0][i + 1] - g[0][i]) * u, g[1][i] + (g[1][i + 1] - g[1][i]) * u); }
         }
@@ -49,7 +51,7 @@ namespace SpireTest
         static float[] Fl(Unpack u, int n, float k) { var d = u.Deltas(n, true); var a = new float[n]; for (int i = 0; i < n; i++) a[i] = d[i] * k; return a; }
 
         // the skills of her three ways, by the names of their moves in the game
-        static readonly Dictionary<string, string> Skills_ = Table(); static Dictionary<string, string> Table() { var d = new Dictionary<string, string>(); var a = new[] { "nk0 waltz nk1 silk nk2 crescents nT3 ribbon nT4 petals nT5 moon nT6 mirage nT7 tempo nT8 butterfly nT9 finale", "dn1_0 slip dn1_1 ribs dn1_2 leave dn1_3 swap dn1_4 pins dn1_5 veil dn1_6 everywhere dn1_7 quiet dn1_8 threads dn1_9 unseen", "dn2_0 soft dn2_1 head dn2_2 refrain dn2_3 slow dn2_4 lively dn2_5 tied dn2_6 lullaby dn2_7 encore dn2_8 round dn2_9 chorus" }; foreach (var l in a) { var w = l.Split(' '); for (int i = 0; i < w.Length; i += 2) d[w[i]] = "s_" + w[i + 1]; } return d; }
+        static readonly Dictionary<string, string> Skills_ = Table(); static Dictionary<string, string> Table() { var d = new Dictionary<string, string>(); var a = new[] { "nk0 waltz nk1 silk nk2 crescents nT3 ribbon nT4 petals nT5 moon nT6 mirage nT7 tempo nT8 butterfly nT9 finale nC1 c1 nC2 c2 nC3 c3", "dn1_0 slip dn1_1 ribs dn1_2 leave dn1_3 swap dn1_4 pins dn1_5 veil dn1_6 everywhere dn1_7 quiet dn1_8 threads dn1_9 unseen", "dn2_0 soft dn2_1 head dn2_2 refrain dn2_3 slow dn2_4 lively dn2_5 tied dn2_6 lullaby dn2_7 encore dn2_8 round dn2_9 chorus" }; foreach (var l in a) { var w = l.Split(' '); for (int i = 0; i < w.Length; i += 2) d[w[i]] = "s_" + w[i + 1]; } return d; }
         /// the recording of a skill, or nothing if the move has none
         public static Clip Skill(string move) { string s; Clip c; return move != null && Skills_.TryGetValue(move, out s) && Ready && MV.TryGetValue(s, out c) ? c : null; }
         public static IEnumerable<string> SkillMoves { get { return Skills_.Keys; } }
@@ -68,7 +70,7 @@ namespace SpireTest
         readonly Vector3[] oq = new Vector3[NB], ov = new Vector3[NB]; Vector3 oh, ohv; readonly Vector3[] osq = new Vector3[2], osp = new Vector3[2]; float ot = 9, fade = .18f; bool jump;
         enum Do { Move, Act, Air } Do mode; Clip clip; float t, ph, idle, st, held, dashT = -1, dashFrom, dashLen, rate = 1; Vector3 vs, last; Vector2 lean, lv, sway, sv; float dip, dv, yr, twist, step, lastYaw, lastUpV, since, lastY; bool placed, onAir, was; enum Sw { Away, Draw, Guard, Put } Sw sw; bool swKnown;
         readonly Dictionary<string, float> w = new Dictionary<string, float>(); static readonly string[] Tree = { "idle", "walk", "run", "sprint", "runL", "runR", "back", "backL", "backR" };
-        readonly Vector2?[] locks = new Vector2?[2]; readonly Vector3[] lo = new Vector3[2]; readonly float[] stp = new float[2], st0 = { 1, 1 }, offT = new float[2], dy = new float[2], gh = { float.NaN, float.NaN }, edge = new float[2], bl = new float[2]; readonly Vector2[] tilt = new Vector2[2]; readonly Quaternion[] tl = { Quaternion.identity, Quaternion.identity }; float pel; readonly Vector3[] TT = new Vector3[2]; readonly float[] ow = new float[9];
+        readonly Vector2?[] locks = new Vector2?[2]; readonly Vector3[] lo = new Vector3[2]; readonly float[] stp = new float[2], st0 = { 1, 1 }, offT = new float[2], dy = new float[2], gh = { float.NaN, float.NaN }, edge = new float[2], bl = new float[2]; readonly Vector2[] tilt = new Vector2[2]; readonly Quaternion[] tl = { Quaternion.identity, Quaternion.identity }; Vector3 ex; /* so much faster over the ground than the recording of a skill goes, metres a second: steered, stretched or held up */ Clip wayOf; float wayT; float pel; readonly Vector3[] TT = new Vector3[2]; readonly float[] ow = new float[9];
         /// what is told before every picture
         public bool Free, Steps, Side, Stand, Busy, Armed; public float Up, UpV; public string Blow; public float BlowT; public float? Asked; public bool Fine = true;
         /// she has just kicked off in the air once more
@@ -169,8 +171,9 @@ namespace SpireTest
             }
             lastUpV = UpV; bool air = lead && Up > .02f && sk == null;
             // ---- what the body feels: the push of the ground tilts it, bends lean it in, landings press it down
-            var iy = Quaternion.Inverse(Yaw(yaw)); var acc = iy * ((vs - v0) / dt); float fw = Mathf.Clamp(acc.z, -30, 30), side = Mathf.Clamp(acc.x, -30, 30); if (far || root) fw = side = 0; float tf = air || root ? 0 : Mathf.Clamp(Mathf.Atan(fw / 9.81f) * .36f, -.20f, .24f), ts = air || root ? 0 : Mathf.Clamp(Mathf.Atan(side / 9.81f) * .42f, -.33f, .33f);
+            var iy = Quaternion.Inverse(Yaw(yaw)); var acc = iy * ((vs - v0) / dt); float fw = Mathf.Clamp(acc.z, -30, 30), side = Mathf.Clamp(acc.x, -30, 30); if (far || root) fw = side = 0; float tf = air || root ? 0 : Mathf.Clamp(Mathf.Atan(fw / 9.81f) * .36f, -.20f, .24f), ts = air || root ? 0 : Mathf.Clamp(Mathf.Atan(side / 9.81f) * .42f, -.33f, .33f); if (sk != null) { var l_ = iy * ex * .036f; tf = Mathf.Clamp(l_.z, -.16f, .18f); ts = Mathf.Clamp(l_.x, -.16f, .16f); }
             for (float left = dt; left > 1e-5f;) { float e = Mathf.Min(left, 1 / 90f); left -= e; lv.x += ((tf - lean.x) * 120 - lv.x * 19) * e; lean.x += lv.x * e; lv.y += ((ts - lean.y) * 120 - lv.y * 19) * e; lean.y += lv.y * e; dv += (-dip * 230 - dv * 21) * e; dip = Mathf.Clamp(dip + dv * e, -.24f, .06f); float f0 = Mathf.Clamp(-side * .011f - yr * .05f, -.32f, .32f), f1 = Mathf.Clamp(fw * .010f, -.32f, .32f); sv.x += ((f0 - sway.x) * 70 - sv.x * 7.5f) * e; sway.x += sv.x * e; sv.y += ((f1 - sway.y) * 70 - sv.y * 7.5f) * e; sway.y += sv.y * e; } twist += (Mathf.Clamp(yr * .055f, -.30f, .30f) - twist) * Per(.16f, dt); if (root) twist *= 1 - Per(.1f, dt);
+            { var e_ = Vector3.zero; if (sk != null && clip == sk && !far) { if (wayOf == sk && t >= wayT) { var g_ = (sk.Way(t) - sk.Way(wayT)) / dt * K * S; e_ = d / dt - Yaw(yaw) * new Vector3(g_.x, 0, g_.y); } wayOf = sk; wayT = t; ex = Vector3.Lerp(ex, Vector3.ClampMagnitude(e_, 9), 1 - Mathf.Exp(-22 * dt)); } else { wayOf = null; ex = Vector3.zero; } }
             // ---- choose and mix the recordings
             if (mode == Do.Move)
             {
@@ -223,18 +226,22 @@ namespace SpireTest
             if (!air) { if (!float.IsNaN(lastY)) { float e = lastY - p.y; if (Mathf.Abs(e) > .012f && Mathf.Abs(e) < .5f && Mathf.Abs(e) > sp * dt * .75f + .004f) step += e; } lastY = p.y; } else lastY = float.NaN; step *= Mathf.Exp(-dt * 13); step = Mathf.Clamp(step, -.4f, .4f);
             for (int i = 0; i < NB; i++) { int o = up[i]; if (o < 0) { R[i] = root * q[i]; A[i] = root * h; A[i].y += step / S; } else { R[i] = R[o] * q[i]; A[i] = A[o] + R[o] * (J[i] - J[o]); } }
             // ---- feet: a standing foot stays where it stands, and every foot finds its own height
-            float low = 0; var T = TT; bool calm = mode == Do.Move && sp < .15f;
+            float low = 0; var T = TT; bool calm = mode == Do.Move && sp < .15f; float exl = act && clip != null && clip.skill ? ex.magnitude : 0; bool SX = exl > .35f; int now_ = SX ? Mathf.RoundToInt(t) : 0;
             for (int e = 0; e < 2; e++)
             {
-                int an = LG[e][2], to = TOE[e]; bool on = !air && (P.con >> (1 - e) & 1) == 1 && !(stp[e] > 0); var o = Y * A[to] * S; float wx = o.x + p.x, wz = o.z + p.z;
+                int an = LG[e][2], to = TOE[e]; var ah = Vector3.zero; float till = 1;
+                // she goes another way than the recording: the foot is set down ahead of that way, so that she steps and does not slide
+                if (SX) { bool st_ = (clip.con[Mathf.Clamp(now_, 0, clip.n - 1)] >> (1 - e) & 1) == 1; int n_ = clip.Lasts(e, now_); if (!st_) till = n_ / 60f; float T_ = Mathf.Min(.20f, (st_ ? n_ : clip.Lasts(e, now_ + n_)) / 60f); ah = ex * Mathf.Min(T_ / 2, .25f / exl); ah.y = 0; }
+                bool on = !air && (P.con >> (1 - e) & 1) == 1 && !(stp[e] > 0); var o = Y * A[to] * S; float wx = o.x + p.x, wz = o.z + p.z;
                 if (on)
                 {
                     if (locks[e] == null) locks[e] = new Vector2(wx + lo[e].x, wz + lo[e].z); var L = locks[e].Value; float dx = L.x - wx, dz = L.y - wz, l = Mathf.Sqrt(dx * dx + dz * dz); offT[e] = calm && l > .09f ? offT[e] + dt : 0;
                     // too far from where the leg wants it: she picks the foot up and sets it down again, one at a time
-                    if (l > .30f || offT[e] > .25f && !(stp[1 - e] > 0)) { locks[e] = null; stp[e] = st0[e] = calm ? .26f : .15f; offT[e] = 0; float k = Mathf.Min(1, .34f / l); lo[e] = l > .9f ? Vector3.zero : new Vector3(dx * k, 0, dz * k); } else lo[e] = new Vector3(dx, 0, dz);
+                    float hz_ = 0; if (SX) { var hp_ = Y * A[LG[e][0]] * S; hz_ = new Vector2(L.x - hp_.x - p.x, L.y - hp_.z - p.z).magnitude; } bool other_ = stp[1 - e] > 0;
+                    if (l > (SX ? other_ ? .52f : .36f : .30f) || SX && hz_ > (other_ ? .72f : .60f) * S || offT[e] > .25f && !other_) { locks[e] = null; stp[e] = st0[e] = calm ? .26f : SX ? .12f : .15f; offT[e] = 0; float k = Mathf.Min(1, (SX ? .7f : .34f) / l); lo[e] = l > .9f ? Vector3.zero : new Vector3(dx * k, 0, dz * k); } else lo[e] = new Vector3(dx, 0, dz);
                 }
                 else locks[e] = null;
-                float lift = 0; if (stp[e] > 0) { float N = st0[e], a = Ease(1 - stp[e] / N); stp[e] -= dt; float b = Ease(1 - Mathf.Max(0, stp[e]) / N); lo[e] *= a < 1 ? (1 - b) / (1 - a) : 0; lift = .055f * Mathf.Sin(Mathf.PI * b); if (stp[e] < 0) stp[e] = 0; } else if (locks[e] == null) lo[e] *= Mathf.Exp(-dt * 15);
+                float lift = 0; if (stp[e] > 0) { float N = st0[e], a = Ease(1 - stp[e] / N); stp[e] -= dt; float b = Ease(1 - Mathf.Max(0, stp[e]) / N); lo[e] = ah + (lo[e] - ah) * (a < 1 ? (1 - b) / (1 - a) : 0); lift = (SX ? .055f + .015f * Mathf.Min(4, exl) : .055f) * Mathf.Sin(Mathf.PI * b); if (stp[e] < 0) stp[e] = 0; } else if (locks[e] == null) lo[e] = ah + (lo[e] - ah) * Mathf.Exp(-dt * (SX ? Mathf.Max(15, 2.6f / Mathf.Max(.02f, till)) : 15));
                 float x = wx + lo[e].x, z = wz + lo[e].z, bas = p.y + step, g, ga, gb; Slope(x, z, p.y, out g, out ga, out gb);
                 if (air) { dy[e] *= 1 - Per(.25f, dt); gh[e] = float.NaN; ga = gb = 0; } else { if (float.IsNaN(gh[e])) gh[e] = bas + dy[e]; float j = g - gh[e]; gh[e] += j * Per(on ? .75f : Mathf.Abs(j) < .05f ? .6f : .35f, dt); dy[e] = Mathf.Clamp(gh[e] - bas, -.40f, .40f); } low = Mathf.Min(low, dy[e]);
                 // the sole lies along the ground, turned about the ball of the foot
@@ -242,7 +249,7 @@ namespace SpireTest
                 if (!air && Fine)
                 {
                     // nothing of the shoe goes into the ground
-                    float upn = 0; for (int c = 0; c < 4; c++) { int bn = c < 2 ? an : to; var ofs = c == 0 ? new Vector3(0, -J[an].y, -.045f) : c == 1 ? new Vector3(0, -J[an].y, .05f) : c == 2 ? new Vector3(0, -J[to].y, .085f) : new Vector3(0, -J[to].y, 0); var vv = slope * (R[bn] * ofs); var at = (bn == an ? tt : A[to] + D) + vv; var wd = Y * at * S; float gg = Wild.On || Cave.On ? Ground(wd.x + p.x, wd.z + p.z, gh[e]) : p.y; upn = Mathf.Max(upn, gg - (at.y * S + p.y) + .001f); } edge[e] = Mathf.Max(upn < .25f ? upn : 0, edge[e] * (1 - Per(.2f, dt))); tt.y += edge[e] / S;
+                    float upn = 0; for (int c = 0; c < 4; c++) { int bn = c < 2 ? an : to; var ofs = c == 0 ? new Vector3(0, -J[an].y, -.045f) : c == 1 ? new Vector3(0, -J[an].y, .05f) : c == 2 ? new Vector3(0, -J[to].y, .085f) : new Vector3(0, -J[to].y, 0); var vv = slope * (R[bn] * ofs); var at = (bn == an ? tt : A[to] + D) + vv; var wd = Y * at * S; float gg = Wild.On || Cave.On ? Ground(wd.x + p.x, wd.z + p.z, gh[e]) : p.y; upn = Mathf.Max(upn, gg - (at.y * S + p.y) + .001f); } edge[e] = Mathf.Max(upn < .42f ? upn : 0, edge[e] * (1 - Per(.2f, dt))); tt.y += edge[e] / S;
                 }
                 tt.y += lift / S; T[e] = tt;
             }
@@ -250,9 +257,15 @@ namespace SpireTest
             { float to = air ? 0 : low / S; pel += (to - pel) * Per(to < pel && !air ? .42f : .2f, dt); for (int i = 0; i < NB; i++) A[i].y += pel; }
             for (int e = 0; e < 2; e++)
             {
-                int hp = LG[e][0], kn = LG[e][1], an = LG[e][2], to = TOE[e]; var a = A[hp]; float l1 = (J[kn] - J[hp]).magnitude, l2 = (J[an] - J[kn]).magnitude; var d = T[e] - a; float l = d.magnitude, M = l1 + l2; var u = d / Mathf.Max(1e-5f, l); float S0 = .965f * M, E0 = .996f * M; if (l > S0) l = S0 + (E0 - S0) * (1 - Mathf.Exp(-(l - S0) / (E0 - S0))); l = Mathf.Max(l, Mathf.Abs(l1 - l2) + .02f);
+                // an ankle folds no further than it can: then she comes up on the ball of the foot
+                int hp = LG[e][0], kn = LG[e][1], an = LG[e][2], to = TOE[e]; var K0 = A[kn]; Quaternion RH = R[hp], RK = R[kn], RA = R[an], tq = R[to]; float heel = 0; for (int it = 0; it < 5; it++)
+                {
+                A[kn] = K0; R[hp] = RH; R[kn] = RK; R[an] = RA; var a = A[hp]; float l1 = (J[kn] - J[hp]).magnitude, l2 = (J[an] - J[kn]).magnitude; var d = T[e] - a; float l = d.magnitude, M = l1 + l2; var u = d / Mathf.Max(1e-5f, l); float S0 = .965f * M, E0 = .996f * M; if (l > S0) l = S0 + (E0 - S0) * (1 - Mathf.Exp(-(l - S0) / (E0 - S0))); l = Mathf.Max(l, Mathf.Abs(l1 - l2) + .02f);
                 var k = A[kn] - a; k -= u * Vector3.Dot(k, u); if (k.magnitude < .02f) k += R[hp] * new Vector3(0, 0, .05f); k.Normalize(); { var ff = R[hp] * Vector3.forward; ff -= u * Vector3.Dot(ff, u); if (ff.magnitude > .2f) { ff.Normalize(); float c = Vector3.Dot(k, ff); if (c < .6f) k = (k + ff * ((.6f - c) * 1.1f)).normalized; } }
-                float ca = Mathf.Clamp((l1 * l1 + l * l - l2 * l2) / (2 * l1 * l), -1, 1), sa = Mathf.Sqrt(1 - ca * ca); var KN = a + (u * ca + k * sa) * l1; var N = a + u * l; var fq = R[an]; var tq = R[to]; R[hp] = Quaternion.FromToRotation(A[kn] - a, KN - a) * R[hp]; var v = R[kn] * (J[an] - J[kn]); R[kn] = Quaternion.FromToRotation(v, N - KN) * R[kn]; A[kn] = KN; A[an] = N; var nq = tl[e] * fq; R[an] = nq; A[to] = N + nq * (J[to] - J[an]); R[to] = nq * Inv(fq) * tq;
+                float ca = Mathf.Clamp((l1 * l1 + l * l - l2 * l2) / (2 * l1 * l), -1, 1), sa = Mathf.Sqrt(1 - ca * ca); var KN = a + (u * ca + k * sa) * l1; var N = a + u * l; var fq = R[an]; R[hp] = Quaternion.FromToRotation(A[kn] - a, KN - a) * R[hp]; var v = R[kn] * (J[an] - J[kn]); R[kn] = Quaternion.FromToRotation(v, N - KN) * R[kn]; A[kn] = KN; A[an] = N; var nq = tl[e] * fq; if (heel > 0) nq = Ex(nq * new Vector3(heel, 0, 0)) * nq; var sh = (N - KN).normalized; float fold = Mathf.Atan2(-Vector3.Dot(sh, nq * Vector3.forward), -Vector3.Dot(sh, nq * Vector3.up)) * Mathf.Rad2Deg;
+                if (fold > 37 && it < 4 && heel < 1) { float more = Mathf.Min(.5f, (fold - 35) / 57.3f * .8f); var b_ = nq * (J[to] - J[an]); T[e] += b_ - Ex(nq * new Vector3(more, 0, 0)) * b_; heel += more; continue; }
+                R[an] = nq; var tn = heel > 0 ? Ex(nq * new Vector3(-heel * .8f, 0, 0)) * nq : nq; A[to] = N + nq * (J[to] - J[an]); R[to] = tn * Inv(fq) * tq; break;
+                }
             }
             // ---- the sabres
             bool bent = false; for (int s = 0; s < 2; s++)
@@ -262,7 +275,7 @@ namespace SpireTest
                 {
                     // the edge stays off the ground, also on a slope
                     float un = 0; for (int c = 0; c < 3; c++) { float b = c == 0 ? 1.06f : c == 1 ? .75f : .4f; var tip = at + qw * new Vector3(0, c == 0 ? .13f : c == 1 ? .02f : -.03f, b); var wd = Y * tip * S; float g = (Wild.On || Cave.On) && Fine ? Ground(wd.x + p.x, wd.z + p.z, p.y) : p.y; un = Mathf.Max(un, ((g + .025f - p.y) / S - tip.y) / b); }
-                    bl[s] = un > bl[s] ? un : bl[s] * (1 - Per(.1f, dt)); if (bl[s] > .002f) { var way = qw * new Vector3(0, .1f, 1); var x = Vector3.Cross(way, Vector3.up).normalized; var Q = Ex(x * Mathf.Min(.8f, bl[s] * 1.12f)); var hd = A[HN[s]]; at = hd + Q * (at - hd); qw = Q * qw; R[HN[s]] = Q * R[HN[s]]; bent = true; }
+                    bl[s] = un > bl[s] ? un : bl[s] * (1 - Per(.1f, dt)); for (int k = 0; k < 5; k++) { float eb = bl[s]; if (k > 0) { eb = 0; for (int c = 0; c < 3; c++) { float b = c == 0 ? 1.06f : c == 1 ? .75f : .4f; var tip = at + qw * new Vector3(0, c == 0 ? .13f : c == 1 ? .02f : -.03f, b); var wd = Y * tip * S; float g = (Wild.On || Cave.On) && Fine ? Ground(wd.x + p.x, wd.z + p.z, p.y) : p.y; eb = Mathf.Max(eb, ((g + .02f - p.y) / S - tip.y) / b); } } if (eb <= .002f) break; var way = qw * new Vector3(0, .1f, 1); var x = Vector3.Cross(way, Vector3.up).normalized; var Q = Ex(x * Mathf.Min(.8f, eb * 1.12f)); var hd = A[HN[s]]; at = hd + Q * (at - hd); qw = Q * qw; R[HN[s]] = Q * R[HN[s]]; bent = true; }
                 }
                 SQ[s] = qw; SP[s] = at;
             }

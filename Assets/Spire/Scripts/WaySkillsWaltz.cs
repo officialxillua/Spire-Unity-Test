@@ -10,13 +10,15 @@ namespace SpireTest
     public static partial class WaySkills
     {
         /// how far a skill may be stretched to reach its target
-        public static float Stretch(string m) { switch (m) { case "dn1_1": case "dn1_3": return 4.2f; case "dn1_9": case "dn1_6": return 2.6f; case "nT8": return 2.4f; case "nk0": return 2; case "nT3": return 1.9f; case "nT9": return 1.6f; } return 1.45f; }
+        public static float Stretch(string m) { switch (m) { case "dn1_1": case "dn1_3": return 4.2f; case "dn1_9": case "dn1_6": return 2.6f; case "nT8": return 2.4f; case "nk0": return 2; case "nT3": return 1.9f; case "nT9": return 1.6f; case "dn1_4": return 1.6f; case "nC2": case "nC3": return 1.7f; } return 1.45f; }
+        /// how far ahead an enemy in the line of the camera is taken for the one she goes for
+        public static float Far(string m) { return Mathf.Max(5.5f, Sees(m)); }
         /// so far ahead a skill looks for a target of its own
-        static float Sees(string m) { switch (m) { case "nT3": return 12; case "nT8": case "nT6": case "dn1_1": return 8; case "nk0": case "dn1_3": case "dn1_6": return 9; case "dn1_9": return 7.5f; case "nT9": return 5.4f; } return 0; }
+        static float Sees(string m) { switch (m) { case "nT3": case "dn1_4": case "dn2_1": case "dn2_5": return 12; case "nT8": case "nT6": case "dn1_1": return 8; case "nk0": case "dn1_3": case "dn1_6": return 9; case "dn1_9": return 7.5f; case "nT9": return 5.4f; } return 0; }
         static Vector3 HandAt(Hero p) { return p.rig.Hand(.1f); }
         public static Ev Led(Hero p, string m)
         {
-            P = p; E = new Ev(); if (!Ok(p.target) && Sees(m) > 0) { var g = Target(Sees(m) * p.mR, 1.4f); if (Ok(g) && Dist(g.pos, p.pos) < Sees(m) * p.mR + 1) { p.target = g; Face(g); } } var tg = p.target; bool own = WaySkills.Has(m);
+            P = p; E = new Ev(); if (!Ok(p.target) && Sees(m) > 0) { var g = Fight.Near(p.pos, Sees(m) * p.mR, p.a, .30f); if (Ok(g) && Dist(g.pos, p.pos) < Sees(m) * p.mR + 1) { p.target = g; Face(g); } } var tg = p.target; bool own = WaySkills.Has(m);
             switch (m)
             {
                 // ---------------- Sabre waltz ----------------
@@ -31,26 +33,32 @@ namespace SpireTest
                 case "nT8": p.inv = Mathf.Max(p.inv, .55f); At(.08f, () => Sfx.Play("dodge")); At(.55f, () => { p.Around(p.pos, 3.2f, 48, 7, 3, true, p.X ? 1 : 0); Boom(.5f); Fx.Dust(p.pos, 8, 4); }); break;
                 case "nT9": p.inv = Mathf.Max(p.inv, 2.1f); for (int i = 0; i < 11; i++) { int j = i; At(.24f + i * .13f, () => { var F = Those(p.pos, 5.4f * p.mR); if (F.Count > 0) p.Around(F[j % F.Count].pos, 1.6f, 9, .6f); Sfx.Play("whoosh", .5f); }); } At(1.85f, () => { Boom(1); p.Around(p.pos, 5.4f, 42, 11, 3.6f, true); if (p.X) p.Heal(18); }); break;
 
-                // ---------------- Mirage ----------------
-                case "dn1_0": At(.15f, () => { float l = 3 * p.mL; var o = p.pos; p.inv = Mathf.Max(p.inv, .3f); MakeDouble(o, p.a, l); Vanish(l, o); p.AddBuff("slip", 3, 1, 1.25f); Sfx.Play("dodge"); }); break;
-                case "dn1_1": p.inv = Mathf.Max(p.inv, .30f); At(.06f, () => Sfx.Play("dodge")); foreach (float t in new[] { .22f, .50f }) { bool one = t < .3f; At(t, () => { behind = true; try { int n = 0; foreach (var f in Those(p.pos, 1.9f * p.mR)) if (p.Strike(f, one ? 18 : 9, YawTo(f), one ? 1 : 3, 0, one)) n++; if (n > 0 && one) Boom(.35f); } finally { behind = false; } Sfx.Play("whoosh"); }); } break;
-                case "dn1_2": At(.05f, () => { p.inv = Mathf.Max(p.inv, .32f); MakeDouble(p.pos, p.a, 5 * p.mL); Sfx.Play("dodge"); }); break;
+                // ---------------- the ends of a chain ----------------
+                case "nC1": At(.10f, () => Sfx.Play("whoosh", .6f)); At(.28f, () => Sfx.Play("dodge", .5f)); break; // their blows are written in the moves
+                case "nC2": At(.14f, () => Sfx.Play("dodge", .6f)); break;
+                case "nC3": foreach (float t in new[] { .14f, .32f, .48f, .64f }) At(t, () => Sfx.Play("whoosh", .5f)); At(1.02f, () => { Boom(.7f); for (int i = 0; i < 6; i++) p.Shoot(new Shot { a = p.a + i * 1.047f, sp = 17, r = .8f, dmg = 11, pierce = true, c = Crimson.Blood, s = 1.7f, life = .5f }); }); break;
+
+                // ---------------- Mirage: she cuts herself, and then there are the tricks ----------------
+                case "dn1_0": At(.15f, () => { p.Fanned(2.6f, 2.5f, 9, 2); Sfx.Play("whoosh"); }); At(.25f, () => { p.Fanned(2.6f, 2.7f, 11, 4); Sfx.Play("whoosh"); }); At(.27f, () => { float l = 3 * p.mL; var o = p.pos; p.inv = Mathf.Max(p.inv, .3f); MakeDouble(o, p.a, l); Vanish(l, o); p.AddBuff("slip", 3, 1, 1.25f); Sfx.Play("dodge"); }); break;
+                case "dn1_1": p.inv = Mathf.Max(p.inv, .30f); At(.06f, () => Sfx.Play("dodge")); foreach (float t in new[] { .22f, .37f, .52f }) { bool one = t < .3f; float dm_ = one ? 18 : t < .45f ? 7 : 10; At(t, () => { behind = true; try { int n = 0; foreach (var f in Those(p.pos, (one ? 1.9f : 2.3f) * p.mR)) if (p.Strike(f, dm_, YawTo(f), one ? 1 : 3, 0, one)) n++; if (n > 0 && one) Boom(.35f); } finally { behind = false; } Sfx.Play("whoosh"); }); } break;
+                case "dn1_2": foreach (float t in new[] { .13f, .23f }) { bool two = t > .2f; At(t, () => { p.Around(p.pos, 2.9f, two ? 10 : 8, 2); Sfx.Play("whoosh"); }); } At(.24f, () => { p.inv = Mathf.Max(p.inv, .45f); MakeDouble(p.pos, p.a, 5 * p.mL); Sfx.Play("dodge"); }); break;
                 case "dn1_3":
                     {
                         doubles.Sort((x, y) => Dist(x.p, p.pos).CompareTo(Dist(y.p, p.pos))); var d = Fool(); var o = p.pos; float a = p.a, left = 4, dm = .7f; if (d != null) { left = Mathf.Max(3, d.until - T); dm = d.dmg; p.a = YawTo(p.pos, d.p); p.Reach(Dist(d.p, p.pos)); doubles.Remove(d); EndDouble(d); } swapA = o; At(.03f, () => { p.inv = Mathf.Max(p.inv, .4f); Sfx.Play("dodge"); }); At(.18f, () => MakeDouble(o, a, left, dm));
                         At(.23f, () => { p.Around(p.pos, 2.4f, 24, 4, 1.2f, true); p.Around(o, 2.4f, 24, 4, 1.2f, true); Crimson.Sweep(o + Up(1.1f), a, 2.2f, 5, .4f, .32f); Sfx.Play("whoosh"); if (p.X) Vanish(1.2f, o); });
+                        At(.40f, () => { p.Around(p.pos, 2.5f, 8, 2); Sfx.Play("whoosh"); }); At(.55f, () => { p.Around(p.pos, 2.6f, 11, 5, 1, true); Sfx.Play("whoosh"); });
                     }
                     break;
-                case "dn1_4": { int n = p.N(5); for (int w = 0; w < 2; w++) { int e = w; At(e == 0 ? .12f : .30f, () => { int k = e == 0 ? n / 2 : n - n / 2; for (int i = 0; i < k; i++) p.Shoot(new Shot { a = p.a + (i - (k - 1) / 2f) * .10f, sp = 34, home = true, turn = 5, tg = tg, dmg = 9, kb = 1, r = .5f, c = Crimson.Blood, life = .55f * p.mR, s = .62f }); unbroken = true; Sfx.Play("whoosh", .7f, 1.4f); L(.5f, () => unbroken = false); }); } } break;
-                case "dn1_5": At(.18f, () => { var o = On(p.pos); float l = 5 * p.mL, r = 3.4f * p.mR, t = 0, n = 0, sd = R(0, 30); bool x = p.X; Sfx.Play("cast", .7f, .6f); For(l, dt => { t += dt; n -= dt; float A = Mathf.Min(1, t * 3) * Mathf.Clamp01((l - t) * 2); if (A > .02f) { Fx.Ring(o + Up(.06f), 0, r * Mathf.Clamp01(.4f + t * 4), Crimson.Dark, .55f * A, .30f * A, false); WaltzInk.Rim(o, r * Mathf.Clamp01(.3f + t * 4), A, t, sd, 5); } if (UnityEngine.Random.value < dt * 26 * A) Flow.Puff(5, o + Dir(R(0, 6.28f), r * Mathf.Sqrt(R(0, 1))) + Up(R(.15f, .5f)), Up(.45f), .25f, .3f, 3, Crimson.Dark, 8.5f, 1.4f, .30f); if (UnityEngine.Random.value < dt * 30 * A) Flow.Puff(6, o + Dir(R(0, 6.28f), r * Mathf.Sqrt(R(0, 1))) + Up(.1f), Up(1.4f), .05f, .2f, 2, Crimson.Blood); veiled = Dist(p.pos, o) < r; if (veiled) { goneT = Mathf.Max(goneT, T + .3f); goneAt = o; first = true; } if (n <= 0) { n = .4f; foreach (var f in Those(o, r)) { f.Slow(.4f, .6f); if (x) p.Strike(f, 3.5f, p.a, 0, 0, false); } } }, () => veiled = false); }); break;
+                case "dn1_4": { int n = p.N(5); for (int w = 0; w < 2; w++) { int e = w; At(e == 0 ? .13f : .32f, () => { int k = e == 0 ? n / 2 : n - n / 2; for (int i = 0; i < k; i++) p.Shoot(new Shot { a = p.a + (i - (k - 1) / 2f) * .10f, sp = 34, home = true, turn = 5, tg = tg, dmg = 9, kb = 1, r = .5f, c = Crimson.Blood, life = .55f * p.mR, s = .62f }); unbroken = true; Sfx.Play("whoosh", .7f, 1.4f); L(.5f, () => unbroken = false); }); } At(.55f, () => { p.Fanned(2.8f, 2.5f, 14, 6, 1, true); Sfx.Play("whoosh"); }); } break;
+                case "dn1_5": foreach (float t in new[] { .15f, .27f, .38f }) { bool last = t > .3f; At(t, () => { p.Around(p.pos, 2.6f, last ? 9 : 6, last ? 4 : 1); Sfx.Play("whoosh", .7f); }); } At(.43f, () => { var o = On(p.pos); float l = 5 * p.mL, r = 3.4f * p.mR, t = 0, n = 0, sd = R(0, 30); bool x = p.X; Sfx.Play("cast", .7f, .6f); For(l, dt => { t += dt; n -= dt; float A = Mathf.Min(1, t * 3) * Mathf.Clamp01((l - t) * 2); if (A > .02f) { Fx.Ring(o + Up(.06f), 0, r * Mathf.Clamp01(.4f + t * 4), Crimson.Dark, .55f * A, .30f * A, false); WaltzInk.Rim(o, r * Mathf.Clamp01(.3f + t * 4), A, t, sd, 5); } if (UnityEngine.Random.value < dt * 26 * A) Flow.Puff(5, o + Dir(R(0, 6.28f), r * Mathf.Sqrt(R(0, 1))) + Up(R(.15f, .5f)), Up(.45f), .25f, .3f, 3, Crimson.Dark, 8.5f, 1.4f, .30f); if (UnityEngine.Random.value < dt * 30 * A) Flow.Puff(6, o + Dir(R(0, 6.28f), r * Mathf.Sqrt(R(0, 1))) + Up(.1f), Up(1.4f), .05f, .2f, 2, Crimson.Blood); veiled = Dist(p.pos, o) < r; if (veiled) { goneT = Mathf.Max(goneT, T + .3f); goneAt = o; first = true; } if (n <= 0) { n = .4f; foreach (var f in Those(o, r)) { f.Slow(.4f, .6f); if (x) p.Strike(f, 3.5f, p.a, 0, 0, false); } } }, () => veiled = false); }); break;
                 case "dn1_6":
                     {
                         p.inv = Mathf.Max(p.inv, .8f); int n = Mathf.Min(6, p.N(2) + doubles.Count); float a = p.a; var o = p.Front(1.8f); for (int i = 0; i < n - 1; i++) { int j = i; At(.20f + i * .10f, () => { var f = Ok(tg) ? tg : Target(9); var q = f != null ? f.pos : o; WaltzInk.Striker(p.rig, q, a + Mathf.PI + j * 6.283f / Mathf.Max(2, n), j, .34f); L(.08f, () => { behind = j == 0; try { p.Around(q, 1.6f, 18, 0, 0, false); } finally { behind = false; } }); Sfx.Play("whoosh", .7f); }); }
-                        At(.62f, () => { p.Fanned(2.9f, 2.2f, 18, 7, 2, true); Sfx.Play("whoosh"); });
+                        foreach (float t in new[] { .22f, .40f }) At(t, () => { p.Fanned(2.6f, 2.5f, 7, 1); Sfx.Play("whoosh"); }); At(.63f, () => { p.Fanned(2.9f, 2.2f, 18, 7, 2, true); Sfx.Play("whoosh"); });
                     }
                     break;
-                case "dn1_7": At(.32f, () => { quietT = T + 8 * p.mL; quietBy = p.X ? 9 : 6; p.AddBuff("quiet", 8, 1, 1.15f); Say("Quiet feet"); Sfx.Play("cast", .5f, .8f); For(8 * p.mL, dt => { if (p.speed > 1 && UnityEngine.Random.value < dt * 9) Flow.Puff(5, p.pos + Up(.12f), Up(.3f), .10f, .3f, 1, Crimson.Dark, 4, .7f, .35f); }); }); break;
-                case "dn1_8":
+                case "dn1_7": At(.20f, () => { p.Fanned(2.7f, 2.6f, 8, 1); Sfx.Play("whoosh"); }); At(.42f, () => { p.Fanned(2.7f, 2.4f, 13, 3, 3, true); quietT = T + 8 * p.mL; Sfx.Play("whoosh"); }); At(.45f, () => { quietT = T + 8 * p.mL; quietBy = p.X ? 9 : 6; p.AddBuff("quiet", 8, 1, 1.15f); Say("Quiet feet"); Sfx.Play("cast", .5f, .8f); For(8 * p.mL, dt => { if (p.speed > 1 && UnityEngine.Random.value < dt * 9) Flow.Puff(5, p.pos + Up(.12f), Up(.3f), .10f, .3f, 1, Crimson.Dark, 4, .7f, .35f); }); }); break;
+                case "dn1_8": At(.63f, () => { p.Fanned(2.8f, 3, 14, 5, 1, true); Sfx.Play("whoosh"); });
                     At(.10f, () =>
                     {
                         if (doubles.Count == 0) { var f = tg ?? Target(10); float a = f != null ? YawTo(f) : p.a, d = (f != null ? Dist(f.pos, p.pos) : 3) + 3.5f; MakeDouble(p.pos + Dir(a, d), a + Mathf.PI, 3); } var D = new List<Vector3> { p.pos }; foreach (var d in doubles) D.Add(d.p); bool x = p.X; WaltzInk.Threads(D, .34f);
@@ -58,7 +66,8 @@ namespace SpireTest
                     }); break;
                 case "dn1_9":
                     At(.20f, () => { p.inv = Mathf.Max(p.inv, 1.95f); Vanish(2.1f, p.pos); unbroken = true; nineO = p.pos; Sfx.Play("cast", .7f, .6f); }); for (int i = 0; i < 10; i++) { int j = i; At(.36f + i * .135f, () => { var F = Those(nineO, 7.5f * p.mR); if (F.Count == 0) return; var f = F[j % F.Count]; float g = f.a + (j % 3 - 1) * .9f; WaltzInk.Striker(p.rig, f.pos, g, j, .26f); behind = true; try { p.Strike(f, 11, g, .5f, 0, false); } finally { behind = false; } Sfx.Play("whoosh", .5f, 1.2f); }); }
-                    At(1.78f, () => { var F = Those(nineO, 7.5f * p.mR); Boom(.9f); behind = true; try { foreach (var f in F) p.Strike(f, 27, f.a, 7, 3, true); } finally { behind = false; } unbroken = false; if (p.X) Vanish(3, p.pos); else goneT = T + .1f; }); break;
+                    foreach (float t in new[] { .40f, .67f, .93f, 1.20f, 1.47f }) At(t, () => { behind = true; try { p.Around(p.pos, 1.9f, 5, .5f); } finally { behind = false; } Sfx.Play("whoosh", .4f); });
+                    At(1.82f, () => { var F = Those(nineO, 7.5f * p.mR); Boom(.9f); behind = true; try { foreach (var f in F) p.Strike(f, 27, f.a, 7, 3, true); } finally { behind = false; } unbroken = false; if (p.X) Vanish(3, p.pos); else goneT = T + .1f; }); break;
 
                 // ---------------- Ribbon Singer ----------------
                 case "dn2_0": At(.36f, () => { Verse(m); Sfx.Play("sing", .7f); p.Around(p.pos, 3.3f, 15, 3); p.Heal(4); }); break;

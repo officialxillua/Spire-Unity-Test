@@ -15,7 +15,7 @@ namespace SpireTest
         }
         void Note(float x, float z, float r, int id) { r += .6f; for (int j = Mathf.FloorToInt((z - r) / Net); j <= Mathf.FloorToInt((z + r) / Net); j++) for (int i = Mathf.FloorToInt((x - r) / Net); i <= Mathf.FloorToInt((x + r) / Net); i++) { List<int> l; if (!near.TryGetValue(Key(i, j), out l)) near[Key(i, j)] = l = new List<int>(); l.Add(id); } }
         // past the great gate
-        public static bool Outside(Vector3 p) { if (p.z > 140 && p.z < 164.5f && Mathf.Abs(p.x) < 9) return false; /* the steps of the palace belong to the city */ return p.z < -57 || Mathf.Sqrt(p.x * p.x + p.z * p.z) > 64 && Mathf.Sqrt(p.x * p.x + (p.z - 92) * (p.z - 92)) > 64; }
+        public static bool Outside(Vector3 p) { if (Palace.In(p.x, p.z)) return p.y > Palace.Floor(p.x, p.z) + .9f; /* who stands in the court of the palace is in the city; the eye above him looks round by the rules of the palace (Free) */ if (p.z > 140 && p.z < 164.5f && Mathf.Abs(p.x) < 9) return false; /* the steps of the palace belong to the city */ return p.z < -57 || Mathf.Sqrt(p.x * p.x + p.z * p.z) > 64 && Mathf.Sqrt(p.x * p.x + (p.z - 92) * (p.z - 92)) > 64; }
         // the ten slabs of the causeway before the great gate, measured on the model: how high each one lies at its near and at its far end. The land under them lies lower
         const float DeckEnd = -100.1f; static readonly float[] slabs = { 0.007f, 0.054f, -0.018f, 0.079f, -0.063f, 0.082f, -0.108f, 0.084f, -0.134f, 0.107f, -0.118f, 0.121f, -0.094f, 0.098f, -0.085f, 0.058f, -0.074f, 0.022f, -0.036f, 0.011f };
         static bool OnDeck(float x, float z) { return z < -61.5f && z > DeckEnd && Mathf.Abs(x) < 4.3f; }
@@ -23,7 +23,7 @@ namespace SpireTest
         // how high one stands: the land, or the deck of a bridge
         public float Floor(float x, float z)
         {
-            float h = Ground(x, z); if (OnDeck(x, z)) h = Mathf.Max(h, Deck(z)); var B = plan.bridges; for (int i = 0; i + 4 < B.Length; i += 5) { float X = x - B[i], Z = z - B[i + 1]; if (Mathf.Abs(X) + Mathf.Abs(Z) > 24) continue; float s = Mathf.Sin(B[i + 2]), c = Mathf.Cos(B[i + 2]), u = X * c - Z * s, v = X * s + Z * c, L = B[i + 3]; if (Mathf.Abs(u) > 1.9f || Mathf.Abs(v) > L) continue; float t = Mathf.Abs(v) / L; h = Mathf.Max(h, Mathf.Lerp(B[i + 4] + .35f * (1 - t * t), h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.78f, 1, t)))); }
+            if (Palace.In(x, z)) return Palace.Floor(x, z); float h = Ground(x, z); if (OnDeck(x, z)) h = Mathf.Max(h, Deck(z)); var B = plan.bridges; for (int i = 0; i + 4 < B.Length; i += 5) { float X = x - B[i], Z = z - B[i + 1]; if (Mathf.Abs(X) + Mathf.Abs(Z) > 24) continue; float s = Mathf.Sin(B[i + 2]), c = Mathf.Cos(B[i + 2]), u = X * c - Z * s, v = X * s + Z * c, L = B[i + 3]; if (Mathf.Abs(u) > 1.9f || Mathf.Abs(v) > L) continue; float t = Mathf.Abs(v) / L; h = Mathf.Max(h, Mathf.Lerp(B[i + 4] + .35f * (1 - t * t), h, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.78f, 1, t)))); }
             // the planks of Pikeholt; who swims is under them
             if (z < -1256 && x > 215 && x < 305 && h < -.58f && !(Afloat.In && Afloat.May(new Vector3(x, 0, z))) && Afloat.OnPlanks(x, z)) h = -.58f;
             // the wide steps before the door of the great tower
@@ -32,7 +32,7 @@ namespace SpireTest
         // false: the city's own rules hold
         public bool Keep(ref Vector3 p)
         {
-            if (!Outside(p)) return false;
+            if (Palace.Keep(ref p)) return true; if (!Outside(p)) return false;
             // who comes along the outside of the railing is led round the foot of the gate towers onto the causeway
             if (p.z > -77 && p.z < -70.5f && Mathf.Abs(p.x) < 8) { float w = Mathf.Lerp(3.9f, 8, (-70.5f - p.z) / 6.5f); p.x = Mathf.Clamp(p.x, -w, w); p.y = OnDeck(p.x, p.z) ? Floor(p.x, p.z) : Mathf.Max(0, Ground(p.x, p.z)); return true; }
             // the causeway, from under the gate to the first grass (only on that side: behind the castle this was a wall nobody could see)
@@ -58,6 +58,7 @@ namespace SpireTest
         // how far the camera can go back before it meets a hill or a house
         public float Free(Vector3 at, Vector3 back)
         {
+            if (Palace.In(at.x, at.z)) return Palace.Look(at, back);
             for (int i = 1; i <= 12; i++) { var q = at + back * (i / 12f); if (q.y < Floor(q.x, q.z) + .2f) return (i - 1) / 12f; List<int> l; if (!near.TryGetValue(Key(Mathf.FloorToInt(q.x / Net), Mathf.FloorToInt(q.z / Net)), out l)) continue; foreach (int id in l) { if (id >= 0) continue; int o = (-id - 1) * 6; float X = q.x - plan.walls[o], Z = q.z - plan.walls[o + 1], s = Mathf.Sin(plan.walls[o + 2]), c = Mathf.Cos(plan.walls[o + 2]); if (Mathf.Abs(X * c - Z * s) < plan.walls[o + 3] + .25f && Mathf.Abs(X * s + Z * c) < plan.walls[o + 4] + .25f && q.y < Ground(q.x, q.z) + plan.walls[o + 5]) return (i - 1) / 12f; } }
             return 1;
         }

@@ -76,7 +76,7 @@ namespace SpireTest
                 List<Place> l; if (!f.sharedMesh || !by.TryGetValue(f.name, out l)) continue;
                 if (f.sharedMesh.vertexCount != l[0].verts || !f.sharedMesh.isReadable) { Debug.LogWarning("Spire: " + f.name + " has changed since its trees were counted, so its old trees stay. SpireTrees/places.json needs a new count."); continue; }
                 f.sharedMesh = Without(f.sharedMesh, v => { foreach (var p in l) if (v >= p.first && v < p.first + p.count) return true; return false; });
-                foreach (var p in l) Grow(f.transform, new Vector3(p.p[0], p.p[1], p.p[2]), p.height, p.shape, p.color, p.turn, p.wide, p.deep);
+                foreach (var p in l) if (!Palace.Gone(p.p[0], p.p[2])) Grow(f.transform, new Vector3(p.p[0], p.p[1], p.p[2]), p.height, p.shape, p.color, p.turn, p.wide, p.deep);
             }
         }
         // level 3: the round trees on the islands. Everything painted after the first corner in the colour of their trunk belongs to the tree

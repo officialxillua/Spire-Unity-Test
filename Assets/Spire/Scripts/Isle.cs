@@ -31,7 +31,7 @@ namespace SpireTest
         void Make()
         {
             Rock();
-            var w = System.Diagnostics.Stopwatch.StartNew(); plan = JsonUtility.FromJson<Plan>(Resources.Load<TextAsset>(Dir + "plan").text); Land(); Report += "land " + w.ElapsedMilliseconds; Models(); Homes(); Report += " ms, models " + w.ElapsedMilliseconds; Streams(); Forest(); Report += " ms, trees " + w.ElapsedMilliseconds; Crops(); Meadow(); PutBuilt(); Flags.Solid(ref plan.solid); BuiltWalls(); Walls(); Flags.Raise(transform, transform.parent); City(transform.parent); Clouds(); IsleHeaps.Build(transform); Report += " ms, all " + w.ElapsedMilliseconds + " ms; " + things.Count + " models and squares, " + trees + " trees";
+            var w = System.Diagnostics.Stopwatch.StartNew(); plan = JsonUtility.FromJson<Plan>(Resources.Load<TextAsset>(Dir + "plan").text); Palace.Walls(ref plan.solid, ref plan.walls); Land(); Report += "land " + w.ElapsedMilliseconds; Models(); Homes(); Report += " ms, models " + w.ElapsedMilliseconds; Streams(); Forest(); Report += " ms, trees " + w.ElapsedMilliseconds; Crops(); Meadow(); PutBuilt(); Flags.Solid(ref plan.solid); BuiltWalls(); Walls(); Flags.Raise(transform, transform.parent); City(transform.parent); Palace.Build(transform, transform.parent); Clouds(); IsleHeaps.Build(transform); Report += " ms, all " + w.ElapsedMilliseconds + " ms; " + things.Count + " models and squares, " + trees + " trees";
         }
 
         // roads that ended in the grass: joined to the way that leads from the gate. x, z of the bends
@@ -53,7 +53,7 @@ namespace SpireTest
         void Land()
         {
             var d = File("land"); nx = BitConverter.ToInt32(d, 8); nz = BitConverter.ToInt32(d, 12); X0 = BitConverter.ToSingle(d, 16); Z0 = BitConverter.ToSingle(d, 20); S = BitConverter.ToSingle(d, 24); int n = nx * nz, o = 28; H = new short[n]; Buffer.BlockCopy(d, o, H, 0, n * 2); o += n * 2;
-            Func<string, Color32[]> read = name => { var c = new Color32[n]; for (int i = 0; i < n; i++, o += 4) c[i] = new Color32(d[o], d[o + 1], d[o + 2], d[o + 3]); return c; }; col = read("c"); aux = read("a"); reg = read("b"); Paths(); ReadBuilt();
+            Func<string, Color32[]> read = name => { var c = new Color32[n]; for (int i = 0; i < n; i++, o += 4) c[i] = new Color32(d[o], d[o + 1], d[o + 2], d[o + 3]); return c; }; col = read("c"); aux = read("a"); reg = read("b"); Paths(); ReadBuilt(); Palace.Level(H, bare, nx, nz, X0, Z0, S);
             land = Mat("SpireLand"); land.SetTexture("_LandC", Pic(col, true)); land.SetTexture("_LandA", Pic(aux, false)); land.SetTexture("_LandB", Pic(reg, true)); land.SetVector("_Land", new Vector4(X0 - S / 2, Z0 - S / 2, 1 / (nx * S), 1 / (nz * S)));
             var up = new GameObject("Land").transform; up.SetParent(transform, false);
             for (int cz = 0; cz + 32 < nz + 31; cz += 32) for (int cx = 0; cx + 32 < nx + 31; cx += 32)
@@ -114,7 +114,7 @@ namespace SpireTest
         {
             float mid = name == "part212" ? 28.3f : name == "part213" ? -27.8f : 1e9f; if (mid > 1e8f) return nt; int n = 0;
             Func<int, float> x = v => Mathf.Abs((p[at + v * 16] | p[at + v * 16 + 1] << 8) / 65535f * foot.w + foot.x + mid);
-            for (int i = 0; i + 2 < nt; i += 3) { int a = wide != null ? (int)wide[i] : small[i], b = wide != null ? (int)wide[i + 1] : small[i + 1], c = wide != null ? (int)wide[i + 2] : small[i + 2]; if (Mathf.Min(x(a), Mathf.Min(x(b), x(c))) < 28) continue; if (wide != null) { wide[n] = (uint)a; wide[n + 1] = (uint)b; wide[n + 2] = (uint)c; } else { small[n] = (ushort)a; small[n + 1] = (ushort)b; small[n + 2] = (ushort)c; } n += 3; }
+            for (int i = 0; i + 2 < nt; i += 3) { int a = wide != null ? (int)wide[i] : small[i], b = wide != null ? (int)wide[i + 1] : small[i + 1], c = wide != null ? (int)wide[i + 2] : small[i + 2]; if (Mathf.Min(x(a), Mathf.Min(x(b), x(c))) < (Palace.On ? 51.5f : 28)) continue; if (wide != null) { wide[n] = (uint)a; wide[n + 1] = (uint)b; wide[n + 2] = (uint)c; } else { small[n] = (ushort)a; small[n + 1] = (ushort)b; small[n + 2] = (ushort)c; } n += 3; }
             return n;
         }
         void Models()
@@ -200,10 +200,10 @@ namespace SpireTest
         {
             var tmp = new GameObject("tmp").transform; for (int i = 0; i < 20; i++) { var g = Trees.Grow(tmp, new Vector3(0, -900, 0), 1, i, i % 9, 0, 1, 1); if (!g) { Destroy(tmp.gameObject); return; } shape[i] = new Mesh[3]; shape[i][0] = g.GetComponent<MeshFilter>().sharedMesh; var m = g.GetComponent<MeshRenderer>().sharedMaterials; bark = m[0]; if (!tint[i % 9]) { var q = tint[i % 9] = new Material(m[1]) { enableInstancing = true }; var wood = Resources.Load<Shader>("SpireShaders/SpireWood"); if (wood && wood.isSupported) { int rq = q.renderQueue; q.shader = wood; q.renderQueue = rq; } made.Add(q); Vector4 a = q.GetVector("_C0"), b = q.GetVector("_C1"); q.SetVector("_C0", Vector4.Lerp(a, b, .45f)); q.SetVector("_C1", Vector4.Lerp(b, q.GetVector("_C2"), .10f)); } } tmp.gameObject.SetActive(false); Destroy(tmp.gameObject);
             var d = File("treelods"); int o = 8; for (int i = 0; i < 20; i++) for (int l = 1; l < 3; l++) shape[i][l] = TreeMesh(d, ref o);
-            d = File("trees"); int n = trees = BitConverter.ToInt32(d, 0); var by = new Dictionary<int, List<int>>(); for (int i = 0; i < n; i++) { float tx = BitConverter.ToSingle(d, 4 + i * 32), tz = BitConverter.ToSingle(d, 12 + i * 32); int k = Mathf.FloorToInt((BitConverter.ToSingle(d, 4 + i * 32) - X0) / 64) + 100 * Mathf.FloorToInt((BitConverter.ToSingle(d, 12 + i * 32) - Z0) / 64); List<int> l; if (!by.TryGetValue(k, out l)) by[k] = l = new List<int>(); l.Add(i); }
+            d = File("trees"); int n = trees = BitConverter.ToInt32(d, 0); var by = new Dictionary<int, List<int>>(); for (int i = 0; i < n; i++) { float tx = BitConverter.ToSingle(d, 4 + i * 32), tz = BitConverter.ToSingle(d, 12 + i * 32); if (Palace.Out(tx, tz) < 9) continue; /* the palace and its wall stand here */ int k = Mathf.FloorToInt((BitConverter.ToSingle(d, 4 + i * 32) - X0) / 64) + 100 * Mathf.FloorToInt((BitConverter.ToSingle(d, 12 + i * 32) - Z0) / 64); List<int> l; if (!by.TryGetValue(k, out l)) by[k] = l = new List<int>(); l.Add(i); }
             foreach (var l in by.Values)
             {
-                var c = new Cell { m = new Matrix4x4[l.Count], at = new Vector3[l.Count], kind = new int[l.Count] }; for (int i = 0; i < l.Count; i++) { Func<int, float> f = k => BitConverter.ToSingle(d, 4 + l[i] * 32 + k * 4); var p = new Vector3(f(0), f(1), f(2)); float h = f(3), w = f(4) * h; c.m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0, f(5) * Mathf.Rad2Deg, 0), new Vector3(w, h, w * .97f)); c.at[i] = p; c.kind[i] = (int)f(6) * 9 + (int)f(7); var b = new Bounds(p + Vector3.up * h * .5f, new Vector3(w, h, w) * 1.1f); if (i == 0) c.box = b; else c.box.Encapsulate(b); } c.m0 = c.m; c.at0 = c.at; c.kind0 = c.kind; cells.Add(c); if (Changed.Count > 0) Redo(c); else c.Bundle(false);
+                var c = new Cell { m = new Matrix4x4[l.Count], at = new Vector3[l.Count], kind = new int[l.Count] }; for (int i = 0; i < l.Count; i++) { Func<int, float> f = k => BitConverter.ToSingle(d, 4 + l[i] * 32 + k * 4); var p = new Vector3(f(0), f(1), f(2)); if (Palace.Out(p.x, p.z) < 24) p.y = Ground(p.x, p.z) - .05f; float h = f(3), w = f(4) * h; c.m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0, f(5) * Mathf.Rad2Deg, 0), new Vector3(w, h, w * .97f)); c.at[i] = p; c.kind[i] = (int)f(6) * 9 + (int)f(7); var b = new Bounds(p + Vector3.up * h * .5f, new Vector3(w, h, w) * 1.1f); if (i == 0) c.box = b; else c.box.Encapsulate(b); } c.m0 = c.m; c.at0 = c.at; c.kind0 = c.kind; cells.Add(c); if (Changed.Count > 0) Redo(c); else c.Bundle(false);
             }
         }
         Mesh TreeMesh(byte[] d, ref int o)

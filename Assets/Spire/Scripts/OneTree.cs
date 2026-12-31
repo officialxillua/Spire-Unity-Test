@@ -21,7 +21,7 @@ namespace SpireTest
         /// for the rules a stat buff is an ability without upgrades, price or hits
         public static SkillD StatSkill(string move) { SkillD s; if (statSkills.TryGetValue(move, out s)) return s; var d = Stat(move); return statSkills[move] = d == null ? null : new SkillD { name = d.n, move = move, desc = d.t, hits = new HitD[0], mods = new ModD[0] }; }
         /// after: the ability above that has to be learned first. rank: what its ranks give (hit, last or wait). idle: upgrades that do nothing in this version of the game yet, 0 to 2
-        [Serializable] public class NodeD { public string move, after, rank = "hit"; public int row, place; public int[] idle; }
+        [Serializable] public class NodeD { public string move, after, rank = "hit"; public int row, place; public int[] idle; /* learned once, open from the first point on, needs no key: Double jump */ public bool once; }
         [Serializable] public class ColumnD { public int way; public NodeD[] skills; }
         [Serializable] public class ReadyD { public string name, keys, picks; }
         [Serializable] public class TreeD { public string cls; public ColumnD[] columns; public ReadyD[] builds; }
@@ -60,7 +60,7 @@ namespace SpireTest
             /// how many ranks there are to have. 0: not made yet, or an upgrade that does nothing in this version
             public int Most(string move, int part = 0)
             {
-                int c; var n = Node(move, out c); var s = n != null ? skill(move) : null; if (s == null) return 0; if (part == 0) return Rules.ranks; if (part > s.mods.Length || n.idle != null && Array.IndexOf(n.idle, part - 1) >= 0) return 0;
+                int c; var n = Node(move, out c); var s = n != null ? skill(move) : null; if (s == null) return 0; if (part == 0) return n.once ? 1 : Rules.ranks; if (part > s.mods.Length || n.idle != null && Array.IndexOf(n.idle, part - 1) >= 0) return 0;
                 var m = s.mods[part - 1]; if (Same(m, new ModD())) return 0; return Same(Grown(m, 1), Grown(m, 2)) ? 1 : 2;
             }
             static int Sum(int[] p) { return p[0] + p[1] + p[2] + p[3]; }
@@ -76,11 +76,11 @@ namespace SpireTest
             public string Why(string move, int part = 0)
             {
                 int c; var n = Node(move, out c); if (n == null) return "Not in this tree"; if (!Made(move)) return "Not made yet"; int most = Most(move, part); if (most == 0) return "Does nothing in the game yet"; if (Rank(move, part) >= most) return part == 0 ? "All ranks taken" : "Full"; if (Shut(c)) return "Opened by a quest at about level " + OpensAt;
-                if (!Open(c, n.row)) return "Needs " + Needs(c, n.row) + " points in the rows above"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return "First learn " + skill(n.after).name; if (part > 0 && Rank(move) < 1) return "Learn the ability first"; return Left < 1 ? "No points left" : null;
+                if (!n.once && !Open(c, n.row)) return "Needs " + Needs(c, n.row) + " points in the rows above"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return "First learn " + skill(n.after).name; if (part > 0 && Rank(move) < 1) return "Learn the ability first"; return Left < 1 ? "No points left" : null;
             }
             public bool Add(string move, int part = 0)
             {
-                if (Why(move, part) != null) return false; int[] p; if (!picks.TryGetValue(move, out p)) picks[move] = p = new int[4]; p[part]++; if (part == 0 && p[0] == 1 && !IsStat(move) && Array.IndexOf(keys, move) < 0) { int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = move; } return true;
+                if (Why(move, part) != null) return false; int[] p; if (!picks.TryGetValue(move, out p)) picks[move] = p = new int[4]; p[part]++; if (part == 0 && p[0] == 1 && !IsStat(move) && move != DoubleJump.Move && Array.IndexOf(keys, move) < 0) { int k = Array.IndexOf(keys, ""); if (k >= 0) keys[k] = move; } return true;
             }
             /// null: a rank can be given back. The last rank of an ability takes its upgrades with it
             public string WhyKeep(string move, int part = 0) { if (Rank(move, part) < 1) return "Nothing to take back"; var old = Copy(picks); Drop(move, part); string bad = Wrong(); picks.Clear(); foreach (var q in old) picks[q.Key] = q.Value; return bad; }
@@ -94,7 +94,7 @@ namespace SpireTest
                 if (Spent > All) return "More points than there are"; foreach (var q in picks)
                 {
                     int c; var n = Node(q.Key, out c); if (n == null || !Made(q.Key)) return "Not made yet"; for (int i = 0; i < 4; i++) if (q.Value[i] < 0 || q.Value[i] > Most(q.Key, i)) return "Too many ranks"; if (q.Value[0] < 1) return "An upgrade without its ability";
-                    if (!Open(c, n.row)) return Shut(c) ? "That column is not opened yet" : skill(q.Key).name + " needs the points above it"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return skill(q.Key).name + " needs " + skill(n.after).name;
+                    if (n.once ? Shut(c) : !Open(c, n.row)) return Shut(c) ? "That column is not opened yet" : skill(q.Key).name + " needs the points above it"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return skill(q.Key).name + " needs " + skill(n.after).name;
                 }
                 return null;
             }
@@ -108,7 +108,7 @@ namespace SpireTest
                 }
                 for (int i = 0; i < 10; i++) if (keys[i] != "" && Rank(keys[i]) < 1) keys[i] = ""; return cut;
             }
-            public void Put(int key, string move) { if (Rank(move) < 1 || IsStat(move)) return; int was = Array.IndexOf(keys, move); if (was >= 0) keys[was] = keys[key]; keys[key] = move; }
+            public void Put(int key, string move) { if (Rank(move) < 1 || IsStat(move) || move == DoubleJump.Move) return; int was = Array.IndexOf(keys, move); if (was >= 0) keys[was] = keys[key]; keys[key] = move; }
 
             // one line of text, for the dev file: "xk0:3202 xT5:1000|xk0,xT5,,"
             public string Say() { var a = new List<string>(); foreach (var q in picks) a.Add(q.Key + ":" + q.Value[0] + q.Value[1] + q.Value[2] + q.Value[3]); return string.Join(" ", a.ToArray()) + "|" + string.Join(",", keys); }
