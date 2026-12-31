@@ -15,7 +15,7 @@ namespace SpireTest
         // Ctrl lets the mouse go: then it neither turns the camera nor strikes
         public static bool Loose;
         // somebody writes in the chat: no key and no click reaches the game, but everything else goes on (Robot would also stop the clock, the weather and the saving)
-        public static bool Chat;
+        static bool chat; public static bool Chat { get { return chat || Loading.On; } set { chat = value; } } // the loading screen holds the keys in the same way
         // the self-test plays through these instead of a keyboard
         public static bool Robot; public static readonly bool[] RHeld = new bool[27], RDown = new bool[27]; public static bool RFire, RFireDown, RAim; public static Vector2 RLook;
 

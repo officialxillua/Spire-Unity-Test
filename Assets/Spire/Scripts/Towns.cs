@@ -31,9 +31,16 @@ namespace SpireTest
         /// every step, after the wild has said what E does
         public static void Tick(float dt)
         {
-            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
+            var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= Loading.On ? 9 : dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
             float best = 2.1f; int door = -1; string dn = ""; Vector3 dp = Vector3.zero; if (free && !Inside.Auto) Inside.NearDoor(me.pos, ref best, ref door, ref dn, ref dp); if (door >= 0) { int k = door; Wild.Here = new Spot { p = dp, r = 3, say = "Enter " + dn, go = () => Inside.I.EnterBy(k) }; }
             double T = Clock; foreach (var m in men) One(m, me, T, dt, free && door < 0); foreach (var c in carts) Roll(c, me, T, dt, free && door < 0); foreach (var f in fires) Burn(f, me, dt);
+        }
+        /// how many who should be near the hero are not there yet (Loading)
+        public static int Left()
+        {
+            var me = P; if (me == null || Game.Now != Mode.City || !Isle.I || me.pos.z >= 175 || Inside.Roofed || Cave.On) return 0; int n = 0; double T = Clock;
+            foreach (var m in men) { var p = new Vector3(m.d.x, 0, m.d.z); float a; if (m.d.W != null && m.d.W.Length > 5) Way(m.d, T, out p, out a); if (new Vector2(p.x - me.pos.x, p.z - me.pos.z).magnitude < 57 && (m.who == null || !m.who.rig.Dressed)) n++; }
+            foreach (var c in carts) if (c.there && (c.who == null || !c.who.rig.Dressed)) n++; return n;
         }
         static void Away() { foreach (var m in men) if (m.who != null) { m.who.Destroy(); m.who = null; m.here = false; } foreach (var c in carts) Drop(c); }
         static void Aside(Hero me, Vector3 p, float r) { var v = me.pos - p; v.y = 0; float m = v.magnitude; if (m < r && m > .01f && me.height < 1.2f) me.pos += v / m * (r - m); }

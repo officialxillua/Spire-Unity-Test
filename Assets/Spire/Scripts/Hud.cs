@@ -20,7 +20,7 @@ namespace SpireTest
     {
         public static float Red; static string note = ""; static float noteT, noteL; static Panel panel; static bool click, held; static Vector2 mouse; static float scale = 1, W, H, age, fps = 60, hpLag = 1, bossLag = 1, comboPop; static int comboWas; static GUIStyle st; static int sel; static Font body, bold, slant, title;
         static readonly Color Ink = new Color(.085f, .070f, .175f, .88f), Ink2 = new Color(.16f, .13f, .30f, .92f), Cream = new Color(1, .97f, .90f), Dim = new Color(.78f, .76f, .90f), GoldC = new Color(1, .80f, .42f), Mint = new Color(.45f, .95f, .86f), Lilac = new Color(.62f, .52f, .98f), No = new Color(.50f, .48f, .62f);
-        public static bool Open { get { return panel != Panel.None || MapView.Open; } } public static bool Paused { get { return panel != Panel.None && panel != Panel.Pick && panel != Panel.Test && Game.Now != Mode.City && Game.Now != Mode.Pick; } } public static Panel Now { get { return panel; } }
+        public static bool Open { get { return panel != Panel.None || MapView.Open; } } public static bool Paused { get { return Loading.On && Game.Now == Mode.Spire || panel != Panel.None && panel != Panel.Pick && panel != Panel.Test && Game.Now != Mode.City && Game.Now != Mode.Pick; } } public static Panel Now { get { return panel; } }
         // the creator
         public static int Tab; static readonly string[] Tabs = { "Class", "Body", "Face", "Hair", "Look" }; static int drag = -1; static bool dirty; static float dirtyT; public static float Turn, TurnV; static Texture2D wheel, fade, ball; static Color hsv; static int colourOf;
 

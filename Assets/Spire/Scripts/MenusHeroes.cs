@@ -61,7 +61,7 @@ namespace SpireTest
             if (Mx.Btn(ix, Y + 272, iw, 68, climb ? "Climb the Spire" : "Play", true, true, 28, "play")) Enter_(); float half = (iw - 14) / 2; if (Mx.Btn(ix, Y + 356, half, 50, "Change looks", false, true, 19)) Edit(); if (Mx.Btn(ix + half + 14, Y + 356, half, 50, "Delete", false, true, 19)) doomed = me.cls; Mx.Text(ix, Y + 414, iw, 26, "Hold the mouse on your hero to turn", 16, Mx.Faint, TextAnchor.MiddleCenter);
             if (!Mx.Dragging && Mx.Over(520, 140, W - 1080, H - 260) && Mx.TakeClick()) Hud.TurnBy(true);
         }
-        static void Enter_() { var G = Game.I; bool up = climb; climb = false; win = Win.None; Heroes.Enter(DB.Classes[G.classI].id); Game.Next = () => { G.ToCity(true); if (up && Game.Now == Mode.City) Hud.Show(Panel.Levels); }; }
+        static void Enter_() { var G = Game.I; bool up = climb; climb = false; win = Win.None; Heroes.Enter(DB.Classes[G.classI].id); Loading.Go("The city", () => { G.ToCity(true); if (up && Game.Now == Mode.City) Hud.Show(Panel.Levels); }); }
         // gone is gone: asked once more
         static void Doom_()
         {

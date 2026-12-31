@@ -93,7 +93,7 @@ namespace SpireTest
         }
         void Next()
         {
-            if (soonAt == Time.frameCount) return; soonAt = Time.frameCount; Lean.Lap("");
+            if (soonAt == Time.frameCount && !Loading.Room) return; soonAt = Time.frameCount; Lean.Lap("");
             try
             {
                 if (stage == 1) { string h = soonWho.hair; soonWho.hair = ""; try { man = new Figure(soonWho, root); } finally { soonWho.hair = h; } } else if (stage == 2) man.Wear(soonWho); else if (stage == 3) { int bar = soonGown.IndexOf('|'); if (!WearData.Warm(bar < 0 ? soonGown : soonGown.Substring(0, bar), fem)) return; man.Dress(soonGown, true); Dyes.On(man, Outfit); } else if (stage == 4) { if (man.wear != null) man.wear.Shape(); man.held = man.walk != null; }
