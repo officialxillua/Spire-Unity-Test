@@ -22,6 +22,7 @@ namespace SpireTest
         // after Inside.LateUpdate and Inn.Tick (both set Isle.Off), before anything is drawn
         void LateUpdate()
         {
+            using var mark_ = Mark_.Seen.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */
             Street = On && Game.I && Game.Now == Mode.City && !Cave.On && Inside.Roofed && (Isle.Off & 7) == 7; Towns.Street(!Street);
             // the lake and the streams belong to the island, and are switched off with the street; a sea lies in one level of the Spire
             bool water = !Street && Isle.I && Isle.I.gameObject.activeInHierarchy; if (!Street) foreach (var w in SeaWaves.All) if (w && w.gameObject.activeInHierarchy) water = true; Water = water; Copy(water || !On);

@@ -55,7 +55,7 @@ namespace SpireTest
             float h = i.h * (i.kind == "food" ? 1 + Sum(1) / 100 : 1); if (i.s > 0) eating.Add(new Vector2(h / i.s, i.s)); else P.HealQuiet(h); Sfx.Play(i.kind == "food" ? "heal" : "gulp", .7f); Quests.Do("eat", k); return true;
         }
         public static float Left(string k) { float t; return until.TryGetValue(k, out t) ? Mathf.Max(0, t - Time.time) : 0; }
-        public static string Quick { get { foreach (var k in new[] { "tonic", "elixir", "stew", "roast", "pie", "troutdish", "grilled", "venison", "meat", "bread", "game" }) if (Count(k) > 0) return k; return null; } }
+        static readonly string[] quick = { "tonic", "elixir", "stew", "roast", "pie", "troutdish", "grilled", "venison", "meat", "bread", "game" }; public static string Quick { get { foreach (var k in quick) if (Count(k) > 0) return k; return null; } } // HUD-LAY: asked for in every picture
         public static void Tick(float dt) { Crafts.Tick(dt); for (int i = eating.Count - 1; i >= 0; i--) { var e = eating[i]; Game.I.hero.HealQuiet(e.x * Mathf.Min(dt, e.y)); e.y -= dt; if (e.y <= 0) eating.RemoveAt(i); else eating[i] = e; } }
 
         // ---- gear ----

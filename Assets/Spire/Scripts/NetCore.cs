@@ -81,7 +81,7 @@ namespace SpireTest
             if (link.Dead && link.In.IsEmpty || now - heardAt > (State == NetState.On ? 12000 : 15000)) { Lose(now, link.Why); return; }
             if (State == NetState.On && now - pingAt > 3000) { pingAt = now; link.Send("P|" + (long)now % 100000000); }
         }
-        void Lose(double now, string why) { link?.Dispose(); link = null; bool was = State == NetState.On; State = NetState.Waiting; if (why != "") Note = why; else if (was) Note = "The line to the others broke. Trying again."; again = now + back * (.8 + .4 * (now * 7.13 % 1)); back = Math.Min(30000, back * 2); if (!was) Clear(); }
+        void Lose(double now, string why) { link?.Dispose(); link = null; bool was = State == NetState.On; State = NetState.Waiting; if (why != "") Note = why; else if (was) Note = "The line to the others broke. Trying again."; again = now + back * (.8 + .4 * (now * 7.13 % 1)); back = Math.Min(open == null ? 5000 : 30000, back * 2); /* a new address of the tunnel is not known everywhere at once: try often */ if (!was) Clear(); }
         void Clear() { foreach (var p in new List<NetPeer>(Peers.Values)) { Peers.Remove(p.id); Left?.Invoke(p); } }
         void Take(string m, double now)
         {

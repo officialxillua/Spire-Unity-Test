@@ -20,7 +20,7 @@ namespace SpireTest
         {
             if (place < 10) { In.Keys[(int)Act.S1 + place] = code; In.SlotKey[place] = In.KeyText(code); } else if (place == Move) In.Keys[(int)Act.ClassMove] = code; else if (place == Parry) In.Keys[(int)Act.Parry] = code; else if (place == Food) { MKeys.K[(int)MKey.Eat] = code; MKeys.Names[(int)MKey.Eat] = In.KeyText(code); } else more[place - First] = code;
         }
-        public static string Name(int place) { return In.KeyText(Code(place)); }
+        public static string Name(int place) { int c = Code(place); string s; if (!keyText.TryGetValue(c, out s)) keyText[c] = s = In.KeyText(c); return s; } static readonly Dictionary<int, string> keyText = new Dictionary<int, string>(); // HUD-LAY: asked for in every picture; the name of a key never changes
         public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? "Class move" : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); }
 
         // ---- kept ----
@@ -64,7 +64,7 @@ namespace SpireTest
         /// what lies in an added box: the move of an ability, "pet:2" for a pet, "" for nothing
         public static string On(Hero h, int i) { Mine(h); string m = i >= 0 && i < N ? on[i] ?? "" : ""; return m == "pet:0" ? "" : m; /* Whelp is gone */ }
         /// which ability of this hero lies in an added box; -1: none, or one he has not learned
-        public static int In_(Hero h, int i) { string m = On(h, i); if (m == "") return -1; int k = Array.FindIndex(h.c.skills, s => s.move == m); return k >= 0 && k < h.own.Length && h.own[k] >= 0 ? k : -1; }
+        public static int In_(Hero h, int i) { string m = On(h, i); if (m == "") return -1; int k = -1; var a = h.c.skills; for (int j = 0; j < a.Length; j++) if (a[j].move == m) { k = j; break; } /* HUD-LAY: without a new object in every picture */ return k >= 0 && k < h.own.Length && h.own[k] >= 0 ? k : -1; }
         /// goes up with every change, for whoever keeps a list of what lies in the boxes
         public static int Turned; public static IEnumerable<string> Moves(Hero h) { for (int i = 0; i < N; i++) { string m = On(h, i); if (m != "" && !m.StartsWith("pet:")) yield return m; } }
         public static void Fill(Hero h, int i, string what) { if (i < 0 || i >= N) return; Mine(h); on[i] = what; Turned++; PlayerPrefs.SetString(Where + "." + cls, string.Join(",", on)); PlayerPrefs.Save(); }

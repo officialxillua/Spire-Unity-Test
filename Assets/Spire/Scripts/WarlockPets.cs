@@ -139,12 +139,12 @@ namespace SpireTest
         // closed: one small sign with the pet who is out. Open: all of them in a row over the abilities, each with its number
         static void PetSigns()
         {
-            var p = Fight.P; if (p == null || p.c.id != Cls || !AnyPet || In.Robot || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText || p.peace && !p.drawn && PetOut < 0 && !choice) return; Mx.Begin(); int o = PetOut;
+            var p = Fight.P; if (p == null || p.c.id != Cls || !AnyPet || In.Robot || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText || p.peace && !p.drawn && PetOut < 0 && !choice) return; Menus.HudScale(); int o = PetOut; if (Menus.PutIn("petsign")) // HUD-LAY
             {
                 float s = 48, X = Mx.W / 2 - 530 - s - 10, y = Mx.H - 88; if (o >= 0) Mx.Img("glow", X - 16, y - 16, s + 32, s + 32, Mx.Of(PetCoat(o), heel ? .35f : .8f)); Mx.Img("disc", X, y, s, s, o >= 0 ? Color.white : new Color(.7f, .75f, .82f, .9f));
-                Mx.Sign(o >= 0 && heel ? "down" : "paw", X + 10, y + 10, s - 20, o >= 0 ? Mx.Lit(PetCoat(o)) : Mx.Soft); if (o >= 0) Mx.Bar(X + 2, y + s + 5, s - 4, 5, PetHealth(o), Mx.Mint); Mx.KeyCap(X - 5, y - 8, "R", 20);
+                Mx.Sign(o >= 0 && heel ? "down" : "paw", X + 10, y + 10, s - 20, o >= 0 ? Mx.Lit(PetCoat(o)) : Mx.Soft); if (o >= 0) Mx.Bar(X + 2, y + s + 5, s - 4, 5, PetHealth(o), Mx.Mint); Mx.KeyCap(X - 5, y - 8, "R", 20); Menus.PutOut(); // HUD-LAY
             }
-            if (choice)
+            if (choice && Menus.PutIn("petpick")) // HUD-LAY
             {
                 int n = 0; for (int k = 0; k < Pets.Length; k++) if (PetOk(k)) n++; float w = 124, h = 128, g = 12, x = Mx.W / 2 - (n * w + (n - 1) * g) / 2, y = Mx.H - 350;
                 for (int k = 0; k < Pets.Length; k++)
@@ -153,7 +153,7 @@ namespace SpireTest
                     Mx.Sign("paw", X + 13, y + 29, s - 26, r > 0 ? new Color(.45f, .48f, .55f, .8f) : Mx.Lit(PetCoat(k))); if (r > 0) Mx.Ring(X, y + 15, s, s, Mathf.CeilToInt(r).ToString(), 22, Color.white, TextAnchor.MiddleCenter);
                     Mx.Text(x, y + 80, w, 26, here ? (heel ? "Go" : "Heel") : Pets[k].name, 17, here ? Mx.Mint : r > 0 ? Mx.Soft : Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x + 16, y + 110, w - 32, 6, r > 0 ? 1 - r / Rest : PetHealth(k), r > 0 ? Mx.Faint : Mx.Mint); Mx.KeyCap(x + 6, y + 6, k.ToString(), 24); x += w + g;
                 }
-                Mx.Ring(Mx.W / 2 - 300, y + h + 6, 600, 24, o >= 0 ? "Press a number. Hold R to send " + Pets[o].name + " home" : "Press a number", 16, Mx.Cream, TextAnchor.MiddleCenter);
+                Mx.Ring(Mx.W / 2 - 300, y + h + 6, 600, 24, o >= 0 ? "Press a number. Hold R to send " + Pets[o].name + " home" : "Press a number", 16, Mx.Cream, TextAnchor.MiddleCenter); Menus.PutOut(); // HUD-LAY
             }
             Mx.Click = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity;
         }

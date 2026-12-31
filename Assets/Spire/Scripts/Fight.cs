@@ -58,13 +58,13 @@ namespace SpireTest
         {
             float dt = real; if (stop > 0) { stop -= real; dt *= .08f; } T += dt; trauma = Mathf.Max(0, trauma - real * 1.7f);
             for (int i = 0; i < due.Count; i++) if (due[i].t <= T) { var d = due[i]; due.RemoveAt(i--); In(d.cx, d.f); }
-            P.Tick(dt);
+            Mark_.FightHero.Begin(); P.Tick(dt); Mark_.FightHero.End(); // Otto 6/01: marks for the profiler, nothing else
             if (Active)
             {
-                clock += dt; for (int i = 0; i < Foes.Count; i++) { Lords.Tick(Foes[i], dt); Foes[i].Tick(dt); } Foes.RemoveAll(f => f.gone); Hazard.TickAll(dt); TickOrbs(dt);
+                clock += dt; Mark_.FightFoes.Begin(); for (int i = 0; i < Foes.Count; i++) { Lords.Tick(Foes[i], dt); Foes[i].Tick(dt); } Mark_.FightFoes.End(); Foes.RemoveAll(f => f.gone); Hazard.TickAll(dt); TickOrbs(dt);
                 if (!P.down && !Won && !practice && !Wild.On && !Duel.On) { bool any = false; foreach (var f in Foes) if (f.Alive) { if (f.helper && Boss == null && Wave == 4) f.Hurt(9999, 0, 0, 0, true); else any = true; } if (!any) { breather += dt; if (breather > 1.6f) { breather = 0; if (Wave < 4) { P.Heal(30); StartWave(Wave + 1); } else { Won = true; Hazard.All.Clear(); P.GainXp(100 + 40 * Floor); Game.I.FloorWon(); } } } else breather = 0; }
             }
-            TickShots(dt); TickZones(dt); TickMinions(dt); WaySkills.Tick(dt); Fx.Tick(dt); Pops.Tick(real);
+            Mark_.FightRest.Begin(); TickShots(dt); TickZones(dt); TickMinions(dt); WaySkills.Tick(dt); Fx.Tick(dt); Pops.Tick(real); Mark_.FightRest.End();
         }
 
         static void TickOrbs(float dt)

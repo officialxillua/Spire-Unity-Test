@@ -16,6 +16,7 @@ namespace SpireTest
 
         public static void City(Transform city)
         {
+            try { Turn.City(city); } catch (Exception e) { Debug.LogException(e); } // walls that looked inwards (Turn.cs)
             lots.Clear(); var t = Resources.Load<TextAsset>("SpireRooms/grow"); if (!t || !city) return; var b = t.bytes; Resources.UnloadAsset(t); if (b.Length < 8 || BitConverter.ToInt32(b, 0) != 0x32575247) { Debug.LogWarning("Spire: grow.bytes is damaged or from another version"); return; } var by = Read(b);
             foreach (var f in city.GetComponentsInChildren<MeshFilter>(true))
             {

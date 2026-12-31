@@ -10,6 +10,8 @@ namespace SpireTest
     {
         // how many clouds there are (0 none, 1 all) and how fast they go (1 as meant, 0 still)
         public static float Amount = 1, Speed = 1;
+        /// Otto 5/02, a test switch that is off: the clouds of the light quality (without the small billows) at any quality, so that "Measure the game" can say what they would save
+        public static bool Light;
 
         // the shapes in clouds.bytes: 0, 1 towering heaps; 2, 3 great banks; 4, 5 heaps of middle size; 6, 7 streamers; 8 torn scraps. All of them trail away towards their own x
         struct Heap { public Vector3 p; public float size, yaw, melt, thick, torn, rough, seed, haze; public int shape; public bool flip; }
@@ -118,8 +120,9 @@ namespace SpireTest
 
         void LateUpdate()
         {
+            using var mark_ = Mark_.Heaps.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */
             var C = Camera.main; if (!C || !box) return; float now = Time.time; if (Speed != lastSpeed) { shift += now * (lastSpeed - Speed); lastSpeed = Speed; } clock = now * Speed + shift;
-            Place(clock); var eye = C.transform.position; Open(eye); float c = Mathf.Repeat(clock, 20000); behind.SetFloat("_Clock", c); before.SetFloat("_Clock", c); mist.SetFloat("_Clock", c); float few = Gfx.Slices < 2 ? 1 : 0; /* the light quality: without the small billows */ behind.SetFloat("_Few", few); before.SetFloat("_Few", few); mist.SetFloat("_Few", few);
+            Place(clock); var eye = C.transform.position; Open(eye); float c = Mathf.Repeat(clock, 20000); behind.SetFloat("_Clock", c); before.SetFloat("_Clock", c); mist.SetFloat("_Clock", c); float few = Gfx.Slices < 2 || Light ? 1 : 0; /* the light quality: without the small billows */ behind.SetFloat("_Few", few); before.SetFloat("_Few", few); mist.SetFloat("_Few", few);
             // three groups: what stands behind the tower goes under its falls, what stands before it over them, the mist last. Each from the farthest to the nearest
             var to = new Vector2(AxisX - eye.x, AxisZ - eye.z); for (int g = 0; g < 3; g++)
             {

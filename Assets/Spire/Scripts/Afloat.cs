@@ -67,7 +67,7 @@ namespace SpireTest
         static Vector3 Seat; static float swum;
 
         // ---- the boats ----
-        class Boat { public Transform t; public Transform sail; public readonly Transform[] oar = new Transform[2]; public Vector3 p; public float a, v, om, ef, y, ro, pi, b, side = 1, ph, go, dr, time, wake, bump; public int c; public bool on; public float reach; public readonly float[] f = { -1.32f, -1.32f }, th = { -.03f, -.03f }; }
+        class Boat { public Transform t; public Transform sail; public readonly Transform[] oar = new Transform[2]; public Vector3 p; public float a, v, om, ef, y, ro, pi, b, side = 1, ph, go, dr, time, wake, bump; public int c; public bool on; public int by; /* NET-BOAT: the number of the other player who is in it */ public float reach; public readonly float[] f = { -1.32f, -1.32f }, th = { -.03f, -.03f }; }
         static readonly List<Boat> fleet = new List<Boat>(); static Boat mine; static Mesh[] parts; static readonly Material[] mask = new Material[1];
         static readonly float[] Where = { 255.6f, -1302, -.12f, 0, 243.2f, -1285, -3.2f, 3, 279.4f, -1308, -.06f, 1, 288.4f, -1298, -3.0f, 4, 300, -1261, -1.1f, 2, 330, -1293, -2.2f, 5 };
         static readonly float[] Big = { -2.62f, .56f, -2.1f, .80f, -1.2f, .96f, -.2f, 1.00f, .8f, .90f, 1.7f, .64f, 2.4f, .31f, 2.78f, .05f }, Small = { -2.12f, .45f, -1.6f, .64f, -.6f, .74f, .4f, .73f, 1.2f, .56f, 1.8f, .29f, 2.1f, .05f };
@@ -89,7 +89,7 @@ namespace SpireTest
         }
         // is there room for a boat? 0 yes, 1 ground, 2 planks
         static int Room(float x, float z, float a) { float s = Mathf.Sin(a), c = Mathf.Cos(a); for (int i = 0; i < 5; i++) { float u = i == 2 ? .8f : i == 3 ? -.8f : 0, v = i == 0 ? 2.5f : i == 1 ? -2.2f : i < 4 ? .6f : 0, X = x + u * c + v * s, Z = z - u * s + v * c; if (Isle.Ground(X, Z) > Rest - .5f) return 1; Vector3 m; float h; if (Plank(X, Z, out m, out h) < .35f) return 2; } return 0; }
-        static void Take(Boat o) { var me = P; if (me == null || me.down || Steed.Riding) return; Acts.Stop(); Folk.Sitting = null; Fight.Lock = null; In = false; mine = o; o.on = true; o.time = 0; o.v = 0; me.drawn = false; me.velocity = Vector3.zero; Sfx.Play("splash", .3f, .8f); Quests.Do("boat", Row(o) ? "row" : "sail"); if (!told) { told = true; Hud.Note(Row(o) ? "Row with the walking keys. E steps out" : "Steer the sail with the walking keys. E steps out", 3.2f); } } static bool told;
+        static void Take(Boat o) { var me = P; if (me == null || me.down || Steed.Riding || o.by != 0 /* NET-BOAT */) return; Acts.Stop(); Folk.Sitting = null; Fight.Lock = null; In = false; mine = o; o.on = true; o.time = 0; o.v = 0; me.drawn = false; me.velocity = Vector3.zero; Sfx.Play("splash", .3f, .8f); Quests.Do("boat", Row(o) ? "row" : "sail"); if (!told) { told = true; Hud.Note(Row(o) ? "Row with the walking keys. E steps out" : "Steer the sail with the walking keys. E steps out", 3.2f); } } static bool told;
         /// off the boat, to the nearest planks or shallows, or into the water
         public static void Out()
         {
@@ -147,10 +147,22 @@ namespace SpireTest
             if (Aboard) { if (mine.time > .6f) { say = "Step out"; act = Out; } }
             else
             {
-                float bd = 3.7f; foreach (var b in fleet) { var o = b; float e = new Vector2(o.p.x - me.pos.x, o.p.z - me.pos.z).magnitude; if (e < bd) { bd = e; at = o.p; say = Row(o) ? "Take the rowing boat" : "Take the sailing boat"; act = () => Take(o); } } Vector3 m; float h; if (say == null && In && Plank(me.pos.x, me.pos.z, out m, out h) < 1.1f) { say = "Climb up"; act = () => { var v = me.pos - m; v.y = 0; In = false; me.pos = m + Vector3.ClampMagnitude(v, Mathf.Max(.2f, h - .5f)); Game.I.Keep(ref me.pos); me.rig.Still(); Fx.Burst(me.pos + Vector3.up * .6f, 10, Spray, 1.6f, 7, .5f, .04f, false); Sfx.Play("splash", .3f, 1.2f); }; }
+                float bd = 3.7f; foreach (var b in fleet) { var o = b; if (o.by != 0) continue; /* NET-BOAT: somebody else is in it */ float e = new Vector2(o.p.x - me.pos.x, o.p.z - me.pos.z).magnitude; if (e < bd) { bd = e; at = o.p; say = Row(o) ? "Take the rowing boat" : "Take the sailing boat"; act = () => Take(o); } } Vector3 m; float h; if (say == null && In && Plank(me.pos.x, me.pos.z, out m, out h) < 1.1f) { say = "Climb up"; act = () => { var v = me.pos - m; v.y = 0; In = false; me.pos = m + Vector3.ClampMagnitude(v, Mathf.Max(.2f, h - .5f)); Game.I.Keep(ref me.pos); me.rig.Still(); Fx.Burst(me.pos + Vector3.up * .6f, 10, Spray, 1.6f, 7, .5f, .04f, false); Sfx.Play("splash", .3f, 1.2f); }; }
             }
             if (say != null) Wild.Here = new Spot { p = at, r = 30, say = say, go = act };
         }
+        // ---- NET-BOAT: for those who play with him (BoatSeen.cs). Mine: which boat he is in, -1 none. Told: how boat i lies. Lead: another player's boat is
+        // laid where he has it and floats as if crewed; Leave: he is out, it lies where it is; Lie: it was left there. NetSeat: where the figure sits or swims
+        public static int Mine { get { return mine != null && mine.on ? fleet.IndexOf(mine) : -1; } } public static Vector3 NetSeat { get { return Seat; } }
+        public static bool Told(int i, out Vector3 p, out float a, out float v, out float om) { p = Vector3.zero; a = v = om = 0; if (i < 0 || i >= fleet.Count) return false; var b = fleet[i]; p = b.p; a = b.a; v = b.v; om = b.om; return true; }
+        public static bool Lead(int i, int by, Vector3 p, float a, float v, float om, float dt, out Vector3 seat)
+        {
+            seat = p; if (i < 0 || i >= fleet.Count) return false; var b = fleet[i]; if (b == mine || !b.t || !b.t.gameObject.activeSelf || b.by != 0 && b.by != by) return false; b.by = by; b.on = true; b.p.x = p.x; b.p.z = p.z; b.a = a; b.v = v; b.om = om; b.ef = v > .4f ? 1 : 0; b.time += dt; Float(b, dt);
+            if (b.v > 1 && (b.wake -= dt) < 0) { b.wake = .16f; Mark(b.p - Dir(b.a) * 2.3f, .9f + b.v * .12f, 1.8f, Mathf.Min(.6f, .15f + b.v * .06f)); }
+            seat = Row(b) ? b.t.TransformPoint(new Vector3(0, .47f, .30f)) : b.t.TransformPoint(new Vector3(Mathf.Clamp(Mathf.Sin(b.b) * 1.5f, -.5f, .5f), .23f, -Stern - .30f)); return true;
+        }
+        public static void Leave(int i, int by) { if (i < 0 || i >= fleet.Count) return; var b = fleet[i]; if (b.by != by) return; b.by = 0; if (b != mine) { b.on = false; b.v = 0; b.go = 0; } }
+        public static void Lie(int i, Vector3 p, float a) { if (i < 0 || i >= fleet.Count) return; var b = fleet[i]; if (b == mine || b.by != 0 || Room(p.x, p.z, a) != 0) return; b.p.x = p.x; b.p.z = p.z; b.a = a; b.v = 0; }
         public static void Reset() { mine = null; In = false; fleet.Clear(); rings.Clear(); Lift = 0; told = false; }
         // for the photo script
         public static string Bench(int k) { if (!Make()) return "no boats"; Take(fleet[k]); return mine != null ? "aboard " + mine.c : "no"; } public static float Speed { get { return Aboard ? mine.v : pace; } } public static Vector3 Hand(int i) { return hands[i]; }
