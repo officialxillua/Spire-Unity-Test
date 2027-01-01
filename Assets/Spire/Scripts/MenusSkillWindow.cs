@@ -85,7 +85,7 @@ namespace SpireTest
             if (Mx.Mini(r_ - 44, y + 1, 42, "cross")) { Mx.Leave(); Close(); return; } if (Mx.Btn(r_ - 200, y + 2, 142, 42, "Full page", false, true, 18)) { winOn = false; WinKeep(); Mx.Leave(); return; }
             float to = winS; if (Mx.Btn(r_ - 264, y + 2, 54, 42, "+", false, winS < .99f, 24)) to += .05f; if (Mx.Btn(r_ - 326, y + 2, 54, 42, "-", false, winS > .51f, 24)) to -= .05f;
             if (Mx.Click && Mx.Over(SeeX, SeeY, SeeW, 58)) { Mx.TakeClick(); winHeld = true; winGrab = free - winAt; }
-            Frame(148, SheetH - 72); if (petView) PetsPage(); else SkillPage(); Mx.Leave(); if (Mx.Click) Mx.TakeClick(); if (to != winS) { winS = Mathf.Clamp(Mathf.Round(to * 20) / 20, .5f, 1); WinKeep(); } CarryDraw();
+            Frame(148, SheetH - 72); if (petView) PetsPage(); else { EvolveUnder(false); SkillPage(); EvolveOver(false); } /* EVOLVE */ Mx.Leave(); if (Mx.Click) Mx.TakeClick(); if (to != winS) { winS = Mathf.Clamp(Mathf.Round(to * 20) / 20, .5f, 1); WinKeep(); } CarryDraw();
         }
         // from the page of the book back to the window
         static void WindowButton() { if (Mx.Btn(R - 190, T - 44, 190, 38, "As a window", false, true, 17)) { winOn = true; WinKeep(); } }

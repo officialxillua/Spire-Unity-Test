@@ -208,11 +208,12 @@ namespace SpireTest
             bool ch = false, can = Combat.Can(P.c.id); if (!can) combos = false; if (combos) { ComboPage(x, y, ww); return false; }
             if (!can) Later(x, ref y, ww, "Combat style", "Action combat is ready for the Blade Dancer and the Hunter. " + P.c.name + " comes later");
             else { int q = Combat.For(P) ? 1 : 0; if (Pick_(x, ref y, ww, "Combat style", q == 1 ? "Every skill has its own keys, and goes where you look" : "Skills on the number keys, with lock-on", ref q, new[] { "Classic", "Action" })) Combat.Turn(P, q == 1); }
+            if (!can || !Combat.For(P)) { bool need = TwoHands.Needs; if (Toggle(x, ref y, ww, "Hold the right button to attack", "The left button strikes only while the right one is held", ref need)) TwoHands.Needs = need; }
             if (can && Combat.For(P))
             {
-                if (P.c.far > 0) ch |= Toggle(x, ref y, ww, "Aim assist", "While your crosshair is on an enemy, shots bend a little towards it", ref Set.Assist); else Later(x, ref y, ww, "Aim assist", "Only for classes that shoot");
+                if (P.c.far > 0) ch |= Toggle(x, ref y, ww, "Aim assist", "While your crosshair is on an enemy, shots bend a little towards it", ref Set.Assist); else Later(x, ref y, ww, "Aim assist", Wield.Word("Only for classes that shoot")); // WEAPON
                 ch |= Toggle(x, ref y, ww, "Combo list", "Your skills and their keys, beside the fight", ref Set.Combos); if (Mx.Btn(x, y + 14, 320, 50, "Change the combos", true)) { combos = true; Combat.Said = ""; } y += 86;
-                Mx.Text(x, y, ww, 60, "Dash: Alt. Jump: Space. Parry: V. C or middle button: launch. Z: class move. Nothing locks on: Q belongs to a skill. The number keys work too, once you put a skill on the bar.", 17, Mx.Soft, TextAnchor.UpperLeft, null, true);
+                Mx.Text(x, y, ww, 60, "Dash: Alt. Jump: Space. Parry: V. C or middle button: launch. Z: " + Wield.Word("class") + " move. Nothing locks on: Q belongs to a skill. The number keys work too, once you put a skill on the bar.", 17, Mx.Soft, TextAnchor.UpperLeft, null, true); // WEAPON
             }
             return ch;
         }

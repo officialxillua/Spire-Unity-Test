@@ -38,7 +38,7 @@ namespace SpireTest
         /// how many more of these the bag of the hero takes
         public static int BagFits(string k) { int c = Bag.Own(k) /* FOOD */, free = Bag.Cap - Bag.Used; return free < 0 ? 0 : free * Bag.Stack + (c + Bag.Stack - 1) / Bag.Stack * Bag.Stack - c; }
         /// a number means something else for every class (its own outfits, its own weapon). Those pieces stay with the class; all others are for everybody
-        public static string Whose(string cls, int c) { int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; }
+        public static string Whose(string cls, int c) { if (Wield.On) return ""; int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; } // WEAPON
         public static bool May(string cls, string of) { return of == "" || of == cls; }
     }
 
@@ -86,7 +86,7 @@ namespace SpireTest
         {
             Forget(); if (SpireTest.In.Robot || Who.Between || Menus.Showing) return; whose = b; cls = id; may = Heroes.Has(id); now = Read(); if (!may) return; bool changed = false;
             // the bags of the others: was one of them written and the bank not?
-            foreach (var q in DB.Classes) if (q.id != id && Heroes.Has(q.id)) { var o = Bag.Other(q.id); if (o != null && Ahead(o, q.id)) changed = true; }
+            if (!Wield.On) foreach (var q in DB.Classes) if (q.id != id && Heroes.Has(q.id)) { var o = Bag.Other(q.id); if (o != null && Ahead(o, q.id)) changed = true; } // WEAPON
             int n = No(now, id), k = b.bk; var x = Tx(now, id); if (k <= 0) { b.bk = Math.Max(1, n); b.bt = null; Mark(now, id, b.bk, null); changed = true; } /* a new hero, or an older version of the game has written the bag since: then the bag is right as it is */
             else if (n == k + 1 && x != null && x.no == n) { InBag(b, x); b.bk = n; b.bt = x; changed = true; } else if (Ahead(b, id)) changed = true; else if (n != k) { b.bk = Math.Max(n, k); b.bt = null; Mark(now, id, b.bk, null); changed = true; }
             if (changed) { Write(); Bag.Save(); } Sweep();
@@ -107,7 +107,7 @@ namespace SpireTest
         public override int Put(string k, int n) { n = Math.Min(n, Bag.Own(k)) /* FOOD */; int f = Fits(k); if (n > 0 && f < 1) Menus.Say("The bank is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { -n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override int Take(string k, int n) { n = Math.Min(n, Count(k)); int f = BagFits(k); if (n > 0 && f < 1) Menus.Say("Your bag is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override bool Put(int i) { var b = Bag.Me; if (i < 0 || i >= b.e.Length) return false; if (Used >= Cap) { Menus.Say("The bank is full"); return false; } if (!Do(new BankTx { e = new[] { b.e[i] }, s = new[] { -1 } })) return false; Sfx.Play("whoosh", .4f); return true; }
-        public override bool Take(int code, string of) { if (!May(Bag.Class, of)) { Menus.Say("Made for another class"); return false; } if (Bag.Full) { Menus.Say("Your bag is full"); return false; } if (Find(In, Bag.Class, code) < 0 || !Do(new BankTx { e = new[] { code }, s = new[] { 1 } })) return false; Sfx.Play("whoosh", .4f); return true; }
+        public override bool Take(int code, string of) { if (!May(Bag.Class, of)) { Menus.Say(Wield.Word("Made for another class")); return false; } if (Bag.Full) { Menus.Say("Your bag is full"); return false; } if (Find(In, Bag.Class, code) < 0 || !Do(new BankTx { e = new[] { code }, s = new[] { 1 } })) return false; Sfx.Play("whoosh", .4f); return true; } // WEAPON
         /// from the account when enough lies there, else from the purse
         public override bool Grow() { int p = NextPrice; if (p <= 0) return false; bool here = In.m >= p; if (!here && Bag.Me.m < p) { Menus.Say("You need " + p.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " marks"); return false; } if (!Do(here ? new BankTx { a = -p, z = 1 } : new BankTx { m = -p, z = 1 })) return false; Sfx.Play("metal", .7f); return true; }
 

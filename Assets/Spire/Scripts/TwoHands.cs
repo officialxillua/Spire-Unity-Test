@@ -1,0 +1,21 @@
+// The left button strikes only while the right one is held (Owen, 1 January). Only in the classic style: in the action style both buttons are keys of the combinations. Can be turned off under Settings, where the combat style is. By Jerry Jr.
+using UnityEngine;
+
+namespace SpireTest
+{
+    public static class TwoHands
+    {
+        static int on = -1; static int told; static float next;
+        public static bool Needs { get { if (on < 0) on = PlayerPrefs.GetInt("spire.set.swing", 1); return on == 1; } set { on = value ? 1 : 0; PlayerPrefs.SetInt("spire.set.swing", on); PlayerPrefs.Save(); } }
+        static bool Rule { get { return Needs && !In.Robot && !Combat.On; } }
+        /// pressed just now: also when the left one was down already and the right one comes to it
+        public static bool Down(bool peace)
+        {
+            if (!Rule) return In.FireDown; if (In.Aim) return In.FireDown || In.RightDown && In.Fire;
+            if (In.FireDown && !peace && told < 3 && Time.unscaledTime > next) { told++; next = Time.unscaledTime + 8; Hud.Note("Hold the right mouse button to attack", 1.8f); } return false;
+        }
+        public static bool Held { get { return In.Fire && (!Rule || In.Aim); } }
+        /// how fast one walks with the right button held. It was half; now that every blow needs it, three quarters
+        public static float Pace { get { return Rule ? .75f : .5f; } }
+    }
+}

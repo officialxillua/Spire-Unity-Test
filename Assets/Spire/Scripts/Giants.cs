@@ -115,7 +115,7 @@ namespace SpireTest
             {
                 if (!Angler.On || P.down) { host.Drop(Now); return; } double t = host.T(Now); if (press) Pressed(host.Mine.Press(t)); host.Mine.Held(t, down); Beats(host.Kind, host.Seed, t);
                 // alone at Clover pond: Old Wen comes over and takes hold
-                var w = Wild.Wen; int others = host.Holding - 1 - (wen ? 1 : 0); if (!wen && others == 0 && w != null && t > 4 && Flat(w.p, P.pos) < 34) { wen = true; if (!wenOut) { wenOut = true; wenHome = w.p; } host.Ghost(Wen, .8, Now); Hud.Note("Old Wen comes running and takes hold of your line", 3); } else if (wen && others > 0) { wen = false; host.GhostOff(Wen); }
+                var w = Wild.Wen; int others = host.Holding - 1 - (wen ? 1 : 0) - (jerry ? 1 : 0) /* JERRY: half a helper does not keep Old Wen away */; if (!wen && others == 0 && w != null && t > 4 && Flat(w.p, P.pos) < 34) { wen = true; if (!wenOut) { wenOut = true; wenHome = w.p; } host.Ghost(Wen, .8, Now); Hud.Note("Old Wen comes running and takes hold of your line", 3); } else if (wen && others > 0) { wen = false; host.GhostOff(Wen); }
                 if (wen && w != null) { w.Follow(P.pos - P.Fwd * .9f, dt, .5f); if (w.sp < .15f) w.Face(spot, dt, 6); } return;
             }
             if (mine != null)
@@ -136,6 +136,8 @@ namespace SpireTest
         // a quiet tick at every beat, so that one can pull by ear
         static void Beats(int kind, int seed, double t) { double off; int n = GiantRules.Nearest(kind, t, out off); if (off >= 0 && n != tickBeat && t >= GiantRules.Lead - .01) { tickBeat = n; int k = GiantRules.BeatKind(kind, seed, n); if (k != GiantRules.Run) Sfx.Play("tick", .5f, k == GiantRules.Hold ? .6f : .8f); } }
 
+        /// JERRY: he takes hold of my line, or lets go. skill: how many of the beats he pulls at (Old Wen .8). A player who wants the last place gets it
+        public static void JerryHolds(bool on, double skill) { if (host == null || host.Phase != GiantPhase.Pull) { jerry = false; return; } bool may = on && host.Holding < GiantRules.MostHands + (jerry ? 0 : -1); if (may == jerry) return; jerry = may; if (may) host.Ghost(Jerry_, skill, Now); else host.GhostOff(Jerry_); } static bool jerry; const int Jerry_ = -3;
         // ---- the words ----
         static void Told(NetPeer q, string m)
         {

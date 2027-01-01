@@ -56,7 +56,7 @@ namespace SpireTest
         public static void Come() { task = Do.Side; friend = -1; Dark(); }
 
         // ---- the light: her own Sanctuary, opened where the fox is ----
-        static Cast As(Hero h, string move) { for (int i = 0; i < h.c.skills.Length && i < h.own.Length; i++) if (h.c.skills[i].move == move && h.own[i] >= 0) return h.CastOf(i); var c = Array.Find(DB.Classes, q => q.id == Cls); var s = Array.Find(c.skills, q => q.move == move); return new Cast { s = s }; }
+        static Cast As(Hero h, string move) { for (int i = 0; i < h.c.skills.Length && i < h.own.Length; i++) if (h.c.skills[i].move == move && h.own[i] >= 0) return Grades.Echo(h.CastOf(i)) /* MASTERY */; var c = Array.Find(DB.Classes, q => q.id == Cls); var s = Array.Find(c.skills, q => q.move == move); return new Cast { s = s }; }
         // what one of her abilities would do if she stood here. Her health, her strength and what she wears stay as they were
         static void Ask(Hero h, string move, Action look)
         {

@@ -26,7 +26,7 @@ namespace SpireTest
         public static void Tick(UniversalRenderPipelineAsset own)
         {
             if (own == null) return; if (!hooked) { hooked = true; RenderPipelineManager.beginCameraRendering += Begin; } bool on = On; if (set && set.dlssQualityMode != Q[Mode]) set.dlssQualityMode = Q[Mode];
-            var u = RenderPipelineManager.currentPipeline as UniversalRenderPipeline; if (u == null) return; string want = on ? DLSSIUpscaler.registeredId : own.renderScale < .99f ? "amd.fsr1" : "unity.auto"; if (u != line || want != asked) { line = u; if (u.SetUpscaler(want)) asked = want; else { asked = want; Debug.LogWarning("Spire: upscaler " + want + " is not there"); } }
+            var u = RenderPipelineManager.currentPipeline as UniversalRenderPipeline; if (u == null) return; string want = on ? DLSSIUpscaler.registeredId : own.renderScale < .99f ? "amd.fsr1" : "unity.auto"; if (u != line || want != asked) { line = u; Debug.Log("Spire: picture by " + want + ", DLSS " + Names[Mode] + ", rays " + Rays.On + ", eye " + (Cam.C ? Cam.C.transform.position.ToString() : "-")); if (u.SetUpscaler(want)) asked = want; else { asked = want; Debug.LogWarning("Spire: upscaler " + want + " is not there"); } }
             // it smooths edges by itself, and cannot work on a picture that was smoothed before
             int edges = on ? 1 : Gfx.Samples; if (own.msaaSampleCount != edges) own.msaaSampleCount = edges;
             if (on && (look -= Time.unscaledDeltaTime) < 0) { look = .25f; Follow(); } else if (!on && dressed) { dressed = false; Undress(); }

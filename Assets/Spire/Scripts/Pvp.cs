@@ -4,6 +4,7 @@
 // everything (NetPvpServer.cs); this file asks, shows and lays the answers onto the hero. The rules and numbers are PvpRule (PvpCore.cs), the words PvpNet (PvpNetCore.cs).
 // Without the server (alone, from player to player, an older server) none of it exists and the page in the book says so in one line.
 // A marked player is a Foe of its own kind in Fight.Foes for as long as he can be hurt: so aiming, blows, areas and bars are as ever, and nothing else can be hit.
+// A price on your head (Owen; Anton, 31 December) hangs on this file where a line is marked PRICE: the sign at a name, the list in the book, paying and being paid.
 // Called from: NetPlay.cs (the sign at a name, the banner; marked NET-PVP), MenusPages.cs (the page), DevMenu.cs (the stand-in), Boxes.cs (the key is taken). Marked PVP there.
 using System;
 using System.Collections.Generic;
@@ -50,7 +51,7 @@ namespace SpireTest
         static void Boot() { net = null; bound = live = null; foes.Clear(); wasSafe = true; capture = false; aimed = 0; By = 0; ByAt = -99; keptFor = null; key = 0; hint = ""; if (Application.isBatchMode) return; var g = new GameObject("Players fighting players"); DontDestroyOnLoad(g); g.AddComponent<Pvp>(); }
 
         // ---- the switch, kept per character on this PC; the key ----
-        static string Where(Hero h) { return Who.P + "spire.unity." + h.c.id + ".pvp"; }
+        static string Where(Hero h) { return Who.P + "spire.unity." + Wield.One(h.c.id) + ".pvp"; } // WEAPON
         public static bool Want { get { return want; } set { want = value; var h = Game.I ? Game.I.hero : null; if (h != null && !In.Robot) { PlayerPrefs.SetInt(Where(h), value ? 1 : 0); PlayerPrefs.Save(); } } }
         static int key; public static int Key { get { if (key == 0) { key = In.KeyOf(PlayerPrefs.GetString("spire.pvp.key", "G")); if (key == 0) key = In.KeyOf("G"); } return key; } }
         static string keyName; static int keyNamed; public static string KeyName { get { if (keyNamed != Key) { keyNamed = Key; keyName = In.KeyText(Key); } return keyName; } }
@@ -66,18 +67,30 @@ namespace SpireTest
         public static float LifeOf(int id, float his) { return id == lifeOf && Time.time < lifeAt ? Mathf.Min(his, lifeIs) : his; }
 
         // ---- for NetPlay's names: 0 nothing, 1 has the switch on, 2 can be fought (red), 3 marked by me, 4 has marked me ----
+        /// JERRY: the level of another player as far as the server tells it, 0: not known
+        public static int LevelOf(int id) { PvpOther o; return net != null && net.Others.TryGetValue(id, out o) ? o.level : 0; }
         public static int Sign(int id) { PvpOther o; if (net == null || !net.Has || !net.Open || net.Others.Count == 0 || !net.Others.TryGetValue(id, out o)) return 0; return o.Mine ? 3 : o.MarksMe ? 4 : o.Red && net.State != 0 && !Friend(id) ? 2 : o.On ? 1 : 0; }
         static bool Friend(int id) { return Friends.Is(id) || TwoUp.Rides(id); }
+        // ---- PRICE: what the server is told every four seconds (the hero's marks; who of the room is a friend or rides along), and what the names show ----
+        static int PurseNow() { return Game.I != null && Game.I.hero != null ? Bag.Me.m : 0; }
+        static void KinNow(List<int> l) { if (live != null) foreach (var p in live.Peers.Values) if (l.Count < 16 && Friend(p.id)) l.Add(p.id); }
+        // what was taken and given today stays on this PC, so that leaving and coming back does not start the day anew
+        static void CapRead() { var q = PlayerPrefs.GetString(Who.P + "spire.price.day", "").Split('|'); int d, g, p; if (q.Length == 3 && int.TryParse(q[0], out d) && int.TryParse(q[1], out g) && int.TryParse(q[2], out p) && g >= 0 && p >= 0) { net.CapDay = d; net.CapGot = g; net.CapPaid = p; } }
+        static void CapKeep() { if (net == null || In.Robot) return; PlayerPrefs.SetString(Who.P + "spire.price.day", net.CapDay + "|" + net.CapGot + "|" + net.CapPaid); PlayerPrefs.Save(); }
+        /// the step of the price on somebody's head, 0: none. Only where players fight
+        public static int Price(int id) { return net != null && net.Has && net.Open ? net.StepOf(id) : 0; }
+        /// the one call for a deed that is not a fight: this hero robbed a townsman of so much. Nothing in the game calls it yet
+        public static void Robbed(int worth) { if (net != null) net.Robbed(worth); }
 
         void Update()
         {
             var r = NetPlay.Live; var G = Game.I; var P = G ? G.hero : null;
-            if (r != live) { live = r; if (r != null) { if (r != bound) { if (bound != null) bound.Versus -= Heard; bound = r; r.Versus += Heard; net = new PvpNet(r.Word); lastMe = 0; } net.Begin(r.Knows, r.Me == lastMe, r.Me); lastMe = r.Me; } else { if (net != null) net.Lost(); Clear(); } }
+            if (r != live) { live = r; if (r != null) { if (r != bound) { if (bound != null) bound.Versus -= Heard; bound = r; r.Versus += Heard; net = new PvpNet(r.Word) { Purse = PurseNow, Kin = KinNow /* PRICE */ }; CapRead(); lastMe = 0; } net.Begin(r.Knows, r.Me == lastMe, r.Me); lastMe = r.Me; } else { if (net != null) net.Lost(); Clear(); } }
             if (P == null) { if (foes.Count > 0) Clear(); return; }
             if (P != keptFor) { keptFor = P; want = !In.Robot && PlayerPrefs.GetInt(Where(P), 0) == 1; wasSafe = true; }
             if (capture) Capture();
             if (net == null || live == null || !net.Has) { if (foes.Count > 0) Clear(); return; }
-            net.Want = want; net.Level = P.level; net.Tick(NetRoom.Now);
+            net.Want = want; net.Level = Wield.Stand(P); net.Tick(NetRoom.Now); // WEAPON
             while (net.Notes.Count > 0) Take(net.Notes.Dequeue(), P);
             if (net.Mark != markWas) { if (net.Mark != 0) Event(PvpRule.EvMark, live.Me, net.Mark, 0, P); markWas = net.Mark; }
             if (net.Cut >= 0) { if (!P.down && P.hp > net.Cut) P.hp = Mathf.Max(1, net.Cut); net.Cut = -1; }
@@ -134,10 +147,10 @@ namespace SpireTest
         static void Say(Hero P, bool safe)
         {
             PvpOther o; if (aimed == 0 || !net.Others.TryGetValue(aimed, out o) || live == null) { hint = hintKey = ""; return; } NetPeer p; if (!live.Peers.TryGetValue(aimed, out p)) { hint = hintKey = ""; return; }
-            int why = o.Mine ? -1 : o.MarksMe ? -2 : Why(o, safe); int left = o.Mine || o.MarksMe ? (o.ms + 999) / 1000 : 0; string k = aimed + "/" + why + "/" + left + "/" + o.level + "/" + (o.Counts ? 1 : 0); if (k == hintKey) return; hintKey = k;
+            int why = o.Mine ? -1 : o.MarksMe ? -2 : Why(o, safe); int left = o.Mine || o.MarksMe ? (o.ms + 999) / 1000 : 0; int sum = net.SumOf(aimed); /* PRICE */ string k = aimed + "/" + why + "/" + left + "/" + o.level + "/" + (o.Counts ? 1 : 0) + "/" + sum; if (k == hintKey) return; hintKey = k;
             hint = why == -1 ? (o.Counts ? p.name + " is marked. Fight" : p.name + " is marked. Your blows count in " + Mathf.Max(1, left) + " s     " + KeyName + "  take it back")
                 : why == -2 ? p.name + " has marked you. Strike back"
-                : why == 0 ? KeyName + "  Mark " + p.name + ", level " + o.level : p.name + ", level " + o.level + ": " + WhyText(why);
+                : why == 0 ? KeyName + "  Mark " + p.name + ", level " + o.level + (sum > 0 ? "     a price of " + sum + " marks" : "") : p.name + ", level " + o.level + ": " + WhyText(why);
         }
         public static string Hint { get { return hint; } }
 
@@ -171,6 +184,13 @@ namespace SpireTest
                 case PvpRule.EvFall:
                     if (n.on == 0 || n.on == me) { if (P.down) break; Event(PvpRule.EvFall, n.by, me, 0, P); Fell(P); } else if (n.by == me) Event(PvpRule.EvFall, me, n.on, 0, P); break;
                 case PvpNote.No: Hud.Note(PvpRule.Say(n.why), 1.6f); break;
+                // PRICE: marks change hands only here, on the server's word
+                case PvpNote.Paid: CapKeep(); Bag.Marks(n.a); Sfx.Play("tick", .6f); NetPlay.PvpSay("You collected the price on " + (Name(n.b) == "" ? "their head" : Name(n.b)) + ": " + n.a + " marks"); break;
+                case PvpNote.Pay: { CapKeep(); int take = Mathf.Min(n.a, Bag.Me.m); if (take > 0) Bag.Marks(-take, false); NetPlay.PvpSay((Name(n.b) == "" ? "A hunter" : Name(n.b)) + " collected the price on your head" + (take > 0 ? ": " + take + " of your marks" : "") + ". Your slate is clean"); listAt = -99; break; }
+                case PvpNote.Guard: Bag.Marks(-Mathf.Min(n.a, Bag.Me.m), false); Sfx.Play("tick", .6f); NetPlay.PvpSay("The guard takes " + n.a + " marks. Your slate is clean"); listAt = -99; break;
+                case PvpNote.GuardNo: Menus.Say(PriceRule.Say(n.a)); break;
+                case PvpNote.Rose: Sfx.Play("warn", .4f); NetPlay.PvpSay("There is a price on your head: " + n.b + " marks. Anyone within 3 levels can mark you, whatever your switch says"); listAt = -99; break;
+                case PvpNote.NoReward: NetPlay.PvpSay(PriceRule.Say(n.a)); break;
                 case PvpNote.Effect: Did(n, P); break;
                 case PvpNote.Hit:
                     if (n.on == me) { if (n.why == 0) Took(n, P); else if (n.why == PvpRule.Dodged) Pops.Say(P.pos + Vector3.up * 2, "Dodged", Pops.Good); break; }
@@ -211,15 +231,33 @@ namespace SpireTest
             {
                 Mx.Text(X, Y, W, 60, "Fighting other players needs the Spire server. It is not to be had alone or from player to player.", 19, Mx.Soft, TextAnchor.UpperLeft, null, true); return true;
             }
-            if (!net.Open) { Mx.Text(X, Y, W, 40, PvpRule.NotHere, 19, Mx.Soft, TextAnchor.MiddleLeft); return true; }
+            if (!net.Open) { Mx.Text(X, Y, W, 40, PvpRule.NotHere, 19, Mx.Soft, TextAnchor.MiddleLeft); if (net.Prices) Mx.Text(X, Y + 38, W, 40, PriceNotHere, 19, Mx.Soft, TextAnchor.MiddleLeft); /* PRICE: the one line */ return true; }
             int st = net.State; if (st == 2 && net.OffIn != offWas) { offWas = net.OffIn; offText = "On. Off in " + offWas / 60 + ":" + (offWas % 60).ToString("00") + ", counted anew from every fight"; }
-            Mx.Text(X, Y, W - 250, 40, st == 0 ? (want ? "Turning on" : "Off") : st == 1 ? "On" : offText, 23, st == 0 ? Mx.Cream : Mx.Rose, TextAnchor.MiddleLeft, Mx.Bold);
+            Mx.Text(X, Y, W - 250, 40, st == 0 ? (want ? "Turning on" : "Off") : st == 1 ? (want || net.MyStep == 0 ? "On" : "On while the price is on your head" /* PRICE */) : offText, 23, st == 0 ? Mx.Cream : Mx.Rose, TextAnchor.MiddleLeft, Mx.Bold);
             if (Mx.Btn(X + W - 230, Y - 4, 230, 48, want ? "Turn off" : "Turn on", !want, true, 20)) Want = !want; Y += 58;
             Mx.Text(X, Y, W, 150, PvpRule.Marks
                 ? "Out in the open land you can mark a player who has this on too and is at most 3 levels from yours: look at them and press " + KeyName + ". They are told at once, and your blows count three seconds later. Nobody is hurt without a mark. Never in the city, indoors, on the levels or in the arena. Falling to a player costs nothing and wins nothing. Turning it off takes five minutes without a fight."
                 : "Out in the open land you and players who have this on too, at most 3 levels from yours, can hurt each other. Never in the city, indoors, on the levels or in the arena. Falling to a player costs nothing and wins nothing. Turning it off takes five minutes without a fight.", 18, Mx.Soft, TextAnchor.UpperLeft, null, true); Y += 158;
-            if (PvpRule.Marks) { Mx.Text(X, Y, W - 250, 44, capture ? "Press the new key (Esc: leave it)" : "Key to mark a player:  " + KeyName, 19, Mx.Cream, TextAnchor.MiddleLeft); if (Mx.Btn(X + W - 230, Y, 230, 44, capture ? "Leave it" : "Change", false, true, 19)) { capture = !capture; captureAt = Time.unscaledTime; } }
+            if (PvpRule.Marks) { Mx.Text(X, Y, W - 250, 44, capture ? "Press the new key (Esc: leave it)" : "Key to mark a player:  " + KeyName, 19, Mx.Cream, TextAnchor.MiddleLeft); if (Mx.Btn(X + W - 230, Y, 230, 44, capture ? "Leave it" : "Change", false, true, 19)) { capture = !capture; captureAt = Time.unscaledTime; } Y += 56; }
+            if (net.Prices) PricePage(X, Y, W, y + h - Y); // PRICE: the list of heads with a price
             return true;
+        }
+        // ---- PRICE: in the book, under the switch: the price on this hero's head with the guard's button, and the list (name, step, sum, floor). Texts are built when the list comes, not in every picture ----
+        const string PriceNotHere = "A price on the head of whoever preys on the weak begins there too.";
+        static float listAt = -99; static double listSeen = -1; static int mineWas = -1; static string mineText = "", guardText = ""; static readonly List<string> listText = new List<string>(); static readonly string[] pips = { "", "I", "II", "III", "IV", "V" };
+        static void PricePage(float X, float Y, float W, float room)
+        {
+            if (room < 110) return; if (Time.unscaledTime - listAt > 5) { listAt = Time.unscaledTime; net.AskList(NetRoom.Now); }
+            Mx.Section(X, Y, W, "A price on their head"); Y += 40; room -= 40;
+            if (net.MyStep * 1000 + net.MySum != mineWas) { mineWas = net.MyStep * 1000 + net.MySum; int cost = PriceRule.PayOff(net.MySum); mineText = net.MyStep == 0 ? "" : "On yours: " + net.MySum + " marks (step " + pips[Mathf.Clamp(net.MyStep, 0, 5)] + "). It fades while you do no harm"; guardText = "Pay the guard " + cost; }
+            if (net.MyStep > 0)
+            {
+                Mx.Text(X, Y, W - 250, 40, mineText, 18, Mx.Rose, TextAnchor.MiddleLeft); int cost = PriceRule.PayOff(net.MySum);
+                if (Mx.Btn(X + W - 230, Y - 2, 230, 44, guardText, false, !net.AtGuard, 19)) { if (Bag.Me.m < cost) Menus.Say(PriceRule.Say(PriceRule.TooLittle)); else net.PayGuard(); } Y += 48; room -= 48;
+            }
+            if (net.WantedAt != listSeen) { listSeen = net.WantedAt; listText.Clear(); foreach (var e in net.Wanted) listText.Add(e.name + "     step " + pips[Mathf.Clamp(e.step, 0, 5)] + "     " + e.sum + " marks     " + PriceRule.Where(e.floor)); }
+            if (listText.Count == 0) { Mx.Text(X, Y, W, 34, net.WantedAt < 0 ? "" : "Nobody has a price on their head. Whoever marks and fells the weak gets one, and whoever fells them collects it.", 18, Mx.Soft, TextAnchor.UpperLeft, null, true); return; }
+            for (int i = 0; i < listText.Count && room >= 30; i++, Y += 30, room -= 30) Mx.Text(X, Y, W, 30, listText[i], 18, Mx.Cream, TextAnchor.MiddleLeft);
         }
         static void Capture()
         {
@@ -236,6 +274,7 @@ namespace SpireTest
         /// the colour of a name, and a small lozenge above it for whoever has the switch on (larger and red: a mark stands between us)
         Color PvpName(int id, float x, float y, Color c)
         {
+            int pr = Pvp.Price(id); if (pr > 0) { var o0 = GUI.color; GUI.color = new Color(.16f, .05f, .04f, c.a * .85f); float w0 = pr * 8 + 4; GUI.DrawTexture(new Rect(x - w0 * .5f, y - 60, w0, 10), Texture2D.whiteTexture); GUI.color = new Color(1, .80f, .28f, c.a); for (int i = 0; i < pr; i++) GUI.DrawTexture(new Rect(x - w0 * .5f + 3 + i * 8, y - 58, 6, 6), Texture2D.whiteTexture); GUI.color = o0; } // PRICE: a small dark bar with one gold coin for every step
             int s = Pvp.Sign(id); if (s == 0) return c; bool red = s >= 2; var o = GUI.color; float z = s >= 3 ? 7 : 4.5f, Y = y - 34 - z; GUI.color = red ? new Color(pvpRed.r, pvpRed.g, pvpRed.b, c.a) : new Color(pvpSign.r, pvpSign.g, pvpSign.b, c.a);
             GUI.DrawTexture(new Rect(x - z * .5f, Y - z, z, z * 2), Texture2D.whiteTexture); GUI.DrawTexture(new Rect(x - z, Y - z * .5f, z * 2, z), Texture2D.whiteTexture); GUI.color = o; return red ? new Color(pvpRed.r, pvpRed.g, pvpRed.b, c.a) : c;
         }
@@ -259,7 +298,7 @@ namespace SpireTest
         static void DevPvp(float X, ref float y, float ww)
         {
 #if UNITY_EDITOR
-            int q = Row(X, ref y, ww, new[] { "A player to fight: he waits", "A player to fight: he marks me" }, PvpStand.Trying - 1, 2); if (q >= 0) { int how = q + 1; Game.Next = () => { Show(Panel.None); PvpStand.Try(how); }; }
+            int q = Row(X, ref y, ww, new[] { "A player to fight: he waits", "A player to fight: he marks me", "A price on my head: he waits", "A price on my head: a hunter comes" /* PRICE */ }, PvpStand.Trying - 1, 2); if (q >= 0) { int how = q + 1; Game.Next = () => { Show(Panel.None); PvpStand.Try(how); }; }
 #endif
         }
     }

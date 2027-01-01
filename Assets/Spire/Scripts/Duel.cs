@@ -138,8 +138,10 @@ namespace SpireTest
         {
             On = true; Free = free; Ground(); place.SetActive(true); Mine = new Tally(); Theirs = new Tally(); darts.Clear(); Feed.Clear(); Clock = 0; Kills = Falls = Gained = 0; Won[0] = Won[1] = 0; Last = null; wild = 0; Fight.Active = true; Fight.Floor = 1; Fight.Wave = 0; Cheer(.6f);
         }
+        /// JERRY: somebody in particular to spar with (JerryPage.cs)
+        public static Func<Vector3, Duelist> Guest;
         /// cls: whom to fight, "" for anybody. wit: .6 gentle, 1 even, 1.45 a master. stake: marks each side puts down
-        public static void Spar(string cls, float wit, int stake) { Class = cls; Wit = wit; stake = Mathf.Min(stake, Bag.Me.m); Rival = null; Game.I.ToDuel(); Stake = stake; if (stake > 0) { Bag.Me.m -= stake; Bag.Save(); } Enter(false); Other = Partner(cls, new Vector3(0, 0, 15.5f)); Fight.Foes.Add(Other); Round(); }
+        public static void Spar(string cls, float wit, int stake) { Class = cls; Wit = wit; stake = Mathf.Min(stake, Bag.Me.m); Rival = null; Game.I.ToDuel(); Stake = stake; if (stake > 0) { Bag.Me.m -= stake; Bag.Save(); } Enter(false); Other = Guest != null ? Guest(new Vector3(0, 0, 15.5f)) : Partner(cls, new Vector3(0, 0, 15.5f)); Fight.Foes.Add(Other); Round(); }
         public static void Brawl() { Rival = null; Stake = 0; Wit = 1; Game.I.ToDuel(); Enter(true); Partners(); company = 1; Phase = "fight"; Drop(); Hud.Note("Free for all", 1.8f); Say("Four fighters are waiting"); }
         public static int Side = 1; static void Round() { if (Rival == null) Side = 1; Phase = "count"; T = 3.4f; said = 9; Fight.P.Fresh(new Vector3(0, 0, -15.5f * Side), Side > 0 ? 0 : Mathf.PI); Cam.Yaw = Side > 0 ? 0 : Mathf.PI; Cam.Pitch = .16f; Other.Fresh(new Vector3(0, 0, 15.5f * Side), Side > 0 ? Mathf.PI : 0); Fight.Shots.Clear(); Fight.Zones.Clear(); darts.Clear(); Fight.Lock = null; }
         // a clear place by the wall, as far from everybody as there is

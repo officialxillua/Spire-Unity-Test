@@ -121,7 +121,7 @@ namespace SpireTest
 #endif
         const float ChoiceStays = 6; static bool choice, pressed; static float downAt, choiceTill; static int chosenIn = -1;
         /// while the choice is open the numbers belong to the pets and not to the abilities; also in the very frame in which it closes
-        public static bool Choosing { get { return choice || chosenIn == Time.frameCount; } }
+        public static bool Choosing { get { return choice || chosenIn == Time.frameCount || Jerry.Choosing /* JERRY: his orders use the numbers in the same way */; } }
         static void Shut() { if (choice) chosenIn = Time.frameCount; choice = false; }
         static void PetHand()
         {

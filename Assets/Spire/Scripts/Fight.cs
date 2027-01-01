@@ -6,9 +6,9 @@ using UnityEngine;
 namespace SpireTest
 {
     // what a skill's chosen upgrades add up to
-    public class Cast { public SkillD s; public float R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, g, b, slow, H, i, v, h, l, u, w; public int num; public bool x; public readonly HashSet<Foe> seen = new HashSet<Foe>(); public int paid; }
+    public class Cast { public SkillD s; public MasterySet ms; /* Mastery.cs */ public float A = 1, R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, g, b, slow, H, i, v, h, l, u, w; public int num; public bool x; public readonly HashSet<Foe> seen = new HashSet<Foe>(); public int paid; public Hue hue; public MasteryCore.Tally tally; public float mend = 1, healed; public int form; /* MASTERY: how it looks, whether it has counted, what its heals have grown by; EVOLVE: its design, 0 as made */ }
     public class Buff { public string key; public float until, D = 1, S = 1, G = 1, A = 1, H, E, F; }
-    public class Shot { public Vector3 p; public float a, sp = 20, dmg, r = .45f, life = 1.2f, t, kb = 3, lift, aoe, s = 1, back, turn = 5, drain, up; public bool pierce, big, home, fair; /* fair: looks for nobody by itself (Combat.cs) */ public Color c = Color.white; public Foe tg; public readonly HashSet<Foe> hit = new HashSet<Foe>(); public Cast cx; public Action<Vector3> on; public bool returning, soft;
+    public class Shot { public Vector3 p; public float a, sp = 20, dmg, r = .45f, life = 1.2f, t, kb = 3, lift, aoe, s = 1, back, turn = 5, drain, up; public bool pierce, big, home, fair; /* fair: looks for nobody by itself (Combat.cs) */ public Color c = Color.white; public Foe tg; public readonly HashSet<Foe> hit = new HashSet<Foe>(); public Cast cx; public Action<Vector3> on; public bool returning, soft; public Hue hue; /* MASTERY */
         // for the skills that throw something of their own: no strip and no dots, drawn by look, tidied up by gone; onHit takes the place of the blow; fall: how fast it sinks
         public bool bare; public float tilt, fall; public Action<Shot> look, gone; public Action<Shot, Foe> onHit; }
     public class Zone { public Vector3 p; public float r, life, tick, t, q, pull; public int n; public Color c; public Action<Zone> fn, end; public Cast cx; public bool quiet; }
@@ -40,12 +40,13 @@ namespace SpireTest
             for (int i = 0; i < L.Length; i++) { float a = (i - (L.Length - 1) / 2f) * .5f; bool boss = L[i] == "boss"; Foes.Add(new Foe(L[i], new Vector3(Mathf.Sin(a) * 7, 0, boss ? 7 : Mathf.Min(12, Mathf.Cos(a) * 7 + (L[i] == "caster" ? 4 : 0))), Floor)); }
             Hud.Note(n == 1 ? "Level " + Floor + ": " + F.n : n == 4 ? F.boss : n == 2 ? "Wave two" : "Wave three", 2.4f); if (n == 4) Later(2.4f, () => Hud.Note(F.tip, 4.5f));
         }
-        public static void Paid(Foe f) { if (f.paid != null) { f.paid(); return; } if (Menus.On && !SpireTest.In.Robot) { Quests.Do("kill", f.boss ? "lord" : f.type); if (f.boss) { Quests.Do("kill", "boss"); Quests.Do("kill", BossName); } } P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1)))); }
+        public static void Paid(Foe f) { var hue = Hue.Now; Hue.Now = Hue.Usual; try { Paid_(f); } finally { Hue.Now = hue; } } // MASTERY: what the reward shows is not the ability's
+        static void Paid_(Foe f) { if (f.paid != null) { f.paid(); return; } if (Menus.On && !SpireTest.In.Robot) { Quests.Do("kill", f.boss ? "lord" : f.type); if (f.boss) { Quests.Do("kill", "boss"); Quests.Do("kill", BossName); } } P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1)))); }
 
         public static void Later(float t, Action f) { due.Add(new Due { t = T + t, f = f, cx = cx }); }
         public static void Stop(float s) { stop = Mathf.Max(stop, s); }
         public static void Shake(float s) { trauma = Mathf.Min(1, Mathf.Max(trauma, s)); }
-        public static void In(Cast c, Action f) { var o = cx; cx = c; try { f(); } finally { cx = o; } }
+        public static void In(Cast c, Action f) { var o = cx; var hue = Hue.Now; cx = c; if (c != null) Hue.Now = Hue.Of(c); float was = Grades.Before(c); try { f(); } finally { Grades.After(c, was); Hue.Now = hue; cx = o; } } // MASTERY: its light, and whether something came of it
 
         public static Foe Near(Vector3 at, float R, float yaw, float arc)
         {
@@ -56,7 +57,7 @@ namespace SpireTest
 
         public static void Tick(float real)
         {
-            float dt = real; if (stop > 0) { stop -= real; dt *= .08f; } T += dt; trauma = Mathf.Max(0, trauma - real * 1.7f);
+            Grades.Tick(); /* MASTERY */ float dt = real; if (stop > 0) { stop -= real; dt *= .08f; } T += dt; trauma = Mathf.Max(0, trauma - real * 1.7f);
             for (int i = 0; i < due.Count; i++) if (due[i].t <= T) { var d = due[i]; due.RemoveAt(i--); In(d.cx, d.f); }
             Mark_.FightHero.Begin(); P.Tick(dt); Mark_.FightHero.End(); // Otto 6/01: marks for the profiler, nothing else
             if (Active)
@@ -90,14 +91,14 @@ namespace SpireTest
                 if (s.back > 0 && !s.returning && s.t > s.back) { s.returning = true; s.hit.Clear(); }
                 if (s.returning) { var h = P.pos + Vector3.up * 1.1f - s.p; if (h.magnitude < .9f) { Drop(i, s); continue; } s.a = Mathf.Atan2(h.x, h.z); f = h.normalized; }
                 else if (s.home) { if (s.tg == null || !s.tg.Hittable) s.tg = s.fair ? null : Near(s.p, 9, s.a, .8f); if (s.tg != null) { var h = s.tg.pos - s.p; float w = Mathf.DeltaAngle(s.a * Mathf.Rad2Deg, Mathf.Atan2(h.x, h.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad; s.a += Mathf.Clamp(w, -s.turn * dt, s.turn * dt); f = new Vector3(Mathf.Sin(s.a), 0, Mathf.Cos(s.a)); s.p.y = Mathf.Lerp(s.p.y, s.tg.Chest.y + s.tg.height, 8 * dt); } }
-                var q = s.p; s.p += f * s.sp * dt; if (Wild.On && !s.home) s.p.y += Wild.Y(s.p.x, s.p.z) - Wild.Y(q.x, q.z); if (s.fall != 0) s.p.y -= s.fall * dt; if (!s.bare) { Fx.Strip(s.p, s.p - f * Mathf.Min(1.6f, .35f + s.sp * .03f) * s.s, .1f * s.s, .02f, s.c, .95f, 0); Fx.Dot(s.p, .24f * s.s, s.c, .8f); Fx.Dot(s.p, .1f * s.s, Fx.White, 1); } if (s.look != null) In(s.cx, () => s.look(s));
+                var q = s.p; s.p += f * s.sp * dt; if (Wild.On && !s.home) s.p.y += Wild.Y(s.p.x, s.p.z) - Wild.Y(q.x, q.z); if (s.fall != 0) s.p.y -= s.fall * dt; Hue.Now = s.hue ?? Hue.Usual; /* MASTERY */ if (!s.bare) { Fx.Strip(s.p, s.p - f * Mathf.Min(1.6f, .35f + s.sp * .03f) * s.s, .1f * s.s, .02f, s.c, .95f, 0); Fx.Dot(s.p, .24f * s.s, s.c, .8f); Fx.Dot(s.p, .1f * s.s, Fx.White, 1); } if (s.look != null) In(s.cx, () => s.look(s)); Hue.Now = Hue.Usual; /* MASTERY */
                 bool end = s.t > s.life;
                 foreach (var e in Foes.ToArray())
                 {
                     if (!e.Hittable || s.hit.Contains(e)) continue; Vector3 a = q, b = s.p, c = e.pos; a.y = b.y = c.y = 0; var ab = b - a; float u = ab.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(c - a, ab) / ab.sqrMagnitude) : 0;
                     if ((a + ab * u - c).magnitude > s.r + e.r || Mathf.Abs(s.p.y - e.pos.y - e.height - 1.1f * e.d.s) > 2f) continue;
                     s.hit.Add(e); Action<Action> way = go => { if (s.soft) Soft(go); else go(); }; way(() => In(s.cx, () => { if (s.onHit != null) { s.onHit(s, e); if (s.on != null) s.on(s.p); return; } if (s.aoe > 0) P.Around(s.p, s.aoe, s.dmg, s.kb, s.lift, true); else P.Strike(e, s.dmg, s.a, s.kb, s.lift, s.big); if (s.drain > 0) P.Heal(s.drain, false); if (s.on != null) s.on(s.p); }));
-                    if (s.aoe > 0) { Fx.Shock(s.p, s.aoe * 1.2f, s.c); Fx.Burst(s.p, 26, s.c, 9); Sfx.Play("boom", .7f); Shake(.4f); end = true; break; }
+                    if (s.aoe > 0) { if (s.look == null || !TroupeInk.On) { Hue.Now = s.hue ?? Hue.Usual; /* MASTERY */ Fx.Shock(s.p, s.aoe * 1.2f, s.c); Fx.Burst(s.p, 26, s.c, 9); Hue.Now = Hue.Usual; } Sfx.Play("boom", .7f); Shake(.4f); end = true; break; }
                     if (!s.pierce) { end = true; break; }
                 }
                 if (end && s.back <= 0 || s.t > s.life + 4) { if (s.t <= s.life && !s.bare) Fx.Burst(s.p, 5, s.c, 3); Drop(i, s); }
@@ -109,7 +110,7 @@ namespace SpireTest
             for (int i = 0; i < Zones.Count; i++)
             {
                 var z = Zones[i]; z.t += dt; z.q -= dt; var g = z.p + Vector3.up * .06f; float A = Mathf.Min(1, z.t * 4) * Mathf.Clamp01((z.life - z.t) * 3);
-                if (!z.quiet) { Fx.Ring(g, 0, z.r, z.c, .05f * A, .28f * A); Fx.Ring(g, z.r - .1f, z.r, z.c, .7f * A, .9f * A); for (int j = 0; j < 4; j++) Fx.Ring(g, z.r * .72f, z.r * .78f, z.c, .5f * A, .5f * A, true, T * .7f + j * 1.57f, .7f); if (UnityEngine.Random.value < dt * z.r * 6) Fx.Burst(z.p + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * z.r * Mathf.Sqrt(UnityEngine.Random.value), 1, z.c, .8f, -3, .8f); }
+                Hue.Now = Hue.Of(z.cx); /* MASTERY */ if (!z.quiet) { Grades.Lying(z, g, A); Fx.Ring(g, 0, z.r, z.c, .05f * A, .28f * A); Fx.Ring(g, z.r - .1f, z.r, z.c, .7f * A, .9f * A); for (int j = 0; j < 4; j++) Fx.Ring(g, z.r * .72f, z.r * .78f, z.c, .5f * A * Hue.Now.A, .5f * A * Hue.Now.A, true, T * .7f + j * 1.57f, .7f); if (UnityEngine.Random.value < dt * z.r * 6) Fx.Burst(z.p + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * z.r * Mathf.Sqrt(UnityEngine.Random.value), 1, z.c, .8f, -3, .8f); } Hue.Now = Hue.Usual; /* MASTERY */
                 if (z.pull > 0) foreach (var f in Foes) if (f.Hittable && !f.boss) { var h = z.p - f.pos; h.y = 0; float m = h.magnitude; if (m < z.r + f.r && m > .3f) f.pos += h / m * z.pull * dt; }
                 if (z.fn != null && z.q <= 0 && z.t < z.life) { z.q = z.tick; z.n++; if (z.life > 1e8f && z.quiet) In(z.cx, () => z.fn(z)); /* the hearts of the fox and the Warlock are no ground */ else Soft(() => In(z.cx, () => z.fn(z))); }
                 if (z.t >= z.life) { Zones.RemoveAt(i--); if (z.end != null) In(z.cx, () => z.end(z)); }

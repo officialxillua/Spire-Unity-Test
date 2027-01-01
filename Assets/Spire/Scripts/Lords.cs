@@ -64,7 +64,7 @@ namespace SpireTest
             if (F == 2) { bool up = Helpers() > 0; if (up && f.lastHp >= 0 && f.hp < f.lastHp) { f.hp += (f.lastHp - f.hp) * .75f; if (Fight.T > saidShield) { saidShield = Fight.T + 1.2f; Pops.Say(f.pos + Vector3.up * 3.4f, "Shielded", Pops.Block); } } f.shielded = up; f.lastHp = f.hp; if (up) { Fx.Ring(f.pos + Vector3.up * .08f, 1.5f, 1.62f, Fight.FloorCol, .7f, .9f); Fx.Dot(f.pos + Vector3.up * 1.9f, 2.3f, Fight.FloorCol, .3f); } }
             if (F == 3) { int n = Helpers(); if (n > 0) { f.hp = Mathf.Min(f.max, f.hp + f.max * .0045f * n * dt); foreach (var h in Fight.Foes) if (h.helper && h.Alive && Random.value < dt * 7) Fx.Burst(Vector3.Lerp(h.pos, f.pos, Random.value) + Vector3.up, 1, new Color(.5f, 1, .4f), .5f, -1); } }
             if (F == 6) { bool still = P.speed < .6f && !P.Dashing && P.height <= 0; cold = Mathf.Clamp(cold + (still ? .42f : -1.1f) * dt, 0, 1.01f); if (cold > .05f) Fx.Ring(P.pos + Vector3.up * .08f, .55f, .7f, Fx.Ice, .8f, 1, true, 0, 6.28f * Mathf.Min(1, cold)); if (cold >= 1) { cold = 0; P.Slow(.55f, 2); P.TakeHit(13, f.pos, true, null, false); Pops.Say(P.pos + Vector3.up * 2.2f, "Frozen", Pops.Bad); } }
-            if (f.st == "stun" || P.down) return;
+            if (f.st == "stun" || P.down || !BossParts.Trick(f) /* PART */) return;
             f.trickIn -= dt; if (f.trickIn > 0) return; f.trickIn = DB.Floors[F - 1].every * (f.rage ? .78f : 1) * Random.Range(.92f, 1.1f); Trick(F, f, P); f.trickN++;
         }
 

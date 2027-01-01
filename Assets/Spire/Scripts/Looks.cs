@@ -46,10 +46,10 @@ namespace SpireTest
         public static Look Fresh(string cls, bool fem) { Init(); var d = given[cls + (fem ? "_f" : "_m")]; var h = Hex(d.hair); return new Look { skin = Hex(d.skin), hair = h, tip = h, eye = Hex(d.eye), style = d.style, hat = d.hat, eyes = cls == "blade" || cls == "shield" || cls == "necro" || cls == "ironfist" || cls == "dance" ? 1 : cls == "healer" || cls == "druid" ? 2 : 0, brows = cls == "ironfist" || cls == "brawl" ? 3 : 0 }; }
         public static Look Of(string cls, bool fem)
         {
-            string k = cls + (fem ? "_f" : "_m"); Look l; if (kept.TryGetValue(k, out l)) return l; l = Fresh(cls, fem); var s = PlayerPrefs.GetString(Who.P + "spire.look." + k, ""); if (s != "" && !In.Robot) { int hat = l.hat; try { l = JsonUtility.FromJson<Look>(s); l.hat = hat; } catch (Exception) { } } kept[k] = l; return l;
+            string k = Wield.One(cls) + (fem ? "_f" : "_m"); Look l; if (kept.TryGetValue(k, out l)) return l; l = Fresh(cls, fem); var s = PlayerPrefs.GetString(Who.P + "spire.look." + k, ""); if (s != "" && !In.Robot) { int hat = l.hat; try { l = JsonUtility.FromJson<Look>(s); l.hat = hat; } catch (Exception) { } } kept[k] = l; return l; // WEAPON
         }
         public static void Forget(string cls) { kept.Remove(cls + "_f"); kept.Remove(cls + "_m"); }
-        public static void Put(string cls, bool fem, Look l, bool save) { string k = cls + (fem ? "_f" : "_m"); kept[k] = l; if (save && !In.Robot) { PlayerPrefs.SetString(Who.P + "spire.look." + k, l.Save()); PlayerPrefs.Save(); } }
+        public static void Put(string cls, bool fem, Look l, bool save) { string k = Wield.One(cls) + (fem ? "_f" : "_m"); kept[k] = l; if (save && !In.Robot) { PlayerPrefs.SetString(Who.P + "spire.look." + k, l.Save()); PlayerPrefs.Save(); } } // WEAPON
 
         // ---- colours ----
         static Color Mul(Color a, float r, float g, float b) { return new Color(Mathf.Clamp01(a.r * r), Mathf.Clamp01(a.g * g), Mathf.Clamp01(a.b * b)); }

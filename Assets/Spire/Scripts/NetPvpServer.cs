@@ -12,6 +12,7 @@
 //                 o|id,level,f,why,nr,ms|...    the others: f 1 switch on, 2 I marked him, 4 he marked me, 8 that mark counts, 16 its alert is not confirmed; why: why I cannot mark him (0: I can)
 //                 x|by|on|tenths|yaw|kb|lift|big|seq|life|why     a blow and what it took (why > 0: nothing)
 //                 e|by|kind|a|b      m|nr|by|on|why  a mark ended      k|who|by  somebody fell
+// A price on your head (NetPriceServer.cs) hangs on this file where a line is marked PRICE; its words are listed there.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,7 +24,7 @@ namespace SpireServer
     /// what happened between players: a mark, its alert shown, its end, a fall. "A price on your head" is to be built on this
     public struct PvpEvent { public int kind, by, on, byLevel, onLevel, x, z, why; public string byName, onName, room; public long at; }
 
-    class Pvp
+    partial class Pvp
     {
         // ---- on which floor of the world somebody is, and whether players fight there: the server's own knowledge, never a game's word ----
 #if PVP_TRY
@@ -39,11 +40,12 @@ namespace SpireServer
         public static long Ahead; static long Clock { get { return Relay.Now + Ahead; } }
         // so much a second with a little saved up; gives what there is
         class Pail { double have, rate, most; long at; public Pail(double rate, double most) { this.rate = rate; this.most = have = most; at = Clock; } void Fill() { long t = Clock; have = Math.Min(most, have + (t - at) * rate / 1000); at = t; } public bool Take(double n = 1) { Fill(); if (have < n) return false; have -= n; return true; } public double Give(double n) { Fill(); if (n > have) n = have; if (n < 0) n = 0; have -= n; return n; } }
-        class Mark { public int nr, by, on; public long at, sentAt, ackAt, blowAt, farAt, safeAt; public bool blows; }
+        class Mark { public int nr, by, on; public long at, sentAt, ackAt, blowAt, farAt, safeAt; public bool blows, back; /* PRICE: the marked one landed a blow */ }
         class Who
         {
             public int id, state, level, falls, cls, x, z, place, flags, hp = 100, wx, wz, stunN, pullN; public bool want, down, dash, any, lies, open, caught = true; public int floor = 1; public double life = 100; public long stamp = -1, levelAt, offAt, fightAt = -999999, hitAt = -999999, leaptAt = -999999, snapAt, shieldUntil, fellAt, dashAt = -999999, liesAt = -999999, saidS, saidO, wAt, stunAt, pullAt; public string lastS = "", lastO = "";
             public Mark mine; public readonly Dictionary<int, long> pause = new Dictionary<int, long>();
+            /* PRICE (NetPriceServer.cs) */ public PriceEntry pr; public bool aware; public int purse; public long purseAt = -999999, listAt = -999999, fadeAt, saidQ; public string nameKey = "", homeKey = "", priceKey = "", lastQ = ""; public HashSet<int> kin; public Dictionary<int, int> near; public List<Due> due; public List<long> felled; public readonly Pail misdeeds = new Pail(1 / 30.0, 2);
             public readonly Pail words = new Pail(30, 60), hits = new Pail(PvpRule.HitRate, PvpRule.HitMost), harm = new Pail(PvpRule.HarmRate, PvpRule.HarmMost), heal = new Pail(PvpRule.HealRate, PvpRule.HealMost), dodge = new Pail(.6, 2), marks = new Pail(.1, 3), effects = new Pail(4, 8);
         }
         class Kept { public long until, at; public int level; }
@@ -77,14 +79,14 @@ namespace SpireServer
             if (rest[0] == 'w')
             {
                 if (q.Length != 3 || !Num(q[1], 0, 1, out a) || !Num(q[2], 1, PvpRule.MostLevel, out c)) return false;
-                if (w == null) { if (who.Count >= 64) return true; who[p.id] = w = new Who { id = p.id, level = c, levelAt = now }; Kept k; if (kept.TryGetValue(Key(p), out k)) { if (k.level > w.level) w.level = k.level; if (k.until > now && Fights(FloorOf(p))) { w.state = 2; w.offAt = k.until; } kept.Remove(Key(p)); } }
+                if (w == null) { if (who.Count >= 64) return true; who[p.id] = w = new Who { id = p.id, level = c, levelAt = now }; Kept k; if (kept.TryGetValue(Key(p), out k)) { if (k.level > w.level) w.level = k.level; if (k.until > now && Fights(FloorOf(p))) { w.state = 2; w.offAt = k.until; } kept.Remove(Key(p)); } PriceMeet(p, w, now); /* PRICE */ }
                 else if (!w.words.Take()) { p.bad++; return true; }
                 w.cls = PvpRule.ClassOf(p.cls); w.floor = FloorOf(p); w.open = Fights(w.floor); if (c > w.level && now - w.levelAt >= PvpRule.LevelEvery) { w.level++; w.levelAt = now; }
-                bool want = a == 1; w.want = want; if (!w.open) w.state = 0; else if (want) w.state = 1; else if (w.state == 1) { w.state = 2; w.offAt = now + PvpRule.OffAfter; }
+                bool want = a == 1; w.want = want; if (Priced(w)) want = true; /* PRICE: with a price on his head the switch is on, whatever he wants */ if (!w.open) w.state = 0; else if (want) w.state = 1; else if (w.state == 1) { w.state = 2; w.offAt = now + PvpRule.OffAfter; }
                 Read(p, w, now); w.saidS = 0; return true;
             }
             if (w == null) return true; /* said before the first w: costs nothing, does nothing */ if (!w.words.Take()) { p.bad++; return true; }
-            if (!w.open) { if (rest[0] == 'm') Say(p, "V|m|0|" + p.id + "|0|" + (100 + PvpRule.Closed)); Refused++; return rest[0] == 'm' || rest[0] == 'u' || rest[0] == 'a' || rest[0] == 'x' || rest[0] == 'e'; } // a floor where nobody fights: nothing is weighed at all
+            if (!w.open) { if (rest[0] == 'm') Say(p, "V|m|0|" + p.id + "|0|" + (100 + PvpRule.Closed)); Refused++; return rest[0] == 'm' || rest[0] == 'u' || rest[0] == 'a' || rest[0] == 'x' || rest[0] == 'e' || PriceLetter(rest[0]) /* PRICE */; } // a floor where nobody fights: nothing is weighed at all
             Who o; Player po;
             switch (rest[0])
             {
@@ -109,7 +111,7 @@ namespace SpireServer
                         if (why == 0 && now - o.dashAt <= PvpRule.Dodge && o.dodge.Take()) why = PvpRule.Dodged;
                         double share = 0; if (why == 0) { share = w.harm.Give(PvpRule.Share(dmg, w.cls, w.level, o.cls, o.level)); if (share < .05) why = PvpRule.TooFast; }
                         if (why != 0) { Refused++; string no = "V|x|" + p.id + "|" + a + "|0|0|0|0|0|" + seq + "|" + (o != null ? (int)Math.Ceiling(o.life) : 0) + "|" + why; Say(p, no); if (why == PvpRule.Dodged) Say(po, no); return true; }
-                        o.life -= share; o.hitAt = now; o.caught = false; Fought(w, now); Fought(o, now); w.shieldUntil = 0; Hits++; var m = w.mine != null && w.mine.on == o.id ? w.mine : o.mine != null && o.mine.on == w.id ? o.mine : null; if (m != null) { m.blowAt = now; m.blows = true; }
+                        o.life -= share; o.hitAt = now; o.caught = false; Fought(w, now); Fought(o, now); w.shieldUntil = 0; Hits++; var m = w.mine != null && w.mine.on == o.id ? w.mine : o.mine != null && o.mine.on == w.id ? o.mine : null; if (m != null) { m.blowAt = now; m.blows = true; if (m.on == w.id) m.back = true; /* PRICE */ }
                         bool fell = o.life <= 0; if (fell) o.life = 0; string yes = "V|x|" + p.id + "|" + a + "|" + (int)Math.Round(share * 10) + "|" + yaw + "|" + kb + "|" + lift + "|" + big + "|" + seq + "|" + (int)Math.Ceiling(o.life) + "|0"; Say(p, yes); Say(po, yes);
                         if (fell) Fall(r, o, w, now); else o.saidS = 0; return true;
                     }
@@ -126,7 +128,7 @@ namespace SpireServer
                         Fought(w, now); Fought(o, now); Say(po, "V|e|" + p.id + "|" + kind + "|" + c + "|" + v); return true;
                     }
             }
-            return false;
+            return PriceWord(r, p, w, rest, q, now); // PRICE
         }
         static void Fought(Who w, long now) { w.fightAt = now; if (w.state == 2) w.offAt = now + PvpRule.OffAfter; }
 
@@ -186,7 +188,7 @@ namespace SpireServer
         }
         void Fall(Room r, Who o, Who by, long now)
         {
-            o.falls++; o.life = 0; o.down = true; o.fellAt = now; o.shieldUntil = now + PvpRule.Shield + 8000; o.stunN = o.pullN = 0; Falls++; Write(r, PvpRule.EvFall, by, o, 0);
+            PriceFall(r, o, by, by.mine != null && by.mine.on == o.id ? by.mine : o.mine != null && o.mine.on == by.id ? o.mine : null, now); /* PRICE */ o.falls++; o.life = 0; o.down = true; o.fellAt = now; o.shieldUntil = now + PvpRule.Shield + 8000; o.stunN = o.pullN = 0; Falls++; Write(r, PvpRule.EvFall, by, o, 0);
             ended.Clear(); foreach (var e in who.Values) if (e.mine != null && (e.mine.on == o.id || e == o)) ended.Add(e.mine);
             foreach (var m in ended) { Who a, c; if (who.TryGetValue(m.by, out a) && who.TryGetValue(m.on, out c)) End(r, a, c, PvpRule.EndFall, now); }
             if (!PvpRule.Marks) by.pause[o.id] = now + PvpRule.PauseFall;
@@ -199,14 +201,14 @@ namespace SpireServer
             int id = p.id; Who w; if (!who.TryGetValue(id, out w)) return; long now = Clock; ended.Clear(); foreach (var e in who.Values) if (e.mine != null && (e.mine.on == id || e == w)) ended.Add(e.mine);
             foreach (var m in ended) { Who a, c; if (who.TryGetValue(m.by, out a) && who.TryGetValue(m.on, out c)) End(r, a, c, PvpRule.EndGone, now); }
             { if (kept.Count > 256) { old.Clear(); foreach (var e in kept) if (now - e.Value.at > 600000) old.Add(e.Key); foreach (var k in old) kept.Remove(k); if (kept.Count > 256) kept.Clear(); } kept[Key(p)] = new Kept { at = now, level = w.level, until = w.state == 0 ? 0 : w.state == 2 ? w.offAt : now + PvpRule.OffAfter }; }
-            who.Remove(id);
+            PriceGone(r, p, w); /* PRICE */ who.Remove(id);
         }
 
         /// twenty times a second
         public void Beat(Room r)
         {
-            beatN++; if (who.Count == 0 || beatN % 5 != 0) return; long now = Clock; bool any = false;
-            foreach (var w in who.Values) { var p = Of(r, w.id, true); if (p == null) continue; Read(p, w, now); w.floor = FloorOf(p); w.open = Fights(w.floor); if (!w.open && w.state != 0) { w.state = 0; w.saidS = 0; } if (w.state == 2 && now >= w.offAt && w.mine == null && MarksOn(w.id) == 0) { w.state = 0; w.saidS = 0; } if (w.state != 0) any = true; }
+            beatN++; if (who.Count == 0 || beatN % 5 != 0) return; long now = Clock; bool any = false; if (beatN % 20 == 0) PriceBeat(r, now); /* PRICE: once a second */
+            foreach (var w in who.Values) { var p = Of(r, w.id, true); if (p == null) continue; Read(p, w, now); w.floor = FloorOf(p); w.open = Fights(w.floor); if (!w.open && w.state != 0) { w.state = 0; w.saidS = 0; } if (w.state == 2 && now >= w.offAt && w.mine == null && MarksOn(w.id) == 0 && !Priced(w) /* PRICE */) { w.state = 0; w.saidS = 0; } if (w.state != 0) any = true; }
             // marks that are over
             ended.Clear(); foreach (var a in who.Values)
             {
@@ -222,7 +224,7 @@ namespace SpireServer
             foreach (var w in who.Values)
             {
                 var p = Of(r, w.id); if (p == null) continue; var m = w.mine;
-                b.Length = 0; b.Append("V|s|").Append(w.state).Append('|').Append(w.state == 2 ? (int)Math.Max(0, (w.offAt - now + 999) / 1000) : 0).Append('|').Append((int)Math.Ceiling(w.life)).Append('|').Append(w.falls).Append('|').Append(now < w.shieldUntil ? (int)((w.shieldUntil - now + 999) / 1000) : 0).Append('|').Append(m != null ? m.on : 0).Append('|').Append(m != null ? (Left(m, now) + 499) / 500 * 500 : 0).Append('|').Append(SafeToStrike(w) ? 1 : 0).Append('|').Append(w.open ? 1 : 0);
+                b.Length = 0; b.Append("V|s|").Append(w.state).Append('|').Append(w.state == 2 ? (int)Math.Max(0, (w.offAt - now + 999) / 1000) : 0).Append('|').Append((int)Math.Ceiling(w.life)).Append('|').Append(w.falls).Append('|').Append(now < w.shieldUntil ? (int)((w.shieldUntil - now + 999) / 1000) : 0).Append('|').Append(m != null ? m.on : 0).Append('|').Append(m != null ? (Left(m, now) + 499) / 500 * 500 : 0).Append('|').Append(SafeToStrike(w) ? 1 : 0).Append('|').Append(w.open ? 1 : 0).Append('|').Append(PriceRule.Knows); /* PRICE: an older game reads over it */
                 string s = b.ToString(); if (s != w.lastS || now - w.saidS >= 1000) { w.lastS = s; w.saidS = now; p.line.Say(s); }
                 if (!any && w.lastO == "V|o") continue; b.Length = 0; b.Append("V|o");
                 foreach (var o in who.Values)

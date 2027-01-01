@@ -21,7 +21,7 @@ namespace SpireTest
             if (place < 10) { In.Keys[(int)Act.S1 + place] = code; In.SlotKey[place] = In.KeyText(code); } else if (place == Move) In.Keys[(int)Act.ClassMove] = code; else if (place == Parry) In.Keys[(int)Act.Parry] = code; else if (place == Food) { MKeys.K[(int)MKey.Eat] = code; MKeys.Names[(int)MKey.Eat] = In.KeyText(code); } else more[place - First] = code;
         }
         public static string Name(int place) { int c = Code(place); string s; if (!keyText.TryGetValue(c, out s)) keyText[c] = s = In.KeyText(c); return s; } static readonly Dictionary<int, string> keyText = new Dictionary<int, string>(); // HUD-LAY: asked for in every picture; the name of a key never changes
-        public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? "Class move" : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); }
+        public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? Wield.Word("Class move") : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); } // WEAPON
 
         // ---- kept ----
         static void Read()
@@ -38,7 +38,7 @@ namespace SpireTest
         static int Holds(int code) { for (int i = 0; i < First + more.Count; i++) if (Raw(i) == code) return i; return -1; }
         public static bool Uses(int code) { Read(); return Holds(code) >= 0; }
         static readonly string[] Acts = { "walking", "walking", "walking", "walking", "sprinting", "dodging", "jumping", "", "the launch", "", "use and talk", "locking on", "your skills", "pause", "dev mode", "", "", "", "", "", "", "", "", "", "", "photos", "the map" };
-        static readonly string[] Menu = { "your hero", "your bag", "your skills", "your quests", "the map", "your horse", "people", "settings", "the book", "emotes", "chat", "", "use and talk", "yes", "no", "the menus", "the menus", "the menus", "the menus", "chat", "pause", "the menus", "the menus", "sound", "walking slowly", "your weapon", "the next enemy", "the mouse pointer", "", "looking at yourself", "walking slowly", "chat", "arranging the screen" };
+        static readonly string[] Menu = { "your hero", "your bag", "your skills", "your quests", "the map", "your horse", "people", "settings", "the book", "emotes", "chat", "", "use and talk", "yes", "no", "the menus", "the menus", "the menus", "the menus", "chat", "pause", "the menus", "the menus", "sound", "walking slowly", "your weapon", "the next enemy", "the mouse pointer", "", "your stats", "walking slowly", "chat", "arranging the screen" };
         // whom a key belongs to that no box may have; "" when it is free
         static string Taken(int code)
         {

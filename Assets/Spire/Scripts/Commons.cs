@@ -79,6 +79,7 @@ namespace SpireTest
         // all bags, the one written last first: a bag is written only when its hero is played, so the others may hold an older state of the same houses
         static List<KeyValuePair<string, BagS>> Newest(BagS b, string cls)
         {
+            if (Wield.On) return new List<KeyValuePair<string, BagS>> { new KeyValuePair<string, BagS>(cls, b) }; // WEAPON: one hero, one bag
             var o = new List<KeyValuePair<string, BagS>>(); foreach (var q in DB.Classes) if (Heroes.Has(q.id)) { var x = q.id == cls ? b : Bag.Other(q.id); int i = o.Count; while (i > 0 && Later(x, o[i - 1].Value)) i--; o.Insert(i, new KeyValuePair<string, BagS>(q.id, x)); }
             return o;
         }
