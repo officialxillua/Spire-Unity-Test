@@ -24,7 +24,7 @@ namespace SpireTest
             if (DevTree.One) DevTree.Before();
 #endif
              PlayerPrefs.DeleteKey(K(P)); PlayerPrefs.Save(); Hud.Note("Hero restored", 1.6f); }
-        public static void Level(Hero P, int n) { Touch(P); P.level = Mathf.Clamp(n, 1, 50); P.xp = 0; Game.I.Save(); }
+        public static void Level(Hero P, int n) { Touch(P); P.level = Mathf.Clamp(n, 1, ZoneRules.Top); P.xp = 0; Game.I.Save(); }
         public static void All(Hero P, bool upgrades) { Touch(P); for (int i = 0; i < P.c.skills.Length; i++) { if (P.own[i] < 0) { P.own[i] = 0; int s = Array.IndexOf(P.slots, -1); if (s >= 0) P.slots[s] = i; } if (upgrades) P.own[i] = 7; } Game.I.Save();
 #if UNITY_EDITOR
             // the big tree says what this hero has, so it is the tree that has to be filled
@@ -83,8 +83,9 @@ namespace SpireTest
             int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), Pages.Length); if (p >= 0) Dev.Page = Pages[p]; y += 2;
             if (Dev.Page == "Hero")
             {
-                Title(X, ref y, "Level"); float l = P.level; Slide(200, X, y, ww, "Level", ref l, 1, 50, 1, v => v.ToString("0")); if ((int)l != P.level) Dev.Level(P, (int)l); y += 46; int q = Row(X, ref y, ww, new[] { "1", "10", "25", "50" }, -1, 4); if (q >= 0) Dev.Level(P, new[] { 1, 10, 25, 50 }[q]);
+                Title(X, ref y, "Level"); float l = P.level; Slide(200, X, y, ww, "Level", ref l, 1, ZoneRules.Top, 1, v => v.ToString("0")); if ((int)l != P.level) Dev.Level(P, (int)l); y += 46; int q = Row(X, ref y, ww, new[] { "1", "10", "20", "50", "250" }, -1, 5); if (q >= 0) Dev.Level(P, new[] { 1, 10, 20, 50, 250 }[q]);
                 q = Row(X, ref y, ww, new[] { "Learn every skill", "And every upgrade" }, -1, 2); if (q >= 0) Dev.All(P, q == 1);
+                q = Row(X, ref y, ww, new[] { "Skills +10 levels", "Skills to 100", "Skills back to 1" }, -1, 3); if (q >= 0) { Mastery.Dev(P.c.skills, q == 0 ? 10 : q == 1 ? 100 : -100); Hud.Note(q == 2 ? "Every skill is level 1 again" : "Skill levels raised", 1.6f); }
                 Title(X, ref y, "Class"); var N = new string[DB.Classes.Length]; for (int i = 0; i < N.Length; i++) N[i] = DB.Classes[i].name; q = Row(X, ref y, ww, N, Game.I.classI, 3); if (q >= 0 && q != Game.I.classI) { int to = q; Game.Next = () => Game.I.Become(to, P.female); } q = Row(X, ref y, ww, new[] { "Male", "Female" }, P.female ? 1 : 0, 2); if (q >= 0 && q == 1 != P.female) { bool fem = q == 1; Game.Next = () => Game.I.Become(Game.I.classI, fem); } if (Btn(X, y, ww, 38, "Copy look as text", false, true, 17)) { GUIUtility.systemCopyBuffer = PeopleStage.Now.Save(true); Note("Copied. PEOPLE.md says how to make an NPC of it", 2.4f); } y += 44;
                 Title(X, ref y, "In a fight"); if (Tick_(X, y, ww, "Never hurt", Game.God)) Game.God = !Game.God; y += 42; if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 42; if (Tick_(X, y, ww, "Endless stamina", Dev.Breath)) Dev.Breath = !Dev.Breath; y += 42; if (Tick_(X, y, ww, "One blow is enough", Dev.One)) Dev.One = !Dev.One; y += 42; if (Tick_(X, y, ww, "Warlock: the book stays open", Reading.Open)) Reading.Open = !Reading.Open; y += 48;
                 q = Row(X, ref y, ww, new[] { "Heal", "Restore my hero" }, -1, 2); if (q == 0) { P.hp = 100; P.energy = 100; P.stamina = 100; } if (q == 1) Game.Next = () => Dev.Restore(P); Text(X, y, ww, 60, "The first change keeps a copy of your hero.", 16, Dim, TextAnchor.UpperLeft, false, true);
@@ -112,7 +113,7 @@ namespace SpireTest
             }
             else if (Dev.Page == "Money")
             {
-                Title(X, ref y, "Marks, the gold of the game"); Text(X, y, ww, 56, Bag.Me.m.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " marks", 38, Cream, TextAnchor.MiddleLeft, true); y += 66; int q = Row(X, ref y, ww, new[] { "+100", "+1,000", "+10,000", "+100,000" }, -1, 4); if (q >= 0) Dev.Marks(new[] { 100, 1000, 10000, 100000 }[q]);
+                Title(X, ref y, "Marks, the gold of the game"); Text(X, y, ww, 56, Bag.Me.m.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " marks", 38, Cream, TextAnchor.MiddleLeft, true); y += 66; int q = Row(X, ref y, ww, new[] { "+100", "+1,000", "+10,000", "+100,000" }, -1, 4); if (q >= 0) Dev.Marks(new[] { 100, 1000, 10000, 100000 }[q]); if (Btn(X, y, ww, 40, "+20 refinement stones", false, true, 18)) Bag.Put(Refine.Stone, 20, true); y += 48;
                 q = Row(X, ref y, ww, new[] { "-1,000", "None at all" }, -1, 2); if (q == 0) Dev.Marks(-1000); if (q == 1) Dev.Marks(-Bag.Me.m); int had = Dev.MarksBefore; if (Btn(X, y, ww, 44, had < 0 ? "Back to what I had" : "Back to the " + had.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) + " I had", false, had >= 0, 18)) Dev.MarksBack(); y += 58;
                 Text(X, y, ww, 90, "Only for the hero you play now. It is saved like marks you have earned, so take it back when you are done if you want to keep him honest.", 17, Dim, TextAnchor.UpperLeft, false, true);
                 y += 96; Title(X, ref y, "Food in rarities"); q = Row(X, ref y, ww, new[] { "For a stew, one of each", "A stew of each" }, -1, 2); if (q >= 0) Food.Try(q == 1); // FOOD

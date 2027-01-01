@@ -141,7 +141,7 @@ namespace SpireTest
         public static GameObject Prefab(string name, Transform up) { var p = Resources.Load<GameObject>("SpirePrefabs/" + name); if (!p) return null; var g = Instantiate(p, up, false); g.name = name; return g; }
         public void MakeHero(Vector3 at, float yaw)
         {
-            WaySkills.Clear(); WayMoves.Add(); if (hero != null) hero.rig.Destroy(); var c = DB.Classes[classI]; hero = new Hero(c, female, at, yaw); Fight.P = hero; hero.level = Mathf.Clamp(PlayerPrefs.GetInt(Key("level"), 1), 1, 50); hero.xp = PlayerPrefs.GetInt(Key("xp"), 0);
+            WaySkills.Clear(); WayMoves.Add(); if (hero != null) hero.rig.Destroy(); var c = DB.Classes[classI]; hero = new Hero(c, female, at, yaw); Fight.P = hero; hero.level = Mathf.Clamp(PlayerPrefs.GetInt(Key("level"), 1), 1, ZoneRules.Top); hero.xp = PlayerPrefs.GetInt(Key("xp"), 0);
             var o = PlayerPrefs.GetString(Key("own"), "").Split(','); if (o.Length == 11) for (int i = 0; i < 11; i++) int.TryParse(o[i], out hero.own[i]); var s = PlayerPrefs.GetString(Key("slots"), "").Split(','); if (s.Length == 10) for (int i = 0; i < 10; i++) { int v; if (int.TryParse(s[i], out v)) hero.slots[i] = v < c.skills.Length && (v < 0 || hero.own[v] >= 0) ? v : -1; } hero.Road(PlayerPrefs.GetString(Key("ways"), ""));
         }
         // for Dev mode: everything about this hero in one line, and back

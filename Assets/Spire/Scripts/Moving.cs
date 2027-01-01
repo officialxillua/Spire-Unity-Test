@@ -69,10 +69,10 @@ namespace SpireTest
             said = n == 0 ? "These heroes are here already." : (n == 1 ? "One hero has" : n + " heroes have") + " arrived." + (here > 0 ? " " + here + " here " + (here == 1 ? "was" : "were") + " stronger and stayed." : "") + (twins > 0 ? " Of two of one class the stronger came." : ""); return n > 0;
         }
         static string Cls(string c) { if (c == "pike") c = "dance"; if (c == "monk") c = "healer"; return Array.Exists(DB.Classes, q => q.id == c) ? c : null; }
-        static double Weight(object g) { return Num(Get(g, "l"), 1, 50, 1) * 1e7 + Num(Get(g, "x"), 0, 9999999); }
+        static double Weight(object g) { return Num(Get(g, "l"), 1, ZoneRules.Top, 1) * 1e7 + Num(Get(g, "x"), 0, 9999999); }
         static void Put(string id, object hero, string key)
         {
-            var g = Get(hero, "g"); var look = Get(hero, "k"); var old = PlayerPrefs.GetString(key + "bag", ""); if (old != "") PlayerPrefs.SetString(key + "bag.before", old); int level = Num(Get(g, "l"), 1, 50, 1); PlayerPrefs.SetInt(key + "level", level); PlayerPrefs.SetInt(key + "made", 1); PlayerPrefs.SetInt(key + "fem", Num(Get(look, "fem"), 0, 1)); PlayerPrefs.SetInt(key + "xp", level >= 50 ? 0 : Num(Get(g, "x"), 0, DB.XpFor(level) - 1));
+            var g = Get(hero, "g"); var look = Get(hero, "k"); var old = PlayerPrefs.GetString(key + "bag", ""); if (old != "") PlayerPrefs.SetString(key + "bag.before", old); int level = Num(Get(g, "l"), 1, ZoneRules.Top, 1); PlayerPrefs.SetInt(key + "level", level); PlayerPrefs.SetInt(key + "made", 1); PlayerPrefs.SetInt(key + "fem", Num(Get(look, "fem"), 0, 1)); PlayerPrefs.SetInt(key + "xp", level >= ZoneRules.Top ? 0 : Num(Get(g, "x"), 0, DB.XpFor(level) - 1));
             // the skills: what is learned with its three changes, and which key it sits on
             var t = Get(g, "t"); var own = new int[11]; for (int i = 0; i < 11; i++) own[i] = Num(At(Get(t, "u"), i), -1, 7, i < 3 ? 0 : -1); for (int i = 0; i < 3; i++) own[i] = Mathf.Max(0, own[i]); var slots = new int[10]; var seen = new HashSet<int>(); for (int i = 0; i < 10; i++) { int v = Num(At(Get(t, "e"), i), -1, 10, -1); slots[i] = v >= 0 && own[v] >= 0 && seen.Add(v) ? v : -1; }
             if (Array.TrueForAll(slots, v => v < 0)) for (int i = 0; i < 3; i++) slots[i] = i; PlayerPrefs.SetString(key + "own", string.Join(",", own)); PlayerPrefs.SetString(key + "slots", string.Join(",", slots));

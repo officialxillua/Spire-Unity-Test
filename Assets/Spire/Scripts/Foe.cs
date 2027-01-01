@@ -6,7 +6,7 @@ namespace SpireTest
 {
     public class Foe
     {
-        /* a boss's guard: twice the 100 it was (Dalton, 31 December) */ public const float Guard = 200; public KindD d; public string type; public Vector3 pos, vel; public float a, hp, max, r, t, cool, dur, po = Guard, slowUntil, slowBy, markUntil, markD = 1, openUntil, flash, clock, hover, tether;
+        /* a boss's guard: twice the 100 it was (Dalton, 31 December) */ public const float Guard = 200; /* every enemy has twice the life it was given in the tables (Dalton, 1 January) */ public const float Life = 2; /* its level, 0: none to show */ public virtual int Lv { get { return Game.Now == Mode.Spire && !passive ? DB.FloorLevel(Fight.Floor) : 0; } } public KindD d; public string type; public Vector3 pos, vel; public float a, hp, max, r, t, cool, dur, po = Guard, slowUntil, slowBy, markUntil, markD = 1, openUntil, flash, clock, hover, tether;
         public string st = "spawn"; public BlowD atk, after; public Rig rig; public bool boss, rage, helper, shielded, gone, clone, passive; public float height, sink, sunk, tip; public int phase = 1;
         public float trickIn; public int trickN, phaseCalls; public bool guards; public float lastHp = -1;
         public float burnT, burnD, burnN, plagueUntil; public System.Action<float> onHurt;
@@ -23,7 +23,7 @@ namespace SpireTest
         public static bool NewLords = true;
         public Foe(string type, Vector3 at, int floor, float share = 1, bool clone = false)
         {
-            this.type = type; this.clone = clone; d = DB.Kinds[type]; boss = type == "boss"; pos = at; r = d.r; hp = max = Mathf.Max(12, Mathf.Round(d.hp * DB.FloorHp[floor] * share)); cool = Random.Range(.4f, 1.6f); side = Random.value < .5f ? -1 : 1; trickIn = boss ? 3.2f : Random.Range(3f, 6f);
+            this.type = type; this.clone = clone; d = DB.Kinds[type]; boss = type == "boss"; pos = at; r = d.r; hp = max = Mathf.Max(12, Mathf.Round(d.hp * DB.FloorHp[floor] * share * Life)); cool = Random.Range(.4f, 1.6f); side = Random.value < .5f ? -1 : 1; trickIn = boss ? 3.2f : Random.Range(3f, 6f);
             var to = Fight.P.pos - at; a = Mathf.Atan2(to.x, to.z);
             string k = boss || clone ? "b" : type == "grunt" ? "g" : type == "skirm" ? "s" : "c", theme = DB.Floors[floor - 1].theme;
             rig = new Rig(type, clone ? 1.5f : d.s, boss ? (floor > 1 ? 1.3f : 1.45f) : type == "grunt" ? 1.1f : 1, d.stand) { twin = d.twin > 0 };
@@ -63,7 +63,7 @@ namespace SpireTest
             var at = pos - new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * r * .7f + Vector3.up * ((boss ? 1.9f : 1.1f) + height);
             rig.Shove(yaw, boss ? .35f : big ? 1.25f : .55f); if (NetFoes.Remote) NetFoes.Soft(at); else /* NET-FOES */ { Fx.Hit(at, yaw, big, Fight.P != null ? Fight.P.col : Fx.White); Sfx.Hit(big, at, boss ? "boss" : type, hp <= 0); }
             var push = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * kb;
-            if (boss) { if (st != "stun" && !Fight.Served) { po -= dmg * .33f / Mathf.Max(1, max / 2375f); if (po <= 0) Break(); } }
+            if (boss) { if (st != "stun" && !Fight.Served) { po -= dmg * .33f / Mathf.Max(1, max / (2375f * Life)); if (po <= 0) Break(); } }
             else if (!big && height <= .1f && st != "air") vel += push * .55f;
             else
             {

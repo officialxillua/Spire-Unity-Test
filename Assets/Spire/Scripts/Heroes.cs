@@ -33,7 +33,7 @@ namespace SpireTest
         static Made Read(int i)
         {
             string c = DB.Classes[i].id; if (!PlayerPrefs.HasKey(K(c, "level"))) return null; BagS b = null; var s = PlayerPrefs.GetString(K(c, "bag"), ""); if (s != "") try { b = JsonUtility.FromJson<BagS>(s); if (b != null) Jewel.Together(b); } catch (Exception) { }
-            var h = new Made { cls = c, i = i, level = Mathf.Clamp(PlayerPrefs.GetInt(K(c, "level"), 1), 1, 50), xp = PlayerPrefs.GetInt(K(c, "xp"), 0), last = PlayerPrefs.GetInt(K(c, "last"), 0), marks = b == null ? 40 : b.m, name = b == null ? "" : b.name ?? "" };
+            var h = new Made { cls = c, i = i, level = Mathf.Clamp(PlayerPrefs.GetInt(K(c, "level"), 1), 1, ZoneRules.Top), xp = PlayerPrefs.GetInt(K(c, "xp"), 0), last = PlayerPrefs.GetInt(K(c, "last"), 0), marks = b == null ? 40 : b.m, name = b == null ? "" : b.name ?? "" };
             // from before there was a selector: a class counts only when something was done with it
             if (PlayerPrefs.GetInt(K(c, "made"), 0) != 1 && h.level <= 1 && h.xp <= 0 && PlayerPrefs.GetInt(K(c, "floor"), 1) <= 1 && !Used(c, b)) return null;
             bool now = PlayerPrefs.GetInt(Who.P + "spire.unity.class", -1) == i; h.fem = PlayerPrefs.HasKey(K(c, "fem")) ? PlayerPrefs.GetInt(K(c, "fem")) == 1 : now ? PlayerPrefs.GetInt(Who.P + "spire.unity.female", 0) == 1 : i % 2 == 1; if (h.last == 0 && now) h.last = 1; if (h.name.Trim() == "") h.name = DB.Classes[i].name; return h;

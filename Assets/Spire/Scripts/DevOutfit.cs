@@ -18,7 +18,7 @@ namespace SpireTest
         public static void Wear(string c, int set, int dye) { cls = c; Set = set; Dye = dye; on = set < 0 ? null : Dyes.With(c, Suit.Set(c, set, dye), Game.I.female, null); Suit.Try = on; Other(); }
         // what he really wears, hides and has dyed. True: it is not what it was when this was asked the last time
         static readonly int[] was = new int[11]; static string[] dyed;
-        static bool Other() { var b = Bag.Me; bool o = dyed != b.dy; dyed = b.dy; for (int i = 0; i < 11; i++) { int v = i < 6 ? b.w[i] : i == 6 ? b.hd : i == 7 ? b.mk : i == 8 ? b.cs : i == 9 ? b.ch : b.ah; o |= was[i] != v; was[i] = v; } return o; }
+        static bool Other() { var b = Bag.Me; bool o = dyed != b.dy; dyed = b.dy; for (int i = 0; i < 11; i++) { int v = i < 6 ? b.w[i] : i == 6 ? b.hd : i == 7 ? b.mk : i == 8 ? b.cs : i == 9 ? b.ch + (b.ca << 12) : b.ah; o |= was[i] != v; was[i] = v; } return o; }
         // every menu that opens or closes takes it off again: put it back, but never over what the tailor holds up. As soon as he puts on, takes off, hides or dyes something of his own it is gone for good, or his own armour would never be seen
         void LateUpdate() { if (Extra >= 0 && Game.I != null && Game.I.hero != null) KeepNew(); if (on == null || Game.I == null || Game.I.hero == null) return; if (Game.I.hero.c.id != cls) { Wear("", -1, 0); return; } if (Other()) { bool tailor = Suit.Try != on; var held = Suit.Try; Wear("", -1, 0); if (tailor) Suit.Try = held; Hud.Note("Your own outfit is on again", 1.6f); return; } if (Suit.Try == null) Suit.Try = on; }
     }

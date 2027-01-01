@@ -60,7 +60,7 @@ namespace SpireTest
             /// how many ranks there are to have. 0: not made yet, or an upgrade that does nothing in this version
             public int Most(string move, int part = 0)
             {
-                int c; var n = Node(move, out c); var s = n != null ? skill(move) : null; if (s == null) return 0; if (part == 0) return n.once ? 1 : Rules.ranks; if (part > s.mods.Length || n.idle != null && Array.IndexOf(n.idle, part - 1) >= 0) return 0;
+                int c; var n = Node(move, out c); var s = n != null ? skill(move) : null; if (s == null) return 0; /* an ability is learned once; what makes it better is its mastery (Mastery.cs). Only the stat buffs still have ranks */ if (part == 0) return n.once || !IsStat(move) ? 1 : Rules.ranks; if (part > 0) return 0; if (part > s.mods.Length || n.idle != null && Array.IndexOf(n.idle, part - 1) >= 0) return 0;
                 var m = s.mods[part - 1]; if (Same(m, new ModD())) return 0; return Same(Grown(m, 1), Grown(m, 2)) ? 1 : 2;
             }
             static int Sum(int[] p) { return p[0] + p[1] + p[2] + p[3]; }
@@ -69,13 +69,13 @@ namespace SpireTest
             public int All { get { return Points(level); } } public int Left { get { return given ? Mathf.Max(1, All - Spent) : All - Spent; } }
             public bool Shut(int col) { return col > 0 && !opened && !given; }
             /// points a row asks for in the rows above it. Never more than can be had there while a column is still being made
-            public int Needs(int col, int row) { int need = Rules.rows[Mathf.Clamp(row, 0, Rules.rows.Length - 1)], can = 0; foreach (var q in tree.columns[col].skills) if (q.row < row) for (int i = 0; i < 4; i++) can += Most(q.move, i); return Mathf.Min(need, can); }
+            public int Needs(int col, int row) { int need = Mathf.CeilToInt(Rules.rows[Mathf.Clamp(row, 0, Rules.rows.Length - 1)] / 3.5f) /* an ability took up to nine points, now it takes one */, can = 0; foreach (var q in tree.columns[col].skills) if (q.row < row) for (int i = 0; i < 4; i++) can += Most(q.move, i); return Mathf.Min(need, can); }
             public bool Open(int col, int row) { return given || !Shut(col) && In(col, row) >= Needs(col, row); }
 
             /// null: it can be had. Otherwise the reason why not, in plain words
             public string Why(string move, int part = 0)
             {
-                int c; var n = Node(move, out c); if (n == null) return "Not in this tree"; if (!Made(move)) return "Not made yet"; int most = Most(move, part); if (most == 0) return "Does nothing in the game yet"; if (Rank(move, part) >= most) return part == 0 ? "All ranks taken" : "Full"; if (Shut(c)) return "Opened by a quest at about level " + OpensAt;
+                int c; var n = Node(move, out c); if (n == null) return "Not in this tree"; if (!Made(move)) return "Not made yet"; int most = Most(move, part); if (most == 0) return "Comes with its skill level"; if (Rank(move, part) >= most) return part == 0 ? "All ranks taken" : "Full"; if (Shut(c)) return "Opened by a quest at about level " + OpensAt;
                 if (!n.once && !Open(c, n.row)) return "Needs " + Needs(c, n.row) + " points in the rows above"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return "First learn " + skill(n.after).name; if (part > 0 && Rank(move) < 1) return "Learn the ability first"; return Left < 1 ? "No points left" : null;
             }
             public bool Add(string move, int part = 0)
@@ -140,7 +140,7 @@ namespace SpireTest
         /// the ability with four parts: its upgrades as strong as their ranks, and the rank of the ability itself
         public static SkillD Make(SkillD s, NodeD n, int[] p, bool duel, float wait = 1, float last = 1)
         {
-            var r = Rules; int up = duel ? 0 : Mathf.Clamp(p[0], 1, r.ranks) - 1; var a = new ModD[4]; for (int i = 0; i < 3; i++) a[i] = i < s.mods.Length ? Grown(s.mods[i], duel ? Mathf.Min(1, p[i + 1]) : p[i + 1]) : new ModD(); var own = a[3] = new ModD { n = "Rank", t = "" };
+            var r = Rules; int up = duel ? 0 : Mathf.Clamp(p[0], 1, r.ranks) - 1; var a = new ModD[4]; for (int i = 0; i < 3; i++) a[i] = i < s.mods.Length ? Grown(s.mods[i], 1) : new ModD(); var own = a[3] = new ModD { n = "Rank", t = "" };
             if (n.rank == "last") own.L = 1 + r.last * up; else if (n.rank == "wait") own.T = 1 - r.wait * up; else own.D = 1 + r.hit * up; own.T *= wait; own.L *= last;
             // the limits of one ability: together with its upgrades it is ready at most 40% sooner, and slows by no more than half. What it gives back of its damage is not made stronger twice
             float T = 1, sl = 0, H = 0; for (int i = 0; i < 4; i++) { T *= a[i].T; sl += a[i].s; H += a[i].H; } if (T < r.waitLeast) own.T *= r.waitLeast / T; if (sl > r.slowMost) own.s = r.slowMost - sl; if (own.D > 1) own.H = H * (1 / own.D - 1);

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace SpireTest
 {
     // what a skill's chosen upgrades add up to
-    public class Cast { public SkillD s; public float R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, g, b, slow, H, i, v, h, l, u, w; public int num; public bool x; public readonly HashSet<Foe> seen = new HashSet<Foe>(); public int paid; }
+    public class Cast { public SkillD s; public MasterySet ms; /* Mastery.cs */ public float A = 1, R = 1, D = 1, T = 1, C = 1, L = 1, k = 1, g, b, slow, H, i, v, h, l, u, w; public int num; public bool x; public readonly HashSet<Foe> seen = new HashSet<Foe>(); public int paid; }
     public class Buff { public string key; public float until, D = 1, S = 1, G = 1, A = 1, H, E, F; }
     public class Shot { public Vector3 p; public float a, sp = 20, dmg, r = .45f, life = 1.2f, t, kb = 3, lift, aoe, s = 1, back, turn = 5, drain, up; public bool pierce, big, home, fair; /* fair: looks for nobody by itself (Combat.cs) */ public Color c = Color.white; public Foe tg; public readonly HashSet<Foe> hit = new HashSet<Foe>(); public Cast cx; public Action<Vector3> on; public bool returning, soft;
         // for the skills that throw something of their own: no strip and no dots, drawn by look, tidied up by gone; onHit takes the place of the blow; fall: how fast it sinks
@@ -97,7 +97,7 @@ namespace SpireTest
                     if (!e.Hittable || s.hit.Contains(e)) continue; Vector3 a = q, b = s.p, c = e.pos; a.y = b.y = c.y = 0; var ab = b - a; float u = ab.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(c - a, ab) / ab.sqrMagnitude) : 0;
                     if ((a + ab * u - c).magnitude > s.r + e.r || Mathf.Abs(s.p.y - e.pos.y - e.height - 1.1f * e.d.s) > 2f) continue;
                     s.hit.Add(e); Action<Action> way = go => { if (s.soft) Soft(go); else go(); }; way(() => In(s.cx, () => { if (s.onHit != null) { s.onHit(s, e); if (s.on != null) s.on(s.p); return; } if (s.aoe > 0) P.Around(s.p, s.aoe, s.dmg, s.kb, s.lift, true); else P.Strike(e, s.dmg, s.a, s.kb, s.lift, s.big); if (s.drain > 0) P.Heal(s.drain, false); if (s.on != null) s.on(s.p); }));
-                    if (s.aoe > 0) { Fx.Shock(s.p, s.aoe * 1.2f, s.c); Fx.Burst(s.p, 26, s.c, 9); Sfx.Play("boom", .7f); Shake(.4f); end = true; break; }
+                    if (s.aoe > 0) { if (s.look == null || !TroupeInk.On) { Fx.Shock(s.p, s.aoe * 1.2f, s.c); Fx.Burst(s.p, 26, s.c, 9); } Sfx.Play("boom", .7f); Shake(.4f); end = true; break; }
                     if (!s.pierce) { end = true; break; }
                 }
                 if (end && s.back <= 0 || s.t > s.life + 4) { if (s.t <= s.life && !s.bare) Fx.Burst(s.p, 5, s.c, 3); Drop(i, s); }

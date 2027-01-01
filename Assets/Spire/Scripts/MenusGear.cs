@@ -34,7 +34,7 @@ namespace SpireTest
         {
             float pad = Mathf.Lerp(24, 30, k), X = x + pad, ww = w - 2 * pad, y = T + 24, f = Mathf.Lerp(84, 96, k), tx = X + f + 16, tw = ww - f - 16; var b = Bag.Me; Mx.Plate(x, T, w, B - T);
             Mx.Face("heroes", Game.I.classI * 2 + (Game.I.female ? 1 : 0), 6, 288, X, y, f, Mx.Of(Mx.Lit(Mx.Accent), .55f)); Mx.Text(tx, y - 4, tw, 40, Name, 28, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(tx, y + 32, tw, 26, P.c.way + ", " + P.c.role.ToLower(), 17, Mx.Soft, TextAnchor.MiddleLeft);
-            bool max = P.level >= 50; float need = DB.XpFor(P.level); XpBar(tx + 2, y + 65, tw - 2, 12); Mx.Text(tx, y + 78, tw, 24, max ? "Highest level" : P.xp + " of " + (int)need + " experience" + (Rested.Pool > 0 ? ", rested" : ""), 16, Mx.Soft, TextAnchor.MiddleLeft); y += 118;
+            bool max = P.level >= ZoneRules.Top; float need = DB.XpFor(P.level); XpBar(tx + 2, y + 65, tw - 2, 12); Mx.Text(tx, y + 78, tw, 24, max ? "Highest level" : P.xp + " of " + (int)need + " experience" + (Rested.Pool > 0 ? ", rested" : ""), 16, Mx.Soft, TextAnchor.MiddleLeft); y += 118;
 
             int free = Bag.Free; Mx.Section(X, y, ww, "Stat points"); if (free > 0) { Mx.Card(X + ww - 118, y, 118, 32, Mx.Warm(Mx.Accent)); Mx.Text(X + ww - 118, y - 1, 118, 32, free + " to spend", 17, Color.white, TextAnchor.MiddleCenter, Mx.Bold); } y += 42;
             float sx = Mathf.Lerp(9, 14, k), nx = Mathf.Lerp(42, 56, k), num = Mathf.Lerp(42, 46, k);
@@ -109,6 +109,7 @@ namespace SpireTest
             else
             {
                 if (gem) { GmGemHead(X, ref Y, ww, c); GmSetCard(X, ref Y, ww); } else PieceHead(X, ref Y, ww, c, 0);
+                if (sel == 7 && Gear.Plus(c) >= WeaponGlow.From && GmShow(X, ref Y, ww, "Weapon glow", !WeaponGlow.Hidden)) { WeaponGlow.Hidden = !WeaponGlow.Hidden; Sfx.Play("tick", .5f); }
                 if (sel == 0 && HasMask(c))
                 {   // two things on one head, each shown by itself
                     if (GmShow(X, ref Y, ww, "Hood or helmet", (b.hd & 1) == 0)) { b.hd ^= 1; Bag.Save(); } if (GmShow(X, ref Y, ww, "Mask", b.mk != 1)) { b.mk = b.mk == 1 ? 0 : 1; Bag.Save(); } Y += 4;

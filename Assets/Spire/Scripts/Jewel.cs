@@ -19,7 +19,7 @@ namespace SpireTest
         static int At(int c) { return Mathf.Clamp(Gear.Kind(c) - 1, 0, 9); }
         public static int Code(int part, int set, int rare) { return Gear.Code(First + part, 1 + set * 5 + rare); }
         public static int Set(int c) { return At(c) / 5; } public static int Rare(int c) { return At(c) % 5; } public static string SetName(int c) { return Sets[Set(c)]; }
-        public static float Speed(int c) { return Is(c) ? Speeds[At(c)] : 0; } public static float Flat(int c) { return Is(c) ? Flats[At(c)] : 0; }
+        public static float Speed(int c) { return Is(c) ? (float)RefineRules.Up(Speeds[At(c)], Gear.Plus(c), 0) : 0; } public static float Flat(int c) { return Is(c) ? (float)RefineRules.Up(Flats[At(c)], Gear.Plus(c), 0) : 0; }
         public static int Rank(int c) { return 1 + Set(c) * 4 + Rare(c); }
         public static int Worth(int c) { return (20 + 18 * Rare(c)) * (Set(c) + 2) / 2; }
         public static string Name(int c) { return Grade[Rare(c)] + " " + Sets[Set(c)] + " " + Parts[Gear.Place(c) - First]; }

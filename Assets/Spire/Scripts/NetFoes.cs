@@ -66,6 +66,15 @@ namespace SpireTest
             if (calm && (notices || me == "hunt" || me == "flee")) { if (t.want < Time.time - 1) { t.want = Time.time; t.hold = Time.time + 1; Want(f); } if (Time.time < t.hold) return me == "hunt" || me == "flee" ? 0 : t.s.speed; }
             if (me != he && me != "dead") f.NetMode = he; return t.s.speed;
         }
+        /// one of the camps led by somebody else, on his feet: his mood comes from the leader; the answer is how fast he goes
+        public static float March(CampFoe f, bool notices)
+        {
+            var t = Of(f); if (t == null || !t.any) return 0; string he = (t.s.flags & 1) != 0 ? "hunt" : (t.s.flags & 4) != 0 ? "back" : "home", me = f.NetMode;
+            if (he != "hunt" && (notices || me == "hunt")) { if (t.want < Time.time - 1) { t.want = Time.time; t.hold = Time.time + 1; Want(f); } if (Time.time < t.hold) return t.s.speed; }
+            if (me != he && me != "dead") f.NetMode = he; return t.s.speed;
+        }
+        /// for the test of the camps: how many dens every game knows, and their mark
+        public static void World(out int dens, out int mark) { List_(); dens = shared.Count; mark = Mark(); } public static int Number(Den d) { return shared.IndexOf(d); } public static bool Mine(Foe f) { var t = Of(f); return t != null && t.d != null && t.d.role == FoeRole.Lead; }
         /// a goblin led by somebody else, on its feet: the stride that fits how fast it goes
         public static float[] Step(Foe f, float dt) { var t = Of(f); float v = t != null ? t.s.speed : 0; if (v > .3f) return f.rig.Stride(f.d.stand, v / f.d.s, dt); var o = (float[])f.d.stand.Clone(); float b = Mathf.Sin(f.clock * 2.4f); o[4] += .025f * b; o[7] -= .015f * b; o[12] -= .02f * b; o[16] += .02f * b; o[0] -= .008f * (1 + b); return o; }
 
@@ -92,14 +101,14 @@ namespace SpireTest
         static void Alone() { if (net != null) net.Lost(); foreach (var t in byFoe.Values) { Mind(t.f); t.d = null; } byFoe.Clear(); byId.Clear(); active = false; Shared = Leading = 0; }
 
         // the dens every game has, in the order every game has them; the ones a quest or a cave adds are each game's own
-        static void List_() { shared.Clear(); var c = Cave.On ? Cave.NetFolk : null; foreach (var d in Wild.Dens) if (!d.extra && d.k != null && (c == null || !c.Contains(d))) shared.Add(d); /* a cave's dens stand in Wild.Dens while one is in it: they are not the land's */ }
+        static int camps = -1; static void List_() { shared.Clear(); var c = Cave.On ? Cave.NetFolk : null; foreach (var d in Wild.Dens) if (!d.extra && d.k != null && (c == null || !c.Contains(d))) shared.Add(d); foreach (var d in CampFoes.Dens()) if (shared.Count < CaveBase) shared.Add(d); camps = CampFoes.Stamp; /* then those who live in the camps. a cave's dens stand in Wild.Dens while one is in it: they are not the land's */ }
         static int Mark() { unchecked { uint h = 2166136261; Action<int> add = v => { h = (h ^ (uint)v) * 16777619; }; add(shared.Count); foreach (var d in shared) { foreach (char c in d.k.n) add(c); add(d.k.hp); add(Mathf.RoundToInt(d.c.x)); add(Mathf.RoundToInt(d.c.z)); } return (int)h; } }
         static void Blows_() { if (blows != null && blows.Length == DB.Blows.Count) return; blows = new List<string>(DB.Blows.Keys).ToArray(); Array.Sort(blows, string.CompareOrdinal); blowAt.Clear(); for (int i = 0; i < blows.Length; i++) blowAt[blows[i]] = i; }
 
         // who woke here, who is gone here
         static void Scan()
         {
-            if (shared.Count == 0 || Wild.Dens.Count == 0 || !Wild.Dens.Contains(shared[0])) { foreach (var t in byFoe.Values) net.Release(t.d); byFoe.Clear(); byId.Clear(); List_(); }
+            if (shared.Count == 0 || Wild.Dens.Count == 0 || !Wild.Dens.Contains(shared[0]) || camps != CampFoes.Stamp) { foreach (var t in byFoe.Values) net.Release(t.d); byFoe.Clear(); byId.Clear(); List_(); }
             int cn = CaveNow; if (cn != cave) { cave = cn; inCave.Clear(); if (cn >= 0) { var c = Cave.NetFolk; if (c != null) for (int i = 0; i < c.Count && i < CaveEach; i++) { inCave.Add(c[i]); float until; if (dead.TryGetValue(CaveBase + cn * CaveEach + i, out until) && until > Time.time && c[i].back < 1e8f && c[i].f == null) c[i].back = until; /* what fell for the others while one was elsewhere is dead here too */ } } }
             var list = cave >= 0 ? inCave : shared; int first = cave >= 0 ? CaveBase + cave * CaveEach : 0;
             gone.Clear(); foreach (var t in byFoe.Values) if (t.den.f != t.f || t.f.gone || !t.f.Alive) gone.Add(t); foreach (var t in gone) { net.Release(t.d); t.d = null; byFoe.Remove(t.f); byId.Remove(t.id); }
@@ -116,6 +125,7 @@ namespace SpireTest
             var f = t.f; var an = f as Animal; float dt = Mathf.Max(.001f, Time.deltaTime); var step = f.pos - t.was; step.y = 0; t.was = f.pos; t.speed = Mathf.Lerp(t.speed, Mathf.Min(40, step.magnitude / dt), 1 - Mathf.Exp(-8 * dt));
             var s = new FoeState { x = Mathf.RoundToInt(f.pos.x * 100), z = Mathf.RoundToInt(f.pos.z * 100), yaw = Mathf.RoundToInt(NetSnap.Wrap(f.a) * 100), st = FoeNet.StateOf(f.st), t = Mathf.Clamp(Mathf.RoundToInt(f.t * 1000), 0, 60000) }; object blow = null;
             if (an != null) { var b = an.NetNow; blow = b; s.blow = b == null ? 0 : Mathf.Max(0, Array.IndexOf(an.K.at, b)); string m = an.NetMode; s.flags = m == "hunt" ? 1 : m == "flee" ? 2 : m == "back" ? 4 : 0; s.speed = Mathf.RoundToInt(Mathf.Clamp(an.NetSpeed, 0, 40) * 100); if (b == null && s.st >= 1 && s.st <= 3) s.st = 0; }
+            else if (f is CampFoe) { var c = (CampFoe)f; blow = c.NetNow; s.blow = Mathf.Max(0, c.NetBlow); string m = c.NetMode; s.flags = m == "hunt" ? 1 : m == "back" ? 4 : 0; s.speed = Mathf.RoundToInt(t.speed * 100); s.h = Mathf.Clamp(Mathf.RoundToInt((blow != null ? c.NetFar : f.height) * 100), 0, 5000); if (blow != null) s.t = Mathf.Clamp(Mathf.RoundToInt(c.NetAt * 1000), 0, 60000); else if (s.st >= 1 && s.st <= 3) s.st = 0; }
             else { var b = f.atk ?? (f.st == "rec" ? f.after : null); blow = b; Blows_(); int i; s.blow = b != null && blowAt.TryGetValue(b.id, out i) ? Mathf.Min(i, 255) : 255; s.flags = (f.Hunting ? 1 : 0) | (f.rage ? 8 : 0); s.speed = Mathf.RoundToInt(t.speed * 100); s.h = Mathf.Clamp(Mathf.RoundToInt(f.height * 100), 0, 5000); if (b == null && s.st >= 1 && s.st <= 3) s.st = 0; }
             if (blow != null && (blow != t.blow || s.st == 1 && f.t < t.blowT - .05f)) t.count = (t.count + 1) % 100; t.blow = blow; t.blowT = s.st == 1 ? f.t : 99; s.nr = t.count; net.Put(t.d, s, now);
         }
@@ -124,17 +134,17 @@ namespace SpireTest
         static void Show(Tr t)
         {
             var f = t.f; var s = t.s; var an = f as Animal; bool first = !t.any; t.any = true; f.pos.x = s.x; f.pos.z = s.z; if (first) { f.pos.y = Wild.Y(s.x, s.z); f.vel = Vector3.zero; t.nr = s.nr; } f.a = s.yaw; f.cool = 9; /* its own mind never strikes */ if (Time.time < t.hold) return;
-            string me = f.st, he = FoeNet.States[s.st]; bool mine = me == "wind" || me == "swing" || me == "rec";
+            var camp = f as CampFoe; if (camp != null && s.st >= 1 && s.st <= 3) camp.NetFar = s.h; string me = f.st, he = FoeNet.States[s.st]; bool mine = me == "wind" || me == "swing" || me == "rec";
             if (s.st >= 1 && s.st <= 3)
             {
                 if (s.nr == t.nr) return; t.nr = s.nr; if (s.st == 3) return; /* too late for this one */
-                if (an != null) { if (s.blow < an.K.at.Length) { var b = an.K.at[s.blow]; an.Go(b.n); f.t = s.st == 1 ? Mathf.Min(s.t, b.w) : b.w; } }
+                if (camp != null) camp.NetGo(s.blow, s.t, s.st == 1); else if (an != null) { if (s.blow < an.K.at.Length) { var b = an.K.at[s.blow]; an.Go(b.n); f.t = s.st == 1 ? Mathf.Min(s.t, b.w) : b.w; } }
                 else { Blows_(); if (s.blow < blows.Length) { var b = DB.Blows[blows[s.blow]]; f.NetGo(blows[s.blow], s.st == 1 ? Mathf.Min(s.t, b.w * .95f) : b.w * .95f); } }
                 return;
             }
-            t.nr = s.nr; if (an == null) { f.rage = (s.flags & 8) != 0; if (s.st == 6) { f.height = s.h; f.vel.y = 0; } }
+            t.nr = s.nr; if (an == null && camp == null) { f.rage = (s.flags & 8) != 0; if (s.st == 6) { f.height = s.h; f.vel.y = 0; } }
             if (s.st == 0) { if (mine && f.t < 5) return; /* its blow runs out on this PC's own clock */ if (me != "move" && me != "die") { f.st = "move"; f.t = 0; } return; }
-            if (he == "die" || he == "spawn") return; if (me != he && me != "die") { f.st = he; f.t = s.t; f.dur = 99; /* until the leader says otherwise */ }
+            if (he == "die" || he == "spawn") return; if (camp != null) { f.height = s.h; f.vel.y = 0; if ((he == "stun" || he == "hurt") && me != he && me != "die") camp.NetHurt(he); return; } if (me != he && me != "die") { f.st = he; f.t = s.t; f.dur = 99; /* until the leader says otherwise */ }
         }
 
         // ---- what the server says ----
@@ -148,7 +158,7 @@ namespace SpireTest
                 case FoeEvent.Hit:
                     if (t == null || !t.f.Alive) break; var f = t.f;
                     if (t.d != null && t.d.role == FoeRole.Lead) { Remote = true; remoteDmg = e.dmg; try { f.Hurt(e.dmg, e.a / 100f, e.b / 10f, e.c / 10f, e.d == 1); } finally { Remote = false; } }
-                    else { f.flash = .13f; var an = f as Animal; float h = an != null ? an.K.h + .5f : 1.9f + f.height; Pops.Say(f.pos + Vector3.up * h, e.dmg.ToString(), Pops.Plain); Soft(f.pos + Vector3.up * h * .6f); }
+                    else { f.flash = .13f; var an = f as Animal; var cf = f as CampFoe; float h = an != null ? an.K.h + .5f : cf != null ? cf.K.k.h + .35f : 1.9f + f.height; Pops.Say(f.pos + Vector3.up * h, e.dmg.ToString(), Pops.Plain); Soft(f.pos + Vector3.up * h * .6f); }
                     break;
                 case FoeEvent.Kill:
                     if (t != null) { byFoe.Remove(t.f); byId.Remove(t.id); t.d = null; if (t.f.Alive && !t.f.gone) { NoPay = !e.pay; try { t.f.NetDie(); } finally { NoPay = false; } } }

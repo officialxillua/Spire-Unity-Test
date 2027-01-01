@@ -96,12 +96,14 @@ namespace SpireTest
         public static int Count { get { return sparks.Count + glyphs.Count; } }
 
         // ---- single strokes ----
-        public static void Dot(Vector3 p, float s, Color c, float a, bool lit = true) { Vector3 r = right * s, u = up * s; c.a = a; (lit ? add : over).Quad(p - r - u, p + r - u, p + r + u, p - r + u, c, c, 0); }
-        public static void Star(Vector3 p, float s, float spin, Color c, float a) { float x = Mathf.Cos(spin), y = Mathf.Sin(spin); Vector3 r = (right * x + up * y) * s, u = (up * x - right * y) * s; c.a = a; over.Quad(p - r - u, p + r - u, p + r + u, p - r + u, c, c, 3); }
+        /// one soft cloud of dust, for a single picture
+        public static void Smoke(Vector3 p, float s, Color c, float a, float turn) { Vector3 r = right * s, u = up * s; c.a = a; over.Quad(p - r - u, p + r - u, p + r + u, p - r + u, c, c, 4, turn); }
+        public static void Dot(Vector3 p, float s, Color c, float a, bool lit = true) { if (TroupeInk.Mute) return; Vector3 r = right * s, u = up * s; c.a = a; (lit ? add : over).Quad(p - r - u, p + r - u, p + r + u, p - r + u, c, c, 0); }
+        public static void Star(Vector3 p, float s, float spin, Color c, float a) { if (TroupeInk.Mute) return; float x = Mathf.Cos(spin), y = Mathf.Sin(spin); Vector3 r = (right * x + up * y) * s, u = (up * x - right * y) * s; c.a = a; over.Quad(p - r - u, p + r - u, p + r + u, p - r + u, c, c, 3); }
         static Vector3 Side(Vector3 a, Vector3 b) { var s = Vector3.Cross(b - a, (a + b) * .5f - eye); return s.sqrMagnitude > 1e-9f ? s.normalized : right; }
-        public static void Strip(Vector3 a, Vector3 b, float wa, float wb, Color c, float aa, float ab, bool lit = true) { if (wa == .3f && wb == .2f && Crimson.Mine(c)) return; /* the pillars of Mirage trio: images stand there instead */ var s = Side(a, b); Color x = c, y = c; x.a = aa; y.a = ab; (lit ? add : over).Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, x, y, lit ? 6 : 1); }
+        public static void Strip(Vector3 a, Vector3 b, float wa, float wb, Color c, float aa, float ab, bool lit = true) { if (TroupeInk.Mute) return; if (wa == .3f && wb == .2f && Crimson.Mine(c)) return; /* the pillars of Mirage trio: images stand there instead */ var s = Side(a, b); Color x = c, y = c; x.a = aa; y.a = ab; (lit ? add : over).Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, x, y, lit ? 6 : 1); }
         // a streak that covers what is behind it
-        public static void Needle(Vector3 a, Vector3 b, float wa, float wb, Color c, float al) { var s = Side(a, b); c.a = al; over.Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, c, c, 6); }
+        public static void Needle(Vector3 a, Vector3 b, float wa, float wb, Color c, float al) { if (TroupeInk.Mute) return; var s = Side(a, b); c.a = al; over.Quad(a - s * wa, a + s * wa, b + s * wb, b - s * wb, c, c, 6); }
         // ---- what lies on the ground ----
         // the same paint, drawn a hand's breadth nearer to the eye, so that paving, edges and grass do not cut through it
         static Material OnFloor(Material m, int queue) { var q = new Material(m); q.SetFloat("_Near", .30f); q.renderQueue = queue; return q; }
@@ -114,7 +116,7 @@ namespace SpireTest
         // a corner of a mark, laid on the ground. Where the ground breaks off it stays at the height of its middle
         static Vector3 Lay(Vector3 p, float lie, float mid) { if (float.IsNaN(lie)) return p; float y = Under(p.x, p.z) + lie; if (y > mid + 1.6f || y < mid - 1.6f) return p; p.y = y; return p; }
         public static void Flat(Vector3 a, Vector3 b, float w, Color c, float aa, float ab, bool lit = true)
-        {
+        { if (TroupeInk.Mute) return;
             var d = (b - a).normalized; var s = new Vector3(d.z, 0, -d.x) * w; float lie = Lie(a); var q = float.IsNaN(lie) ? (lit ? add : over) : lit ? floorAdd : floorOver; float l = (b - a).magnitude; Color x = c, y = c; x.a = aa; y.a = ab; if (float.IsNaN(lie)) { q.Quad(a - s, a + s, b + s, b - s, x, y, 1); return; }
             int n = Mathf.Clamp(Mathf.CeilToInt(l / .8f), 1, 24); float mid = a.y; Vector3 p0 = Lay(a - s, lie, mid), p1 = Lay(a + s, lie, mid); for (int i = 1; i <= n; i++) { var m = Vector3.Lerp(a, b, (float)i / n); m.y = mid; Vector3 q0 = Lay(m - s, lie, mid), q1 = Lay(m + s, lie, mid); mid = (q0.y + q1.y) * .5f; q.Quad(p0, p1, q1, q0, Color.Lerp(x, y, (i - 1f) / n), Color.Lerp(x, y, (float)i / n), 1); p0 = q0; p1 = q1; }
         }
@@ -145,18 +147,18 @@ namespace SpireTest
         }
         // what comes off an element
         public static void Crumb(int e, Vector3 at, Vector3 v, Color c)
-        {
+        { if (TroupeInk.Mute) return;
             if (e == Crimson.Element) { Crimson.Crumb(at, v); return; } if (sparks.Count > 1500) return; var r = UnityEngine.Random.insideUnitSphere; var s = new Spark { p = at, v = v + r * 1.6f, l = UnityEngine.Random.Range(.35f, .7f), c = c, turn = UnityEngine.Random.value * 30 };
             switch (e) { case 0: s.g = 9; s.v += Vector3.up * 1.6f; s.s = UnityEngine.Random.Range(.025f, .060f); s.kind = 8; if (UnityEngine.Random.value < .4f) s.c = Color.Lerp(c, Color.white, .7f); break; case 1: s.g = -5; s.drag = 2; s.s = UnityEngine.Random.Range(.03f, .055f); s.kind = 8; s.c = Color.Lerp(c, new Color(1, .85f, .4f), UnityEngine.Random.value * .7f); s.grow = -.7f; break; case 2: s.g = .8f; s.drag = 1.4f; s.l *= 2; s.s = UnityEngine.Random.Range(.045f, .075f); s.kind = 7; break; case 3: s.g = 2; s.drag = 5; s.v *= 2.4f; s.l *= .5f; s.s = .06f; s.kind = 6; s.add = true; break; default: s.g = -3.5f; s.drag = 2.5f; s.s = UnityEngine.Random.Range(.035f, .065f); s.kind = 8; s.c = UnityEngine.Random.value < .5f ? c : c * .25f; s.grow = -.6f; break; } sparks.Add(s);
         }
         // a splash of an element: spikes thrown out from a blow, away from the eye's line so that all of them show
         public static void Splash(Vector3 p, float s, Color c, int e, float life, float seed)
-        {
+        { if (TroupeInk.Mute) return;
             float k = 1 - life, grow = 1 - Mathf.Pow(1 - Mathf.Clamp01(k * 1.7f + .22f), 3); int n = s > 1 ? 13 : 8; for (int i = 0; i < n; i++) { float g = (i + .7f * Mathf.PerlinNoise(i * 3.7f, seed)) / n * 6.283f, l = s * (.55f + .75f * Mathf.PerlinNoise(i * 1.9f + 4, seed)) * grow, z = Mathf.PerlinNoise(i * 2.3f, seed + 9) - .5f; var d = (right * Mathf.Cos(g) + up * Mathf.Sin(g) - look * z * 1.3f).normalized; var side = Vector3.Cross(d, look); Spike(e, p + d * (l * .9f * Mathf.Clamp01(k * 1.5f - .25f)), d, (e == 0 ? Vector3.down * .55f : e == 1 || e == 4 ? Vector3.up * .45f : Vector3.zero) + side * (z * .9f), l * (1 - k * .35f), s * (e == 0 ? .070f : .085f) * (.6f + .8f * Mathf.PerlinNoise(i * 4.1f, seed + 3)) * (1 - k * .5f), c, life, seed); }
         }
         // a ring on the ground (or a piece of one), from r0 to r1
         public static void Ring(Vector3 at, float r0, float r1, Color c, float in_, float out_, bool lit = true, float from = 0, float arc = Mathf.PI * 2)
-        {
+        { if (TroupeInk.Mute) return;
             r0 = Mathf.Max(0, r0); int n = Mathf.Clamp((int)(arc * Mathf.Sqrt(r1) * 6), 6, 72); Color a = c, b = c; a.a = in_; b.a = out_; float lie = Lie(at); var q = float.IsNaN(lie) ? (lit ? add : over) : lit ? floorAdd : floorOver; Vector3 u = new Vector3(Mathf.Sin(from), 0, Mathf.Cos(from));
             int m = float.IsNaN(lie) ? 1 : Mathf.Clamp(Mathf.CeilToInt((r1 - r0) / .8f), 1, 8);
             for (int i = 0; i < n; i++)
@@ -168,19 +170,19 @@ namespace SpireTest
         }
         // a ring whose inside is torn: what a heavy blow drives over the ground
         public static void Torn(Vector3 at, float r0, float r1, Color c, float life, float seed, float lift = 0)
-        {
+        { if (TroupeInk.Mute) return;
             int e = ElementOf(c), n = Mathf.Clamp((int)(Mathf.Sqrt(r1) * 24), 20, 60); r0 = Mathf.Max(r0, r1 - 1.5f); float lie = Lie(at); Vector3 u = Vector3.forward; float m = 0; for (int i = 0; i < n; i++) { float h = -Mathf.PI * 2 * (i + 1) / n; var v = new Vector3(Mathf.Sin(h), 0, Mathf.Cos(h)); float m1 = m + Mathf.PI * 2 * r1 / n; Paint(e, Lay(at + u * r0, lie, at.y), Lay(at + u * r1, lie, at.y) + Vector3.up * lift, Lay(at + v * r0, lie, at.y), Lay(at + v * r1, lie, at.y) + Vector3.up * lift, m, m1, c, life, life, seed); u = v; m = m1; }
         }
         // a blade's sweep standing in the air: tail to head
         public static void Arc(Vector3 at, float yaw, float r, float arc, float tilt, Color c, float a, float lead, float seed = 3, float thick = .46f)
-        {
+        { if (TroupeInk.Mute) return;
             int e = ElementOf(c); var q = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, tilt * Mathf.Rad2Deg); float s = tilt >= 0 ? 1 : -1; int n = 26; Vector3 pa = Vector3.zero, pb = Vector3.zero; float py = 0;
             for (int i = 0; i <= n; i++) { float y = i / (float)n, g = (y * lead - .5f) * arc * s, w = thick * Mathf.Sin(Mathf.Clamp01(y * .92f + .06f) * Mathf.PI); var d = q * new Vector3(Mathf.Sin(g), 0, Mathf.Cos(g)); float wave = Mathf.Sin(y * 9 + seed) * .05f + Mathf.Sin(y * 17 + seed * 2) * .025f; Vector3 lift = q * Vector3.up * (r * wave * 1.4f), x = at + d * r * (1 - w * 1.25f) + lift * .4f, z = at + d * r * (1.04f + wave) + lift; float m = y * arc * r; if (i > 0) Paint(e, pa, pb, x, z, py, m, c, a, a, seed); pa = x; pb = z; py = m; }
         }
 
         // ---- things that last a moment ----
-        public static void Light(Vector3 p, float r, Color c, float l = .25f, float power = 1.4f) { if (shines.Count > 16) shines.RemoveAt(0); shines.Add(new Shine { p = p, r = r, l = l, c = c * power }); }
-        public static void Add(float life, Action<float> draw) { glyphs.Add(new Glyph { l = life, draw = draw }); }
+        public static void Light(Vector3 p, float r, Color c, float l = .25f, float power = 1.4f) { if (TroupeInk.Mute) return; if (shines.Count > 16) shines.RemoveAt(0); shines.Add(new Shine { p = p, r = r, l = l, c = c * power }); }
+        public static void Add(float life, Action<float> draw) { if (TroupeInk.Mute) return; glyphs.Add(new Glyph { l = life, draw = draw }); }
         static float Out(float k) { return 1 - Mathf.Pow(1 - k, 3); }
         public static void Shock(Vector3 at, float r, Color c, float l = .45f)
         {
@@ -198,30 +200,30 @@ namespace SpireTest
         }
         public static void Beam(Func<Vector3> a, Func<Vector3> b, Color c, float l, float w = .09f) { if (Crimson.Mine(c)) { Crimson.Ribbon(a, b, l); return; } if (UmbraInk.Mine(c)) { UmbraInk.Beam(a, b, l); return; } if (GraceInk.Mine(c)) { GraceInk.Beam(a, b, l, w); return; } Light(b(), 4, c, l); Add(l, k => { Vector3 p = a(), q = b(); Strip(p, q, w * 2.4f, w * 2.4f, c, .5f * (1 - k), .5f * (1 - k)); Needle(p, q, w * (1 - k * .6f), w * (1 - k * .6f), c, 1 - k); Dot(q, w * 6 * (1 - k), c, .8f * (1 - k)); }); }
         public static void Bolt(Vector3 a, Vector3 b, Color c)
-        {
+        { if (TroupeInk.Zap(a, b)) return; if (TroupeInk.Mute) return;
             var P = new Vector3[10]; for (int i = 0; i < 10; i++) P[i] = Vector3.Lerp(a, b, i / 9f) + (i > 0 && i < 9 ? UnityEngine.Random.insideUnitSphere * .34f : Vector3.zero); Light(b, 5, c, .22f, 2); for (int i = 0; i < 9; i++) Flow.Line(3, P[i], P[i + 1], Vector3.zero, .05f, 3.5f, 26, c); Flow.Puff(3, b, Vector3.up * 2, .15f, 9, 140, c, 1.2f);
             Add(.26f, k => { float w = 1 - k; for (int i = 0; i < 9; i++) { Strip(P[i], P[i + 1], .26f * w, .26f * w, c, .6f * w, .6f * w); Needle(P[i], P[i + 1], .065f * w, .065f * w, c, 1); } Star(b, 1.1f * w, k * 2, c, w); });
         }
         // the mark of a hit: a cross of needles along the blow, streaks thrown on, a thin ring for a heavy one
         public static void Hit(Vector3 at, float yaw, bool big, Color c)
-        {
+        { if (TroupeInk.Mine(c)) { TroupeInk.Hit(at, yaw, big); return; }
             if (Crimson.Mine(c)) { Crimson.Hit(at, yaw, big); return; } if (WarlockLook.Soft(at, big)) return; if (UmbraInk.Mine(c)) { UmbraInk.Hit(at, yaw, big); return; } if (GraceInk.Mine(c)) { GraceInk.Hit(at, yaw, big); return; } float an = UnityEngine.Random.Range(-.6f, .6f), S = big ? 1.55f : .95f; Light(at, big ? 6 : 3.4f, c, big ? .28f : .16f, big ? 2 : 1.2f); Vector3 f = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)); int n = big ? 9 : 4, el = ElementOf(c); float seed = UnityEngine.Random.value * 40; Flow.Puff(el, at, f * (big ? 7f : 4.5f) + Vector3.up * (big ? 1.6f : .8f), .12f, big ? 6.5f : 3.4f, big ? 420 : 130, c, big ? 1.2f : 1); Flow.Puff(el == 3 ? 1 : el, at, f * 6, .05f, 8, big ? 60 : 22, White, .8f, .8f); if (big) Flow.Blast(at, 2.4f, 40, 0, .12f, f * 30); for (int i = 0; i < (big ? 12 : 6); i++) Crumb(el, at, (f + UnityEngine.Random.insideUnitSphere * .9f + Vector3.up * .4f) * UnityEngine.Random.Range(2.5f, big ? 8f : 5f), c); Add(big ? .42f : .28f, k => { var E = eye - at; Splash(at + E.normalized * Mathf.Min(.5f, E.magnitude * .3f), S * 1.15f, c, el, 1 - k, seed); });
             Add(big ? .26f : .17f, k => { var E = eye - at; var p = at + E.normalized * Mathf.Min(.45f, E.magnitude * .3f); float th = Mathf.Pow(1 - k, 1.1f), z = S * (k < .15f ? .75f + k * 2.6f : 1.12f - k * .1f); for (int j = 0; j < 4; j++) { float g = an + j * Mathf.PI / 2, l = z * (j % 2 == 0 ? .85f : .35f); var d = right * Mathf.Cos(g) + up * Mathf.Sin(g); Needle(p, p + d * l, .13f * S * th, .004f, c, 1); } Dot(p, z * .7f, c, .55f * th); if (big) { float R = S * (.4f + 1.05f * Out(k)); int m = 26; for (int j = 0; j < m; j++) { float g = j * 6.283f / m, h = (j + 1) * 6.283f / m; Vector3 u = right * Mathf.Cos(g) + up * Mathf.Sin(g), v = right * Mathf.Cos(h) + up * Mathf.Sin(h); var q = c; q.a = th; over.Quad(p + u * (R - .05f * S * th), p + u * R, p + v * R, p + v * (R - .05f * S * th), q, q, 1); } } });
             for (int i = 0; i < n && sparks.Count < 1600; i++) { var d = (f + UnityEngine.Random.insideUnitSphere * .85f + Vector3.up * .2f).normalized; sparks.Add(new Spark { p = at, v = d * UnityEngine.Random.Range(6f, big ? 19f : 12f), g = 10, l = UnityEngine.Random.Range(.16f, .42f), s = big ? .085f : .06f, c = i % 3 == 0 ? White : c, add = true, drag = 4.5f, kind = 6 }); }
         }
         public static void Burst(Vector3 at, int n, Color c, float v = 6, float g = 5, float l = .6f, float s = .07f, bool lit = true, float spread = 1)
-        {
+        { if (TroupeInk.Mute) return;
             if (Crimson.Mine(c)) { Crimson.Burst(at, n, v, l); return; } if (UmbraInk.Mine(c)) { UmbraInk.Burst(at, n, v, l); return; } if (GraceInk.Mine(c)) { GraceInk.Burst(at, n, v, l); return; } if (n > 7) Light(at, 3.2f, c, .3f, .8f); Flow.Puff(ElementOf(c), at, Vector3.up * v * .25f, .15f, v * .75f, n * 9, c, 1, Mathf.Clamp(l * 1.5f, .5f, 2)); for (int i = 0; i < n && sparks.Count < 1600; i++) { var d = UnityEngine.Random.onUnitSphere; d.y = Mathf.Abs(d.y) * spread + .1f; bool streak = lit && v > 3 && i % 3 > 0; sparks.Add(new Spark { p = at, v = d * v * UnityEngine.Random.Range(.4f, 1), g = g, l = l * UnityEngine.Random.Range(.6f, 1.1f), s = s * UnityEngine.Random.Range(.6f, 1.3f) * (streak ? .9f : i % 5 == 0 ? 2.6f : 1.2f), c = c, add = lit, drag = 1.5f, kind = streak ? 6 : i % 5 == 0 ? 3 : 0, turn = UnityEngine.Random.value * 6 }); }
         }
-        public static void Toward(Vector3 at, float yaw, int n, Color c, float v = 10, float l = .35f) { for (int i = 0; i < n && sparks.Count < 1600; i++) { float a = yaw + UnityEngine.Random.Range(-.55f, .55f), w = v * UnityEngine.Random.Range(.4f, 1.1f); sparks.Add(new Spark { p = at, v = new Vector3(Mathf.Sin(a) * w, UnityEngine.Random.Range(-1f, 4f), Mathf.Cos(a) * w), g = 9, l = l * UnityEngine.Random.Range(.6f, 1.2f), s = .07f, c = c, add = true, drag = 2.6f, kind = 6 }); } }
-        public static void Dust(Vector3 at, int n = 6, float v = 3, float k = 1) { for (int i = 0; i < n && sparks.Count < 1600; i++) { float a = UnityEngine.Random.value * 6.28f, w = v * UnityEngine.Random.Range(.3f, 1); sparks.Add(new Spark { p = new Vector3(at.x, k < 1 ? at.y + .10f : .18f, at.z), v = new Vector3(Mathf.Sin(a) * w, UnityEngine.Random.Range(.4f, 1.3f), Mathf.Cos(a) * w), g = -.6f, l = UnityEngine.Random.Range(.4f, .75f), s = UnityEngine.Random.Range(.16f, .30f) * k, c = Color.Lerp(new Color(.97f, .92f, .84f), Game.Now == Mode.Spire ? Fight.FloorCol : White, .22f), add = false, drag = 3.4f, grow = 1.5f, kind = 4, turn = UnityEngine.Random.value * 30 }); } }
+        public static void Toward(Vector3 at, float yaw, int n, Color c, float v = 10, float l = .35f) { if (TroupeInk.Mute) return; for (int i = 0; i < n && sparks.Count < 1600; i++) { float a = yaw + UnityEngine.Random.Range(-.55f, .55f), w = v * UnityEngine.Random.Range(.4f, 1.1f); sparks.Add(new Spark { p = at, v = new Vector3(Mathf.Sin(a) * w, UnityEngine.Random.Range(-1f, 4f), Mathf.Cos(a) * w), g = 9, l = l * UnityEngine.Random.Range(.6f, 1.2f), s = .07f, c = c, add = true, drag = 2.6f, kind = 6 }); } }
+        public static void Dust(Vector3 at, int n = 6, float v = 3, float k = 1) { if (TroupeInk.Mute) return; for (int i = 0; i < n && sparks.Count < 1600; i++) { float a = UnityEngine.Random.value * 6.28f, w = v * UnityEngine.Random.Range(.3f, 1); sparks.Add(new Spark { p = new Vector3(at.x, k < 1 ? at.y + .10f : .18f, at.z), v = new Vector3(Mathf.Sin(a) * w, UnityEngine.Random.Range(.4f, 1.3f), Mathf.Cos(a) * w), g = -.6f, l = UnityEngine.Random.Range(.4f, .75f), s = UnityEngine.Random.Range(.16f, .30f) * k, c = Color.Lerp(new Color(.97f, .92f, .84f), Game.Now == Mode.Spire ? Fight.FloorCol : White, .22f), add = false, drag = 3.4f, grow = 1.5f, kind = 4, turn = UnityEngine.Random.value * 30 }); } }
         /// a few drops or grains, nothing round them
-        public static void Bits(Vector3 at, int n, Color c, float v = 1, float g = 4, float l = .6f, float s = .035f) { for (int i = 0; i < n && sparks.Count < 1600; i++) { var d = UnityEngine.Random.onUnitSphere; d.y = Mathf.Abs(d.y) + .3f; sparks.Add(new Spark { p = at, v = d * v * UnityEngine.Random.Range(.5f, 1.1f), g = g, l = l * UnityEngine.Random.Range(.7f, 1.2f), s = s, c = c, add = true, drag = .4f }); } }
-        public static void Petal(Vector3 at, Color c, Vector3 v, float l) { if (sparks.Count < 1500) sparks.Add(new Spark { p = at, v = v, g = .35f, l = l, s = .055f, c = c, add = false, drag = .25f, kind = 7, turn = UnityEngine.Random.value * 30 }); }
+        public static void Bits(Vector3 at, int n, Color c, float v = 1, float g = 4, float l = .6f, float s = .035f) { if (TroupeInk.Mute) return; for (int i = 0; i < n && sparks.Count < 1600; i++) { var d = UnityEngine.Random.onUnitSphere; d.y = Mathf.Abs(d.y) + .3f; sparks.Add(new Spark { p = at, v = d * v * UnityEngine.Random.Range(.5f, 1.1f), g = g, l = l * UnityEngine.Random.Range(.7f, 1.2f), s = s, c = c, add = true, drag = .4f }); } }
+        public static void Petal(Vector3 at, Color c, Vector3 v, float l) { if (TroupeInk.Mute) return; if (sparks.Count < 1500) sparks.Add(new Spark { p = at, v = v, g = .35f, l = l, s = .055f, c = c, add = false, drag = .25f, kind = 7, turn = UnityEngine.Random.value * 30 }); }
         /// a picture that is handed in ready made; it is thrown away afterwards
         public static void Leave(Mesh m, Matrix4x4 at, Color c, float l) { ghosts.Add(new Ghost { m = m, at = at, l = l, c = c }); }
         // to and yaw: the same picture somewhere else
-        public static void Shade(Rig r, Color c, float l = .28f, Vector3? to = null, float yaw = 0) { Matrix4x4 at, mv = Matrix4x4.identity; if (to.HasValue) mv = Matrix4x4.TRS(to.Value, Quaternion.Euler(0, yaw * Mathf.Rad2Deg - r.root.eulerAngles.y, 0), Vector3.one) * Matrix4x4.TRS(-r.root.position, Quaternion.identity, Vector3.one); var m = r.Shot(out at); if (m == null) return; at = mv * at; if (ghosts.Count > 14) { UnityEngine.Object.Destroy(ghosts[0].m); ghosts.RemoveAt(0); } ghosts.Add(new Ghost { m = m, at = at, l = l, c = c }); m = r.Veil(out at); at = mv * at; if (m != null) ghosts.Add(new Ghost { m = m, at = at, l = l, c = c }); }
+        public static void Shade(Rig r, Color c, float l = .28f, Vector3? to = null, float yaw = 0) { if (TroupeInk.Mute) return; Matrix4x4 at, mv = Matrix4x4.identity; if (to.HasValue) mv = Matrix4x4.TRS(to.Value, Quaternion.Euler(0, yaw * Mathf.Rad2Deg - r.root.eulerAngles.y, 0), Vector3.one) * Matrix4x4.TRS(-r.root.position, Quaternion.identity, Vector3.one); var m = r.Shot(out at); if (m == null) return; at = mv * at; if (ghosts.Count > 14) { UnityEngine.Object.Destroy(ghosts[0].m); ghosts.RemoveAt(0); } ghosts.Add(new Ghost { m = m, at = at, l = l, c = c }); m = r.Veil(out at); at = mv * at; if (m != null) ghosts.Add(new Ghost { m = m, at = at, l = l, c = c }); }
 
         public static void Tick(float dt)
         {
@@ -242,7 +244,7 @@ namespace SpireTest
                 else if (s.kind == 7) { float g = s.t * 3 + s.turn; Vector3 r = (right * Mathf.Cos(g) + up * Mathf.Sin(g)) * s.s, u = (up * Mathf.Cos(g) - right * Mathf.Sin(g)) * s.s * (.35f + .65f * Mathf.Abs(Mathf.Sin(g * 1.3f))); var c = s.c; c.a = Mathf.Clamp01(k * 4) * Mathf.Clamp01(s.t * 2); over.Quad(s.p - r - u, s.p + r - u, s.p + r + u, s.p - r + u, c, c, 7); }
                 else Dot(s.p, s.s * (1 + s.grow * (1 - k)), s.c, (s.add ? 1 : s.c.a) * k, s.add);
             }
-            UmbraInk.Flush(); GraceInk.Flush(); solid.Flush(); floorOver.Flush(); floorAdd.Flush(); over.Flush(); add.Flush(); Flow.Draw(); int n = 0; for (int i = shines.Count - 1; i >= 0 && n < 8; i--, n++) { var s = shines[i]; float k = 1 - s.t / s.l; LP[n] = new Vector4(s.p.x, s.p.y, s.p.z, s.r); LC[n] = s.c * k; } n = Weather.Lamps(LP, LC, n); n = Cave.Lamps(LP, LC, n); Shader.SetGlobalVectorArray("_SpireLampP", LP); Shader.SetGlobalVectorArray("_SpireLampC", LC); Shader.SetGlobalFloat("_SpireLampN", n);
+            UmbraInk.Flush(); GraceInk.Flush(); TroupeInk.Flush(); solid.Flush(); floorOver.Flush(); floorAdd.Flush(); over.Flush(); add.Flush(); Flow.Draw(); int n = 0; for (int i = shines.Count - 1; i >= 0 && n < 8; i--, n++) { var s = shines[i]; float k = 1 - s.t / s.l; LP[n] = new Vector4(s.p.x, s.p.y, s.p.z, s.r); LC[n] = s.c * k; } n = Weather.Lamps(LP, LC, n); n = Cave.Lamps(LP, LC, n); Shader.SetGlobalVectorArray("_SpireLampP", LP); Shader.SetGlobalVectorArray("_SpireLampC", LC); Shader.SetGlobalFloat("_SpireLampN", n);
             if (ghosts.Count > 0) { if (gb == null) gb = new MaterialPropertyBlock(); var mat = Mats.Get("SpireGhost"); foreach (var g in ghosts) { var c = g.c; c.a = Mathf.Pow(1 - g.t / g.l, 1.4f) * .8f; gb.SetColor("_Color", c); Graphics.DrawMesh(g.m, g.at, Crimson.Style != 1 && Crimson.Mine(g.c) ? Mats.Get("SpireShadow") : mat, 0, null, 0, gb, false, false); } }
         }
     }

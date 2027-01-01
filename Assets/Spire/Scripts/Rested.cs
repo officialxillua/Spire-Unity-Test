@@ -52,7 +52,7 @@ namespace SpireTest
         static void Step()
         {
             if (!May) { if (Game.I == null || Game.I.hero == null || Game.Now == Mode.Pick || !On) { me = null; who = ""; } return; } if (who == Key) return;
-            who = Key; me = Read(PlayerPrefs.GetString(who, "")); int place = me.place; var h = Game.I.hero; if (h.level >= 50) me.pool = 0; else if (Wake(me, Now, DB.XpFor(h.level))) Tell(place); Keep();
+            who = Key; me = Read(PlayerPrefs.GetString(who, "")); int place = me.place; var h = Game.I.hero; if (h.level >= ZoneRules.Top) me.pool = 0; else if (Wake(me, Now, DB.XpFor(h.level))) Tell(place); Keep();
         }
         static void Tell(int place) { Menus.Say((place == 2 ? "You slept in your own bed" : "You had a good rest in town") + ": double experience for the purple part of your bar"); }
 
@@ -65,7 +65,7 @@ namespace SpireTest
         }
 #if UNITY_EDITOR
         // to try it without waiting for an hour
-        static void Try(int place, long away) { if (!Application.isPlaying || !May || me == null) { Debug.Log("Rested: press Play and enter the city with a hero below level 50 first"); return; } me.pool = 0; me.place = place; me.at = Now - away; if (Game.I.hero.level < 50 && Wake(me, Now, DB.XpFor(Game.I.hero.level))) Tell(place); }
+        static void Try(int place, long away) { if (!Application.isPlaying || !May || me == null) { Debug.Log("Rested: press Play and enter the city with a hero below the highest level first"); return; } me.pool = 0; me.place = place; me.at = Now - away; if (Game.I.hero.level < ZoneRules.Top && Wake(me, Now, DB.XpFor(Game.I.hero.level))) Tell(place); }
         [UnityEditor.MenuItem("Spire/Rested/As after an hour in a town")] static void Try1() { Try(1, 3600); }
         [UnityEditor.MenuItem("Spire/Rested/As after an hour in my own house")] static void Try2() { Try(2, 3600); }
         [UnityEditor.MenuItem("Spire/Rested/As after 20 minutes in a town")] static void Try3() { Try(1, 1200); }
@@ -79,7 +79,7 @@ namespace SpireTest
         // the bar of experience of the one who is played: orange as far as he is, and faded purple as far as his rest reaches
         static void XpBar(float x, float y, float w, float h, bool paper = false)
         {
-            if (P.level >= 50) { Mx.Bar(x, y, w, h, 1, Rested.Plain, paper); return; } float need = DB.XpFor(P.level), v = Mathf.Clamp01(P.xp / need); int r = Rested.Pool; if (r <= 0) { Mx.Bar(x, y, w, h, v, Rested.Plain, paper); return; }
+            if (P.level >= ZoneRules.Top) { Mx.Bar(x, y, w, h, 1, Rested.Plain, paper); return; } float need = DB.XpFor(P.level), v = Mathf.Clamp01(P.xp / need); int r = Rested.Pool; if (r <= 0) { Mx.Bar(x, y, w, h, v, Rested.Plain, paper); return; }
             float to = Mathf.Clamp01((P.xp + r) / need); Mx.Bar(x, y, w, h, to, Rested.Slept, paper); if (v > 0) Mx.Nine("barfill", x, y, Mathf.Max(h, w * v), h, 24, h / 2, Rested.Plain);
         }
     }

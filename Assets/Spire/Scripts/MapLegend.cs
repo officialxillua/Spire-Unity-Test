@@ -14,7 +14,7 @@ namespace SpireTest
         {
             switch (floor)
             {
-                case 1: return "town|Town,road|Road,dungeon|Dungeon,camp|Goblin camp,find|Something to find";
+                case 1: return "town|Town,road|Road,dungeon|Dungeon,camp|Goblin camp,foes|Monster zone,find|Something to find";
                 case 2: return "soldiers|Soldiers' camp,town|Village,camp|Goblin camp,fort|Goblin fort,chain|Chain bridge,river|River,fall|Waterfall";
                 case 3: return "town|Town,boat|Boat route,deep|Deep to shallow,reef|Reef,current|Current,whirl|Whirlpool,fall|Waterfall,up|The way up,find|Something to find";
                 case 15: case 27: case 38: return Homes; case 49: return "town|Town,road|Road,plot|Plot for sale,shops|Shops for sale,sight|Sight,find|Something to find";
@@ -32,6 +32,7 @@ namespace SpireTest
             for (int i = 0; i < legend.Length; i++)
             {
                 var q = legend[i].Split('|'); int k = Array.IndexOf(Signs, q[0]); float y = r.y + (50 + i * SignRow) * u, s = 32 * u; if (signs && k >= 0) GUI.DrawTextureWithTexCoords(new Rect(r.x + 14 * u, y + 1 * u, s, s), signs, new Rect(k % 8 / 8f, 1 - (k / 8 + 1) / 3f, 1 / 8f, 1 / 3f));
+                if (q[0] == "foes") { var m = new Vector2(r.x + 30 * u, y + 17 * u); Disc(m, 14 * u, Ink_); Disc(m, 12 * u, CampRed); float A = Mx.A; Mx.A = 1; Mx.Sign("swords", m.x - 8 * u, m.y - 8 * u, 16 * u, Pale); Mx.A = A; } /* CampZones.cs */
                 Plain(new Vector2(r.x + 56 * u, y + 17 * u), q[1], Mathf.RoundToInt(18 * u), new Color(.36f, .22f, .13f), TextAnchor.MiddleLeft);
             }
         }
