@@ -108,6 +108,8 @@ namespace SpireTest
         }
         /// where one can stand. Says true if the room has a say
         public static bool Keep(ref Vector3 p) { if (!I) return false; return I.Hold(ref p); }
+        /// JERRY: the same for somebody who is not the hero: he has a floor of his own, lv and cm are his
+        public static bool KeepFor(ref Vector3 p, ref float lv, ref Vector2 cm) { if (!I) return false; float l = I.level; var c = I.came; I.level = lv; I.came = cm; try { return I.Hold(ref p); } finally { lv = I.level; cm = I.came; I.level = l; I.came = c; } } // JERRY
         bool Hold(ref Vector3 p)
         {
             if (way.Count > 0 && room) { float s = Vector3.Dot(p - Dr.at, Dr.out_); p.y = InCity(Dr.i) ? Mathf.Lerp(Dr.at.y, 0, Mathf.Clamp01((s - .1f) / .5f)) : s < 1.1f ? Dr.at.y : Mathf.Lerp(Mathf.Max(Dr.at.y - .08f, Ground(Dr)), Ground(Dr), Mathf.Clamp01((s - 2.0f) / .5f)); return true; } if (state == 0 || !room) return false;

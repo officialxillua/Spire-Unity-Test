@@ -154,7 +154,7 @@ namespace SpireTest
         public override void Tick(float dt)
         {
             var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Fight.Soft(() => Hurt(burnD * .5f * Hero.Hard, a + Mathf.PI, 0, 0, false)); } }
-            var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, rate = slow; if (st != "stun") { if (k.po > 0) poise = Mathf.Min(k.po, poise + k.po * .04f * dt); if (K.chief) po = Mathf.Min(Guard, po + 2.5f * dt); } bool blind = P.down || Steed.Riding && D > 9; Vector3 before = pos; bool led = NetFoes.Led(this); /* NET-FOES: another game runs his mind */
+            var to = P.pos - pos; Jerry.Lure(this, ref to); /* JERRY */ to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, rate = slow; if (st != "stun") { if (k.po > 0) poise = Mathf.Min(k.po, poise + k.po * .04f * dt); if (K.chief) po = Mathf.Min(Guard, po + 2.5f * dt); } bool blind = P.down || Steed.Riding && D > 9; Vector3 before = pos; bool led = NetFoes.Led(this); /* NET-FOES: another game runs his mind */
             if (st == "die") { dead += dt; if (dead > body.R.f[FoeBody.Die].dur + 3.4f) { Remove(); return; } }
             else if (st == "stun" || st == "hurt")
             {

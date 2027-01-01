@@ -8,7 +8,7 @@ using V3 = UnityEngine.Vector3;
 
 namespace SpireTest
 {
-    public class UmbraInk
+    public partial class UmbraInk // EVOLVE: EvolveInk.cs
     {
         // ---- the switch ----
         /// off: every light is the one there was before
@@ -42,7 +42,7 @@ namespace SpireTest
         {
             if (a <= .02f) return; a = C(a); V3 pa = V3.zero, pb = pa, q = pa, p0 = at(0), p1 = p0; float L = 0, py = 0; for (int i = 0; i <= n; i++)
             {
-                float u = i / (float)n; var p = p1; var nx = i < n ? at((i + 1f) / n) : p; var w = (nx - p0).normalized; p0 = p; p1 = nx; var s = V3.Cross(w, V(0, 1, .001f)).normalized; var y = V3.Cross(s, w); float g = u * 4.2f + seed; if (i > 0) L += (p - q).magnitude; q = p; var e = (y * (Cos(g) * .9f + .35f) + s * Sin(g)) * wide(u); var x = p - e; var z = p + e; if (i > 0) Fx.Paint(E, pa, pb, x, z, py, L, VI, a, a, seed); pa = x; pb = z; py = L;
+                float u = i / (float)n; var p = p1; var nx = i < n ? at((i + 1f) / n) : p; var w = (nx - p0).normalized; p0 = p; p1 = nx; var s = V3.Cross(w, V(0, 1, .001f)).normalized; var y = V3.Cross(s, w); float g = u * 4.2f + seed; if (i > 0) L += (p - q).magnitude; q = p; var e = (y * (Cos(g) * .9f + .35f) + s * Sin(g)) * (wide(u) * Hue.Now.W /* MASTERY */); var x = p - e; var z = p + e; if (i > 0) Fx.Paint(E, pa, pb, x, z, py, L, VI, a, a, seed); pa = x; pb = z; py = L;
             }
         }
         static void Ring(V3 p, float r, float w, float k, float sd, float spin = 0, float tl = 0, int n = 22) { if (k > .02f && r > .01f) Band(u => { float g = u * Pi2 + spin; return p + V(Sin(g) * r, Sin(g + sd) * r * tl, Cos(g) * r); }, u => w, k, sd, n); }
@@ -277,7 +277,7 @@ namespace SpireTest
         public void Tick(Rig r, Umbra w, V3 g, float yaw, float dt)
         {
             if (!Look) return; var c = w.Doing; float t = w.Frame; if (c != now || c != null && t < at - 2) { now = c; at = -1; var P = Fight.P; own = P != null && P.rig == r ? P : null; if (own != null && c != null && c.skill) aim = own.Aim(out aimed, 14); }
-            if (c != null) { foreach (var e in c.fx) if (e.t > at && e.t <= t) Call(r, e, g, yaw, c); at = t; }
+            if (c != null) { foreach (var e in c.fx) if (e.t > at && e.t <= t && !Evolved_(own, e, c.id) /* EVOLVE */) Call(r, e, g, yaw, c); at = t; }
             // drifting, the ground under her smokes a little; in a rush she is hardly more than that smoke
             wake -= dt; mist -= dt; if ((w.Drifts && w.Weight >= 1 || wake > 0) && mist <= 0 && dt > 0) { mist = w.Pace > 2 ? .05f : .12f; if (wake > 0) { Flow.Puff(5, g + Up(.8f), Up(.2f), .25f, .3f, 4, DK, 5.4f, .6f, .5f); Flow.Puff(6, g + Up(.85f), Up(.6f), .3f, .7f, 3, VI, .9f, .7f); } else { var b = g + Up(Mathf.Max(0, w.Up) + .06f); Flow.Puff(5, b, Up(.13f), .14f, .16f, 2, DK, 2.1f, .9f, .42f); if (R(0, 1) < .38f) Flow.Puff(6, b, Up(.55f), .15f, .1f, 1, VI, .55f, 1); } }
         }

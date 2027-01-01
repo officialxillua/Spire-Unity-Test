@@ -1,6 +1,6 @@
-// One big tree for every class: three columns to mix from, ranks, rows, arrows, prices and limits. By Abel. Only the rules are here, no picture (DevTree.cs draws the page).
+// One big tree for every class: three columns to mix from, ranks, rows, arrows, prices and limits. By Abel. Only the rules are here, no picture: DevTree.cs gives the hero what he has learned, TreeSave.cs keeps it, MenusTree.cs draws the page.
 // Which ability stands where, and every number of the rules, is in SpireData/trees.json. Words, prices in mana and the numbers of the upgrades stay where they are: classes.json, otherways.json, WarlockWays.cs.
-// Not in the game yet: OneTree.On is false, and nobody but the dev page (DevTree.cs, only in the Unity editor) turns it on. While it is false every hook in Hero.cs gives back what it was given.
+// In the game for everybody since 1 January: DevTree.cs turns OneTree.On on as long as a hero with a tree stands there. While it is false (tests with a robot, the choice of a hero) every hook in Hero.cs gives back what it was given.
 // How a rank works: a hero who plays the tree carries copies of his abilities (Ranked). Their three upgrades are as strong as their ranks, and a fourth, hidden one carries the rank of the ability itself.
 // So Hero.CastOf needs no change, and a hero without the tree has nothing of this about him.
 using System;
@@ -15,7 +15,8 @@ namespace SpireTest
         [Serializable] public class RulesD { public int first = 3, opens = 15, ranks = 3; public int[] rows; public float hit = .1f, last = .15f, wait = .1f, half = .5f, slowMost = .5f, damageMost = 1.5f, harmLeast = .5f, waitLeast = .6f; public StatD[] stats = new StatD[0]; }
         /// a buff that only helps a stat: always on, needs no key. each: what one rank gives. In the tree it is a place called "+health.0": the stat, and the way it stands in
         [Serializable] public class StatD { public string k, n, mana, t, say, mana_say, pic, color; public float each; }
-        public static StatD Stat(string move) { if (!IsStat(move)) return null; int d = move.IndexOf('.'); string k = move.Substring(1, (d < 0 ? move.Length : d) - 1); return Rules.stats == null ? null : Array.Find(Rules.stats, s => s.k == k); }
+        public static StatD Stat(string move) { if (!IsStat(move)) return null; StatD o; if (!statOf.TryGetValue(move, out o)) statOf[move] = o = Look(move); return o; } /* asked in every picture (Worth): looked up once */ static readonly Dictionary<string, StatD> statOf = new Dictionary<string, StatD>();
+        static StatD Look(string move) { int d = move.IndexOf('.'); string k = move.Substring(1, (d < 0 ? move.Length : d) - 1); return Rules.stats == null ? null : Array.Find(Rules.stats, s => s.k == k); }
         public static bool IsStat(string move) { return !string.IsNullOrEmpty(move) && move[0] == '+'; }
         static readonly Dictionary<string, SkillD> statSkills = new Dictionary<string, SkillD>();
         /// for the rules a stat buff is an ability without upgrades, price or hits
@@ -29,18 +30,21 @@ namespace SpireTest
         static FileD file; static FileD File_ { get { if (file == null) { var t = Resources.Load<TextAsset>("SpireData/trees"); file = t ? JsonUtility.FromJson<FileD>(t.text) : null; if (file == null) file = new FileD(); if (file.rules == null) file.rules = new RulesD(); if (file.rules.rows == null) file.rules.rows = new[] { 0 }; if (file.trees == null) file.trees = new TreeD[0]; } return file; } }
         public static RulesD Rules { get { return File_.rules; } }
         public static TreeD Of(string cls) { return Array.Find(File_.trees, t => t.cls == cls); }
-        public static void Forget() { file = null; On = false; Dev = null; Mine = null; statSkills.Clear(); }
+        public static void Forget() { file = null; On = false; Dev = null; Mine = null; ByQuest = false; statSkills.Clear(); statOf.Clear(); }
 
         // ---- the quest that opens the second and the third column ----
-        /// ONE place for it: the level is "opens" in trees.json, and whether it is done is asked here and nowhere else.
-        /// The class quests answer with one line where the game starts: OneTree.Done = ClassQuests.ColumnsOpen;
+        /// ONE place for it: whether it is done is asked here and nowhere else. DevTree.Take hangs in ClassQuests.ColumnsOpen
         public static Func<string, bool> Done;
-        /// the dev page may say yes or no before them; null: it says nothing
+        /// is the quest in the game at all ("columns" in classquests.json)? While it is not, the level alone opens them: "opens" in trees.json
+        public static bool ByQuest;
+        /// a button of the developer menu may say yes or no before all others; null: it says nothing
         public static Func<string, bool?> Dev;
-        public static bool Opened(string cls) { bool? d = Dev != null ? Dev(cls) : null; return d ?? (Done != null && Done(cls)); }
+        public static bool ByRule(string cls, int level) { return ByQuest ? Done != null && Done(cls) : level >= OpensAt; }
+        /// ever: they have been open for this hero before, and nobody is locked out again
+        public static bool Opened(string cls, int level, bool ever) { bool? d = Dev != null ? Dev(cls) : null; return d ?? (ever || ByRule(cls, level)); }
         public static int OpensAt { get { return Rules.opens; } }
 
-        /// points a hero of this level has: 52 at level 50
+        /// points that come with this level of the weapon (DevTree.UseLevel): 52 at level 50
         public static int Points(int level) { return Rules.first + Mathf.Clamp(level, 1, 50) - 1; }
 
         // ---- what somebody has chosen ----
@@ -75,7 +79,7 @@ namespace SpireTest
             /// null: it can be had. Otherwise the reason why not, in plain words
             public string Why(string move, int part = 0)
             {
-                int c; var n = Node(move, out c); if (n == null) return "Not in this tree"; if (!Made(move)) return "Not made yet"; int most = Most(move, part); if (most == 0) return "Comes with its skill level"; if (Rank(move, part) >= most) return part == 0 ? "All ranks taken" : "Full"; if (Shut(c)) return "Opened by a quest at about level " + OpensAt;
+                int c; var n = Node(move, out c); if (n == null) return "Not in this tree"; if (!Made(move)) return "Not made yet"; int most = Most(move, part); if (most == 0) return "Comes with its skill level"; if (Rank(move, part) >= most) return part == 0 ? "All ranks taken" : "Full"; if (Shut(c)) return ByQuest ? "Opened by a quest at about level " + OpensAt : "Opens at character level " + OpensAt;
                 if (!n.once && !Open(c, n.row)) return "Needs " + Needs(c, n.row) + " points in the rows above"; if (!string.IsNullOrEmpty(n.after) && Made(n.after) && Rank(n.after) < 1) return "First learn " + skill(n.after).name; if (part > 0 && Rank(move) < 1) return "Learn the ability first"; return Left < 1 ? "No points left" : null;
             }
             public bool Add(string move, int part = 0)
@@ -115,7 +119,7 @@ namespace SpireTest
             }
             public void Put(int key, string move) { if (Rank(move) < 1 || IsStat(move) || move == DoubleJump.Move) return; int was = Array.IndexOf(keys, move); if (was >= 0) keys[was] = keys[key]; keys[key] = move; }
 
-            // one line of text, for the dev file: "xk0:3202 xT5:1000|xk0,xT5,,"
+            // one line of text, for the save (TreeSave.cs): "xk0:3202 xT5:1000|xk0,xT5,,"
             public string Say() { var a = new List<string>(); foreach (var q in picks) a.Add(q.Key + ":" + q.Value[0] + q.Value[1] + q.Value[2] + q.Value[3]); return string.Join(" ", a.ToArray()) + "|" + string.Join(",", keys); }
             public void Read(string s)
             {
@@ -150,7 +154,7 @@ namespace SpireTest
         public const int Whole = 15;
 
         // ---- the hooks: four short calls in Hero.cs ----
-        /// is the hero playing the tree now? Only the dev page says so
+        /// is the hero playing the tree now? DevTree.cs says so
         public static bool On;
         /// does this hero walk that way: on the big tree every way of which he has learned something, otherwise the one he has taken. Asked by WaySkills for what a way gathers (Weights, Gusts, Verses ...)
         public static bool Walks(Hero h, int way) { return On && h == Fight.P ? h.path == way || Has[way] : h.path == way; }

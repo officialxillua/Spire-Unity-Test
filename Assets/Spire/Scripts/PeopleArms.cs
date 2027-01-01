@@ -17,7 +17,7 @@ namespace SpireTest
         /// the model and the rank that a code of the bag (Gear.Code, place 7) stands for
         public static string Model(string cls, int code, out int rank)
         {
-            int n = code == 0 ? 1 : Gear.Kind(code); rank = 0; if (n == 59) return cls == "blade" ? "club" : cls; if (n > 31 && n < 59) { string k = As(cls) + (n - 32) % 3; return Find(k) != null ? k : cls; }
+            string of_ = cls; Wield.Open(ref of_, ref code); int n = code == 0 ? 1 : Gear.Kind(code); rank = 0; if (n == 59) return cls == "blade" ? "club" : cls; if (n > 31 && n < 59) { string k = As(cls) + (n - 32) % 3; return Find(k) != null ? k : cls; } // WEAPON
             rank = Mathf.Clamp(n < 8 ? n : Gear.Rank(cls, code), 1, 7); return cls;
         }
         public static Set Find(string name)

@@ -44,16 +44,14 @@ namespace SpireTest
             });
         }
 
-        static Texture2D pic; static Texture2D Picture(string m) { if (m != Move) return null; if (pic) return pic; var a = Resources.Load<TextAsset>("SpireMenus/abelcall"); if (!a) return null; pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp }; pic.LoadImage(a.bytes, false); return pic; }
+        public static void Picked(bool b) { read = true; on = b; } /* DevTree.Switch */ static Texture2D pic; public static Texture2D Picture(string m) { if (m != Move) return null; if (pic) return pic; var a = Resources.Load<TextAsset>("SpireMenus/abelcall"); if (!a) return null; pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp }; pic.LoadImage(a.bytes, false); return pic; }
         class Keeper : MonoBehaviour
         {
             static Keeper I; [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
             static void Boot()
             {
                 read = lab = false; skill = null; proud.Clear(); if (Application.isBatchMode) return;
-#if UNITY_EDITOR
-                DevTree.Add(Cls, way => way == 0 ? new[] { Skill } : null, File, b => lab = b, (m, b) => { if (m == Move) { read = true; on = b; } }, Picture);
-#else
+#if !UNITY_EDITOR
                 if (!Allowed) return;
 #endif
                 if (I) return; var g = new GameObject("Paladin call keeper"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>();

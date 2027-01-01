@@ -9,7 +9,7 @@ namespace SpireTest
         /// s: as the game has it. From Y down to low. mine: the hero has learned it
         static void MasteryPanel(SkillD s, float x, float Y, float w, float low, bool mine)
         {
-            if (s == null || DoubleJump.Is(s)) return; var e = Mastery.Of(s); if (maOf != s.move) { maOf = s.move; maSure = '\0'; maSaid = ""; int wait = Mastery.Waiting(e); maStep = wait > 0 ? wait : System.Array.Find(MasteryRules.Steps, q => q > e.level); if (maStep == 0) maStep = 100; }
+            if (s == null || DoubleJump.Is(s)) return; if (Grades.On) { GradesPanel(s, x, Y, w, low); return; } /* GRADES */ var e = Mastery.Of(s); if (maOf != s.move) { maOf = s.move; maSure = '\0'; maSaid = ""; int wait = Mastery.Waiting(e); maStep = wait > 0 ? wait : System.Array.Find(MasteryRules.Steps, q => q > e.level); if (maStep == 0) maStep = 100; }
             bool top = e.level >= MasteryRules.Top; Mx.Section(x, Y, w, top ? "Mastered" : "Skill level " + e.level, true, 18); Y += 32; float a = MasteryRules.From(e.level), b = MasteryRules.From(e.level + 1); Mx.Bar(x, Y, w, 12, top ? 1 : Mathf.Clamp01((e.xp - a) / Mathf.Max(1, b - a)), Mx.InkGold); Y += 15;
             Mx.Text(x, Y, w, 20, top ? "There is nothing left to learn here" : e.can.help ? "Grows each time you use it in a fight" : "Grows each time you use it and it hits", 14, Mx.InkSoft, TextAnchor.MiddleLeft); if (!top) Mx.Text(x, Y, w, 20, Mathf.FloorToInt((e.xp - a) / Mathf.Max(1, b - a) * 100) + "%", 14, Mx.InkSoft, TextAnchor.MiddleRight, Mx.Bold); Y += 24;
             // the steps

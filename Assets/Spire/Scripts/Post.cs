@@ -10,7 +10,7 @@ namespace SpireTest
         static Volume v; static Bloom glow; static ColorAdjustments col; static SplitToning tone; static Vignette frame; static ChromaticAberration split; static LensDistortion lens; static DepthOfField blur; static VolumeComponent shade; static float jolt, dark, power = .5f; public static float Strength = 1; static UniversalAdditionalCameraData eye;
         public static void Init(GameObject host, Camera cam)
         {
-            var d = cam.GetUniversalAdditionalCameraData(); eye = d; d.renderPostProcessing = true; d.antialiasing = AntialiasingMode.None; d.renderShadows = true; cam.allowHDR = true; cam.allowMSAA = true;
+            var d = cam.GetUniversalAdditionalCameraData(); eye = d; d.stopNaN = true; /* one broken point must not turn the whole picture black (1 January) */ d.renderPostProcessing = true; d.antialiasing = AntialiasingMode.None; d.renderShadows = true; cam.allowHDR = true; cam.allowMSAA = true;
             var g = new GameObject("Picture"); g.transform.SetParent(host.transform, false); v = g.AddComponent<Volume>(); v.isGlobal = true; v.priority = 50; var p = v.profile = ScriptableObject.CreateInstance<VolumeProfile>();
             glow = p.Add<Bloom>(); glow.threshold.Override(1.0f); glow.intensity.Override(.50f); glow.scatter.Override(.62f); glow.tint.Override(new Color(1, .94f, .90f)); glow.highQualityFiltering.Override(true);
             col = p.Add<ColorAdjustments>(); col.postExposure.Override(.05f); col.contrast.Override(7); col.saturation.Override(12);

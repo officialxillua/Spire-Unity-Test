@@ -44,7 +44,9 @@ namespace SpireTest
         public void Burn(float perSecond, float s = 3) { burnD = perSecond; burnT = s; burnN = .5f; }
         public void Settle(float c) { Free(c); }
         void Drop() { atk = null; after = null; chain = null; }
-        public virtual void Break() { st = "stun"; t = 0; dur = 4; Drop(); po = 0; Pops.Say(pos + Vector3.up * 3, "Guard broken", Pops.Good); Sfx.Play("metal"); Sfx.Play("boom", 1, .85f, pos); Fight.Shake(1); Fx.Shock(pos, 6, Fx.Gold); }
+        float kept; /// PART: a part of it broke off: it staggers, and its guard stays as worn as it was
+        public void PartOff(float s) { if (!Hittable || st == "stun") return; kept = Mathf.Max(1, po); st = "stun"; t = 0; dur = s; Drop(); } // PART
+        public virtual void Break() { st = "stun"; t = 0; dur = 4; kept = 0; /* PART */ Drop(); po = 0; Pops.Say(pos + Vector3.up * 3, "Guard broken", Pops.Good); Sfx.Play("metal"); Sfx.Play("boom", 1, .85f, pos); Fight.Shake(1); Fx.Shock(pos, 6, Fx.Gold); }
         public virtual void Parried(bool near)
         {
             NetFoes.Did(this, 3, near ? 1 : 0, 0); /* NET-FOES */
@@ -58,7 +60,7 @@ namespace SpireTest
         {
             if (!Alive || st == "spawn") return false;
             if (st == "stun") dmg *= 1.6f; if (openUntil > Fight.T) dmg *= 1.35f; if (markUntil > Fight.T) dmg *= markD;
-            dmg = NetFoes.Hit(this, Mathf.Max(1, Mathf.Round(dmg * Random.Range(.94f, 1.06f))), yaw, kb, lift, big); /* NET-FOES */ hp -= dmg; flash = .13f; if (onHurt != null && !NetFoes.Remote) onHurt(dmg);
+            dmg = NetFoes.Hit(this, Mathf.Max(1, Mathf.Round(dmg * Random.Range(.94f, 1.06f))), yaw, kb, lift, big); /* NET-FOES */ BossParts.Hit(this, dmg, yaw); /* PART */ hp -= dmg; flash = .13f; if (onHurt != null && !NetFoes.Remote) onHurt(dmg);
             Pops.Say(pos + Vector3.up * ((boss ? 2.9f * reach : 1.9f) + height), ((int)dmg).ToString(), big ? Pops.Big : Pops.Plain);
             var at = pos - new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * r * .7f + Vector3.up * ((boss ? 1.9f : 1.1f) + height);
             rig.Shove(yaw, boss ? .35f : big ? 1.25f : .55f); if (NetFoes.Remote) NetFoes.Soft(at); else /* NET-FOES */ { Fx.Hit(at, yaw, big, Fight.P != null ? Fight.P.col : Fx.White); Sfx.Hit(big, at, boss ? "boss" : type, hp <= 0); }
@@ -86,9 +88,9 @@ namespace SpireTest
         string[] Pick(float D)
         {
             float sum = 0; var L = d.pick; var W = new float[L.Length];
-            for (int i = 0; i < L.Length; i++) { var e = L[i]; float until; ready.TryGetValue(e.m, out until); float w = D / reach < e.lo || D / reach > e.hi || e.ph > phase || until > clock ? 0 : e.w * (lastPick == e.m ? .3f : 1); sum += w; W[i] = sum; }
+            for (int i = 0; i < L.Length; i++) { var e = L[i]; float until; ready.TryGetValue(e.m, out until); float w = D / reach < e.lo || D / reach > e.hi || e.ph > phase || until > clock ? 0 : e.w * (lastPick == e.m ? .3f : 1) * BossParts.Weight(this, e.m) /* PART */; sum += w; W[i] = sum; }
             if (sum <= 0) return null; float x = Random.value * sum; int k = 0; while (k < L.Length - 1 && x >= W[k]) k++;
-            ready[L[k].m] = clock + L[k].cd; lastPick = L[k].m; return L[k].m.Split('+');
+            ready[L[k].m] = clock + L[k].cd * BossParts.Wait(this, L[k].m) /* PART */; lastPick = L[k].m; return L[k].m.Split('+');
         }
         void Go(string name) { atk = DB.Blows[name]; after = null; st = "wind"; t = 0; hitI = evI = 0; xPrev = 0; warned = false; }
 
@@ -120,7 +122,7 @@ namespace SpireTest
                 case "hurt": pose = Rig.Along(d.hurt[hurtSide % d.hurt.Length].k, t, null); rate = 26; if (t > dur) Free(Mathf.Max(cool, .5f)); break;
                 case "air": pose = Rig.Along(d.air.k, t, null); rate = 24; break;
                 case "down": pose = Rig.Along(d.down.k, t, null); rate = 24; if (t > 1.15f) Free(.7f); break;
-                case "stun": pose = Rig.Along(d.stun.k, d.stun.len > 0 ? t % d.stun.len : 0, null); rate = 12; if (Random.value < dt * 12) Fx.Burst(pos + Vector3.up * 1.9f * d.s, 1, Fx.Gold, 2, 2); if (t > dur) { Free(.5f); po = Guard; } break;
+                case "stun": pose = Rig.Along(d.stun.k, d.stun.len > 0 ? t % d.stun.len : 0, null); rate = 12; if (Random.value < dt * 12) Fx.Burst(pos + Vector3.up * 1.9f * d.s, 1, Fx.Gold, 2, 2); if (t > dur) { Free(.5f); po = kept > 0 ? kept : Guard; kept = 0; /* PART */ } break;
                 case "die": pose = Rig.Along(d.die.k, t, null); rate = 26; if (!boss) { pos += fall * dt; fall *= Mathf.Exp(-4.5f * dt); height = -Mathf.Max(0, t - d.die.len - Lies + .9f) * .55f * d.s; } if (t < d.die.len && Random.value < dt * (boss ? 90 : 14)) Fx.Burst(pos + Vector3.up * Random.Range(.1f, .8f) * d.s, 1, Fight.FloorCol, 1.5f, -5, 1); if (t > d.die.len + (boss ? .35f : Lies)) { gone = true; rig.Destroy(); return; } break;
                 case "rec" when after == null: pose = Rig.Along(d.rc.k, t, null); rate = 20; if (t > dur) Free(boss ? .4f : Random.Range(.7f, 1.4f)); break;
                 default: pose = Blow(P, to, D, A, dt); rate = st == "swing" ? 34 : st == "wind" ? 22 : 18; break;

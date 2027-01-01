@@ -98,7 +98,7 @@ namespace SpireTest
             int s = Gear.Place(q); if (Jewel.Is(q)) { float a = Jewel.Speed(q) - (c == 0 ? 0 : Jewel.Speed(c)), d = Jewel.Flat(q) - (c == 0 ? 0 : Jewel.Flat(c)); return a >= 0 && d >= 0 ? a + d : a <= 0 && d <= 0 ? a + d : 0; }
             return s == 6 ? Gear.Rank(Id, q) - (c == 0 ? 0 : Gear.Rank(Id, c)) : Better(q, c);
         }
-        static void GmLook() { for (int i = 0; i < GmUp.Length; i++) GmUp[i] = false; var b = Bag.Me; foreach (int q in b.e) { int s = Gear.Place(q); if (s >= 0 && s < b.w.Length && !GmUp[s] && Bag.CanWear(q) && GmBetter(q, b.w[s]) > .04f) GmUp[s] = true; } }
+        static void GmLook() { for (int i = 0; i < GmUp.Length; i++) GmUp[i] = false; var b = Bag.Me; foreach (int q in b.e) { int s = Gear.Place(q); if (s >= 0 && s < b.w.Length && !GmUp[s] && !(Wield.On && s == WieldCore.Hand && !Gear.Fits(Id, q)) && Bag.CanWear(q) && GmBetter(q, b.w[s]) > .04f) GmUp[s] = true; } } // WEAPON
 
         // ---- the page about one piece, and what the bag has for the same place ----
         static void PiecePage(float x, float y, float w, float h)
@@ -122,7 +122,7 @@ namespace SpireTest
                 }
                 Y += 66;
             }
-            c = b.w[sel]; Mx.Section(X, Y, ww, "In your bag", true); Y += 40; GmList.Clear(); for (int i = 0; i < b.e.Length; i++) if (Gear.Place(b.e[i]) == sel) GmList.Add(i); GmList.Sort((p, q) => { int d = Gear.Rank(Id, b.e[q]) - Gear.Rank(Id, b.e[p]); return d != 0 ? d : p - q; });
+            if (Wield.On && sel == WieldCore.Hand) CarriedRow(X, ref Y, ww); c = b.w[sel]; Mx.Section(X, Y, ww, "In your bag", true); Y += 40; GmList.Clear(); for (int i = 0; i < b.e.Length; i++) if (Gear.Place(b.e[i]) == sel) GmList.Add(i); GmList.Sort((p, q) => { int d = Gear.Rank(Id, b.e[q]) - Gear.Rank(Id, b.e[p]); return d != 0 ? d : p - q; }); // WEAPON
             if (GmList.Count == 0) { Mx.Text(X, Y, ww, 80, gem ? (c == 0 ? "No " : "No other ") + Gear.Places[sel].ToLower() + " in your bag." : "Nothing for this place. Smiths, tailors and tanners sell gear, and the lords of the Spire drop it.", 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); return; }
             int rows = Mathf.Max(1, (int)((y + h - 16 - Y) / 74)), from = Scroll(X, Y, ww + 12, rows * 74 - 8, rows, GmList.Count);
             for (int i = 0; i < rows && from + i < GmList.Count; i++) if (GmRow(X, Y + i * 74, ww, b.e[GmList[from + i]], c)) { Bag.Wear(GmList[from + i]); break; }
@@ -134,7 +134,7 @@ namespace SpireTest
         {
             bool can = Bag.CanWear(q), gem = Jewel.Is(q), o = Mx.Point(x, y, w, 66); float side = gem ? 118 : 76, tw = w - 74 - side; Mx.Card(x, y, w, 66, new Color(.78f, .66f, .46f, o ? .62f : .34f)); if (o) Mx.CardRim(x, y, w, 66, Mx.Of(Mx.InkGold, .8f));
             Mx.Img("slot", x + 5, y + 4, 58, 58); Mx.Img("slotrare", x + 5, y + 4, 58, 58, Gear.RareC[Gear.Rarity(Id, q)]); Mx.Piece(Id, q, x + 9, y + 8, 50, can ? 1 : .5f); Mx.Text(x + 74, y + 6, tw, 30, Gear.Name(Id, q), 18, Mx.Ink, TextAnchor.MiddleLeft, Mx.Bold);
-            Mx.Text(x + 74, y + 34, tw, 26, can ? "Rank " + Gear.Rank(Id, q) : Gear.Fits(Id, q) ? "Needs level " + Gear.Level(Id, q) : "Made for another class", 16, can ? Mx.InkSoft : Mx.InkBad, TextAnchor.MiddleLeft);
+            Mx.Text(x + 74, y + 34, tw, 26, can ? "Rank " + Gear.Rank(Id, q) : Wield.On ? Wield.WhyNot(q) : Gear.Fits(Id, q) ? "Needs level " + Gear.Level(Id, q) : "Made for another class", 16, can ? Mx.InkSoft : Mx.InkBad, TextAnchor.MiddleLeft); // WEAPON
             if (gem) { GmMore(x + w - side, y + 8, side - 10, Jewel.Speed(q) - (c == 0 ? 0 : Jewel.Speed(c)), "% speed"); GmMore(x + w - side, y + 34, side - 10, Jewel.Flat(q) - (c == 0 ? 0 : Jewel.Flat(c)), " damage"); }
             else { float d = GmBetter(q, c); if (Mathf.Abs(d) > .04f) { var col = d > 0 ? Mx.InkGood : Mx.InkBad; Mx.Sign(d > 0 ? "up" : "down", x + w - 40, y + (sel == 6 ? 21 : 12), 24, col); if (sel != 6) Mx.Text(x + w - 84, y + 36, 72, 24, (d > 0 ? "+" : "") + d.ToString("0.#"), 16, col, TextAnchor.MiddleRight, Mx.Bold); } }
             return Mx.Hit(x, y, w, 66);

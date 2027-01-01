@@ -11,7 +11,7 @@ namespace SpireTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { Zoom = 1; near = 0; bare = Gowns.Bareheaded = false; kept.Clear(); }
 
         // every class keeps its own person, a man and a woman, between one game and the next
-        static string Key(string cls, bool fem) { return Who.P + "spire.person." + cls + (fem ? "_f" : "_m"); }
+        static string Key(string cls, bool fem) { return Who.P + "spire.person." + Wield.One(cls) + (fem ? "_f" : "_m"); } // WEAPON
         /// a hero was deleted: the next one of this class begins with a face of its own
         public static void Forget(string cls) { foreach (bool f in new[] { true, false }) { kept.Remove(Key(cls, f)); PlayerPrefs.DeleteKey(Key(cls, f)); } }
         public static PersonLook Of(string cls, bool fem) { string k = Key(cls, fem); PersonLook l; if (kept.TryGetValue(k, out l)) return l; l = In.Robot ? null : PersonLook.Load(PlayerPrefs.GetString(k, "")); if (l == null && !In.Robot && Who.P != "" && Heroes.Has(cls)) l = PersonLook.Load(PlayerPrefs.GetString("spire.person." + cls + (fem ? "_f" : "_m"), "")); /* from before the looks belonged to an account */ if (l == null) l = new PersonLook(fem); l.female = fem; l.hair = Looks.Cut(l.hair, fem); return kept[k] = l; }

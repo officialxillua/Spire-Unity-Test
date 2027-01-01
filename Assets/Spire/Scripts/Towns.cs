@@ -14,6 +14,8 @@ namespace SpireTest
         static FileD F; static readonly List<Man> men = new List<Man>(); static readonly List<Cart> carts = new List<Cart>(); static readonly List<Fire> fires = new List<Fire>(); static float wait; static Mesh[] shape;
         static Hero P { get { return Game.I ? Game.I.hero : null; } }
         public static LotD[] Lots { get { Load(); return F.lots; } } public static string SayOf(string n) { Load(); var s = Array.Find(F.says, q => q.n == n); return s == null ? "" : s.t; }
+        /// what somebody of the towns says, whoever it is (InspectPeople.cs)
+        public static string LineOf(string n) { string s = SayOf(n); if (s != "") return s; var m = Array.Find(F.people, q => q.n == n); return m == null || m.say == null ? "" : m.say; }
         static void Load() { if (F != null) return; var t = Resources.Load<TextAsset>("SpireData/towns"); F = t ? JsonUtility.FromJson<FileD>(t.text) : new FileD { people = new ManD[0], wagons = new CartD[0], lots = new LotD[0], says = new SayD[0] }; }
         static Vector3 On(float x, float z) { var p = new Vector3(x, 0, z); if (Isle.Outside(p)) p.y = Isle.I.Floor(x, z); return p; } static double Clock { get { return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0; } }
         public static void Reset() { foreach (var w in spare.Empty()) w.Destroy(); /* Juno */ men.Clear(); carts.Clear(); fires.Clear(); wait = 1; away.Clear(); streetOff = false; }
@@ -60,6 +62,11 @@ namespace SpireTest
             var me = P; if (me == null) return; bool on = Game.Now == Mode.City && Isle.I && me.pos.z < 175; if (!on) { Away(); if (me.pos.z >= 175 && Game.Now == Mode.City && Isle.I && !Inside.Roofed && !Inside.Auto && !Cave.On && !Steed.Riding && !me.down) LandDoors.Knock(me.pos); /* the palace */ return; } if (men.Count == 0) Begin(); if (Inside.Roofed || Cave.On) return; wait -= Loading.On ? 9 : dt; bool free = !Steed.Riding && !me.down && !Afloat.On && !Fight.Foes.Exists(f => f.Hunting);
             float best = 2.1f; int door = -1; string dn = ""; Vector3 dp = Vector3.zero; if (free && !Inside.Auto) Inside.NearDoor(me.pos, ref best, ref door, ref dn, ref dp); if (door >= 0) { int k = door; Wild.Here = new Spot { p = dp, r = 3, say = "Enter " + dn, go = () => Inside.I.EnterBy(k) }; } else if (free && !Inside.Auto) LandDoors.Knock(me.pos); /* the doors behind which nobody lives (LandDoors.cs) */
             double T = Clock; foreach (var m in men) One(m, me, T, dt, free && door < 0); foreach (var c in carts) Roll(c, me, T, dt, free && door < 0); foreach (var f in fires) Burn(f, me, dt);
+        }
+        /// JERRY: a fire near, and a place to sit at it where nobody sits yet
+        public static bool FireNear(Vector3 p, float r, out Vector3 fire, out Vector3 seat)
+        {
+            fire = seat = p; foreach (var f in fires) { float x = f.p.x - p.x, z = f.p.z - p.z; if (x * x + z * z > r * r) continue; fire = f.p; float best = -1; for (int i = 0; i < 8; i++) { float g = i * Mathf.PI / 4; var q = f.p + new Vector3(Mathf.Sin(g), 0, Mathf.Cos(g)) * 1.6f; float free = 99; foreach (var m in men) if (m.d.job == "fire") { float a = m.d.x - q.x, b = m.d.z - q.z; free = Mathf.Min(free, a * a + b * b); } if (free > best) { best = free; seat = q; } } return best > .8f; } return false;
         }
         /// how many who should be near the hero are not there yet (Loading)
         public static int Left()

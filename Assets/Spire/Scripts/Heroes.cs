@@ -27,7 +27,7 @@ namespace SpireTest
             get
             {
                 if (In.Robot) return Bench ?? none; if (all != null && whose == Who.P) return all; whose = Who.P; all = new List<Made>();
-                for (int i = 0; i < DB.Classes.Length; i++) { var h = Read(i); if (h != null) all.Add(h); } all.Sort((a, b) => a.last != b.last ? b.last - a.last : b.level != a.level ? b.level - a.level : a.i - b.i); return all;
+                if (Wield.On) { var one = Wield.Person(); if (one != null) all.Add(one); return all; } for (int i = 0; i < DB.Classes.Length; i++) { var h = Read(i); if (h != null) all.Add(h); } all.Sort((a, b) => a.last != b.last ? b.last - a.last : b.level != a.level ? b.level - a.level : a.i - b.i); return all; // WEAPON
             }
         }
         static Made Read(int i)
@@ -45,12 +45,12 @@ namespace SpireTest
             if (b.w != null && b.w.Length == f.w.Length) for (int i = 0; i < f.w.Length; i++) if (b.w[i] != f.w[i]) return true; if (b.k == null || b.k.Length != f.k.Length) return true; for (int i = 0; i < f.k.Length; i++) if (b.k[i] != f.k[i] || b.n == null || b.n.Length <= i || b.n[i] != f.n[i]) return true; return false;
         }
         /// is there a hero of this class? A test with a robot may be any of them
-        public static bool Has(string cls) { if (In.Robot && Bench == null) return true; return Of(cls) != null; }
+        public static bool Has(string cls) { if (In.Robot && Bench == null) return true; return Wield.On ? Wield.Has(cls) : Of(cls) != null; } // WEAPON
         public static Made Of(string cls) { foreach (var h in List) if (h.cls == cls) return h; return null; }
         public static bool Any { get { return In.Robot && Bench == null || List.Count > 0; } }
         public static Made Last { get { return List.Count > 0 ? List[0] : null; } }
         /// a man or a woman: for the pictures of heroes who do not stand here
-        public static bool Fem(int i) { var h = Of(DB.Classes[i].id); return h != null ? h.fem : i % 2 == 1; }
+        public static bool Fem(int i) { if (Wield.On && Last != null) return Last.fem; var h = Of(DB.Classes[i].id); return h != null ? h.fem : i % 2 == 1; } // WEAPON
 
         // the same letters the hero codes allow
         public static string Clean(string s) { var b = new System.Text.StringBuilder(); foreach (char c in s ?? "") if (b.Length < Long && !char.IsControl(c) && c != '<' && c != '>' && c != '|') b.Append(c); return b.ToString().Trim(); }
@@ -61,9 +61,9 @@ namespace SpireTest
         /// a new hero. false: there is one of this class, or the name is not good
         public static bool Make(string cls, string name, bool fem)
         {
-            int i = Array.FindIndex(DB.Classes, c => c.id == cls); if (i < 0 || Of(cls) != null || Wrong(name) != null) return false; name = Clean(name);
+            int i = Array.FindIndex(DB.Classes, c => c.id == cls); if (i < 0 || Of(cls) != null || Wield.On && Last != null || Wrong(name) != null) return false; name = Clean(name); // WEAPON
             if (In.Robot) { if (Bench != null) Bench.Insert(0, new Made { cls = cls, i = i, name = name, fem = fem, marks = 40 }); return true; }
-            Strip(cls, false); var b = Bag.Fresh(cls); b.name = name; PlayerPrefs.SetString(K(cls, "bag"), JsonUtility.ToJson(b)); PlayerPrefs.SetInt(K(cls, "level"), 1); PlayerPrefs.SetInt(K(cls, "xp"), 0); PlayerPrefs.SetInt(K(cls, "made"), 1); PlayerPrefs.SetInt(K(cls, "fem"), fem ? 1 : 0); PlayerPrefs.SetInt(K(cls, "last"), Now_);
+            if (Wield.On) { foreach (var q in WieldCore.Ids) Strip(q, false); Strip(Wield.Man, false); PlayerPrefs.SetInt(K(Wield.Man, "made"), 1); PlayerPrefs.SetInt(K(Wield.Man, "fem"), fem ? 1 : 0); } else Strip(cls, false); var b = Bag.Fresh(cls); b.name = name; PlayerPrefs.SetString(K(Wield.One(cls), "bag"), JsonUtility.ToJson(b)); PlayerPrefs.SetInt(K(cls, "level"), 1); foreach (var k in new[] { "tree", "builds" }) PlayerPrefs.SetString(K(cls, k), ""); /* TREE: a new one, also for the other computers */ PlayerPrefs.SetInt(K(cls, "xp"), 0); PlayerPrefs.SetInt(K(cls, "made"), 1); PlayerPrefs.SetInt(K(cls, "fem"), fem ? 1 : 0); PlayerPrefs.SetInt(K(cls, "last"), Now_); // WEAPON
             PlayerPrefs.SetInt(Who.P + "spire.unity.class", i); PlayerPrefs.SetInt(Who.P + "spire.unity.female", fem ? 1 : 0); PlayerPrefs.Save(); Touch(); return true;
         }
         /// this one is played now
@@ -71,9 +71,9 @@ namespace SpireTest
         /// gone for good. Whoever stands on the stage as this hero must be made anew afterwards
         public static void Delete(string cls)
         {
-            if (In.Robot) { if (Bench != null) Bench.RemoveAll(h => h.cls == cls); return; } Strip(cls, true); PlayerPrefs.Save(); Touch(); if (Bag.Class == cls) { Bag.Forget(); Quests.Forget(); }
+            if (In.Robot) { if (Bench != null) Bench.RemoveAll(h => h.cls == cls); return; } if (Wield.On) { foreach (var q in WieldCore.Ids) Strip(q, true); Strip(Wield.Man, true); } else Strip(cls, true); PlayerPrefs.Save(); Touch(); if (Bag.Class == cls) { Bag.Forget(); Quests.Forget(); } // WEAPON
         }
-        static void Strip(string cls, bool looks) { Crafts.Forget(); foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "ways", "bag", "bag.before", "quests", "craft", "rest", "fog", "maps", "reach" }) PlayerPrefs.DeleteKey(K(cls, k)); MapView.ForgetFog(); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
+        static void Strip(string cls, bool looks) { Crafts.Forget(); foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "ways", "mastery" /* MASTERY */, "tree", "tree.before", "builds" /* TREE */, "bag", "bag.before", "quests", "craft", "rest", "fog", "maps", "reach", "spot", "body" }) PlayerPrefs.DeleteKey(K(cls, k)); MapView.ForgetFog(); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
         /// nobody goes into the world without a hero
         public static bool Barred { get { return !In.Robot && !Free && !Menus.Showing && Game.I != null && Of(DB.Classes[Game.I.classI].id) == null; } }
     }

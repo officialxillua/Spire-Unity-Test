@@ -38,7 +38,7 @@ namespace SpireTest
         public static int Pool { get { return On && me != null ? me.pool : 0; } }
         public static int More(int n) { if (Pool <= 0) return n; int got = Gain(n, ref me.pool); if (me.pool <= 0) Menus.Say("You are no longer rested"); return got; }
         public static readonly Color Plain = new Color(1, .56f, .16f), Slept = new Color(.68f, .40f, 1, .55f);
-        static string Key { get { return Who.P + "spire.unity." + Game.I.hero.c.id + ".rest"; } }
+        static string Key { get { return Who.P + "spire.unity." + Wield.One(Game.I.hero.c.id) + ".rest"; } } // WEAPON
         static bool May { get { return On && !In.Robot && !Who.Between && !Menus.Showing && Game.I != null && Game.I.hero != null && Game.Now != Mode.Pick && !Heroes.Free && Heroes.Has(Game.I.hero.c.id); } }
         static long Now { get { return DateTimeOffset.UtcNow.ToUnixTimeSeconds(); } }
         // the towns of Floor One: middle and reach, from the doors of their houses

@@ -268,9 +268,9 @@ namespace SpireTest
         public static string Of(string cls, int[] worn) { string id = Body(cls, worn); if (Bareheaded) return id; if (worn == null || worn.Length < 1 || Parts.Headless(worn[0])) return worn == null || Loose(cls, worn, Mix.First(id)) ? id : id + "|" + Mix.First(id); string h = Named(cls, worn[0]); return HelmData.Get(h, true) != null ? id + "|" + h : id; }
         /// the set that one piece is of
         public static string One(string cls, int code) { return Named(cls, code); }
-        static string Named(string cls, int code) { int k = Gear.Kind(code); if (k > 63) k = (k - 64) / 5; string id = k == 0 ? Start(cls) : k < 20 ? Kin(cls) + k : k - 20 < Common.Length ? Common[k - 20] : k > 44 && k < 48 ? Cave[k - 45] : Start(cls); if (id == "blade7") id = "heron"; return WearData.Has(id) ? id : Start(cls); }
+        static string Named(string cls, int code) { Wield.Open(ref cls, ref code); int k = Gear.Kind(code); if (k > 63) k = (k - 64) / 5; string id = k == 0 ? Start(cls) : k < 20 ? Kin(cls) + k : k - 20 < Common.Length ? Common[k - 20] : k > 44 && k < 48 ? Cave[k - 45] : Start(cls); if (id == "blade7") id = "heron"; return WearData.Has(id) ? id : Start(cls); } // WEAPON
         // is there no hood on it, or does the hood come and go with the headgear of its set?
-        static bool Loose(string cls, int[] worn, string id) { if (id == "") return true; var d = WearData.Get(id, true); if (d == null || !d.Hooded || worn[1] == 0) return true; int k = Gear.Kind(worn[1]); return k > 19 || Gear.Has(cls, k, 0); }
+        static bool Loose(string cls, int[] worn, string id) { if (id == "") return true; var d = WearData.Get(id, true); if (d == null || !d.Hooded || worn[1] == 0) return true; int lead_ = worn[1]; Wield.Open(ref cls, ref lead_); int k = Gear.Kind(lead_); return k > 19 || Gear.Has(cls, k, 0); } // WEAPON
         static string Body(string cls, int[] worn)
         {
             // every piece is seen for itself (Mix.cs). Nothing on chest or legs: there the underwear shows

@@ -35,9 +35,9 @@ namespace SpireTest
         }
         public static int Level(string move) { return Of(move).level; }
         /// the three upgrades every ability always had: one bit for each that has been reached
-        public static int Bits(string move) { int l = Level(move); return (l >= 25 ? 1 : 0) | (l >= 50 ? 2 : 0) | (l >= 75 ? 4 : 0); }
+        public static int Bits(string move) { if (Grades.On) return Grades.Bits(Game.I != null ? Game.I.hero : null, move); /* GRADES: Owen's ranks are switched on instead (Grades.cs) */ int l = Level(move); return (l >= 25 ? 1 : 0) | (l >= 50 ? 2 : 0) | (l >= 75 ? 4 : 0); }
         /// is there a step that has been reached where nothing was chosen yet
-        public static int Waiting(Entry e) { for (int i = 0; i < e.picks.Length; i++) if (e.level >= (i + 1) * 10 && e.picks[i] == '\0') return (i + 1) * 10; return 0; }
+        public static int Waiting(Entry e) { if (Grades.On) return 0; /* GRADES */ for (int i = 0; i < e.picks.Length; i++) if (e.level >= (i + 1) * 10 && e.picks[i] == '\0') return (i + 1) * 10; return 0; }
 
         // ---- choices ----
         /// null: done. Otherwise why not. Changing one costs marks
@@ -64,7 +64,7 @@ namespace SpireTest
         /// what one use of it becomes
         public static void Apply(Cast x)
         {
-            if (Duel.On || x.s == null || DoubleJump.Is(x.s)) return; var o = x.ms = Made(Of(x.s)); x.D *= o.D; x.R *= o.R; x.L *= o.L; x.C *= o.C; x.A *= o.A; if (!o.help) x.g += o.energy; float cut = o.cut;
+            if (Grades.On /* GRADES */ || Duel.On || x.s == null || DoubleJump.Is(x.s)) return; var o = x.ms = Made(Of(x.s)); x.D *= o.D; x.R *= o.R; x.L *= o.L; x.C *= o.C; x.A *= o.A; if (!o.help) x.g += o.energy; float cut = o.cut;
             if (o.crown == 'g') { if (Of(x.s).can.last) { x.L *= 1.5f; x.T *= .8f; } else x.T *= .65f; } else if (o.crown == 'n') x.C = 0; if (x.s.cd > 0) { float least = Mathf.Min(x.T, .45f); x.T = Mathf.Max(least, x.T - cut / x.s.cd); }
         }
         /// the same numbers for a page: upgrades that were reached, and every choice

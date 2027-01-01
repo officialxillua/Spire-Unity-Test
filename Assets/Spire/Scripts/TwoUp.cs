@@ -143,7 +143,7 @@ namespace SpireTest
             if (!Dev.Allowed) return; if (how == Trying) how = 0; bool was = Trying != 0; Steed.Off(); Trying = how; stand_ = null; if (how == 0) { if (was) NetPlay.Usually(); return; }
             NetPlay.Join(() => stand_ = new TwoStand(how == 2, (x, z) => { var q = new Vector3(x, 0, z); if (Game.I) Game.I.Keep(ref q); return q.y; }, Pretend, TwoTalk.Start(System.DateTimeOffset.UtcNow.ToUnixTimeSeconds()))); Hud.Note(how == 1 ? "Call your horse (J), get on, look at the stand-in and press E" : "Wait a moment: the stand-in asks you. Press E", 5);
         }
-        static void Pretend(int kind, float[] p)
+        internal /* RACE: RaceStand.cs sits the same way */ static void Pretend(int kind, float[] p)
         {
             if (kind == 0) { System.Array.Clear(p, 0, 29); p[10] = p[14] = .05f; p[12] = -.14f; p[16] = .14f; p[13] = p[17] = -.2f; p[20] = -.05f; p[24] = .05f; p[26] = 1.45f; return; } float high = 1.78f; Quad q; Vector3 at; float a, sp, y;
             if (kind == 2) { if (Steed.Room(out q, out at, out a, out y)) high = q.Croup.y - at.y - y + Rise; } else if (SteedSeen.Ridden(TwoStand.Him, out q, out at, out a, out sp, out y)) high = q.Saddle.y - at.y - y + Rise; Sit(p, high, 0, 0);

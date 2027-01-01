@@ -78,6 +78,9 @@ namespace SpireTest
         /// a goblin led by somebody else, on its feet: the stride that fits how fast it goes
         public static float[] Step(Foe f, float dt) { var t = Of(f); float v = t != null ? t.s.speed : 0; if (v > .3f) return f.rig.Stride(f.d.stand, v / f.d.s, dt); var o = (float[])f.d.stand.Clone(); float b = Mathf.Sin(f.clock * 2.4f); o[4] += .025f * b; o[7] -= .015f * b; o[12] -= .02f * b; o[16] += .02f * b; o[0] -= .008f * (1 + b); return o; }
 
+        /// PART: its number for all games and who leads it; -1: this game's own (BossParts.cs)
+        public static int Where(Foe f, out int leader) { var t = Of(f); leader = 0; if (!Shares(t)) return -1; leader = t.d.leader; return t.id; } // PART
+
         // ---- once a picture ----
         void Update()
         {
@@ -85,7 +88,7 @@ namespace SpireTest
             if (room != null && room.State != NetState.On) deaf = false; if (net != null && net.Asked && !answered && Time.unscaledTime > helloAt + 6) deaf = true;
             bool can = room != null && !deaf && NetPlay.Served && room.State == NetState.On && Wild.On && (!Cave.On || CaveNow >= 0) && Game.Now == Mode.City && Fight.P != null && Wild.Dens.Count > 0;
             if (!can) { if (active || net != null && net.Asked) { if (room != null && room.State == NetState.On && net.On) foreach (var t in byFoe.Values) net.Release(t.d); Alone(); } inbox.Clear(); return; }
-            if (!net.Asked) { List_(); net.Me = room.Me; net.Hello(shared.Count, Mark(), Fight.P.level); active = true; scan = 0; answered = false; helloAt = Time.unscaledTime; }
+            if (!net.Asked) { List_(); net.Me = room.Me; net.Hello(shared.Count, Mark(), Wield.Stand(Fight.P)); active = true; scan = 0; answered = false; helloAt = Time.unscaledTime; } // WEAPON
             net.Me = room.Me; double now = NetRoom.Now; while (inbox.Count > 0) net.Hear(inbox.Dequeue(), now); while (net.Events.Count > 0) Take(net.Events.Dequeue());
             if (!net.On) return; scan -= Time.unscaledDeltaTime; if (scan <= 0) { scan = .2f; Scan(); }
             int n = 0, mine = 0; var P = Fight.P; foreach (var t in byFoe.Values)

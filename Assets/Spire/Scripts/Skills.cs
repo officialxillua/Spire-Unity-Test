@@ -48,7 +48,7 @@ namespace SpireTest
         public static Ev Events(Hero p, string m)
         {
             P = p; E = new Ev(); Color c; Foe tg = p.target;
-            if (WarlockWays.Events(p, m, E)) return E; // Abel: the Warlock's Fiendcaller and Hexer (WarlockWays.cs)
+            if (Evolved.Events(p, m, E)) return E; /* EVOLVE */ if (WarlockWays.Events(p, m, E)) return E; // Abel: the Warlock's Fiendcaller and Hexer (WarlockWays.cs)
             switch (m)
             {
                 // ---------------- Two Hander: Vanguard ----------------

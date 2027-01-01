@@ -32,7 +32,7 @@ namespace SpireTest
         /// a piece of this colour: armour for anybody, or a weapon for the hands of this hero
         public static int Piece(int rare)
         {
-            string id = Bag.Class; if (UnityEngine.Random.value < .3f) { int w = rare == 0 ? Gear.Code(7, UnityEngine.Random.Range(1, 3)) : rare == 1 ? Gear.Code(7, UnityEngine.Random.Range(3, 6)) : rare == 2 ? Gear.Code(7, UnityEngine.Random.Range(6, 8)) : rare == 4 ? Gear.Spire(id, 2) : 0; if (w != 0 && Gear.Rarity(id, w) == rare && Gear.Fits(id, w)) return w; }
+            string id = Bag.Class; if (UnityEngine.Random.value < .3f) { int w = rare == 0 ? Gear.Code(7, UnityEngine.Random.Range(1, 3)) : rare == 1 ? Gear.Code(7, UnityEngine.Random.Range(3, 6)) : rare == 2 ? Gear.Code(7, UnityEngine.Random.Range(6, 8)) : rare == 4 ? Gear.Spire(id, 2) : 0; if (w != 0 && Gear.Grade(id, w) == rare && Gear.Fits(id, w)) return w; }
             var q = Kinds[Mathf.Clamp(rare, 0, 4)]; return Gear.Code(UnityEngine.Random.Range(0, 6), q[UnityEngine.Random.Range(0, q.Length)]);
         }
 
