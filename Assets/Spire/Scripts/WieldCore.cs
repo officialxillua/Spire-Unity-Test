@@ -25,7 +25,7 @@ namespace SpireTest
     {
         /// the order is part of the saves: new ones only at the end
         public static readonly string[] Ids = { "blade", "shield", "archer", "wizard", "warlock", "necro", "dance", "healer", "brawl", "ironfist", "cleric", "druid" };
-        public const int From = 340, Each = 13, Places = 3, Hand = 7, Off = 8, Lamp = 6, Room = 24, More = 8, Stack = 20; const int Full = 2000000000;
+        public const int From = 340, Each = 13, Places = 3, Hand = 7, Off = 8, Lamp = 6, Room = 24, More = 8, Stack = 250; const int Full = 2000000000;
 
         // ---- gear ----
         static int Place(int c) { return ((c & 0xFFFFFF /* above it: how fine it is, Gear.Plus */) >> 13) - 1; } static int Kind(int c) { return c >> 4 & 511; } static int Code(int place, int kind) { return (place + 1) * 8192 + kind * 16; }

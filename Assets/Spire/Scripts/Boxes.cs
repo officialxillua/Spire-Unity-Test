@@ -71,13 +71,11 @@ namespace SpireTest
         public static int Turned; public static IEnumerable<string> Moves(Hero h) { for (int i = 0; i < N; i++) { string m = On(h, i); if (m != "" && !m.StartsWith("pet:")) yield return m; } }
         public static void Fill(Hero h, int i, string what) { if (i < 0 || i >= N) return; Mine(h); on[i] = what; Turned++; PlayerPrefs.SetString(Where + "." + cls, string.Join(",", on)); PlayerPrefs.Save(); }
         public static void Fill(Hero h, int i, int skill) { if (skill >= 0 && skill < h.c.skills.Length && h.own[skill] >= 0 && !DoubleJump.Is(h.c.skills[skill])) Fill(h, i, h.c.skills[skill].move); }
-        /// its picture. While somebody tries abilities out in the editor they lie in other places than their pictures
+        /// its picture. With the big tree an ability is found by its move, not by its place
         public static Texture2D Pic(Hero h, int i)
         {
             int k = In_(h, i); if (k < 0) return null;
-#if UNITY_EDITOR
-            if (DevTree.Playing) return DevTree.Pic(h.c.skills[k].move);
-#endif
+            if (h.Treed) return DevTree.Pic(h.c.skills[k].move); // TREE
             return h.path > 0 ? null : Mx.Skill(Game.I.classI, k); // the second and third way: whoever draws it takes SkillPic (OtherWays.cs)
         }
         /// a pet lies in this box: it comes, or heels, or goes on. False when there is none

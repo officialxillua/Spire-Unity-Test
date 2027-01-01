@@ -41,7 +41,7 @@ namespace SpireTest
             Hud.Note(n == 1 ? "Level " + Floor + ": " + F.n : n == 4 ? F.boss : n == 2 ? "Wave two" : "Wave three", 2.4f); if (n == 4) Later(2.4f, () => Hud.Note(F.tip, 4.5f));
         }
         public static void Paid(Foe f) { var hue = Hue.Now; Hue.Now = Hue.Usual; try { Paid_(f); } finally { Hue.Now = hue; } } // MASTERY: what the reward shows is not the ability's
-        static void Paid_(Foe f) { if (f.paid != null) { f.paid(); return; } if (Menus.On && !SpireTest.In.Robot) { Quests.Do("kill", f.boss ? "lord" : f.type); if (f.boss) { Quests.Do("kill", "boss"); Quests.Do("kill", BossName); } } P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1)))); }
+        static void Paid_(Foe f) { if (f.paid != null) { f.paid(); return; } if (Menus.On && !SpireTest.In.Robot) { Quests.Do("kill", f.boss ? "lord" : f.type); if (f.boss) { Quests.Do("kill", "boss"); Quests.Do("kill", BossName); } } P.GainXp(Mathf.RoundToInt((f.boss ? 120 : f.type == "caster" ? 12 : 10) * (1 + .25f * (Floor - 1))), true /* TREE: also for the weapon */); }
 
         public static void Later(float t, Action f) { due.Add(new Due { t = T + t, f = f, cx = cx }); }
         public static void Stop(float s) { stop = Mathf.Max(stop, s); }

@@ -63,7 +63,7 @@ namespace SpireTest
         {
             int i = Array.FindIndex(DB.Classes, c => c.id == cls); if (i < 0 || Of(cls) != null || Wield.On && Last != null || Wrong(name) != null) return false; name = Clean(name); // WEAPON
             if (In.Robot) { if (Bench != null) Bench.Insert(0, new Made { cls = cls, i = i, name = name, fem = fem, marks = 40 }); return true; }
-            if (Wield.On) { foreach (var q in WieldCore.Ids) Strip(q, false); Strip(Wield.Man, false); PlayerPrefs.SetInt(K(Wield.Man, "made"), 1); PlayerPrefs.SetInt(K(Wield.Man, "fem"), fem ? 1 : 0); } else Strip(cls, false); var b = Bag.Fresh(cls); b.name = name; PlayerPrefs.SetString(K(Wield.One(cls), "bag"), JsonUtility.ToJson(b)); PlayerPrefs.SetInt(K(cls, "level"), 1); PlayerPrefs.SetInt(K(cls, "xp"), 0); PlayerPrefs.SetInt(K(cls, "made"), 1); PlayerPrefs.SetInt(K(cls, "fem"), fem ? 1 : 0); PlayerPrefs.SetInt(K(cls, "last"), Now_); // WEAPON
+            if (Wield.On) { foreach (var q in WieldCore.Ids) Strip(q, false); Strip(Wield.Man, false); PlayerPrefs.SetInt(K(Wield.Man, "made"), 1); PlayerPrefs.SetInt(K(Wield.Man, "fem"), fem ? 1 : 0); } else Strip(cls, false); var b = Bag.Fresh(cls); b.name = name; PlayerPrefs.SetString(K(Wield.One(cls), "bag"), JsonUtility.ToJson(b)); PlayerPrefs.SetInt(K(cls, "level"), 1); foreach (var k in new[] { "tree", "builds" }) PlayerPrefs.SetString(K(cls, k), ""); /* TREE: a new one, also for the other computers */ PlayerPrefs.SetInt(K(cls, "xp"), 0); PlayerPrefs.SetInt(K(cls, "made"), 1); PlayerPrefs.SetInt(K(cls, "fem"), fem ? 1 : 0); PlayerPrefs.SetInt(K(cls, "last"), Now_); // WEAPON
             PlayerPrefs.SetInt(Who.P + "spire.unity.class", i); PlayerPrefs.SetInt(Who.P + "spire.unity.female", fem ? 1 : 0); PlayerPrefs.Save(); Touch(); return true;
         }
         /// this one is played now
@@ -73,7 +73,7 @@ namespace SpireTest
         {
             if (In.Robot) { if (Bench != null) Bench.RemoveAll(h => h.cls == cls); return; } if (Wield.On) { foreach (var q in WieldCore.Ids) Strip(q, true); Strip(Wield.Man, true); } else Strip(cls, true); PlayerPrefs.Save(); Touch(); if (Bag.Class == cls) { Bag.Forget(); Quests.Forget(); } // WEAPON
         }
-        static void Strip(string cls, bool looks) { Crafts.Forget(); foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "ways", "mastery" /* MASTERY */, "bag", "bag.before", "quests", "craft", "rest", "fog", "maps", "reach", "spot", "body" }) PlayerPrefs.DeleteKey(K(cls, k)); MapView.ForgetFog(); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
+        static void Strip(string cls, bool looks) { Crafts.Forget(); foreach (var k in new[] { "level", "xp", "floor", "made", "fem", "last", "own", "slots", "ways", "mastery" /* MASTERY */, "tree", "tree.before", "builds" /* TREE */, "bag", "bag.before", "quests", "craft", "rest", "fog", "maps", "reach", "spot", "body" }) PlayerPrefs.DeleteKey(K(cls, k)); MapView.ForgetFog(); if (looks) { foreach (var q in new[] { "_f", "_m" }) PlayerPrefs.DeleteKey(Who.P + "spire.look." + cls + q); PeopleStage.Forget(cls); Looks.Forget(cls); } }
         /// nobody goes into the world without a hero
         public static bool Barred { get { return !In.Robot && !Free && !Menus.Showing && Game.I != null && Of(DB.Classes[Game.I.classI].id) == null; } }
     }

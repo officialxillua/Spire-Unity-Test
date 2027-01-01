@@ -18,7 +18,7 @@ namespace SpireTest
 
     public static class Bag
     {
-        public const int Room = 24, Stack = 20, More = 8, Chest = 60 /* the old chest: what still lands in it goes on into the bank */, StatMost = 200, StatPerLevel = 4;
+        public const int Room = 24, Stack = 250 /* was 20 (Owen, 1 January); the same number in WieldCore.cs and Bank.cs */, More = 8, Chest = 60 /* the old chest: what still lands in it goes on into the bank */, StatMost = 200, StatPerLevel = 4;
         public static readonly string[] Stats = { "Health", "Energy", "Stamina", "Defence", "Attack" };
         static BagS me; static string at = "", bench; static readonly Dictionary<string, float> until = new Dictionary<string, float>(); static readonly List<Vector2> eating = new List<Vector2>();
         public static readonly List<Got> News = new List<Got>();   // what was picked up, for the corner of the screen

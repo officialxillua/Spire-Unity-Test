@@ -18,17 +18,22 @@ namespace SpireTest
         public static void Reset() { Breath = false; Page = "Hero"; Free = One = Place = NoText = false; Fly = 0; FlySpeed = 14; Run = Speed = Wind = 1; WindFrom = .57f; Sky = -9; }
         static string K(Hero P) { return "spire.dev.copy." + P.c.id; }
         // how he was before the first change
-        public static void Touch(Hero P) { if (In.Robot || PlayerPrefs.HasKey(K(P))) return; Game.I.Save(); PlayerPrefs.SetString(K(P), Game.I.Pack()); PlayerPrefs.Save(); }
+        public static void Touch(Hero P) { if (In.Robot || PlayerPrefs.HasKey(K(P))) return; Game.I.Save(); PlayerPrefs.SetString(K(P), Game.I.Pack()); DevCopy(P, true); PlayerPrefs.Save(); } // TREE
         public static void Restore(Hero P) { if (!PlayerPrefs.HasKey(K(P))) { Hud.Note("This hero has not been changed", 1.6f); return; } Game.I.Unpack(PlayerPrefs.GetString(K(P)));
-#if UNITY_EDITOR
-            if (DevTree.One) DevTree.Before();
-#endif
+            DevCopy(P, false); // TREE
              PlayerPrefs.DeleteKey(K(P)); PlayerPrefs.Save(); Hud.Note("Hero restored", 1.6f); }
+        // TREE: the big tree goes into the copy too
+        static void DevCopy(Hero P, bool keep)
+        {
+#if UNITY_EDITOR
+            if (keep) PlayerPrefs.SetString(K(P) + ".tree", DevTree.Copy); else { DevTree.Before(); DevTree.Copy = PlayerPrefs.GetString(K(P) + ".tree", ""); PlayerPrefs.DeleteKey(K(P) + ".tree"); }
+#endif
+        }
         public static void Level(Hero P, int n) { Touch(P); P.level = Mathf.Clamp(n, 1, ZoneRules.Top); P.xp = 0; Game.I.Save(); }
         public static void All(Hero P, bool upgrades) { Touch(P); for (int i = 0; i < P.c.skills.Length; i++) { if (P.own[i] < 0) { P.own[i] = 0; int s = Array.IndexOf(P.slots, -1); if (s >= 0) P.slots[s] = i; } if (upgrades) P.own[i] = 7; } Game.I.Save();
 #if UNITY_EDITOR
             // the big tree says what this hero has, so it is the tree that has to be filled
-            if (DevTree.One && DevTree.Tree != null) { int n = DevTree.Everything(upgrades); Hud.Note("All " + n + " skills" + (upgrades ? ", with every upgrade" : ""), 1.8f); }
+            if (DevTree.Tree != null) { int n = DevTree.Everything(upgrades); Hud.Note("All " + n + " skills" + (upgrades ? ", with every upgrade" : ""), 1.8f); }
 #endif
         }
         // marks for trying things out. What this hero had before the first of them is kept, until he gets it back
@@ -66,7 +71,7 @@ namespace SpireTest
 
     public static partial class Hud
     {
-        static float devY, devTo; static readonly string[] Pages = { "Hero", "Pets", "Money", "Outfit", "Move", "World", "Build", "Test", "Agents" };
+        static float devY, devTo, devAll; static readonly string[] Pages = { "Hero", "Pets", "Money", "Outfit", "Move", "World", "Build", "Test", "Agents" };
         static void Slide(int id, float x, float y, float w, string s, ref float v, float lo, float hi, float step, Func<float, string> show)
         {
             Text(x, y, 170, 40, s, 19, Cream, TextAnchor.MiddleLeft); float X = x + 175, ww = w - 175 - 90, k = Mathf.InverseLerp(lo, hi, v); Box(X, y + 17, ww, 6, Ink2, 3); Box(X, y + 17, ww * k, 6, Lilac, 3); Dot(X + ww * k, y + 20, 10, drag == id || Over(X - 10, y, ww + 20, 40) ? Cream : GoldC); Text(X + ww + 14, y, 76, 40, show(v), 19, GoldC, TextAnchor.MiddleRight);
@@ -80,11 +85,14 @@ namespace SpireTest
         {
 #if UNITY_EDITOR
             float x = 24, y0 = 24, w = 640, h = H - 48, X = x + 30, ww = w - 60, y = y0 + 84; Sheet(x, y0, w, h, "Dev mode", null); Text(x + w - 190, y0 + 24, 130, 30, "Key: `  or F1", 17, Dim, TextAnchor.MiddleRight); if (Btn(x + w - 52, y0 + 18, 38, 38, "x", false, true, 20)) Game.Next = () => Show(Panel.None);
-            int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), Pages.Length); if (p >= 0) Dev.Page = Pages[p]; y += 2;
+            int p = Row(X, ref y, ww, Pages, Array.IndexOf(Pages, Dev.Page), Pages.Length); if (p >= 0) { Dev.Page = Pages[p]; devY = devTo = 0; } y += 2;
+            // SCROLL: a page may be longer than the screen. The wheel moves it, or the bar at its right edge (Owen, 1 January)
+            float top = y, low = y0 + h - 14, most = Mathf.Max(0, devAll - (low - top)); if (drag < 0 && Over(x, top, w, low - top)) devTo -= In.Wheel * 110; if (most > 0) { float bar = low - top, k = Mathf.Max(40, bar * bar / devAll), bx = x + w - 16; if (click && Over(bx - 6, top, 20, bar)) { click = false; drag = 299; } if (drag == 299 && held) devTo = (mouse.y - top - k / 2) / (bar - k) * most; devTo = Mathf.Clamp(devTo, 0, most); Box(bx, top, 6, bar, Ink2, 3); Box(bx, top + (bar - k) * Mathf.Clamp01(devY / most), 6, k, drag == 299 || Over(bx - 6, top, 20, bar) ? GoldC : Lilac, 3); } else devTo = 0;
+            devY = Mathf.Abs(devTo - devY) < .5f ? devTo : Mathf.Lerp(devY, devTo, 1 - Mathf.Exp(-18 * Mathf.Min(Time.unscaledDeltaTime, .05f))); y -= devY; cutT = top; cutB = low; try {
             if (Dev.Page == "Hero")
             {
                 Title(X, ref y, "Level"); float l = P.level; Slide(200, X, y, ww, "Level", ref l, 1, ZoneRules.Top, 1, v => v.ToString("0")); if ((int)l != P.level) Dev.Level(P, (int)l); y += 46; int q = Row(X, ref y, ww, new[] { "1", "10", "20", "50", "250" }, -1, 5); if (q >= 0) Dev.Level(P, new[] { 1, 10, 20, 50, 250 }[q]);
-                q = Row(X, ref y, ww, new[] { "Learn every skill", "And every upgrade" }, -1, 2); if (q >= 0) Dev.All(P, q == 1); DevMasterAll(X, ref y, ww); /* MASTERY */
+                q = Row(X, ref y, ww, new[] { "Learn every skill", "And every upgrade" }, -1, 2); if (q >= 0) Dev.All(P, q == 1); DevMasterAll(X, ref y, ww); /* MASTERY */ DevOneTree(X, ref y, ww); /* TREE: MenusTree.cs */
                 if (!Grades.On) { q = Row(X, ref y, ww, new[] { "Skills +10 levels", "Skills to 100", "Skills back to 1" }, -1, 3); if (q >= 0) { Mastery.Dev(P.c.skills, q == 0 ? 10 : q == 1 ? 100 : -100); Hud.Note(q == 2 ? "Every skill is level 1 again" : "Skill levels raised", 1.6f); } } /* GRADES */
                 Title(X, ref y, "Class"); var N = new string[DB.Classes.Length]; for (int i = 0; i < N.Length; i++) N[i] = DB.Classes[i].name; q = Row(X, ref y, ww, N, Game.I.classI, 3); if (q >= 0 && q != Game.I.classI) { int to = q; Game.Next = () => Game.I.Become(to, P.female); } q = Row(X, ref y, ww, new[] { "Male", "Female" }, P.female ? 1 : 0, 2); if (q >= 0 && q == 1 != P.female) { bool fem = q == 1; Game.Next = () => Game.I.Become(Game.I.classI, fem); } if (Btn(X, y, ww, 38, "Copy look as text", false, true, 17)) { GUIUtility.systemCopyBuffer = PeopleStage.Now.Save(true); Note("Copied. PEOPLE.md says how to make an NPC of it", 2.4f); } y += 44;
                 DevWield(X, ref y, ww); Title(X, ref y, "In a fight"); if (Tick_(X, y, ww, "Never hurt", Game.God)) Game.God = !Game.God; y += 42; if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 42; if (Tick_(X, y, ww, "Endless stamina", Dev.Breath)) Dev.Breath = !Dev.Breath; y += 42; if (Tick_(X, y, ww, "One blow is enough", Dev.One)) Dev.One = !Dev.One; y += 42; if (Tick_(X, y, ww, "Warlock: the book stays open", Reading.Open)) Reading.Open = !Reading.Open; y += 48; // WEAPON
@@ -162,7 +170,7 @@ namespace SpireTest
             else
             {
                 Title(X, ref y, "Bring a creature here"); int q = Row(X, ref y, ww, new[] { "Fighter", "Leaper", "Caster", "The lord" }, -1, 4); if (q >= 0) Dev.Bring(new[] { "grunt", "skirm", "caster", "boss" }[q]); q = Row(X, ref y, ww, new[] { "Knock out everything", "Next wave" }, -1, 2); if (q == 0) Dev.Fell(); if (q == 1 && Game.Now == Mode.Spire) Game.Next = () => Fight.StartWave(Mathf.Min(4, Fight.Wave + 1));
-                Title(X, ref y, "Skills, without their price"); if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 48; var N = new string[P.c.skills.Length]; for (int i = 0; i < N.Length; i++) N[i] = P.c.skills[i].name; q = Row(X, ref y, ww, N, -1, 2); if (q >= 0) { int s = q; Game.Next = () => { Show(Panel.None); if (P.peace) { Note("Only inside the Spire", 1.6f); return; } P.Begin(P.c.skills[s].move, P.CastOf(s)); }; }
+                Title(X, ref y, "Skills, without their price"); if (Tick_(X, y, ww, "Endless energy, no waiting for skills", Dev.Free)) Dev.Free = !Dev.Free; y += 48; var N = new string[Mathf.Min(10, P.c.skills.Length)]; /* TREE: he can have thirty */ for (int i = 0; i < N.Length; i++) N[i] = P.c.skills[i].name; q = Row(X, ref y, ww, N, -1, 2); if (q >= 0) { int s = q; Game.Next = () => { Show(Panel.None); if (P.peace) { Note("Only inside the Spire", 1.6f); return; } P.Begin(P.c.skills[s].move, P.CastOf(s)); }; }
                 if (P.c.id == WarlockWays.Cls)
                 {
                     if (Tick_(X, y, ww, "Every pet without its quest", ClassQuests.EveryPet)) ClassQuests.EveryPet = !ClassQuests.EveryPet; y += 44;
@@ -170,8 +178,9 @@ namespace SpireTest
                 }
                 DevParts(X, ref y, ww); // PART: break this part now, show what is hit (BossParts.cs)
                 DevHearing(X, ref y, ww); // HEAR: the level 0 to 3, and somebody to look for (Hearing.cs)
-                Title(X, ref y, "Photo"); if (Btn(X, y, ww, 40, "Take a photo for Discord (F2)", false, true, 18)) Game.Next = () => { Show(Panel.None); Photo.Take(null); };
+                Title(X, ref y, "Photo"); if (Btn(X, y, ww, 40, "Take a photo for Discord (F2)", false, true, 18)) Game.Next = () => { Show(Panel.None); Photo.Take(null); }; y += 46;
             }
+            devAll = y + devY - top + 70; } finally { cutT = -1e6f; cutB = 1e6f; } // SCROLL
 #endif
         }
         static void DevLine(Hero P) { if (!Dev.Place) return; string s = "x " + P.pos.x.ToString("0.0") + "   z " + P.pos.z.ToString("0.0") + "   up " + P.height.ToString("0.0") + "   " + fps.ToString("0") + " fps" + (Dev.Speed != 1 ? "   speed " + Dev.Speed.ToString("0.0") + "x" : "") + (Dev.Fly > 0 ? "   flying" : ""); Box(W / 2 - 230, 60, 460, 34, Ink, 8); Text(W / 2 - 230, 60, 460, 34, s, 17, Cream, TextAnchor.MiddleCenter); }

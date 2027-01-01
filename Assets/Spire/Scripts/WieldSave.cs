@@ -10,7 +10,7 @@ namespace SpireTest
 {
     public static class WieldSave
     {
-        static readonly string[] Ints = { "level", "xp", "floor", "made", "fem", "last", "maps", "reach", "pvp", "combat" }, Texts = { "own", "slots", "ways", "mastery" /* MASTERY */, "bag", "bag.before", "quests", "craft", "rest", "fog", "bar" };
+        static readonly string[] Ints = { "level", "xp", "floor", "made", "fem", "last", "maps", "reach", "pvp", "combat" }, Texts = { "own", "slots", "ways", "mastery" /* MASTERY */, "tree", "tree.before", "builds" /* TREE */, "bag", "bag.before", "quests", "craft", "rest", "fog", "bar" };
         /// not of a hero, but of the account
         static readonly string[] Common = { "spire.unity.home", "spire.unity.home.before", "spire.unity.home.lost", "spire.unity.bank", "spire.unity.bank.last", "spire.unity.parts", "spire.unity.race.pay", "spire.warlock.pet" };
         public static readonly string[] Shared = { "spire.unity.friends", "spire.price.day" };
@@ -82,12 +82,12 @@ namespace SpireTest
         /// false: that is no save of the one hero, and nothing was touched
         public static bool Unpack(object r)
         {
-            var i = Js.Get(r, "i") as Dictionary<string, object>; var s = Js.Get(r, "s") as Dictionary<string, object>; if (i == null || s == null || !i.ContainsKey(Wield.Done)) return false; var mastered = Grades.Hold(); /* MASTERY */ foreach (var k in Keys())
+            var i = Js.Get(r, "i") as Dictionary<string, object>; var s = Js.Get(r, "s") as Dictionary<string, object>; if (i == null || s == null || !i.ContainsKey(Wield.Done)) return false; var mastered = Grades.Hold(); /* MASTERY */ var trees = TreeSave.Hold(); /* TREE */ foreach (var k in Keys())
             {
                 object v; if (IsInt(k)) { if (i.TryGetValue(k, out v) && v is double) PlayerPrefs.SetInt(Who.P + k, (int)Math.Max(0, Math.Min(99999999, (double)v))); else PlayerPrefs.DeleteKey(Who.P + k); }
                 else if (s.TryGetValue(k, out v) && v is string && ((string)v).Length < 400000) PlayerPrefs.SetString(Who.P + k, (string)v); else PlayerPrefs.DeleteKey(Who.P + k);
             }
-            Grades.Back(mastered); /* MASTERY */ PlayerPrefs.Save(); return true;
+            Grades.Back(mastered); /* MASTERY */ TreeSave.Back(trees); /* TREE */ PlayerPrefs.Save(); return true;
         }
     }
 

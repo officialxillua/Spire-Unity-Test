@@ -10,25 +10,14 @@ namespace SpireTest
         static string evolveOn, evolveSaid = ""; static float evolveSaidT, evolveAge; static int evolveSeen; static readonly Color EvolveLight = new Color(.76f, .42f, 1), EvolveInk_ = new Color(.42f, .18f, .58f);
         /// opens the window for this ability
         public static void EvolveOpen(string move) { if (!Grades.Shown || !Evolved.Has(move)) return; evolveOn = move; evolveSaid = ""; evolveAge = 0; evolveSeen = Time.frameCount; }
-        static bool EvolveOneTree { get {
-#if UNITY_EDITOR
-            return DevTree.One && DevTree.Tree != null && DevTree.Tree.tree.columns.Length > 0;
-#else
-            return false;
-#endif
-        } }
         static SkillD EvolveSkill(string m)
         {
-#if UNITY_EDITOR
-            if (EvolveOneTree) return DevTree.Skill(m);
-#endif
+            if (P.Treed) return DevTree.Skill(m); // TREE
             return Array.Find(P.c.skills, s => s.move == m);
         }
         static void EvolvePicture(string m, float x, float y, float s)
         {
-#if UNITY_EDITOR
-            if (EvolveOneTree) { Mx.Pic(DevTree.Pic(m), x, y, s, s, Color.white, 10); return; }
-#endif
+            if (P.Treed) { Mx.Pic(DevTree.Pic(m), x, y, s, s, Color.white, 10); return; } // TREE
             SkillPic(P, Game.I.classI, Array.FindIndex(P.c.skills, q => q.move == m), x, y, s, s, Color.white, 10);
         }
 
@@ -48,10 +37,10 @@ namespace SpireTest
 
         // ---- the window ----
         static bool evolveDim;
-        static void EvolveUnder(bool dev) { if (dev != EvolveOneTree || evolveOn == null) return; if (Time.frameCount - evolveSeen > 8 || !Grades.Shown || EvolveSkill(evolveOn) == null) { evolveOn = null; return; } evolveDim = Mx.Dim; Mx.Dim = true; }
+        static void EvolveUnder(bool dev) { if (evolveOn == null) return; if (Time.frameCount - evolveSeen > 8 || !Grades.Shown || EvolveSkill(evolveOn) == null) { evolveOn = null; return; } evolveDim = Mx.Dim; Mx.Dim = true; }
         static void EvolveOver(bool dev)
         {
-            if (dev != EvolveOneTree || evolveOn == null) return; if (evolveSeen == 0 || !Mx.Dim) { evolveSeen = Time.frameCount; return; /* it was opened by a click just now: from the next picture on */ } Mx.Dim = evolveDim; evolveSeen = Time.frameCount; evolveAge += Time.unscaledDeltaTime; float a0 = Mx.A; Mx.A *= Mathf.Clamp01(evolveAge * 7); try { EvolveWindow(evolveOn); } finally { Mx.A = a0; } if (evolveOn != null && Mx.Click) Mx.TakeClick();
+            if (evolveOn == null) return; if (evolveSeen == 0 || !Mx.Dim) { evolveSeen = Time.frameCount; return; /* it was opened by a click just now: from the next picture on */ } Mx.Dim = evolveDim; evolveSeen = Time.frameCount; evolveAge += Time.unscaledDeltaTime; float a0 = Mx.A; Mx.A *= Mathf.Clamp01(evolveAge * 7); try { EvolveWindow(evolveOn); } finally { Mx.A = a0; } if (evolveOn != null && Mx.Click) Mx.TakeClick();
         }
         static void EvolveWindow(string m)
         {

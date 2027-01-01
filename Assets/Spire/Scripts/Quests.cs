@@ -111,8 +111,8 @@ namespace SpireTest
             }
             return needs = best;
         }
-        public static void Follow(string id) { Me.k = id; Save(); }
-        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; Me.k = id; Sfx.Play("level", .5f); Save(); }
+        public static void Follow(string id) { QuestNext.Else(); /* QHINT */ Me.k = id; Save(); }
+        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; QuestNext.Else(); /* QHINT */ Me.k = id; Sfx.Play("level", .5f); Save(); }
         public static void Drop(string id) { var r = Run(id); r.on = 0; r.part = 0; r.a = new int[0]; clock.Remove(id); QuietLevel.Dropped(id); Save(); }
 
         // ---- the heart of it ----
@@ -132,7 +132,7 @@ namespace SpireTest
         // the same thing is not said again and again
         static void Hint(string s) { if (told > 0) return; told = 20; Menus.Say(s); }
         /// is it the right time of day for this step? Says so if not. AnyHour: only for the menu of the editor
-        public static bool AnyHour; static bool Hour(GoalD o, bool say) { bool ok = AnyHour || !(o.c == "night" && !Night || o.c == "day" && Night); if (!ok && say) Hint((o.c == "night" ? "That counts only at night." : "That counts only by day.") + ClassQuests.Wait(o) + (New ? " Every tavern has a bed." : "")); return ok; }
+        public static bool AnyHour; static bool Hour(GoalD o, bool say) { bool ok = AnyHour || !(o.c == "night" && !Night || o.c == "day" && Night); if (!ok && say) Hint((o.c == "night" ? "That counts only at night." : "That counts only by day.") + ClassQuests.Wait(o) + (New ? " The Drowsy Lantern has a bed." /* QHINT: not every tavern has one */ : "")); return ok; }
         // the life skills learn from the same things
         static void Skill(string e, string w, int n)
         {
@@ -144,7 +144,7 @@ namespace SpireTest
             var g = Get(id); var r = Run(id); clock.Remove(id); if (g.choices != null) { r.on = 2; Menus.Say(g.name + ": you have to decide (N)"); return; } if (g.many && g.part + 1 < g.parts) { r.part++; r.a = new int[0]; if (id == "s" && r.v > 0) { } /* the first 21 chapters pay what they always paid */ else if (id[0] != 'c' && id[0] != 'l' && g.part >= r.pd) { r.pd = g.part + 1; Pay(Mathf.RoundToInt(g.xp * .12f), 0, null); } Menus.Say(g.name + ", part " + (r.part + 1)); return; }
             Close(id, g);
         }
-        static void Close(string id, Quest g) { var q = Me; if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); var n = Get("s"); if (n != null && n.d.nw > 0) Menus.Say("The story goes on with " + n.giver); } else Run(id).on = 3; if (q.k == id) q.k = ""; Save(); }
+        static void Close(string id, Quest g) { var q = Me; bool led = q.k == id || q.k == ""; /* QHINT */ if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); } else Run(id).on = 3; if (q.k == id) q.k = ""; QuestNext.Ended(id, g.d.id, led); /* QHINT: whom to speak to next */ Save(); }
         public static void Choose(string id, int n) { var g = Get(id); if (g.on != 2 || id[0] == 'c' && ClassPlay.Wrong(g, n)) return; var c = g.choices[n]; if (!string.IsNullOrEmpty(c.pet) && !Bag.AddPet(c.pet)) return; /* no room for the animal: the answer can wait */ var r = Run(id); r.choice = n + 1; bool stays = g.part + 1 >= g.parts || g.many && g.d.p[g.part].keep > 0; if (!string.IsNullOrEmpty(c.r) && stays) Reply = c.r; /* in between, the next page says it: Thought */ if (!string.IsNullOrEmpty(g.d.id) && stays) { if (Me.mem == null) Me.mem = new List<string>(); Me.mem.RemoveAll(s => s.StartsWith(g.d.id + ":")); Me.mem.Add(g.d.id + ":" + (n + 1)); } if (c.m > 0) Bag.Marks(c.m); Pay(0, 0, c.i); if (g.many && g.part + 1 < g.parts) { r.on = 1; r.part++; r.a = new int[0]; Save(); return; } Close(id, g); }
 
         // ---- new quests, what was done and chosen, and what people say ----
@@ -189,7 +189,7 @@ namespace SpireTest
         static void Greet(QuestD d, string who, ref string s, ref int best) { if (d.res == null || Hidden(d)) return; int at = Me.mem == null ? -1 : Me.mem.FindIndex(m => m.StartsWith(d.id + ":")); if (at < best) return; foreach (var w in d.res) if (w.n == who && (w.c == 0 || Chose(d.id + ":" + w.c)) && string.IsNullOrEmpty(w.till) && Is(w.when)) { s = w.t; best = at; } }
 
         /// a blow has cost health (Hero.TakeHit). What a hero pays with his own health for a spell is no wound
-        public static Action Struck; public static void Wounded(string where = "") { wound = 6; if (Struck != null) Struck(); Do("struck", where); foreach (var id in Running) { var g = Get(id); if (g.noHurt > 0 && g.on == 1) { var r = Run(id); for (int i = 0; i < r.a.Length; i++) if (g.goals[i].e == "kill") r.a[i] = 0; } } }
+        public static bool Wound { get { return wound > 0; } } /* QHINT */ public static Action Struck; public static void Wounded(string where = "") { wound = 6; if (Struck != null) Struck(); Do("struck", where); foreach (var id in Running) { var g = Get(id); if (g.noHurt > 0 && g.on == 1) { var r = Run(id); for (int i = 0; i < r.a.Length; i++) if (g.goals[i].e == "kill") r.a[i] = 0; } } }
 
         // ---- places and time ----
         // a clock that runs from a gate: nothing counts before one has gone out through it, and after running out one has to go through it again

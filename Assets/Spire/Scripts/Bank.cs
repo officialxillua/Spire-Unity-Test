@@ -16,7 +16,7 @@ namespace SpireTest
     /// what the window of a bank needs to know, whoever keeps it
     public abstract class Vault
     {
-        public const int Stack = 100;   // of one kind of goods that lie in one place
+        public const int Stack = 2000000000;   // of one kind of goods that lie in one place: as many as anybody can have (Owen, 1 January)
         public abstract string Name { get; } public abstract string Line { get; }
         public abstract BankS In { get; } public abstract int Cap { get; }
         /// null: open. Else why nothing can be done now (no hero, no server, no right to it)
@@ -30,16 +30,24 @@ namespace SpireTest
         public abstract bool Put(int bagIndex); public abstract bool Take(int code, string of);
         public abstract bool Grow();
 
-        public static int Piles(long n) { return (int)((n + Stack - 1) / Stack); }
+        public static int Piles(long n) { return n > 0 ? 1 : 0; }
         public int Used { get { var b = In; int u = b.e.Length; foreach (int n in b.n) u += Piles(n); return u; } }
         public int Count(string k) { var b = In; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
         /// how many more of these go in
-        public int Fits(string k) { int c = Count(k), free = Cap - Used; return free < 0 ? 0 : free * Stack + Piles(c) * Stack - c; }
+        public int Fits(string k) { int c = Count(k), free = Cap - Used; return c > 0 || free > 0 ? Stack - c : 0; }
         /// how many more of these the bag of the hero takes
         public static int BagFits(string k) { int c = Bag.Own(k) /* FOOD */, free = Bag.Cap - Bag.Used; return free < 0 ? 0 : free * Bag.Stack + (c + Bag.Stack - 1) / Bag.Stack * Bag.Stack - c; }
         /// a number means something else for every class (its own outfits, its own weapon). Those pieces stay with the class; all others are for everybody
         public static string Whose(string cls, int c) { if (Wield.On) return ""; int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; } // WEAPON
         public static bool May(string cls, string of) { return of == "" || of == cls; }
+    }
+
+    /// the same vault, seen from anywhere (Owen, 1 January): one may look at everything, and nothing can be moved, paid or bought
+    public class BankSeen : Vault
+    {
+        public static readonly BankSeen I = new BankSeen(); static Vault B { get { return Bank.I; } } const string No = "You can only look from here. Go to the bank to use it";
+        public override string Name { get { return B.Name; } } public override string Line { get { return No; } } public override BankS In { get { return B.In; } } public override int Cap { get { return B.Cap; } } public override string Shut { get { return No; } } public override int NextPrice { get { return B.NextPrice; } } public override int NextRoom { get { return B.NextRoom; } }
+        public override bool Pay(long n) { return false; } public override bool Draw(long n) { return false; } public override int Put(string k, int n) { return 0; } public override int Take(string k, int n) { return 0; } public override bool Put(int i) { return false; } public override bool Take(int code, string of) { return false; } public override bool Grow() { return false; }
     }
 
     public class Bank : Vault

@@ -19,16 +19,20 @@ namespace SpireTest
         static int[] Eleven(int[] a) { var b = new int[11]; Array.Copy(a, b, 11); return b; }
         public bool Walk(int i)
         {
-            if (i == path || !Ways.Ready(kin.id, i)) return false; 
-#if UNITY_EDITOR
-            if (i > 0) DevTree.Down(this); // whoever tries abilities out does so on the first tree
-#endif
+            if (road != null || i == path || !Ways.Ready(kin.id, i)) return false; // TREE: with the big tree there is no way to choose
             owns[path] = Eleven(own); keys[path] = (int[])slots.Clone(); path = i; c = Ways.Class(kin, i); Tint(); for (int k = 0; k < own.Length; k++) own[k] = owns[i] != null && k < 11 ? owns[i][k] : owns[i] == null && k < 3 ? 0 : -1; for (int k = 0; k < 10; k++) slots[k] = keys[i] != null ? keys[i][k] : k < 3 ? k : -1;
             move = null; cast = null; events = new List<KeyValuePair<float, Action>>(); buffered = null; bufT = 0; Array.Clear(ready, 0, ready.Length); buffs.Clear(); ward = shield = shieldT = counterT = evadeT = regenT = rebirthT = awake = 0; WaySkills.Clear(); return true;
         }
+        // ---- TREE: with the big tree own, slots and c.skills are what he has learned there (DevTree.cs). The old numbers stay as they were read and are only written again, for older versions of the game ----
+        string road; int oldPath; int[][] oldOwn, oldKeys; public bool Treed { get { return road != null; } } public int OldPath { get { return road != null ? oldPath : path; } }
+        /// the old numbers of a way. False: he has never played it
+        public bool Old(int w, out int[] o, out int[] k) { if (road != null) { o = oldOwn[w]; k = oldKeys[w]; } else { o = w == path ? Eleven(own) : owns[w]; k = w == path ? (int[])slots.Clone() : keys[w]; } return o != null; }
+        public bool Walked { get { int[] o, k; return Old(1, out o, out k) || Old(2, out o, out k); } }
+        /// called once, by DevTree.Take
+        public void Carry() { if (road != null) return; var o = new int[3][]; var k = new int[3][]; for (int w = 0; w < 3; w++) Old(w, out o[w], out k[w]); string r = Road(); int p = path; if (path > 0) Walk(0); oldOwn = o; oldKeys = k; oldPath = p; road = r; }
         // the other two ways in one line for the save, and back: way|points|keys|points|keys
-        public string Road() { var b = new System.Text.StringBuilder(path.ToString()); for (int i = 1; i < 3; i++) { var o = i == path ? Eleven(own) : owns[i]; var k = i == path ? slots : keys[i]; b.Append('|').Append(o == null ? "" : string.Join(",", Array.ConvertAll(o, v => v.ToString()))).Append('|').Append(k == null ? "" : string.Join(",", Array.ConvertAll(k, v => v.ToString()))); } return b.ToString(); }
-        public int[] First(bool points) { return path == 0 ? points ? own : slots : (points ? owns[0] : keys[0]) ?? (points ? new[] { 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1 } : new[] { 0, 1, 2, -1, -1, -1, -1, -1, -1, -1 }); }
+        public string Road() { if (road != null) return road; /* TREE */ var b = new System.Text.StringBuilder(path.ToString()); for (int i = 1; i < 3; i++) { var o = i == path ? Eleven(own) : owns[i]; var k = i == path ? slots : keys[i]; b.Append('|').Append(o == null ? "" : string.Join(",", Array.ConvertAll(o, v => v.ToString()))).Append('|').Append(k == null ? "" : string.Join(",", Array.ConvertAll(k, v => v.ToString()))); } return b.ToString(); }
+        public int[] First(bool points) { if (road != null) return points ? oldOwn[0] : oldKeys[0]; /* TREE */ return path == 0 ? points ? own : slots : (points ? owns[0] : keys[0]) ?? (points ? new[] { 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1 } : new[] { 0, 1, 2, -1, -1, -1, -1, -1, -1, -1 }); }
         public void Road(string s)
         {
             var q = (s ?? "").Split('|'); if (q.Length != 5) return; for (int i = 1; i < 3; i++) { int n = Ways.Ready(kin.id, i) ? Ways.Class(kin, i).skills.Length : 0; var o = q[i * 2 - 1].Split(','); var k = q[i * 2].Split(','); if (o.Length != 11 || k.Length != 10 || n == 0) continue; var O = new int[11]; var K = new int[10]; for (int j = 0; j < 11; j++) { int v; O[j] = j < n && int.TryParse(o[j], out v) ? Mathf.Clamp(v, j < 3 ? 0 : -1, 7) : -1; } for (int j = 0; j < 10; j++) { int v; K[j] = int.TryParse(k[j], out v) && v >= 0 && v < n && O[v] >= 0 && Array.IndexOf(K, v, 0, j) < 0 ? v : -1; } owns[i] = O; keys[i] = K; }
@@ -53,7 +57,7 @@ namespace SpireTest
         public Vector3 Chest { get { return pos + Vector3.up * (1.1f + height + TwoUp.High /* TWO: nought on foot */); } }
         /// what is written of own: as many places as every saved hero has. Behind them lies only what is tried out
         public string OwnText { get { var o = First(true); var a = new string[11]; for (int i = 0; i < 11; i++) a[i] = o[i].ToString(); return string.Join(",", a); } }
-        public int Points { get { int n = Mathf.Min(level, ZoneRules.TreeTop) - 1; for (int i = 0; i < own.Length && i < c.skills.Length; i++) if (own[i] >= 0) { if (i > 2) n -= 2; /* upgrades cost no points any more: Mastery.cs */ } return n; } }
+        public int Points { get { if (road != null) return DevTree.Left; /* TREE */ int n = Mathf.Min(level, ZoneRules.TreeTop) - 1; for (int i = 0; i < own.Length && i < c.skills.Length; i++) if (own[i] >= 0) { if (i > 2) n -= 2; /* upgrades cost no points any more: Mastery.cs */ } return n; } }
 
         public Hero(ClassD c, bool female, Vector3 at, float yaw)
         {
@@ -86,9 +90,10 @@ namespace SpireTest
         public void AddFaith(int n) { faith = Mathf.Min(5, faith + n); }
         public void AddBark(int n) { bark = Mathf.Clamp(bark + n, 0, 5); barkT = 14; }
         public int ShedBark() { int n = bark; bark = 0; return n; }
-        public void GainXp(int n) { if (level >= ZoneRules.Top) return; xp += Rested.More(n); bool up = false; while (level < ZoneRules.Top && xp >= DB.XpFor(level)) { xp -= DB.XpFor(level); level++; up = true; } if (up) { hp = 100; if (Menus.On && !In.Robot) Menus.Rise(level); Hud.Note("Level " + level + (level <= ZoneRules.TreeTop ? ". A point for your talents (L)" : ". Four points for your strength"), 2.6f); Sfx.Play("level"); Fx.Shock(pos, 3.4f, Fx.Gold, .7f); Fx.Pillar(pos, .9f, Fx.Gold); } }
-        public bool Learn(int i, int mod) { if (mod < 0) { if (own[i] >= 0 || level < c.skills[i].lv || Points < 2) return false; own[i] = 0; int s = Array.IndexOf(slots, -1); if (s >= 0 && !DoubleJump.Is(c.skills[i])) slots[s] = i; } else { if (own[i] < 0 || (own[i] >> mod & 1) == 1 || Points < 1) return false; own[i] |= 1 << mod; } Sfx.Play("level", .5f); return true; }
-        public void Bind(int key, int skill) { if (skill >= 0 && (own[skill] < 0 || DoubleJump.Is(c.skills[skill]))) return; int o = Array.IndexOf(slots, skill); if (o >= 0) slots[o] = slots[key]; slots[key] = skill; }
+        /// fought: from something beaten with the weapon in his hand, which makes the weapon better too (TREE: DevTree.cs). Not for quests, fish and the like
+        public void GainXp(int n, bool fought = false) { if (level < ZoneRules.Top) n = Rested.More(n); if (fought) DevTree.Fought(this, n); if (level >= ZoneRules.Top) return; xp += n; bool up = false; while (level < ZoneRules.Top && xp >= DB.XpFor(level)) { xp -= DB.XpFor(level); level++; up = true; } if (up) { hp = 100; if (Menus.On && !In.Robot) Menus.Rise(level); Hud.Note("Level " + level + ". Four points for your strength" /* TREE: the points of the tree come from the weapon */, 2.6f); Sfx.Play("level"); Fx.Shock(pos, 3.4f, Fx.Gold, .7f); Fx.Pillar(pos, .9f, Fx.Gold); } }
+        public bool Learn(int i, int mod) { if (road != null) return false; /* TREE */ if (mod < 0) { if (own[i] >= 0 || level < c.skills[i].lv || Points < 2) return false; own[i] = 0; int s = Array.IndexOf(slots, -1); if (s >= 0 && !DoubleJump.Is(c.skills[i])) slots[s] = i; } else { if (own[i] < 0 || (own[i] >> mod & 1) == 1 || Points < 1) return false; own[i] |= 1 << mod; } Sfx.Play("level", .5f); return true; }
+        public void Bind(int key, int skill) { if (road != null) { if (skill >= 0 && skill < c.skills.Length) DevTree.Put(key, c.skills[skill].move); return; } /* TREE */ if (skill >= 0 && (own[skill] < 0 || DoubleJump.Is(c.skills[skill]))) return; int o = Array.IndexOf(slots, skill); if (o >= 0) slots[o] = slots[key]; slots[key] = skill; }
 
         // ---- hitting ----
         // what points, gear and draughts add. Tests play without them, so that they stay the same
@@ -186,7 +191,7 @@ namespace SpireTest
             if (k == "launch") { if (height > .3f) { Begin("SL"); vy = 5; return true; } if (c.res != "drunk" && !Spend((c.res == "mana" ? 10 : 12) * DB.Thrift(c.id))) return true; if (c.id == "dance" && chainT > 0 && chain > 0 && !Steed.Behind /* TWO */) { Begin("nC" + Mathf.Min(3, chain)); chain = 0; return true; } if (c.id == "warlock" && rig.umbra != null && chainT > 0 && chain > 0 && DB.Moves.ContainsKey("xC3")) { Begin("xC" + Mathf.Min(3, chain)); chain = 0; return true; } if (c.id == "healer" && rig.grace != null && chainT > 0 && chain > 0 && DB.Moves.ContainsKey("hC3")) { Begin("hC" + Mathf.Min(3, chain)); chain = 0; return true; } if (rig.troupe != null && chainT > 0 && chain > 0 && Troupe.Ends(c.id, chain) != null && !Steed.Behind) { Begin(Troupe.Ends(c.id, chain)); chain = 0; return true; } Begin(c.launch); return true; }
             if (k == "skill" || k == "move")
             {
-                int s = k == "move" ? skill < c.skills.Length && own[skill] >= 0 ? skill : -1 : Boxes.Skill(this, skill); if (s < 0) { Hud.Note("Nothing on that key yet. L opens your talents", 1.4f); return true; } if (DoubleJump.Is(c.skills[s])) { Hud.Note("Needs no key: jump again in the air", 1.4f); return true; } if (ready[s] > Fight.T) return true; if (height > .3f) return false; var x = CastOf(s); float cost = x.s.cost * x.C * (c.res == "drunk" ? .55f : 1); if (!Spend(cost)) return true; ready[s] = Fight.T + x.s.cd * x.T; Begin(x.s.move, x); if (moveName == "S2") { vy = 9; height = .01f; } return true;
+                int s = k == "move" ? skill < c.skills.Length && own[skill] >= 0 ? skill : -1 : Boxes.Skill(this, skill); if (s < 0) { Hud.Note("Nothing on that key yet. L opens your skills" /* TREE */, 1.4f); return true; } if (DoubleJump.Is(c.skills[s])) { Hud.Note("Needs no key: jump again in the air", 1.4f); return true; } if (ready[s] > Fight.T) return true; if (height > .3f) return false; var x = CastOf(s); float cost = x.s.cost * x.C * (c.res == "drunk" ? .55f : 1); if (!Spend(cost)) return true; ready[s] = Fight.T + x.s.cd * x.T; Begin(x.s.move, x); if (moveName == "S2") { vy = 9; height = .01f; } return true;
             }
             return true;
         }

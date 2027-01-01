@@ -223,7 +223,7 @@ namespace SpireTest
         // is there something to see of this part just now, or does only its box stand for it
         static bool Seen(string id)
         {
-            switch (id) { case "combo": return P.comboN > 2; case "boss": return Fight.Boss != null; case "news": return Bag.News.Count > 0; case "quest": return Quests.Followed != null; case "food": return Bag.Quick != null; case "pet": return P.c.id == WarlockWays.Cls; case "buffs": return Marks_(false) > 0; case "floor": return !P.peace && Game.Now == Mode.Spire; } return Array.IndexOf(HudMoreIds, id) < 0 && id != "fish";
+            switch (id) { case "combo": return P.comboN > 2; case "boss": return Fight.Boss != null; case "news": return Bag.News.Count > 0; case "quest": return HudQuest != null /* QHINT */; case "food": return Bag.Quick != null; case "pet": return P.c.id == WarlockWays.Cls; case "buffs": return Marks_(false) > 0; case "floor": return !P.peace && Game.Now == Mode.Spire; } return Array.IndexOf(HudMoreIds, id) < 0 && id != "fish";
         }
         static readonly string[] HudMoreIds = Array.ConvertAll(HudMore, p => p.id);
     }

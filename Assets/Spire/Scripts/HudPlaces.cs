@@ -36,10 +36,10 @@ namespace SpireTest
             if (!again) return; runsAt = f; runsOf = me; runsNow = Quests.Running; if (runsNow.Count > 0 && !runsNow.Contains(me.k)) me.k = runsNow[0]; runsFor = me.k; questNow = runsNow.Count == 0 ? null : Quests.Get(me.k); others.Clear(); foreach (var id in runsNow) { if (id == me.k) continue; if (others.Count > 2) break; var o = Quests.Get(id); if (o != null) others.Add(new KeyValuePair<string, string>(o.name, HudWords.Of(o.Done, o.goals.Length))); }
         }
         static int seenAt = -1; static readonly List<KeyValuePair<string, string>> others = new List<KeyValuePair<string, string>>(); // the names of the other quests that run, and how far they are
-        static List<string> HudRuns { get { Runs(); return runsNow; } } static Quest HudQuest { get { Runs(); return questNow; } }
+        static List<string> HudRuns { get { Runs(); return runsNow; } } static Quest HudQuest { get { Runs(); return QuestNext.Shown(runsNow.Count) ?? questNow; /* QHINT: nothing followed: whom to speak to next */ } }
         static float QuestTall()
         {
-            if (Time.frameCount - questAt < 10 && Time.frameCount >= questAt && questPeace == P.peace) return questTall; questAt = Time.frameCount; questPeace = P.peace; var q = HudQuest; if (q == null) return questTall = 0; int others = P.peace ? Mathf.Min(3, HudRuns.Count - 1) : 0; return questTall = 48 + (q.on == 2 ? 30 : q.goals.Length * 32) + (Quests.Clock(q.id) >= 0 ? 30 : 0) + (P.peace ? 14 + 35 * others : 0);
+            if (Time.frameCount - questAt < 10 && Time.frameCount >= questAt && questPeace == P.peace) return questTall; questAt = Time.frameCount; questPeace = P.peace; var q = HudQuest; if (q == null) return questTall = 0; int others = P.peace ? Mathf.Min(3, HudRuns.Count - 1) : 0; return questTall = 48 + (q.on == 2 ? 30 : q.goals.Length * 32) + (Quests.Clock(q.id) >= 0 ? 30 : 0) + (P.peace ? 14 + 35 * others : 0) + QuestHints.More(q); // QHINT
         }
         static void Is(int k, float x, float y, float w, float h) { HudPlan.Set(k, x, y, w, h); }
         static void Is(int k, Rect r) { HudPlan.Set(k, r.x, r.y, r.width, r.height); }

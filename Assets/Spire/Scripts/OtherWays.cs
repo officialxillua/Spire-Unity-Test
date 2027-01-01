@@ -20,7 +20,7 @@ namespace SpireTest
     {
         static int wayTab, waySel; static string wayOf = "";
         // the picture of a skill: those of the first way lie on one sheet, those of the others on another
-        static void SkillPic(Hero P, int row, int k, float x, float y, float w, float h, Color c, float r) { var own_ = k >= 0 && k < P.c.skills.Length ? WarlockWays.PetPic(P.c.skills[k].move) : null; if (own_) Mx.Pic(own_, x, y, w, h, c, r); else if (P.path > 0 && k < P.c.skills.Length && P.c.skills[k].pic >= 0) Mx.Cell("wayicons", P.c.skills[k].pic, 16, 96, x, y, w, h, c); else Mx.Pic(Mx.Skill(row, k), x, y, w, h, c, r); }
+        static void SkillPic(Hero P, int row, int k, float x, float y, float w, float h, Color c, float r) { if (P.Treed) { if (k >= 0 && k < P.c.skills.Length) Mx.Pic(DevTree.Pic(P.c.skills[k].move), x, y, w, h, c, r); return; } /* TREE */ var own_ = k >= 0 && k < P.c.skills.Length ? WarlockWays.PetPic(P.c.skills[k].move) : null; if (own_) Mx.Pic(own_, x, y, w, h, c, r); else if (P.path > 0 && k < P.c.skills.Length && P.c.skills[k].pic >= 0) Mx.Cell("wayicons", P.c.skills[k].pic, 16, 96, x, y, w, h, c); else Mx.Pic(Mx.Skill(row, k), x, y, w, h, c, r); }
         // the heads of the three ways, side by side
         static void WayTabs(float X, float y, float ww)
         {

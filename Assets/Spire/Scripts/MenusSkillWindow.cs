@@ -1,5 +1,5 @@
 // The skills as a window that lies over the game: moved by its head, made larger and smaller, and every ability in it can be dragged onto an ability box of the screen. The Warlock's pets have a page in it. By Jerry Jr, for Owen.
-// The page inside is the same as in the book (MenusHero.cs, OtherWays.cs, and in the editor DevTree.cs): it is drawn on a sheet of its own (Mx.Enter), so nothing had to be laid out twice.
+// The page inside is the same as in the book (MenusTree.cs): it is drawn on a sheet of its own (Mx.Enter), so nothing had to be laid out twice.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -25,8 +25,6 @@ namespace SpireTest
         static void WinKeep() { PlayerPrefs.SetString(WinMem, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0}|{1:0}|{2:0}|{3:0.00}", winOn ? 1 : 0, winAt.x, winAt.y, winS)); PlayerPrefs.Save(); }
         static Vector2 WinOff { get { return winAt - new Vector2(SeeX, SeeY) * winS; } }
         static void WinEnter() { if (Floating) Mx.Enter(WinOff, winS, SheetW, SheetH); }
-        // a place on the screen as the sheet sees it, for whoever looks at the mouse himself (DevTree.cs)
-        static Vector2 OnSheet(Vector2 m) { return Floating ? (m - WinOff) / winS : m; }
 
         // ---- something in the hand ----
         static string carry = ""; static bool carrying; static Vector2 carryFrom; static Action carryElse; static readonly List<KeyValuePair<int, Rect>> dropOn = new List<KeyValuePair<int, Rect>>();
@@ -35,24 +33,15 @@ namespace SpireTest
         static Texture2D MovePic(string m)
         {
             if (m.StartsWith("pet:")) return null;
-#if UNITY_EDITOR
-            return DevTree.Pic(m);
-#else
+            if (P.Treed) return DevTree.Pic(m); // TREE
             int k = Array.FindIndex(P.c.skills, s => s.move == m); return k < 0 ? null : WarlockWays.PetPic(m) ?? (P.path == 0 ? Mx.Skill(Game.I.classI, k) : null);
-#endif
         }
         static int PetNo(string m) { int k; return m.Length > 4 && m[0] == 'p' && m[3] == ':' /* HUD-LAY: most are none, and that is seen at once */ && m.StartsWith("pet:", StringComparison.Ordinal) && int.TryParse(m.Substring(4), out k) && k >= 0 && k < WarlockWays.Pets.Length ? k : -1; }
         static void Drop(int box, string m)
         {
             string key = Boxes.Name(box < 10 ? box : Boxes.First + box - 10); int pet = PetNo(m); if (pet >= 0) { if (box < 10) { Say("A pet needs an added box. U, then Add an ability box"); return; } Boxes.Fill(P, box - 10, m); Say(WarlockWays.Pets[pet].name + " is on " + key); Sfx.Play("tick"); return; }
             int k = Array.FindIndex(P.c.skills, s => s.move == m); bool mine = k >= 0 && k < P.own.Length && P.own[k] >= 0; string n = k >= 0 ? P.c.skills[k].name : m;
-#if UNITY_EDITOR
-            if (DevTree.Playing || OtherTree || k < 0)
-            {
-                if (DevTree.Skill(m) == null) { Say("Not made yet"); return; } if (DevTree.One && (DevTree.Tree == null || DevTree.Tree.Rank(m) < 1)) { Say("Learn it first"); return; } n = DevTree.Skill(m).name;
-                if (box < 10 && Combat.For(P)) Combat.Put(P, box, m); else if (box < 10) DevTree.Put(box, m); else { if (!DevTree.Playing) for (int i = 0; i < 10; i++) if (DevTree.On(i) != "") { DevTree.Put(i, DevTree.On(i)); break; } Boxes.Fill(P, box - 10, m); } Say(n + " is on " + key); Sfx.Play("tick"); return;
-            }
-#endif
+            if (k < 0) { Say(P.Treed && DevTree.Skill(m) == null ? "Not made yet" : "Learn it first"); return; } // TREE
             if (!mine) { Say("Learn it first"); return; } if (DoubleJump.Is(P.c.skills[k])) { Say("Needs no key: jump again in the air"); return; } if (box < 10 && Combat.For(P)) Combat.Put(P, box, m); else if (box < 10) { P.Bind(box, k); Game.I.Save(); } else Boxes.Fill(P, box - 10, m); Say(n + " is on " + key); Sfx.Play("tick");
         }
         // the picture under the mouse, drawn last of all

@@ -29,7 +29,7 @@ namespace SpireTest
         {
             int f = Mx.Chips(L, T, 700, new[] { "Journal", "People with work", "Achievements" }, tab, 46, false, 20); if (f >= 0) { tab = f; top = 0; sel = -1; } float y = T + 64; if (tab == 2) { Feats(y); Foot("N", "close", "Q E", "next page", "Esc", "back"); return; } if (tab == 1) { People_(y); Foot("N", "close", "Q E", "next page", "Esc", "back"); return; }
             float w = 520; Mx.Plate(L, y, w, B - y); var A = Quests.Running; if (!A.Contains(quest)) quest = Quests.Followed != null ? Quests.Followed.id : ""; float X = L + 26, ww = w - 52, Y = y + 24;
-            if (A.Count == 0) Mx.Empty(L, y, w, B - y, "No quests at the moment", "Look under People with work: somebody always needs a hand.");
+            if (A.Count == 0) Mx.Empty(L, y, w, B - y, "No quests at the moment", QuestNext.Journal /* QHINT */);
             string head = ""; var rows = new List<string>(); foreach (var h in new[] { "Story", "Tale", "Today" }) foreach (var id in A) if (Quests.Get(id).head == h) { if (head != h) { rows.Add("#" + h); head = h; } rows.Add(id); }
             int fit = 0; float room = 0; foreach (var r in rows) { room += r[0] == '#' ? 46 : 92; if (room < B - Y - 20) fit++; } int t0 = rows.Count > fit ? Scroll(L, y, w - 8, B - y, fit, rows.Count) : 0;
             for (int i = t0; i < rows.Count && Y < B - 60; i++)

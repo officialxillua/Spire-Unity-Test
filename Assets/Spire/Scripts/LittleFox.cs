@@ -133,7 +133,7 @@ namespace SpireTest
             var h = Fight.P; if (body == null || h == null || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText) return; Menus.HudScale(); if (!Menus.PutIn("petsign")) { GUI.matrix = Matrix4x4.identity; return; } /* HUD-LAY */ float s = 42, x = Mx.W / 2 - 530 - s - 10, y = Mx.H - 88; Mx.Img("disc", x, y, s, s, Color.white); if (shines) Mx.Img("glow", x - 16, y - 16, s + 32, s + 32, Mx.Of(Mx.Gold, .8f)); Mx.Sign(Sent ? "flask" : "paw", x + 9, y + 9, s - 18, shines ? Mx.Gold : Mx.Soft); Mx.Bar(x + 2, y + s + 5, s - 4, 5, light, shines ? Mx.Gold : Mx.Mint); Menus.PutOut(); /* HUD-LAY */ Mx.Click = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity;
         }
         /// its picture on the keys
-        static Texture2D pic; public static Texture2D Picture(string move) { if (move != Move) return null; if (pic) return pic; var a = Resources.Load<TextAsset>("SpireMenus/abelfox"); if (!a) return null; pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; pic.LoadImage(a.bytes, true); return pic; }
+        public static void Picked(bool b) { read = true; on = b; if (!b) Away(); } /* DevTree.Switch */ static Texture2D pic; public static Texture2D Picture(string move) { if (move != Move) return null; if (pic) return pic; var a = Resources.Load<TextAsset>("SpireMenus/abelfox"); if (!a) return null; pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; pic.LoadImage(a.bytes, true); return pic; }
 
         [DefaultExecutionOrder(200)]
         class Keeper : MonoBehaviour
@@ -142,9 +142,7 @@ namespace SpireTest
             static void Boot()
             {
                 Away(); me = null; light = 1; read = lab = false; skill = null; room = null; others.Clear(); healAt = sendAt = stuckT = 0; if (Application.isBatchMode) return;
-#if UNITY_EDITOR
-                DevTree.Add(Cls, way => way == 0 ? new[] { Skill } : null, File, b => { if (lab != b) { lab = b; if (!b && !Allowed) Away(); } }, (m, b) => { if (m == Move) { read = true; on = b; } }, Picture);
-#else
+#if !UNITY_EDITOR
                 if (!Allowed) return;
 #endif
                 if (I) return; var g = new GameObject("Little fox keeper"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: one pass less for every picture */

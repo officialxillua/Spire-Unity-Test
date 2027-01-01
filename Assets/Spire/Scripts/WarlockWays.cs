@@ -1,6 +1,6 @@
 // The Warlock's second and third way: Fiendcaller (wl1_0 to wl1_10, WarlockFiends.cs) and Hexer (wl2_0 to wl2_9, WarlockHexes.cs). By Abel.
 // Names, texts, costs, cooldowns and levels come from SpireData/otherways.json; what the upgrades do in numbers stands here, in Mods.
-// Every ability has its own switch in SpireData/abelskills.json, all of them off to begin with. One that is off is not known to the game at all: no move, no skill, no effect.
+// Every ability has its own switch in SpireData/abelskills.json, all of them on since the big tree is there for players (1 January). One that is off is not known to the game at all: no move, no skill, no effect.
 // Hooked in by one line in Skills.Events. Everything that lives on after the cast (fiends, knots, coins) hangs on one quiet Zone of the fight:
 // when the fight is cleared, a round begins anew or another hero stands there, that Zone is gone, and Keeper sweeps up what is left.
 using System;
@@ -17,7 +17,7 @@ namespace SpireTest
         // ---- the switches ----
         [Serializable] class OneA { public bool on; public string move, tree, name, text; } [Serializable] class ListA { public OneA[] abilities; }
         static HashSet<string> chosen; static bool lab;
-        /// has this ability been switched on? In the Unity editor they can all be tried from the skills page (DevTree.cs)
+        /// has this ability been switched on
         public static bool Allowed(string move) { if (move == null || !Like.ContainsKey(move)) return false; return lab || Chosen.Contains(move); }
         static HashSet<string> Chosen { get { if (chosen != null) return chosen; chosen = new HashSet<string>(); foreach (var n in new[] { "abelskills", "abelpets" }) { var t = Resources.Load<TextAsset>("SpireData/" + n); var l = t ? JsonUtility.FromJson<ListA>(t.text) : null; if (l != null && l.abilities != null) foreach (var a in l.abilities) if (a.on) chosen.Add(a.move); } return chosen; } }
 
@@ -135,7 +135,7 @@ namespace SpireTest
             static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: nothing here is laid out by Unity: one pass less for every picture */ }
             [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { made.Clear(); saidFor = -9; worn.Clear(); chosen = null; lab = false; WarlockLook.Reset(); Wipe(); PetsAnew(); if (Application.isBatchMode) return;
 #if UNITY_EDITOR
-                Begin(); DevTree.Add(Cls, Skills_, "abelskills,abelpets", Lab, Picked);
+                Begin();
 #else
                 if (Chosen.Count > 0 || WarlockLook.Any) Begin();
 #endif
@@ -150,9 +150,9 @@ namespace SpireTest
         }
 
 #if UNITY_EDITOR
-        // to try them out: the skills page and F8, see DevTree.cs
-        static void Lab(bool on) { if (lab == on) return; lab = on; worn.Clear(); if (on) Known(); else Wipe(); }
-        static void Picked(string move, bool on) { if (on) Chosen.Add(move); else Chosen.Remove(move); worn.Clear(); }
+        static void Lab(bool on) { if (lab == on) return; lab = on; worn.Clear(); if (on) Known(); else Wipe(); } // for the photos (UmbraPhotos.cs)
+        // a switch was turned on the developer menu (DevTree.Switch)
+        public static void Picked(string move, bool on) { if (on) Chosen.Add(move); else Chosen.Remove(move); worn.Clear(); }
 #endif
         /// puts a hero into a way. Skills in the middle of being cast are let go
         public static void Wear(Hero p, int way) { if (p == null || p.c.id != Cls) return; p.move = null; p.c = Class(way); Array.Clear(p.ready, 0, p.ready.Length); }

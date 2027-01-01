@@ -49,7 +49,7 @@ namespace SpireTest
         public static void Pay(Den d, Foe f)
         {
             if (NetFoes.NoPay) return; // NET-FOES: it fell for all, but this hero did not strike it
-            var k = d.k; d.back = d.extra ? 1e9f : Time.time + k.res * UnityEngine.Random.Range(.85f, 1.2f); int gap = P.level - k.lv; float w = gap <= -1 ? Mathf.Min(1.25f, 1 - .08f * gap) : new[] { 1, 1, 1, 1, .7f, .45f, .25f, .12f }[Mathf.Min(7, gap)]; P.GainXp(Mathf.Max(1, Mathf.RoundToInt(k.xp * .5f * w))); if (!Menus.On || In.Robot && !Loud) return;
+            var k = d.k; d.back = d.extra ? 1e9f : Time.time + k.res * UnityEngine.Random.Range(.85f, 1.2f); int gap = P.level - k.lv; float w = gap <= -1 ? Mathf.Min(1.25f, 1 - .08f * gap) : new[] { 1, 1, 1, 1, .7f, .45f, .25f, .12f }[Mathf.Min(7, gap)]; P.GainXp(Mathf.Max(1, Mathf.RoundToInt(k.xp * .5f * w)), true /* TREE: also for the weapon */); if (!Menus.On || In.Robot && !Loud) return;
             if (Quests.Soft(k.n) > 0) { Pops.Say(f.pos + Vector3.up * (k.h + .5f), "It has had enough", Pops.Good); Quests.Do("kill", k.n); return; } int m = UnityEngine.Random.Range(k.m0, k.m1 + 1); if (m > 0) Bag.Marks(m); Zones.Drop(k, f.boss, f.pos); foreach (var l in k.ld) { var q = l.Split(' '); if (UnityEngine.Random.value < float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)) Food.Find(q[0], UnityEngine.Random.Range(1, int.Parse(q[2]) + 1)); } Quests.Do("kill", k.n); // FOOD
         }
         public static bool Loud, Quiet;
