@@ -20,7 +20,11 @@ namespace SpireTest
             public object blow; public float blowT; public int count; public Vector3 was; public float speed;
         }
         static readonly Dictionary<Foe, Tr> byFoe = new Dictionary<Foe, Tr>(); static readonly Dictionary<int, Tr> byId = new Dictionary<int, Tr>(); static readonly List<Den> shared = new List<Den>(); static readonly List<Tr> gone = new List<Tr>();
-        static bool deaf, answered; static float helloAt; /* a server that does not answer the hello knows no enemies: it is not asked again on this line */ static FoeNet net; static NetRoom room; static readonly Queue<string> inbox = new Queue<string>(); static bool active; static float scan; static string[] blows; static readonly Dictionary<string, int> blowAt = new Dictionary<string, int>();
+        static bool deaf, answered; static float helloAt; /* a server that does not answer the hello knows no enemies: it is not asked again on this line */ static FoeNet net; static NetRoom room;
+        // in a cave: its dens have the numbers from 1024 on, 64 to a cave (caves 0 to 9; the great tower is each one's own maze and is not shared)
+        public const int CaveBase = 1024, CaveEach = 64; static int cave = -1; static readonly List<Den> inCave = new List<Den>(); static readonly Dictionary<int, float> dead = new Dictionary<int, float>(); /* den number -> Time.time until which the server says it is dead */
+        static int CaveNow { get { int n = Cave.On ? Cave.Number : -1; return n >= 0 && n < 10 ? n : -1; } }
+        static Den DenOf(int id) { if (id >= 0 && id < CaveBase) return id < shared.Count ? shared[id] : null; int n = (id - CaveBase) / CaveEach, i = (id - CaveBase) % CaveEach; return n == cave && cave >= 0 && i < inCave.Count ? inCave[i] : null; } static readonly Queue<string> inbox = new Queue<string>(); static bool active; static float scan; static string[] blows; static readonly Dictionary<string, int> blowAt = new Dictionary<string, int>();
         /// a blow that another player struck is being laid on (Hurt runs quietly and takes the server's number); a death that pays nothing here
         public static bool Remote, NoPay; static float remoteDmg;
         /// for the corner of the screen and the tests: how many enemies are shared just now, and how many of them this game leads
@@ -28,7 +32,7 @@ namespace SpireTest
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { Forget(); Remote = NoPay = false; room = null; net = null; inbox.Clear(); if (Application.isBatchMode) return; var g = new GameObject("Shared enemies"); DontDestroyOnLoad(g); g.AddComponent<NetFoes>(); }
-        static void Forget() { byFoe.Clear(); byId.Clear(); shared.Clear(); active = false; Shared = Leading = 0; }
+        static void Forget() { byFoe.Clear(); byId.Clear(); shared.Clear(); inCave.Clear(); cave = -1; dead.Clear(); active = false; Shared = Leading = 0; }
         static void Heard(string m) { if (inbox.Count < 4000) inbox.Enqueue(m); }
         static Tr Of(Foe f) { Tr t; return f != null && byFoe.Count > 0 && byFoe.TryGetValue(f, out t) ? t : null; }
         static bool Shares(Tr t) { return t != null && t.d != null && t.d.answered && net != null && net.On; }
@@ -70,7 +74,7 @@ namespace SpireTest
         {
             var play = NetPlay.I; var r = play ? play.Room : null; if (r != room) { if (room != null) room.Extra -= Heard; room = r; inbox.Clear(); Alone(); net = null; deaf = false; if (room != null) { var q = room; room.Extra += Heard; net = new FoeNet(s => q.Word(s)); } }
             if (room != null && room.State != NetState.On) deaf = false; if (net != null && net.Asked && !answered && Time.unscaledTime > helloAt + 6) deaf = true;
-            bool can = room != null && !deaf && NetPlay.Served && room.State == NetState.On && Wild.On && !Cave.On && Game.Now == Mode.City && Fight.P != null && Wild.Dens.Count > 0;
+            bool can = room != null && !deaf && NetPlay.Served && room.State == NetState.On && Wild.On && (!Cave.On || CaveNow >= 0) && Game.Now == Mode.City && Fight.P != null && Wild.Dens.Count > 0;
             if (!can) { if (active || net != null && net.Asked) { if (room != null && room.State == NetState.On && net.On) foreach (var t in byFoe.Values) net.Release(t.d); Alone(); } inbox.Clear(); return; }
             if (!net.Asked) { List_(); net.Me = room.Me; net.Hello(shared.Count, Mark(), Fight.P.level); active = true; scan = 0; answered = false; helloAt = Time.unscaledTime; }
             net.Me = room.Me; double now = NetRoom.Now; while (inbox.Count > 0) net.Hear(inbox.Dequeue(), now); while (net.Events.Count > 0) Take(net.Events.Dequeue());
@@ -88,7 +92,7 @@ namespace SpireTest
         static void Alone() { if (net != null) net.Lost(); foreach (var t in byFoe.Values) { Mind(t.f); t.d = null; } byFoe.Clear(); byId.Clear(); active = false; Shared = Leading = 0; }
 
         // the dens every game has, in the order every game has them; the ones a quest or a cave adds are each game's own
-        static void List_() { shared.Clear(); foreach (var d in Wild.Dens) if (!d.extra && d.k != null) shared.Add(d); }
+        static void List_() { shared.Clear(); var c = Cave.On ? Cave.NetFolk : null; foreach (var d in Wild.Dens) if (!d.extra && d.k != null && (c == null || !c.Contains(d))) shared.Add(d); /* a cave's dens stand in Wild.Dens while one is in it: they are not the land's */ }
         static int Mark() { unchecked { uint h = 2166136261; Action<int> add = v => { h = (h ^ (uint)v) * 16777619; }; add(shared.Count); foreach (var d in shared) { foreach (char c in d.k.n) add(c); add(d.k.hp); add(Mathf.RoundToInt(d.c.x)); add(Mathf.RoundToInt(d.c.z)); } return (int)h; } }
         static void Blows_() { if (blows != null && blows.Length == DB.Blows.Count) return; blows = new List<string>(DB.Blows.Keys).ToArray(); Array.Sort(blows, string.CompareOrdinal); blowAt.Clear(); for (int i = 0; i < blows.Length; i++) blowAt[blows[i]] = i; }
 
@@ -96,10 +100,12 @@ namespace SpireTest
         static void Scan()
         {
             if (shared.Count == 0 || Wild.Dens.Count == 0 || !Wild.Dens.Contains(shared[0])) { foreach (var t in byFoe.Values) net.Release(t.d); byFoe.Clear(); byId.Clear(); List_(); }
+            int cn = CaveNow; if (cn != cave) { cave = cn; inCave.Clear(); if (cn >= 0) { var c = Cave.NetFolk; if (c != null) for (int i = 0; i < c.Count && i < CaveEach; i++) { inCave.Add(c[i]); float until; if (dead.TryGetValue(CaveBase + cn * CaveEach + i, out until) && until > Time.time && c[i].back < 1e8f && c[i].f == null) c[i].back = until; /* what fell for the others while one was elsewhere is dead here too */ } } }
+            var list = cave >= 0 ? inCave : shared; int first = cave >= 0 ? CaveBase + cave * CaveEach : 0;
             gone.Clear(); foreach (var t in byFoe.Values) if (t.den.f != t.f || t.f.gone || !t.f.Alive) gone.Add(t); foreach (var t in gone) { net.Release(t.d); t.d = null; byFoe.Remove(t.f); byId.Remove(t.id); }
-            for (int i = 0; i < shared.Count; i++)
+            for (int j = 0; j < list.Count; j++)
             {
-                var d = shared[i]; var f = d.f; if (f == null || f.gone || !f.Alive || byFoe.ContainsKey(f)) continue; var t = new Tr { den = d, f = f, id = i, was = f.pos }; byFoe[f] = t; byId[i] = t;
+                int i = first + j; var d = list[j]; var f = d.f; if (f == null || f.gone || !f.Alive || byFoe.ContainsKey(f)) continue; float gone_; if (dead.TryGetValue(i, out gone_) && gone_ > Time.time + 1 && f.hp >= f.max && !f.Hunting) { f.Remove(); Fight.Foes.Remove(f); if (Fight.Lock == f) Fight.Lock = null; d.f = null; d.back = gone_; continue; } /* it woke here before this game knew it is dead for all: away with it, unasked, so that the server does not take the asking for a wish to have it back */ var t = new Tr { den = d, f = f, id = i, was = f.pos }; byFoe[f] = t; byId[i] = t;
                 bool fresh = f.hp >= f.max && !f.Hunting; t.offered = !fresh; t.d = net.Claim(i, Mathf.Max(1, Mathf.RoundToInt(f.max)), d.k.lv, Mathf.Max(5, Mathf.RoundToInt(Mathf.Min(d.k.res, 86400))), f.pos.x, f.pos.z, fresh ? 0 : Mathf.Max(1, Mathf.RoundToInt(f.hp)));
             }
         }
@@ -134,7 +140,7 @@ namespace SpireTest
         // ---- what the server says ----
         static void Take(FoeEvent e)
         {
-            Tr t; byId.TryGetValue(e.den, out t); var d = e.den >= 0 && e.den < shared.Count ? shared[e.den] : null;
+            Tr t; byId.TryGetValue(e.den, out t); var d = DenOf(e.den); if ((e.kind == FoeEvent.Kill || e.kind == FoeEvent.Dead || e.kind == FoeEvent.No) && e.den >= 0) { if (e.ms > 0) { if (dead.Count > 5000) dead.Clear(); dead[e.den] = Time.time + e.ms / 1000f; } else dead.Remove(e.den); }
             switch (e.kind)
             {
                 case FoeEvent.Ready: answered = true; if (e.a == 1) scan = 0; else Alone_(); break;

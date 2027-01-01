@@ -13,7 +13,7 @@ namespace SpireTest
         // every class learns the movements of its ways; done again when the recordings were read anew
         public static void Add()
         {
-            var first = Blows.Of("blade"); if (first == null || first.moves.ContainsKey("bl1_0")) return; if (all == null) Read(); foreach (var q in all) { var c = Blows.Of(q.Key); if (c == null) continue; q.Value.parts = null; q.Value.H = (float[])strikes[q.Value.id].Clone(); c.moves[q.Value.id] = q.Value; }
+            Umbra.Known(); Grace.Known(); var first = Blows.Of("blade"); if (first == null || first.moves.ContainsKey("bl1_0")) return; if (all == null) Read(); foreach (var q in all) { var c = Blows.Of(q.Key); if (c == null) continue; q.Value.parts = null; q.Value.H = (float[])strikes[q.Value.id].Clone(); c.moves[q.Value.id] = q.Value; }
         }
         static readonly Dictionary<string, float[]> strikes = new Dictionary<string, float[]>();
         static void Read()

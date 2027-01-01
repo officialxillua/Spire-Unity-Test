@@ -50,7 +50,7 @@ namespace SpireTest
 
         // ---- the satchel: goods of this system lie here, all others in the bag ----
         public static int Count(string k) { if (Good(k) == null) return Bag.Count(k); var b = Me; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
-        public static bool Room(string k, int n) { return Good(k) != null ? Count(k) + n <= Pile : Bag.Used + (Bag.Count(k) + n + Bag.Stack - 1) / Bag.Stack - (Bag.Count(k) + Bag.Stack - 1) / Bag.Stack <= Bag.Cap; }
+        public static bool Room(string k, int n) { return Good(k) != null ? Count(k) + n <= Pile : Bag.Used + (Bag.Own(k) + n + Bag.Stack - 1) / Bag.Stack - (Bag.Own(k) + Bag.Stack - 1) / Bag.Stack <= Bag.Cap /* FOOD */; }
         public static void Give(string k, int n, bool tell = true) { var g = Good(k); if (g == null) { Bag.Put(k, n, tell); return; } var b = Me; int i = Array.IndexOf(b.k, k); if (i < 0) { b.k = Bag.Add(b.k, k); b.n = Bag.Add(b.n, Mathf.Min(Pile, n)); } else b.n[i] = Mathf.Min(Pile, b.n[i] + n); if (tell) { Bag.Tell(g.n + (n > 1 ? "  x" + n : "")); var q = Bag.News[Bag.News.Count - 1]; q.pic = g.pic; q.rare = g.r; } }
         public static bool Take(string k, int n) { if (Good(k) == null) return Bag.Take(k, n); var b = Me; int i = Array.IndexOf(b.k, k); if (n < 0 || i < 0 || b.n[i] < n) return false; b.n[i] -= n; if (b.n[i] == 0) { b.k = Bag.Cut(b.k, i); b.n = Bag.Cut(b.n, i); } return true; }
         public static void Sell(string k, int n) { var g = Good(k); n = Mathf.Min(n, Count(k)); if (g == null || n < 1 || !Take(k, n)) return; Save(); Bag.Marks(g.v * n, false); Sfx.Play("metal", .5f); Quests.Do("sell", "", g.v * n); }
@@ -130,7 +130,7 @@ namespace SpireTest
         }
         public static void Heard(string what, string which, int n)
         {
-            if (!On || n < 1) return; var P = Game.I != null ? Game.I.hero : null; if (P != null && !P.down) { if (what == "parry" && Works("parry")) P.HealQuiet(brew.a); else if (what == "dodge" && Works("dodge") && !P.peace) P.stamina = Mathf.Min(100, P.stamina + brew.a); else if (what == "kill" && Works("kill") && Time.time > healed) { healed = Time.time + .1f; /* a lord is told of three times */ P.HealQuiet(brew.a); } }
+            if (!On || n < 1) return; var P = Game.I != null ? Game.I.hero : null; if (P != null && !P.down) { if (what == "parry" && Works("parry")) P.HealQuiet(brew.a); else if (what == "dodge" && Works("dodge") && !P.peace) P.stamina = Mathf.Min(100, P.stamina + brew.a / P.Pool); else if (what == "kill" && Works("kill") && Time.time > healed) { healed = Time.time + .1f; /* a lord is told of three times */ P.HealQuiet(brew.a); } }
             bool any = false; foreach (var r in F.recipes) { if (r.src != "do" || !Has(r.c) || Array.IndexOf(Me.rk, r.o) >= 0) continue; if (!(r.ev == what || r.ev == "night" && what == "gather" && Quests.Night) || r.w != null && r.w.Length > 0 && Array.IndexOf(r.w, which) < 0) continue; var b = Me; int i = Array.IndexOf(b.dk, r.o); if (i < 0) { b.dk = Bag.Add(b.dk, r.o); b.dn = Bag.Add(b.dn, 0); i = b.dk.Length - 1; } b.dn[i] = Mathf.Min(r.n, b.dn[i] + n); any = true; if (b.dn[i] >= r.n) { b.rk = Bag.Add(b.rk, r.o); Bag.Tell("New recipe: " + Name(r.o)); Sfx.Play("level", .5f); } } if (any) Save();
         }
 

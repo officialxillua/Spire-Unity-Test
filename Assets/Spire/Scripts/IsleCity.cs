@@ -19,7 +19,7 @@ namespace SpireTest
             foreach (var f in city.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.transform.IsChildOf(transform) || !f.sharedMesh || !f.sharedMesh.isReadable) continue; bool town = f.name == "town", palace = f.name.StartsWith("city_40"), gate = f.name.StartsWith("city_18"); if (!town && !palace && !gate) continue;
-                var m = Instantiate(f.sharedMesh); m.name = f.name; made.Add(m); before.Add(new KeyValuePair<MeshFilter, Mesh>(f, f.sharedMesh)); var P = m.vertices; var I = m.triangles; int n = 0; var leaf = new[] { new List<int>(), new List<int>() };
+                var m = Instantiate(f.sharedMesh); m.name = f.name; made.Add(m); before.Add(new KeyValuePair<MeshFilter, Mesh>(f, f.sharedMesh)); var P = m.vertices; var I = m.triangles; int n = 0; var leaf = new[] { new List<int>(), new List<int>() }; var glow = new List<int>(); var K0 = gate ? m.colors32 : null; /* the seal: GateSeal.cs */
                 for (int i = 0; i < I.Length; i += 3)
                 {
                     Vector3 a = P[I[i]], b = P[I[i + 1]], c = P[I[i + 2]], mid = (a + b + c) / 3; float hi = Mathf.Max(a.y, Mathf.Max(b.y, c.y)), size = Mathf.Max((a - b).magnitude, Mathf.Max((b - c).magnitude, (c - a).magnitude)); bool gone = false; if (!(size < 1e5f)) gone = true;
@@ -27,16 +27,17 @@ namespace SpireTest
                     {
                         // the painted mountains
                         if (Mathf.Abs(mid.x) > 12 && mid.z < -71 || mid.z < -101 || size > 14 && mid.z < -71) gone = true;
-                        else if (In_(a) && In_(b) && In_(c) && !(Bar(a.z) && Bar(b.z) && Bar(c.z))) { leaf[mid.x < 0 ? 0 : 1].AddRange(new[] { I[i], I[i + 1], I[i + 2] }); gone = true; }
+                        else if (In_(a) && In_(b) && In_(c) && Sealed(a) && Sealed(b) && Sealed(c)) { glow.AddRange(new[] { I[i], I[i + 1], I[i + 2] }); gone = true; }
+                        else if (In_(a) && In_(b) && In_(c) && !Grille(K0[I[i]])) { leaf[mid.x < 0 ? 0 : 1].AddRange(new[] { I[i], I[i + 1], I[i + 2] }); gone = true; }
                     }
                     else gone = mid.y < -2.2f && Out(mid) > -6 || Out(mid) > 0 && hi < .5f && size > 2 || town && Out(mid) > 14 || town && Swords(a) && Swords(b) && Swords(c);
                     if (gone) continue; I[n] = I[i]; I[n + 1] = I[i + 1]; I[n + 2] = I[i + 2]; n += 3;
                 }
                 Array.Resize(ref I, n); if (gate)
                 {
-                    var N = m.normals; var C = m.colors32; for (int s = 0; s < 2; s++) leaves[s] = Leaf(s, leaf[s], P, N, C, f.transform, f.GetComponent<MeshRenderer>().sharedMaterial);
+                    var N = m.normals; var C = m.colors32; for (int s = 0; s < 2; s++) leaves[s] = Leaf(s, leaf[s], P, N, C, f.transform, f.GetComponent<MeshRenderer>().sharedMaterial); Seal(glow, P, N, C, f.transform, f.GetComponent<MeshRenderer>().sharedMaterial);
                     // the causeway sank towards the old field; now it runs level
-                    for (int i = 0; i < P.Length; i++) if (P[i].z < -70 && Mathf.Abs(P[i].x) < 6 && P[i].y > -30) P[i].y += Sunk(P[i].z); m.vertices = P;
+                    for (int i = 0; i < P.Length; i++) if (P[i].z < -70 && Mathf.Abs(P[i].x) < 6 && P[i].y > -30) P[i].y += Sunk(P[i].z); for (int i = 0; i < P.Length; i++) if (!(P[i].sqrMagnitude < 1e12f)) P[i] = new Vector3(0, 0, -64); /* KIT-GATE: 60 corners of this model have no number for a place, and Unity reckoned its outer size only from those behind them. Their triangles are out already (size, above) */ m.vertices = P;
                 }
                 // the two blue rings round the fountain lay as deep as the slabs beside them, and the higher slabs swallowed them
                 if (town) { var K = m.colors32; for (int i = 0; i < P.Length && K.Length == P.Length; i++) { float r = Mathf.Sqrt(P[i].x * P[i].x + P[i].z * P[i].z); if (P[i].y > .008f && P[i].y < .025f && (r > 3.9f && r < 5.4f || r > 10.4f && r < 11.3f) && K[i].b > K[i].r + 50 && K[i].g > K[i].r + 30) P[i].y += .016f; } m.vertices = P; }
@@ -48,8 +49,6 @@ namespace SpireTest
         static readonly float[] deck = { 0, .1f, .2f, .4f, .6f, .9f, 1.1f, 1.3f, 1.4f, 1.5f };
         static float Sunk(float z) { float t = Mathf.Clamp((-z - 71) / 3.05f, 0, 9); int i = Mathf.Min(8, (int)t); return Mathf.Lerp(deck[i], deck[i + 1], t - i); }
         static bool In_(Vector3 p) { return p.z > -64.2f && p.z < -62.85f && Mathf.Abs(p.x) < 5.78f && p.y < 11.95f && p.y > -.2f; }
-        // the raised portcullis hangs between the leaves and stays where it is
-        static bool Bar(float z) { return z > -63.47f && z < -63.23f; }
         Transform Leaf(int s, List<int> T, Vector3[] P, Vector3[] N, Color32[] C, Transform up, Material mat)
         {
             var hinge = new Vector3(s == 0 ? -5.35f : 5.35f, 0, -64); var id = new Dictionary<int, int>(); var p = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color32>(); var t = new List<int>(); foreach (int i in T) { int k; if (!id.TryGetValue(i, out k)) { id[i] = k = p.Count; p.Add(P[i] - hinge); n.Add(N[i]); c.Add(C[i]); } t.Add(k); }
@@ -61,7 +60,7 @@ namespace SpireTest
         // both leaves swing out along the walls of the passage when the hero comes near
         void Doors()
         {
-            var H = Fight.P; if (H == null || !leaves[0]) return; float d = new Vector2(H.pos.x, H.pos.z + 64).magnitude; float want = d < 24 ? 1 : d > 30 ? 0 : open > .5f ? 1 : 0; open = Mathf.MoveTowards(open, want, Time.deltaTime / 1.6f); float a = Mathf.SmoothStep(0, 1, open) * 88; leaves[0].localRotation = Quaternion.Euler(0, a, 0); leaves[1].localRotation = Quaternion.Euler(0, -a, 0);
+            var H = Fight.P; if (H == null || !leaves[0]) return; float d = new Vector2(H.pos.x, H.pos.z + 64).magnitude; float want = d < 24 ? 1 : d > 30 ? 0 : open > .5f ? 1 : 0; float was = open; open = Mathf.MoveTowards(open, want, Time.deltaTime / 1.6f); /* Hugo: it made no sound */ if (was <= 0 && open > 0) Sfx.Play("door_o", .8f, .6f, new Vector3(0, 2, -64)); else if (was > .06f && open <= .06f && want < 1) Sfx.Play("door_c", .8f, .6f, new Vector3(0, 2, -64)); SealTick(open > 0 || want > 0, Time.deltaTime); float a = Mathf.SmoothStep(0, 1, open) * (CityWalls.On ? -88 : 88); leaves[0].localRotation = Quaternion.Euler(0, a, 0); leaves[1].localRotation = Quaternion.Euler(0, -a, 0);
         }
         // a sea of clouds far below the island
         void Clouds()

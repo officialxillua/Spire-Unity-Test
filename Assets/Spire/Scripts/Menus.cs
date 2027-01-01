@@ -22,7 +22,7 @@ namespace SpireTest
         // ---- opening and closing ----
         // Panel.Pause of the old menus carries every window of ours, so that Hud.Open and Hud.Paused stay true to what is on the screen
         static void Carry(bool on) { busy = true; if (!Showing) Hud.Show(on ? Panel.Pause : Panel.None); busy = false; }
-        public static void Open(Win w) { Suit.Try = null; bool same = win == w; win = w; if (!same) { age = 0; Clear(); } if (w != Win.Pick && w != Win.Levels && w != Win.Won && w != Win.Fell) Carry(w != Win.None); Post.Blur(w != Win.None && w != Win.Pick && w != Win.Emotes && w != Win.Nest && w != Win.Arrange && !Live && !Floating && !In.Robot); Sfx.Play(w == Win.None ? "tick" : "whoosh", .35f); }
+        public static void Open(Win w) { Suit.Try = null; bool same = win == w; win = w; if (!same) { age = 0; Clear(); if (w == Win.Arrange) ArrangeOpen(); /* HUD-LAY */ } if (w != Win.Pick && w != Win.Levels && w != Win.Won && w != Win.Fell) Carry(w != Win.None); Post.Blur(w != Win.None && w != Win.Pick && w != Win.Emotes && w != Win.Nest && w != Win.Arrange && !Live && !Floating && !In.Robot); Sfx.Play(w == Win.None ? "tick" : "whoosh", .35f); }
         public static void Open(Pg p) { if (p == Pg.Map && Isle.I && !Showing) { Close(); MapView.Show(true, P.pos); return; } bool was = win == Win.Book; if (page != p || !was) { Clear(); tabAge = 0; } page = p; if (!was) Open(Win.Book); else { Post.Blur(!Live && !Floating && !In.Robot); Sfx.Play("tick", .5f); } }
         public static void Close() { if (MapView.Open) MapView.Show(false, Vector3.zero); if (Game.Now == Mode.Pick && !Showing) { win = Win.None; Open(Win.Main); return; } Open(Win.None); Bag.Save(); Quests.Save(); }
         static void Clear() { sel = -1; tab = top = 0; arm = 0; typing = null; Mx.Drop(); }
@@ -43,7 +43,7 @@ namespace SpireTest
 
         // ---- every frame ----
         public static void Tick(float dt)
-        { SpireTest.Set.Read();
+        { using var mark_ = Mark_.MenuTick.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */ SpireTest.Set.Read();
             Mx.Feed(MKeys.Click, MKeys.Held, MKeys.Wheel); Hud.Keep(dt); age += dt; tabAge += dt; arm = Mathf.Max(0, arm - dt); if ((sayT -= dt) <= 0 && says.Count > 0) { say = says.Dequeue(); sayT = 2.2f; }
             for (int i = Bag.News.Count - 1; i >= 0; i--) { Bag.News[i].t += dt; if (Bag.News[i].t > 5) Bag.News.RemoveAt(i); }
             var m = MKeys.Mouse; if ((m - lastMouse).sqrMagnitude > 9) Mx.MouseMoved(); lastMouse = m; if (Game.I == null || P == null) return; Mx.Accent = P.col.a > 0 ? P.col : new Color(.3f, .56f, .9f);
@@ -55,8 +55,8 @@ namespace SpireTest
             if (Live && !Mx.Dragging) { if (holding && MKeys.Held) turnV = -In.Look.x * 3; else holding = false; turn += turnV * dt; turnV *= Mathf.Exp(-6 * dt); }
             if (In.Down(Act.Photo)) Photo.Take(null); if (In.Down(Act.Test) && (win == Win.None || win == Win.Pause)) { win = Win.None; Hud.Show(Panel.Test); return; }
             Figure_(); if (Asked()) return; if (win == Win.Pick && !Showing) { if (MKeys.Down(MKey.Back)) StepBack(); return; }
-            if (win == Win.Arrange) { if (Keying()) return; if (MKeys.Down(MKey.Back) || MKeys.Down(MKey.Arrange) || MKeys.Down(MKey.Menu)) { hudHeld = ""; Close(); return; } if (MKeys.Down(MKey.Up)) Nudge(new Vector2(0, -3)); if (MKeys.Down(MKey.Down)) Nudge(new Vector2(0, 3)); if (MKeys.Down(MKey.Left)) Nudge(new Vector2(-3, 0)); if (MKeys.Down(MKey.Right)) Nudge(new Vector2(3, 0)); return; }
-            if (MKeys.Down(MKey.Arrange) && (win == Win.None && !P.down || win == Win.Pause)) { if (Angler.On) Angler.Stop(); Open(Win.Arrange); return; }
+            if (win == Win.Arrange) { ArrangeKeys(); return; } // HUD-LAY: MenusArrange.cs
+            if (MKeys.Down(MKey.Arrange) && (win == Win.None && !P.down || win == Win.Pause)) { if (Angler.On) Angler.Stop(); Open(Win.Arrange); return; /* HUD-LAY: Open calls ArrangeOpen */ }
             bool free = win == Win.None && !P.down; if (MKeys.Down(MKey.Back) || MKeys.Down(MKey.Menu)) { bool tabKey = !MKeys.Down(MKey.Back); if (win == Win.None) { if (tabKey) Open(page == Pg.Map ? Pg.Hero : page); else Open(Win.Pause); } else if (CanClose()) Close(); return; }
             if (free && MKeys.Down(MKey.Book)) { Acts.Stop(); Steed.Key(); return; }
             if (free || win == Win.Book || win == Win.Emotes) { var all = new[] { MKey.Hero, MKey.Bag, MKey.Skills, MKey.Quests, MKey.Map, MKey.Book, MKey.People, MKey.Set }; for (int i = 0; i < 8; i++) if (MKeys.Down(all[i])) { if (win == Win.Book && (int)page == i) Close(); else Open((Pg)i); return; } }
@@ -93,7 +93,7 @@ namespace SpireTest
                 case Win.Book: Book(); break; case Win.Shop: Shop(); break; case Win.Bank: Bank(); break; case Win.Clothes: Clothes(); break; case Win.Stable: Stable(); break; case Win.House: House(); break; case Win.Talk: Talk(); break; case Win.Cards: Cards(); break; case Win.Roulette: Roulette(); break; case Win.Cabinet: Cabinet(); break; case Win.DayWheel: DayWheel(); break;
                 case Win.Main: MainMenu(); break; case Win.Pause: PauseMenu(); break; case Win.Levels: Levels(); break; case Win.Won: Won(); break; case Win.Fell: Fell(); break; case Win.Pick: if (Showing) Pick(); else Roster(); break; case Win.Emotes: Emotes(); break; case Win.Reward: Reward(); break; case Win.Nest: SpireTest.Nest.Gui(); break; case Win.Arrange: Arrange_(); break; case Win.Duel: Duel_(); break;
             }
-            Mx.A = 1; Mx.Dim = false; if (win != Win.Reward && prize != null && win == Win.None) Reward(); Ask(); News(); Mx.End();
+            Mx.A = 1; Mx.Dim = false; if ((prize != null || prizes.Count > 0) && win == Win.None) Reward(); Ask(); News(); Mx.End();
         }
         // a field one can write in: letters come from the event, so it works with both input systems
         static string field = ""; static int most = 18; static void Type(Event e) { if (e.control && e.keyCode == KeyCode.V) { foreach (char c in GUIUtility.systemCopyBuffer ?? "") if (c >= ' ' && c != 127 && field.Length < most) field += c; e.Use(); return; } if (e.control) return; if (e.keyCode == KeyCode.Backspace) { if (field.Length > 0) field = field.Substring(0, field.Length - 1); } else if (e.character >= ' ' && field.Length < most && e.character != 127) field += e.character; e.Use(); }
@@ -133,13 +133,6 @@ namespace SpireTest
         static bool Again(string what) { if (arm > 0) { arm = 0; return true; } arm = 3; return false; } static string Sure(string s) { return arm > 0 ? "Press again" : s; }
 
         // ---- the news at the edge, and one line in the middle ----
-        static void News()
-        {
-            float y = H * .40f, x = W - 40; if ((win == Win.None || win == Win.Talk || win == Win.Emotes || win == Win.Arrange) && Bag.News.Count > 0 && Put("news")) { var back = Mx.A; for (int i = 0; i < Bag.News.Count; i++)
-                {
-                    var g = Bag.News[i]; float a = Mathf.Clamp01((5 - g.t) * 2), k = 1 - Mathf.Clamp01(g.t * 5); bool pic = g.pic != null || g.code != 0; float w = Mathf.Min(420, Mx.Wide(g.s, 20, Mx.Bold) + (pic ? 96 : 52)), X = x - w + k * 60, Y = y + i * 62; Mx.A = back * a * (1 - k); Mx.Card(X, Y, w, 54, new Color(.07f, .15f, .24f, .88f)); Mx.Box(X, Y + 10, 4, 34, Gear.RareC[g.rare], 2); if (g.pic != null) Mx.Item(g.pic, X + 12, Y + 3, 48); else if (g.code != 0) Mx.Piece(Bag.Class, g.code, X + 12, Y + 3, 48); Mx.Text(X + (pic ? 70 : 24), Y, w - (pic ? 82 : 36), 54, g.s, 20, g.rare > 0 ? Gear.RareC[g.rare] : Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.A = 1;
-                } Off(); }
-            if (sayT > 0 && say != "") { float a = Mathf.Clamp01(sayT * 3) * Mathf.Clamp01((2.2f - sayT) * 6), w = Mx.Wide(say, 25, Mx.Bold) + 130, Y = win == Win.None ? H * .19f : H - 148; Mx.A = a; Mx.Nine("plaque", Cx - w / 2, Y, w, 60, 60, 28, Color.white, 50, 24); Mx.Text(Cx - w / 2 + 30, Y - 1, w - 60, 60, say, 25, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.A = 1; }
-        }
+        // HUD-LAY: News() is in HudPlaces.cs
     }
 }

@@ -33,13 +33,18 @@ namespace SpireTest
         static float Flat(Vector3 q, Vector3 r) { q.y = r.y = 0; return (q - r).magnitude; }
         static Vector3 On(Vector3 q) { q.y = Wild.On ? Wild.Y(q.x, q.z) : me != null ? me.pos.y : 0; return q; }
         // it is hers when the ability is learned and lies on a key
-        static bool Hers(Hero h) { if (h == null || h.c.id != Cls || !Allowed) return false; int i = Array.FindIndex(h.c.skills, s => s.move == Move); return i >= 0 && i < h.own.Length && h.own[i] >= 0 && Array.IndexOf(h.slots, i) >= 0; }
+        static bool Hers(Hero h)
+        {
+#if UNITY_EDITOR
+            if (DevSummon.Fox && h != null && h.c.id == Cls) return true; // dev mode, page Pets
+#endif
+            if (h == null || h.c.id != Cls || !Allowed) return false; int i = Array.FindIndex(h.c.skills, s => s.move == Move); return i >= 0 && i < h.own.Length && h.own[i] >= 0 && Array.IndexOf(h.slots, i) >= 0; }
 
         /// called by the hook of WarlockWays in Skills.Events
         public static bool Events(Hero h, string m, Ev into)
         {
             if (m != Move) return false; if (!Allowed) return true; Foe f; var at = h.Aim(out f, Far); int who = Friend(at); bool gone = Sent && Out; var x = Fight.cx;
-            into.Add(new KeyValuePair<float, Action>(.14f, () => { if (!gone) return; Come(); Fx.Burst(h.Chest, 8, Fx.Gold, 2); Sfx.Play("heal", .3f, 1.5f); if (x != null && x.s != null) { h.energy = Mathf.Min(100, h.energy + x.s.cost * x.C); int i = Array.IndexOf(h.c.skills, x.s); if (i >= 0) h.ready[i] = Fight.T + .5f; } }));
+            into.Add(new KeyValuePair<float, Action>(.14f, () => { if (!gone) return; Come(); Fx.Burst(h.Chest, 8, Fx.Gold, 2); Sfx.Play("heal", .3f, 1.5f); if (x != null && x.s != null) { h.energy = Mathf.Min(100, h.energy + x.s.cost * x.C / h.Pool); int i = Array.IndexOf(h.c.skills, x.s); if (i >= 0) h.ready[i] = Fight.T + .5f; } }));
             into.Add(new KeyValuePair<float, Action>(.4f, () => { if (!gone) Send(h, at, who, x); })); return true;
         }
         static void Send(Hero h, Vector3 at, int who, Cast x)
@@ -95,15 +100,15 @@ namespace SpireTest
 
         // ---- the others. Only in the city and on the island does one see each other, so only there ----
         class Other { public NetPeer peer; public FoxBody body; public Vector3 p, to; public float a, yaw, r, heal, S, D, heard, glow; public bool lit, mend; } static readonly Dictionary<int, Other> others = new Dictionary<int, Other>(); static NetRoom room; static float sendAt, healAt; static Vector3 sentP; static bool sentLit;
-        static bool Meets { get { return Game.Now == Mode.City && !Cave.On && !SpireTest.Inside.On && !Inn.In; } }
-        static bool Place(int id, out Vector3 at) { at = Vector3.zero; NetPeer q; if (!Meets || room == null || !room.Peers.TryGetValue(id, out q) || q.last == null || q.last.place != 0 || (q.last.flags & 1024) != 0) return false; at = new Vector3(q.last.x, q.last.y, q.last.z); return true; }
+        static bool Meets { get { return Game.Now == Mode.City && !Cave.On; } } // NET-IN: indoors too; who is seen there is InsideSeen's to say
+        static bool Place(int id, out Vector3 at) { at = Vector3.zero; NetPeer q; if (!Meets || room == null || !room.Peers.TryGetValue(id, out q) || q.last == null || q.last.place != 0 || (q.last.flags & 1024) != 0 || !InsideSeen.Shows(q) /* NET-IN */) return false; at = new Vector3(q.last.x, q.last.y, q.last.z); return true; }
         static int Friend(Vector3 at) { int b = -1; float bd = 2.2f; if (room != null) foreach (var id in room.Peers.Keys) { Vector3 w; if (!Place(id, out w)) continue; float d = Flat(w, at); var e = w + Vector3.up * 1.1f - Cam.Eye; float u = Vector3.Dot(e, Cam.Look); if (u > 1 && u < 26 && me != null && Flat(w, me.pos) < Far + 3) d = Mathf.Min(d, (e - Cam.Look * u).magnitude * 1.8f); if (d < bd) { bd = d; b = id; } } return b; }
         static int I(float x) { return Mathf.RoundToInt(x); }
         static void Net()
         {
             var r = NetPlay.Live; if (r != room) { if (room != null) room.Told -= Told; room = r; if (room != null) room.Told += Told; foreach (var o in others.Values) o.body.Destroy(); others.Clear(); } if (room == null) return; float T = Time.unscaledTime;
-            if (body != null && Meets && T > sendAt) { bool moves = Flat(p, sentP) > .4f || shines != sentLit; sendAt = T + (moves ? .34f : 1); sentP = p; sentLit = shines; string s = "fox|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(a * 100) + "|" + (shines ? 1 : 0) + "|" + I(reach * 10) + "|" + I(heal * 10) + "|" + I(speed * 100) + "|" + I(force * 100) + "|" + (mends ? 1 : 0); int n = 0; foreach (var id in room.Peers.Keys) { Vector3 w; if (n < 12 && Place(id, out w) && Flat(w, p) < 45) { n++; room.Tell(id, s); } } }
-            var h = Fight.P; Other best = null; List<int> gone = null; foreach (var q in others) { var o = q.Value; if (T > o.heard + 2.6f || !Meets) { (gone = gone ?? new List<int>()).Add(q.Key); continue; } float dt = Mathf.Min(Time.deltaTime, .05f); var was_ = o.p; o.p = Flat(o.p, o.to) > 8 ? o.to : Vector3.Lerp(o.p, o.to, 1 - Mathf.Exp(-5 * dt)); o.p.y = Wild.On ? Wild.Y(o.p.x, o.p.z) : 0; o.a += Mathf.DeltaAngle(o.a * Mathf.Rad2Deg, o.yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-8 * dt)); o.glow = Mathf.MoveTowards(o.glow, o.lit ? 1 : 0, dt * 3); o.body.Set(o.p, o.a, dt > 0 ? Flat(o.p, was_) / dt : 0, 0, o.glow, dt); if (o.glow > 0) { var g = o.p + Vector3.up * .06f; Fx.Ring(g, 0, o.r, Fx.Gold, .05f * o.glow, .28f * o.glow); Fx.Ring(g, o.r - .1f, o.r, Fx.Gold, .7f * o.glow, .9f * o.glow); } if (o.lit && h != null && !h.down && Flat(h.pos, o.p) < o.r && Mathf.Abs(h.pos.y - o.p.y) < 3 && (best == null || o.heal > best.heal)) best = o; }
+            if (body != null && Meets && T > sendAt) { bool lastLit = sentLit; bool moves = Flat(p, sentP) > .4f || shines != sentLit; sendAt = T + (moves ? .34f : 1); sentP = p; sentLit = shines; string s = "fox|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(a * 100) + "|" + (shines ? 1 : 0) + "|" + I(reach * 10) + "|" + I(heal * 10) + "|" + I(speed * 100) + "|" + I(force * 100) + "|" + (mends ? 1 : 0); int n = 0; foreach (var id in room.Peers.Keys) { Vector3 w; if (n < 12 && Place(id, out w) && Flat(w, p) < 45) { n++; SeenWords.Tell(room, id, s, shines != lastLit); /* NET-WORDS: one budget for all such words (SeenWords.cs) */ } } }
+            var h = Fight.P; Other best = null; List<int> gone = null; foreach (var q in others) { var o = q.Value; if (T > o.heard + 4.5f /* NET-WORDS: was 2.6 */ || !Meets) { (gone = gone ?? new List<int>()).Add(q.Key); continue; } float dt = Mathf.Min(Time.deltaTime, .05f); var was_ = o.p; o.p = Flat(o.p, o.to) > 8 ? o.to : Vector3.Lerp(o.p, o.to, 1 - Mathf.Exp(-5 * dt)); o.p.y = Wild.On ? Wild.Y(o.p.x, o.p.z) : 0; o.a += Mathf.DeltaAngle(o.a * Mathf.Rad2Deg, o.yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-8 * dt)); o.glow = Mathf.MoveTowards(o.glow, o.lit ? 1 : 0, dt * 3); o.body.Set(o.p, o.a, dt > 0 ? Flat(o.p, was_) / dt : 0, 0, o.glow, dt); if (o.glow > 0) { var g = o.p + Vector3.up * .06f; Fx.Ring(g, 0, o.r, Fx.Gold, .05f * o.glow, .28f * o.glow); Fx.Ring(g, o.r - .1f, o.r, Fx.Gold, .7f * o.glow, .9f * o.glow); } if (o.lit && h != null && !h.down && Flat(h.pos, o.p) < o.r && Mathf.Abs(h.pos.y - o.p.y) < 3 && (best == null || o.heal > best.heal)) best = o; }
             if (gone != null) foreach (int id in gone) { others[id].body.Destroy(); others.Remove(id); }
             // of several foxes only the best counts, and beside a circle of one's own only a fifth
             if (best != null) { bool own = shines && (h.pos - p).magnitude < reach || Hallowed(h, null); if (!own) Bless(h, best.S, best.D, best.mend); if (Fight.T > healAt || Fight.T < healAt - 1) { healAt = Fight.T + .5f; h.HealQuiet(best.heal * (own ? Both : 1)); } }
@@ -125,7 +130,7 @@ namespace SpireTest
         // ---- a small sign over the key bar: how much light it has ----
         static void Sign()
         {
-            var h = Fight.P; if (body == null || h == null || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText) return; Mx.Begin(); float s = 42, x = Mx.W / 2 - 530 - s - 10, y = Mx.H - 88; Mx.Img("disc", x, y, s, s, Color.white); if (shines) Mx.Img("glow", x - 16, y - 16, s + 32, s + 32, Mx.Of(Mx.Gold, .8f)); Mx.Sign(Sent ? "flask" : "paw", x + 9, y + 9, s - 18, shines ? Mx.Gold : Mx.Soft); Mx.Bar(x + 2, y + s + 5, s - 4, 5, light, shines ? Mx.Gold : Mx.Mint); Mx.Click = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity;
+            var h = Fight.P; if (body == null || h == null || !Menus.Mine || Hud.Open || MapView.Open || Menus.win != Win.None || Cam.Watch != null || Game.NoHud || Dev.NoText) return; Menus.HudScale(); if (!Menus.PutIn("petsign")) { GUI.matrix = Matrix4x4.identity; return; } /* HUD-LAY */ float s = 42, x = Mx.W / 2 - 530 - s - 10, y = Mx.H - 88; Mx.Img("disc", x, y, s, s, Color.white); if (shines) Mx.Img("glow", x - 16, y - 16, s + 32, s + 32, Mx.Of(Mx.Gold, .8f)); Mx.Sign(Sent ? "flask" : "paw", x + 9, y + 9, s - 18, shines ? Mx.Gold : Mx.Soft); Mx.Bar(x + 2, y + s + 5, s - 4, 5, light, shines ? Mx.Gold : Mx.Mint); Menus.PutOut(); /* HUD-LAY */ Mx.Click = false; Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity;
         }
         /// its picture on the keys
         static Texture2D pic; public static Texture2D Picture(string move) { if (move != Move) return null; if (pic) return pic; var a = Resources.Load<TextAsset>("SpireMenus/abelfox"); if (!a) return null; pic = new Texture2D(2, 2, TextureFormat.RGBA32, true, Mx.Linear) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear }; pic.LoadImage(a.bytes, true); return pic; }
@@ -142,10 +147,10 @@ namespace SpireTest
 #else
                 if (!Allowed) return;
 #endif
-                if (I) return; var g = new GameObject("Little fox keeper"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>();
+                if (I) return; var g = new GameObject("Little fox keeper"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: one pass less for every picture */
             }
             void LateUpdate() { Known(); if (Fight.P != null && !In.Robot) Tend(); Net(); }
-            void OnGUI() { if (Event.current.type == EventType.Repaint) Sign(); }
+            void OnGUI() { if (Event.current.type == EventType.Repaint && !Loading.Hides) Sign(); }
             void OnDestroy() { if (room != null) room.Told -= Told; room = null; Away(); foreach (var o in others.Values) o.body.Destroy(); others.Clear(); }
         }
     }

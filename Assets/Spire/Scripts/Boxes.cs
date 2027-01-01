@@ -20,7 +20,7 @@ namespace SpireTest
         {
             if (place < 10) { In.Keys[(int)Act.S1 + place] = code; In.SlotKey[place] = In.KeyText(code); } else if (place == Move) In.Keys[(int)Act.ClassMove] = code; else if (place == Parry) In.Keys[(int)Act.Parry] = code; else if (place == Food) { MKeys.K[(int)MKey.Eat] = code; MKeys.Names[(int)MKey.Eat] = In.KeyText(code); } else more[place - First] = code;
         }
-        public static string Name(int place) { return In.KeyText(Code(place)); }
+        public static string Name(int place) { int c = Code(place); string s; if (!keyText.TryGetValue(c, out s)) keyText[c] = s = In.KeyText(c); return s; } static readonly Dictionary<int, string> keyText = new Dictionary<int, string>(); // HUD-LAY: asked for in every picture; the name of a key never changes
         public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? "Class move" : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); }
 
         // ---- kept ----
@@ -30,7 +30,9 @@ namespace SpireTest
             var c = new List<int>(); foreach (var s in q) { int v = In.KeyOf(s); if (v == 0 || c.Contains(v) || c.Count >= First + Most) return; c.Add(v); } for (int i = First; i < c.Count; i++) more.Add(0); for (int i = 0; i < c.Count; i++) Lay(i, c[i]);
         }
         static void Keep() { if (In.Robot) return; var a = new List<string>(); for (int i = 0; i < First + more.Count; i++) a.Add(In.KeyWord(Raw(i))); PlayerPrefs.SetString(Where, string.Join(",", a)); PlayerPrefs.Save(); }
-        static void Mine(Hero h) { if (h == null || h.c.id == cls) return; cls = h.c.id; var q = PlayerPrefs.GetString(Where + "." + cls, "").Split(','); for (int i = 0; i < Most; i++) on[i] = i < q.Length ? q[i] : ""; }
+        /// the style of the fight has changed: another bar
+        public static void Again() { cls = ""; }
+        static void Mine(Hero h) { if (h == null) return; string id = Combat.Tag(h); if (id == cls) return; cls = id; var q = PlayerPrefs.GetString(Where + "." + cls, "").Split(','); for (int i = 0; i < Most; i++) on[i] = i < q.Length ? q[i] : ""; }
 
         // ---- another key for a box ----
         static int Holds(int code) { for (int i = 0; i < First + more.Count; i++) if (Raw(i) == code) return i; return -1; }
@@ -57,12 +59,12 @@ namespace SpireTest
         /// the ones after it move up, for every class
         public static void Remove(int i)
         {
-            Read(); if (i < 0 || i >= more.Count) return; more.RemoveAt(i); foreach (var c in DB.Classes) { string k = Where + "." + c.id; var q = new List<string>(PlayerPrefs.GetString(k, "").Split(',')); if (i < q.Count) { q.RemoveAt(i); PlayerPrefs.SetString(k, string.Join(",", q)); } } cls = ""; Turned++; Keep();
+            Read(); if (i < 0 || i >= more.Count) return; more.RemoveAt(i); foreach (var c in DB.Classes) foreach (var way in new[] { "", ".action" }) { string k = Where + "." + c.id + way; var q = new List<string>(PlayerPrefs.GetString(k, "").Split(',')); if (i < q.Count) { q.RemoveAt(i); PlayerPrefs.SetString(k, string.Join(",", q)); } } cls = ""; Turned++; Keep();
         }
         /// what lies in an added box: the move of an ability, "pet:2" for a pet, "" for nothing
         public static string On(Hero h, int i) { Mine(h); string m = i >= 0 && i < N ? on[i] ?? "" : ""; return m == "pet:0" ? "" : m; /* Whelp is gone */ }
         /// which ability of this hero lies in an added box; -1: none, or one he has not learned
-        public static int In_(Hero h, int i) { string m = On(h, i); if (m == "") return -1; int k = Array.FindIndex(h.c.skills, s => s.move == m); return k >= 0 && k < h.own.Length && h.own[k] >= 0 ? k : -1; }
+        public static int In_(Hero h, int i) { string m = On(h, i); if (m == "") return -1; int k = -1; var a = h.c.skills; for (int j = 0; j < a.Length; j++) if (a[j].move == m) { k = j; break; } /* HUD-LAY: without a new object in every picture */ return k >= 0 && k < h.own.Length && h.own[k] >= 0 ? k : -1; }
         /// goes up with every change, for whoever keeps a list of what lies in the boxes
         public static int Turned; public static IEnumerable<string> Moves(Hero h) { for (int i = 0; i < N; i++) { string m = On(h, i); if (m != "" && !m.StartsWith("pet:")) yield return m; } }
         public static void Fill(Hero h, int i, string what) { if (i < 0 || i >= N) return; Mine(h); on[i] = what; Turned++; PlayerPrefs.SetString(Where + "." + cls, string.Join(",", on)); PlayerPrefs.Save(); }
@@ -79,7 +81,7 @@ namespace SpireTest
         /// a pet lies in this box: it comes, or heels, or goes on. False when there is none
         public static bool Pet(Hero h, int i) { string m = On(h, i); int k; if (!m.StartsWith("pet:") || !int.TryParse(m.Substring(4), out k)) return false; if (h.c.id != WarlockWays.Cls || !WarlockWays.CanBe(h)) return true; if (WarlockWays.PetOut == k) WarlockWays.Heel(!WarlockWays.PetHeels); else WarlockWays.Call(k); return true; }
         /// what lies on a key as Hero.Press hands it over: 0 to 9 the ten, 10 and on the added ones
-        public static int Skill(Hero h, int key) { return key < 10 ? h.slots[key] : key - 10 < N ? In_(h, key - 10) : -1; }
+        public static int Skill(Hero h, int key) { return key < 10 ? Combat.Slot(h, key) : key - 10 < N ? In_(h, key - 10) : -1; }
         public static bool Down(int i) { return i < N && In.Code(more[i]); }
     }
 }

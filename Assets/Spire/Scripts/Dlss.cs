@@ -40,6 +40,8 @@ namespace SpireTest
             dressed = true;
             foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude)) { Add(r); var up = r.transform.parent; if (up != null && r.name == "Body" && up.name == "Person" && up.parent != null) foreach (var m in up.parent.GetComponentsInChildren<MeshRenderer>()) Add(m); }
         }
+        /// what everybody wears as a second material just now, if anything (KIT-MOTION, PeopleFar.cs)
+        public static Material Motion { get { return dressed ? motion : null; } }
         static void Undress() { foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include)) { r.GetSharedMaterials(two); if (motion && two.Remove(motion)) r.SetSharedMaterials(two); } }
         /// for the test: how many tell their motion, how many do not
         public static string Told() { int a = 0, b = 0; string no = ""; foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude)) { r.GetSharedMaterials(two); if (motion && two.Contains(motion)) a++; else { b++; if (b < 6) no += " " + r.name + "(" + two.Count + ")"; } } return a + " tell their motion, " + b + " not" + no; }

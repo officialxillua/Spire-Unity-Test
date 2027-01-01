@@ -72,19 +72,38 @@ namespace SpireTest
         static string Thought(QuestD d, RunS r, int part) { if (part < 1) return ""; var c = d.p[part - 1].ch; return c == null || d.p[part - 1].keep > 0 || r.choice < 1 || r.choice > c.Length || string.IsNullOrEmpty(c[r.choice - 1].r) ? "" : c[r.choice - 1].r + " "; }
         static RunS Run(string id) { var q = Me; if (id == "s") return q.story; int i = int.Parse(id.Substring(1)); return id[0] == 'd' ? q.jobs[i] : id[0] == 'c' ? q.own[i] : id[0] == 'l' ? q.lv[i] : q.tales[i]; }
         public static bool Open(int tale) { var q = Me; if (Hidden(Tale(tale))) return false; if (q.tales[tale].on > 0) return true; if (Tale(tale).after != null) foreach (var s in Tale(tale).after) if (!Done(s)) return false; int lv = Tale(tale).lv; if (Bag.HeroLevel >= (lv > 0 ? lv : 1 + tale)) return true; int d = 0; for (int i = 0; i < tale; i++) if (q.tales[i].on == 3) d++; return tale > 1 && d >= Mathf.Min(tale - 1, 3) && (lv <= 0 || Bag.HeroLevel >= lv - 2); }
-        public static List<string> All { get { var L = new List<string> { "s" }; for (int i = 0; i < MD.F.tales.Length; i++) if (!Hidden(Tale(i))) L.Add("t" + i); for (int i = 0; i < ClassQuests.Many; i++) if (ClassQuests.Of(i) != null) L.Add("c" + i); if (QuietLevel.Any) for (int i = 0; i < QuietLevel.Many; i++) if (QuietLevel.Of(i) != null) L.Add("l" + i); for (int i = 0; i < 3; i++) L.Add("d" + i); return L; } }
-        public static List<string> Running { get { var L = new List<string>(); foreach (var id in All) { var g = Get(id); if (g != null && (g.on == 1 || g.on == 2)) L.Add(id); } return L; } }
+        // Otto 4/10: the names of the quests ("t7", "d2") were put together anew at every call, some sixty small texts, and this list is asked for in every picture out in the wild (Need) and by every user of Running. Now each name is made once and kept
+        static readonly Dictionary<int, string> names = new Dictionary<int, string>(); static string Id(char kind, int i) { int k = kind * 65536 + i; string n; if (!names.TryGetValue(k, out n)) names[k] = n = kind.ToString() + i; return n; }
+        public static List<string> All { get { var L = new List<string> { "s" }; for (int i = 0; i < MD.F.tales.Length; i++) if (!Hidden(Tale(i))) L.Add(Id('t', i)); for (int i = 0; i < ClassQuests.Many; i++) if (ClassQuests.Of(i) != null) L.Add(Id('c', i)); if (QuietLevel.Any) for (int i = 0; i < QuietLevel.Many; i++) if (QuietLevel.Of(i) != null) L.Add(Id('l', i)); for (int i = 0; i < 3; i++) L.Add(Id('d', i)); return L; } }
+        // Otto 4/08: whether a quest runs stands in its record (Run(id).on, which is what Get copies into the quest). So no quest has to be built to make this list; only the story is, because building it is what notices a change of its version
+        public static List<string> Running { get { var L = new List<string>(); foreach (var id in All) { if (id == "s") { var g = Get(id); if (g != null && (g.on == 1 || g.on == 2)) L.Add(id); } else { int on = Run(id).on; if (on == 1 || on == 2) L.Add(id); } } return L; } }
         // who has something new, and what
         public static List<string> Offers(GiverD g) { var L = new List<string>(); foreach (var id in All) { var q = Get(id); if (q != null && q.on == 0 && q.giver == g.n && string.IsNullOrEmpty(q.d.hid) && (id[0] == 'c' ? ClassQuests.May(int.Parse(id.Substring(1))) : id[0] != 't' || Open(int.Parse(id.Substring(1))))) L.Add(id); } return L; }
         public static Quest Followed { get { var L = Running; if (L.Count == 0) return null; if (!L.Contains(Me.k)) Me.k = L[0]; return Get(Me.k); } }
         /// 1: this one has something new, 2: a running quest wants a word with them
-        public static int Mark(GiverD g) { if (markAt != Time.frameCount / 20) { markAt = Time.frameCount / 20; marks.Clear(); foreach (var o in MD.F.givers) { int k = Offers(o).Count > 0 ? 1 : 0; foreach (var id in Running) { var q = Get(id); for (int i = 0; i < q.goals.Length; i++) if (q.goals[i].e == "talk" && q.have[i] < q.goals[i].n && Due(q, i) && Array.IndexOf(q.goals[i].w, o.n) >= 0) k = 2; } marks[o.n] = k; } } int v; return marks.TryGetValue(g.n, out v) ? v : 0; } static readonly Dictionary<string, int> marks = new Dictionary<string, int>(); static int markAt = -1;
+        // Otto, round 4, step 01: all quests are gone through once for all givers, and no longer once for each of them. The answers are the same
+        public static int Mark(GiverD g)
+        {
+            if (markAt != Time.frameCount / 20)
+            {
+                markAt = Time.frameCount / 20; marks.Clear(); foreach (var o in MD.F.givers) marks[o.n] = 0;
+                foreach (var id in All)
+                {
+                    var q = Get(id); if (q == null) continue; int k;
+                    // something new (as in Offers)
+                    if (q.on == 0) { if (q.giver != null && marks.TryGetValue(q.giver, out k) && k == 0 && string.IsNullOrEmpty(q.d.hid) && (id[0] == 'c' ? ClassQuests.May(int.Parse(id.Substring(1))) : id[0] != 't' || Open(int.Parse(id.Substring(1))))) marks[q.giver] = 1; }
+                    // a running quest wants a word with somebody: that counts more
+                    else if (q.on == 1 || q.on == 2) for (int i = 0; i < q.goals.Length; i++) if (q.goals[i].e == "talk" && q.have[i] < q.goals[i].n && Due(q, i) && q.goals[i].w != null) foreach (var w in q.goals[i].w) if (w != null && marks.ContainsKey(w)) marks[w] = 2;
+                }
+            }
+            int v; return marks.TryGetValue(g.n, out v) ? v : 0;
+        } static readonly Dictionary<string, int> marks = new Dictionary<string, int>(); static int markAt = -1;
         /// whoever has to be freed or led home now. If several quests want that: the quest one follows, else whoever is being led, else the nearest one
         public static string Need(out GoalD g)
         {
-            g = null; string best = ""; float bd = 1e9f; var P = Game.I.hero.pos; foreach (var id in Running)
+            g = null; string best = ""; float bd = 1e9f; var P = Game.I.hero.pos; foreach (var id in All) // Otto 4/06: was "in Running", which builds every quest of the game, in every picture out in the wild. What a quest stands at is in its record; only those that run are built
             {
-                var q = Get(id); if (q.on != 1) continue; for (int i = 0; i < q.goals.Length; i++)
+                if (id != "s" && Run(id).on != 1) continue; var q = Get(id); if (q == null || q.on != 1) continue; for (int i = 0; i < q.goals.Length; i++)
                 {
                     var o = q.goals[i]; if (q.have[i] >= o.n) continue; bool lead = o.e == "lead" && (i == 0 || q.have[i - 1] >= q.goals[i - 1].n); if (o.e != "free" && !lead) continue; var s = id + "/" + q.part + (lead ? "/l" : "/f"); float dx = o.x - P.x, dz = o.z - P.z, d = lead ? 0 : 20 + Mathf.Sqrt(dx * dx + dz * dz) - (s == needs ? 15 : 0); if (id == Me.k) d -= 1e6f;
                     if (d < bd) { bd = d; best = s; g = o; } break;

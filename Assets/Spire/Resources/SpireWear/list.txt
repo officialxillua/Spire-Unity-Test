@@ -134,3 +134,9 @@ start_cleric start
 start_druid start
 under under
 magpie magpie
+nova1 nova
+nova2 nova
+nova3 nova
+nova4 nova
+nova5 nova
+nova6 nova

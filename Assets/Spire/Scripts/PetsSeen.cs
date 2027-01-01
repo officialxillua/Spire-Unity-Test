@@ -18,25 +18,25 @@ namespace SpireTest
     public static class PetsSeen
     {
         class Other { public int kind = -1, count, beast = -1; public FiendBody body; public Quad q; public Vector3 p, to, bp, bto; public float a, yaw, ba, byaw, sp, bsp, heard, bheard; }
-        static readonly Dictionary<int, Other> others = new Dictionary<int, Other>(); static NetRoom room; static float sendAt, bsendAt; static Vector3 sentP, bsentP; static int sentKind = -1, sentBeast = -1, move, count; static string doing; static bool wound, news; const float Near = 60, Lost = 3;
-        static bool City { get { return Game.Now == Mode.City && !Cave.On && !Inside.On && !Inn.In; } }
+        static readonly Dictionary<int, Other> others = new Dictionary<int, Other>(); static NetRoom room; static float sendAt, bsendAt; static Vector3 sentP, bsentP; static int sentKind = -1, sentBeast = -1, move, count; static string doing; static bool wound, news; const float Near = 60, Lost = 4.5f; /* NET-WORDS: was 3; in a crowd a word may wait two seconds */
+        static bool City { get { return Game.Now == Mode.City && !Cave.On; } } // NET-IN: indoors too; who is seen there is InsideSeen's to say
         // whoever stands where I can see him: in the city everybody there, in a duel only my opponent
         static bool Place(NetPeer q, out Vector3 at)
         {
-            at = Vector3.zero; if (q == null || q.last == null || (q.last.flags & 1024) != 0) return false; at = new Vector3(q.last.x, q.last.y, q.last.z); if (City) return q.last.place == 0;
+            at = Vector3.zero; if (q == null || q.last == null || (q.last.flags & 1024) != 0) return false; at = new Vector3(q.last.x, q.last.y, q.last.z); if (City) return q.last.place == 0 && InsideSeen.Shows(q, at) /* NET-IN */;
             if (Game.Now != Mode.Duel || q.last.place < 11) return false; foreach (var f in Fight.Foes) { var d = f as Duelist; if (d != null && d.peer == q) return true; } return false;
         }
         static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return (a - b).magnitude; } static int I(float v) { return Mathf.RoundToInt(v); }
-        static void Say(string s, Vector3 p) { int n = 0; foreach (var q in room.Peers.Values) { Vector3 w; if (n < 12 && Place(q, out w) && Flat(w, p) < Near) { n++; room.Tell(q.id, s); } } }
+        static void Say(string s, Vector3 p, bool news = false) { int n = 0; foreach (var q in room.Peers.Values) { Vector3 w; if (n < 12 && Place(q, out w) && Flat(w, p) < Near) { n++; SeenWords.Tell(room, q.id, s, news); /* NET-WORDS: one budget for all such words (SeenWords.cs) */ } } }
 
         // ---- mine ----
         static void Mine(float T)
         {
             int k; Vector3 p; float a; bool fresh, winds; FiendBody body; bool here = City || Game.Now == Mode.Duel; bool on = WarlockWays.PetNow(out k, out p, out a, out fresh, out winds, out body) && here; if (!on) k = -1;
             if (on) { string d = body.Doing; if (d != null && d != doing) { int i = Array.FindIndex(body.Moves, m => m.name == d); if (i >= 0) { move = i; count = (count + 1) % 1000; news = true; } } else if (wound && !winds && d == null) { move = 99; count = (count + 1) % 1000; news = true; } doing = d; wound = winds; } else { doing = null; wound = false; }
-            if (k != sentKind || on && (news || T > sendAt)) { if (on || sentKind >= 0) Say(on ? "pet|" + k + "|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(p.y * 10) + "|" + I(Mathf.Repeat(a, Mathf.PI * 2) * 100) + "|" + (fresh ? 1 : 0) + "|" + move + "|" + count : "pet|-1", on ? p : sentP); sendAt = T + (Flat(p, sentP) > .15f ? .3f : 1); sentP = p; sentKind = k; news = false; }
+            if (k != sentKind || on && (news || T > sendAt)) { if (on || sentKind >= 0) Say(on ? "pet|" + k + "|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(p.y * 10) + "|" + I(Mathf.Repeat(a, Mathf.PI * 2) * 100) + "|" + (fresh ? 1 : 0) + "|" + move + "|" + count : "pet|-1", on ? p : sentP, news || k != sentKind /* NET-WORDS */); sendAt = T + (Flat(p, sentP) > .15f ? .3f : 1); sentP = p; sentKind = k; news = false; }
             string kind; float size; on = Steed.PetNow(out kind, out p, out a, out size) && City; int b = -1; if (on && (kind.Length < 2 || !int.TryParse(kind.Substring(1), out b))) { on = false; b = -1; }
-            if (b != sentBeast || on && T > bsendAt) { if (on || sentBeast >= 0) Say(on ? "beast|" + b + "|" + I(size * 100) + "|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(p.y * 10) + "|" + I(Mathf.Repeat(a, Mathf.PI * 2) * 100) : "beast|-1", on ? p : bsentP); bsendAt = T + (Flat(p, bsentP) > .15f ? .3f : 1); bsentP = p; sentBeast = b; }
+            if (b != sentBeast || on && T > bsendAt) { if (on || sentBeast >= 0) Say(on ? "beast|" + b + "|" + I(size * 100) + "|" + I(p.x * 10) + "|" + I(p.z * 10) + "|" + I(p.y * 10) + "|" + I(Mathf.Repeat(a, Mathf.PI * 2) * 100) : "beast|-1", on ? p : bsentP, b != sentBeast /* NET-WORDS */); bsendAt = T + (Flat(p, bsentP) > .15f ? .3f : 1); bsentP = p; sentBeast = b; }
         }
 
         // ---- theirs ----
@@ -80,7 +80,7 @@ namespace SpireTest
         class Keeper : MonoBehaviour
         {
             [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { others.Clear(); room = null; sentKind = sentBeast = -1; sendAt = bsendAt = 0; doing = null; if (Application.isBatchMode) return; var g = new GameObject("Pets of the others"); DontDestroyOnLoad(g); g.AddComponent<Keeper>(); }
-            void LateUpdate() { var r = NetPlay.Live; if (r != room) { if (room != null) room.Told -= Told; Clear(); room = r; if (room != null) room.Told += Told; } if (room == null || Game.I == null || Game.I.hero == null) return; Mine(Time.unscaledTime); Theirs(Time.unscaledTime, Mathf.Min(Time.deltaTime, .05f)); }
+            void LateUpdate() { var r = NetPlay.Live; if (r != room) { if (room != null) room.Told -= Told; Clear(); room = r; if (room != null) room.Told += Told; } if (room == null || Game.I == null || Game.I.hero == null) return; Mine(Time.unscaledTime); SeenWords.Pump(room); /* NET-WORDS */ Theirs(Time.unscaledTime, Mathf.Min(Time.deltaTime, .05f)); }
             void OnDestroy() { if (room != null) room.Told -= Told; room = null; Clear(); }
         }
     }

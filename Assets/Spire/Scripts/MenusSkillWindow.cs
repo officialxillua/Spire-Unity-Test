@@ -41,7 +41,7 @@ namespace SpireTest
             int k = Array.FindIndex(P.c.skills, s => s.move == m); return k < 0 ? null : WarlockWays.PetPic(m) ?? (P.path == 0 ? Mx.Skill(Game.I.classI, k) : null);
 #endif
         }
-        static int PetNo(string m) { int k; return m.StartsWith("pet:") && int.TryParse(m.Substring(4), out k) && k >= 0 && k < WarlockWays.Pets.Length ? k : -1; }
+        static int PetNo(string m) { int k; return m.Length > 4 && m[0] == 'p' && m[3] == ':' /* HUD-LAY: most are none, and that is seen at once */ && m.StartsWith("pet:", StringComparison.Ordinal) && int.TryParse(m.Substring(4), out k) && k >= 0 && k < WarlockWays.Pets.Length ? k : -1; }
         static void Drop(int box, string m)
         {
             string key = Boxes.Name(box < 10 ? box : Boxes.First + box - 10); int pet = PetNo(m); if (pet >= 0) { if (box < 10) { Say("A pet needs an added box. U, then Add an ability box"); return; } Boxes.Fill(P, box - 10, m); Say(WarlockWays.Pets[pet].name + " is on " + key); Sfx.Play("tick"); return; }
@@ -50,10 +50,10 @@ namespace SpireTest
             if (DevTree.Playing || OtherTree || k < 0)
             {
                 if (DevTree.Skill(m) == null) { Say("Not made yet"); return; } if (DevTree.One && (DevTree.Tree == null || DevTree.Tree.Rank(m) < 1)) { Say("Learn it first"); return; } n = DevTree.Skill(m).name;
-                if (box < 10) DevTree.Put(box, m); else { if (!DevTree.Playing) for (int i = 0; i < 10; i++) if (DevTree.On(i) != "") { DevTree.Put(i, DevTree.On(i)); break; } Boxes.Fill(P, box - 10, m); } Say(n + " is on " + key); Sfx.Play("tick"); return;
+                if (box < 10 && Combat.For(P)) Combat.Put(P, box, m); else if (box < 10) DevTree.Put(box, m); else { if (!DevTree.Playing) for (int i = 0; i < 10; i++) if (DevTree.On(i) != "") { DevTree.Put(i, DevTree.On(i)); break; } Boxes.Fill(P, box - 10, m); } Say(n + " is on " + key); Sfx.Play("tick"); return;
             }
 #endif
-            if (!mine) { Say("Learn it first"); return; } if (DoubleJump.Is(P.c.skills[k])) { Say("Needs no key: jump again in the air"); return; } if (box < 10) { P.Bind(box, k); Game.I.Save(); } else Boxes.Fill(P, box - 10, m); Say(n + " is on " + key); Sfx.Play("tick");
+            if (!mine) { Say("Learn it first"); return; } if (DoubleJump.Is(P.c.skills[k])) { Say("Needs no key: jump again in the air"); return; } if (box < 10 && Combat.For(P)) Combat.Put(P, box, m); else if (box < 10) { P.Bind(box, k); Game.I.Save(); } else Boxes.Fill(P, box - 10, m); Say(n + " is on " + key); Sfx.Play("tick");
         }
         // the picture under the mouse, drawn last of all
         static void CarryDraw()
@@ -63,7 +63,7 @@ namespace SpireTest
 
         static void SkillWindow()
         {
-            float a = Mx.A; Playing_(); dropOn.Clear(); float hs = Set.Hud / 100;
+            float a = Mx.A; Playing_(); dropOn.Clear(); float hs = HudS; // HUD-LAY
             // the boxes one can drop something on, in measures of the whole screen
             if (hs != 1) Mx.Size(hs); foreach (var q in KeyBoxes()) if (q.Key < 10 || q.Key >= Boxes.First) { var r = q.Value; dropOn.Add(new KeyValuePair<int, Rect>(q.Key < 10 ? q.Key : q.Key - Boxes.First + 10, new Rect(r.x * hs, r.y * hs, r.width * hs, r.height * hs))); } if (hs != 1) Mx.Size(1 / hs);
             float w = SeeW * winS, h = SeeH * winS; if (winAt.x < 0 && winAt.y < 0) winAt = new Vector2((W - w) / 2, Mathf.Max(12, (H - 170 - h) / 2)); winAt.x = Mathf.Clamp(winAt.x, 160 - w, W - 160); winAt.y = Mathf.Clamp(winAt.y, 4, H - 60);

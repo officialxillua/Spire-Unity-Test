@@ -9,23 +9,26 @@ namespace SpireTest
     {
         const float Canter = 10.9f, Gallop = 14.1f, Up1 = 1.05f, Down1 = .86f; enum St { Come, Stay, On, Ride, Off, Flee }
         class Horse { public Quad q; public Vector3 p; public float a, sp, om, t, breath = 100, jump = -1, y, vy, side = 1, heading; public St st; public HorseS s; public bool tired, stop; } static Horse H; static Hero P { get { return Game.I ? Game.I.hero : null; } }
-        public static bool Riding { get { return H != null && (H.st == St.Ride || H.st == St.On || H.st == St.Off); } } public static float Speed { get { return H != null ? H.sp : 0; } } public static float Breath { get { return H != null ? H.breath : 0; } } static float lift; public static float Lift { get { return lift; } } public static string Name { get { return H != null ? H.s.n : ""; } }
+        /* TWO: Reins: on his own horse, in front. Behind: up behind somebody else (TwoUp.cs). Riding: either */ public static bool Reins { get { return H != null && (H.st == St.Ride || H.st == St.On || H.st == St.Off); } } public static bool Behind { get { return TwoUp.Behind; } } public static bool Riding { get { return Reins || Behind; } } public static float Speed { get { return Behind ? TwoUp.Speed : H != null ? H.sp : 0; } } public static float Breath { get { return H != null ? H.breath : 0; } } static float lift; public static float Lift { get { return lift; } } public static string Name { get { return H != null ? H.s.n : ""; } }
         static Color Hex(string s) { Color c; ColorUtility.TryParseHtmlString(s, out c); return c; } static readonly string[] Cloths = { "#8d7a5c", "#2a8f95", "#b03a45", "#3d5fa8", "#4d7f45", "#7a4f9e" }, Edges = { "#d8c8a2", "#ffe2a0", "#ffe2a0", "#f3ead6", "#f3ead6", "#ffe2a0" };
         static Quad Make(HorseS s, bool tack = true) { var own = SteedSpirit.Make(s); if (own != null) return own; if (!Quad.There("h0")) return null; var q = new Quad(HorseLook.Body(s.coat), null, HorseLook.Gaits(s.coat)); int c = Mathf.Clamp(s.cloth, 0, 5); q.Tack(tack, Hex(Cloths[c]), Hex(Edges[c])); return q; }
         static float way, led; static bool Place { get { return Game.Now == Mode.City && !Cave.On && !Inside.On && !Inside.Auto; } } static Vector3 Dir(float a) { return new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); }
-        static bool Clear(Vector3 p) { var q = p; Game.I.Keep(ref q); q.y = p.y; return (q - p).sqrMagnitude < .0025f; }
+        public static bool Clear(Vector3 p) { var q = p; Game.I.Keep(ref q); q.y = p.y; return (q - p).sqrMagnitude < .0025f; }
 
         /// the key: it comes, one gets on, one gets off
         public static void Key()
         {
-            var me = P; if (me == null || me.down) return; if (Riding) { if (H.st == St.Ride) H.stop = true; return; } if (Afloat.On) { Menus.Say("Horses do not come out here"); return; } if (Cave.On) { Menus.Say("Not in here"); return; } if (!Place) { Menus.Say("Not in here"); return; } var b = Bag.Me; var mine = SteedSpirit.Mine; if (mine == null && b.mh.Length == 0) { Menus.Say("You have no horse yet. Longstride Mounts sells them"); return; } if (me.height > 0) return; Folk.Sitting = null;
+            var me = P; if (me == null || me.down) return; if (Behind || TwoUp.Comes) { TwoUp.Down(); return; } /* TWO */ if (Reins) { if (H.st == St.Ride) H.stop = true; return; } if (Afloat.On) { Menus.Say("Horses do not come out here"); return; } if (Cave.On) { Menus.Say("Not in here"); return; } if (!Place) { Menus.Say("Not in here"); return; } var b = Bag.Me; var mine = SteedSpirit.Mine; if (mine == null && b.mh.Length == 0) { Menus.Say("You have no horse yet. Longstride Mounts sells them"); return; } if (me.height > 0) return; Folk.Sitting = null;
             if (H != null && H.st != St.Flee) { float d = (H.p - me.pos).magnitude; if (d < 2.9f) { Mount(); return; } if (H.st == St.Stay && d < 60) { H.st = St.Come; H.t = 0; Sfx.Play("whoosh", .3f); return; } if (H.st == St.Come && H.t < 9) return; }
             Vector3 at; if (!Spot(me.pos, out at)) { Menus.Say("No room for a horse here"); return; } Drop(); var s = mine ?? b.mh[Mathf.Clamp(b.horse, 0, b.mh.Length - 1)]; var q = Make(s); if (q == null) return; H = new Horse { q = q, s = s, p = at, st = St.Come }; var to = me.pos - at; H.a = Mathf.Atan2(to.x, to.z); Menus.Say(s.n + " is coming"); Sfx.Play("whinny", .7f); Quests.Do("call", "horse");
         }
         static bool Spot(Vector3 p, out Vector3 best) { best = p; float bs = -1e9f; foreach (float d in new[] { 17f, 13, 9.5f, 6 }) for (int i = 0; i < 12; i++) { float a = Cam.Yaw + Mathf.PI + (i % 2 == 0 ? 1 : -1) * (i / 2 + i % 2) * Mathf.PI / 6; bool ok = true; for (float r = 1; r <= d && ok; r += .8f) if (!Clear(p + Dir(a) * r)) ok = false; float s = d * .4f - i * .25f; if (ok && s > bs) { bs = s; best = p + Dir(a) * d; } } if (bs > -1e8f) return true; for (int i = 0; i < 16; i++) { var q = p + Dir(i * Mathf.PI / 8) * 2.3f; if (Clear(q)) { best = q; return true; } } return false; }
         static void Mount() { var me = P; var d = me.pos - H.p; H.side = d.x * Mathf.Cos(H.a) - d.z * Mathf.Sin(H.a) >= 0 ? 1 : -1; H.st = St.On; H.t = 0; H.sp = 0; H.om = 0; H.stop = false; me.velocity = Vector3.zero; me.drawn = false; Fight.Lock = null; }
         /// off at once
-        public static void Off() { if (H == null) return; if (Riding) { var me = P; var s = new Vector3(Mathf.Cos(H.a), 0, -Mathf.Sin(H.a)); if (me != null) { var q = H.p + s * .95f * H.side; if (!Clear(q)) q = H.p - s * .95f * H.side; me.pos = q; me.a = H.a; } H.st = St.Stay; H.sp = 0; H.t = 0; } }
+        public static void Off() { TwoUp.Dropped(false); /* TWO */ if (H == null) return; if (Reins) { var me = P; var s = new Vector3(Mathf.Cos(H.a), 0, -Mathf.Sin(H.a)); if (me != null) { var q = H.p + s * .95f * H.side; if (!Clear(q)) q = H.p - s * .95f * H.side; me.pos = q; me.a = H.a; } H.st = St.Stay; H.sp = 0; H.t = 0; } }
+        /// TWO: a blow threw him off: whoever sits on the same horse falls too
+        public static void Thrown() { TwoUp.Dropped(true); Off(); }
+        public static bool Room(out Quad q, out Vector3 p, out float a, out float y) { var o = H; bool on = Reins && o.q != null; q = on ? o.q : null; p = on ? o.p : Vector3.zero; a = on ? o.a : 0; y = on ? o.y : 0; return on && o.st == St.Ride && o.q.Two; }
         public static void Drop() { Off(); if (H != null) { H.q.Destroy(); H = null; } }
 
         static void Step(Horse o, float? want, float v, float dt)
@@ -42,12 +45,12 @@ namespace SpireTest
         /// every step of the hero, before he moves himself. True while he is on horseback; then the pose is that of a rider
         public static bool Ride(Hero me, Vector3 d, bool sprint, bool jump, float dt, out float[] pose, out float rate)
         {
-            pose = null; rate = 16; if (!Riding) return false; var o = H; var s = new Vector3(Mathf.Cos(o.a), 0, -Mathf.Sin(o.a)); if (!Place) { Off(); return false; } o.t += dt; me.velocity = Vector3.zero; me.speed = 0; me.height = 0; me.vy = 0; float u = 1;
+            pose = null; rate = 16; if (!Reins) return false; var o = H; var s = new Vector3(Mathf.Cos(o.a), 0, -Mathf.Sin(o.a)); if (!Place) { Off(); return false; } o.t += dt; me.velocity = Vector3.zero; me.speed = 0; me.height = 0; me.vy = 0; float u = 1;
             if (o.st == St.On) { u = Mathf.Clamp01(o.t / Up1); if (u >= 1) { o.st = St.Ride; o.t = 0; } } else if (o.st == St.Off) { u = 1 - Mathf.Clamp01(o.t / Down1); if (u <= 0) { Off(); return false; } }
             if (o.st == St.Ride)
             {
-                bool want = d.magnitude > .1f && !o.stop; float v = want ? Canter : 0; if (Hero.Stroll) v *= .32f; if (want && sprint && !o.tired) { v = Gallop; o.breath = Mathf.Max(0, o.breath - (o.sp > 11.5f ? 6 : 2) * dt * (Dev.Breath ? 0 : 1)); if (o.breath <= 0) { o.tired = true; Menus.Say(o.s.n + " is out of breath"); } } else o.breath = Mathf.Min(100, o.breath + (o.sp < 3 ? 16 : 7) * dt); if (o.tired && o.breath > 35) o.tired = false; if (want) o.heading = Mathf.Atan2(d.x, d.z); if (jump && o.jump < 0) { o.jump = 0; o.breath = Mathf.Max(0, o.breath - 4); }
-                Step(o, want ? o.heading : (float?)null, v, dt); way += o.sp * dt; if (way > 20) { way -= 20; Quests.Do("ride", "horse", 20); } if (o.stop && o.sp < 1.6f && o.y <= 0) { o.stop = false; o.st = St.Off; o.t = 0; o.sp = 0; if (!Clear(o.p + s * .9f * o.side)) o.side = -o.side; }
+                bool want = d.magnitude > .1f && !o.stop && !TwoUp.Boards /* TWO: it stands while the other one climbs up */; float v = want ? Canter : 0; if (Hero.Stroll) v *= .32f; if (want && sprint && !o.tired) { v = Gallop; o.breath = Mathf.Max(0, o.breath - (o.sp > 11.5f ? 6 : 2) * dt * (Dev.Breath ? 0 : 1)); if (o.breath <= 0) { o.tired = true; Menus.Say(o.s.n + " is out of breath"); } } else o.breath = Mathf.Min(100, o.breath + (o.sp < 3 ? 16 : 7) * dt); if (o.tired && o.breath > 35) o.tired = false; if (want) o.heading = Mathf.Atan2(d.x, d.z); if (jump && o.jump < 0) { o.jump = 0; o.breath = Mathf.Max(0, o.breath - 4); }
+                if (TwoUp.Carries) v *= TwoRules.Slower; /* TWO */ Step(o, want ? o.heading : (float?)null, v, dt); way += o.sp * dt; if (way > 20) { way -= 20; Quests.Do("ride", "horse", 20); } if (o.stop && o.sp < 1.6f && o.y <= 0) { o.stop = false; o.st = St.Off; o.t = 0; o.sp = 0; if (!Clear(o.p + s * .9f * o.side)) o.side = -o.side; }
             }
             else Step(o, null, 0, dt); Draw(o, dt);
             // hips on the saddle, legs round the barrel, hands at the reins; the faster, the lower and further forward
@@ -81,14 +84,14 @@ namespace SpireTest
         {
             var me = P; if (me == null) return; if (Game.Now != Mode.City) { if (H != null) Drop(); Away(); return; } lift = Mathf.Lerp(lift, Riding ? .85f : 0, 1 - Mathf.Exp(-4 * dt)); bool street = !Inside.On; if (H != null)
             {
-                H.q.Show(street || Riding); if (!Riding)
+                H.q.Show(street || Reins); if (!Reins)
                 {
                     var o = H; o.t += dt; var to = me.pos - o.p; to.y = 0; float d = to.magnitude; if (o.st == St.Come) { float A = Mathf.Atan2(to.x, to.z); var side = new Vector3(Mathf.Cos(A), 0, -Mathf.Sin(A)); var goal = me.pos - side * .98f - o.p; goal.y = 0; float e = goal.magnitude; if (o.t < .4f) Step(o, A, 0, dt); else if (d < 1.45f || e < .45f || o.t > 12) { Step(o, null, 0, dt); if (o.sp < .2f) { o.st = St.Stay; o.t = 0; } } else Step(o, Mathf.Atan2(goal.x, goal.z), Mathf.Clamp(Mathf.Sqrt(10 * Mathf.Max(0, e - .3f)), 1.2f, o.t > 4 ? Canter : 8.4f), dt); }
                     else { Step(o, null, 0, dt); if (o.t > 14 && d > 6 && o.q != null) o.q.Set("graze"); if (d > 90) { Drop(); return; } }
                     if (H != null && street) { Draw(H, dt); foreach (float l in new[] { .62f, 0, -.62f }) { var v = me.pos - H.p - Dir(H.a) * l; v.y = 0; float m = v.magnitude; if (m < .72f && m > .01f && me.height < 1.2f && Folk.Sitting == null) me.pos += v / m * (.72f - m); } }
                 }
             }
-            if (H != null) SteedSpirit.Draw(H.q, H.s, H.sp, H.y, dt); Yard(dt, me, street); Pet(dt, me, street);
+            if (H != null) SteedSpirit.Draw(H.q, H.s, H.sp, H.y, dt); Yard(dt, me, street); Pet(dt, me, street); TwoUp.Offer(me); /* TWO */
         }
         static void Away() { foreach (var y in yard) y.q.Destroy(); yard.Clear(); made = false; if (pet != null) { pet.q.Destroy(); pet = null; } }
         static void Yard(float dt, Hero me, bool street)
@@ -108,6 +111,9 @@ namespace SpireTest
             var y = o.p; Game.I.Keep(ref y); o.p = new Vector3(y.x, Mathf.Lerp(o.p.y, y.y, 1 - Mathf.Exp(-12 * dt)), y.z); o.q.Tick(o.p, o.a, o.sp > .2f ? o.sp : 0, dt);
         }
         static readonly Dictionary<string, float> sizes = new Dictionary<string, float>(); static float SizeOf(string k) { float v; if (!sizes.TryGetValue(k, out v)) sizes[k] = v = Quad.SizeOf(k); return v; }
+        // NET-STEED: for those who play with him (SteedSeen.cs). state 0 it comes or stands, 1 ridden, 2 he gets on, 3 he gets off
+        public static bool Seen(out int state, out HorseS s, out Vector3 p, out float a, out float jump, out bool grazes) { var o = H; bool on = o != null && o.st != St.Flee && o.q != null; state = !on ? -1 : o.st == St.Ride ? 1 : o.st == St.On ? 2 : o.st == St.Off ? 3 : 0; s = on ? o.s : null; p = on ? o.p : Vector3.zero; a = on ? o.a : 0; jump = on ? o.jump : -1; grazes = on && o.st == St.Stay && o.t > 14; return on; }
+        public static Quad MakeFor(int coat, int cloth, bool own) { return Make(own ? SteedSpirit.Lull : new HorseS { coat = coat, cloth = cloth }); } // NET-STEED
         public static void Reset() { H = null; yard.Clear(); made = false; pet = null; lift = 0; }
     }
 }

@@ -1,4 +1,4 @@
-// The hair of a person: shade that keeps the hair's own colour, the ring of light that drawn hair has, broken up strand by strand, and an ink line.
+// The hair of a person: shade that keeps the hair's own colour, strands and locks that stand apart, and an ink line. It is dull: no ring, no gloss, no bright edge.
 // Colours are given as plain numbers in screen colours, by People.cs. Made by mkshader.py from the viewer's hair.frag.
 Shader "Spire/PersonHair"
 {
@@ -48,6 +48,27 @@ Shader "Spire/PersonHair"
         V vert(A i) { V o = (V)0; UNITY_SETUP_INSTANCE_ID(i); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o); o.w = TransformObjectToWorld(i.p.xyz); o.pos = TransformWorldToHClip(o.w); o.n = TransformObjectToWorldNormal(i.n); o.r = i.r; return o; }
         float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
         float Noise(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(Hash(i), Hash(i + float2(1, 0)), f.x), lerp(Hash(i + float2(0, 1)), Hash(i + 1), f.x), f.y); }
+        // ---- depth in the hair ----
+        static const float Depth = .65; // how deep the colours and strands go. .65: soft, 1: strong
+        // r: the hair as it is painted so far, light and shade. b, y: its colour, and how light that is. q: the place on the resting figure; px, py: how that changes from dot to dot.
+        // k: is it in the sun, d: how it faces it. b comes back with what the lamps shall light
+        float3 Rich(float3 r, inout float3 b, float y, float4 q, float3 px, float3 py, float3 n, float d, float k)
+        {
+            // strands run down from the crown: the angle round the head tells them apart. Where a dot of the picture is wider than a strand they melt into their mean
+            float2 c = float2(q.x, q.z + .02), cx = px.xz, cy = py.xz; float rr = max(dot(c, c), 1e-4), a = atan2(c.x, c.y), w = (abs(c.x * cx.y - c.y * cx.x) + abs(c.x * cy.y - c.y * cy.x)) / rr;
+            // close by a finer set shows between them. On the flank of a tail, which runs straight away from the head, the angle says little: there they are only faint
+            float away = smoothstep(.13, .20, sqrt(rr)), l = q.y * 1.3 + q.w, sure = smoothstep(.05, .50, w * sqrt(rr / max(dot(px, px) + dot(py, py), 1e-12)));
+            float fine = lerp(.5, Noise(float2(a * 58, l * 1.8)), saturate(1.5 - w * 50)), wide = lerp(.5, Noise(float2(a * 19 + 7, l)), saturate(1.5 - w * 16)), hair = lerp(.5, Noise(float2(a * 175, l * 2.5)), saturate(1.5 - w * 150)), strand = lerp(.5, fine * .50 + wide * .42 + hair * .16 - .04, lerp(1, .30 + .70 * sure, away)), ss = smoothstep(.22, .78, strand);
+            float hi = max(b.r, max(b.g, b.b)), sat = (hi - min(b.r, min(b.g, b.b))) / max(hi, .02), own = saturate(sat) * smoothstep(.03, .16, hi), dark = 1 - smoothstep(.16, .30, y), pale = smoothstep(.55, .95, y); float3 pure = b / max(hi, .02);
+            float soft = smoothstep(-.55, .95, d), up = saturate(n.y * .5 + .5);
+            // the colour itself: deeper and fuller towards the roots, underneath and between the strands, never greyer; white goes to lilac there. Neighbouring locks differ a little, warmer and cooler
+            float deep = saturate((1 - soft) * .38 + (1 - smoothstep(0, .55, q.w)) * .22 + (1 - up) * .16 + (1 - ss) * .72); float3 full = lerp(float3(.84, .82, .92), pow(max(pure, .001), lerp(.30, .42, pale)) * lerp(.72, .90, pale), saturate(sat * 2.6)); r *= lerp(1, full, deep * lerp(1, .80, pale) * Depth);
+            // with no gloss on it, the form shows by the light alone: it runs softly from the side that looks to the sun and the sky to the other
+            r *= 1 + (.260 * ss + .150 * soft + .100 * up - .065) * lerp(1, .35, pale) * Depth; float top = max(r.r, max(r.g, r.b)); r *= 1 + pale * (.075 * (1 - smoothstep(.70, .95, top)) - smoothstep(.88, 1.04, top) * (.060 + .10 * (1 - ss))) * Depth; r *= lerp(1, lerp(float3(1.035, 1.0, .965), float3(.965, .995, 1.035), wide) * lerp(.95, 1.05, wide), Depth); float m = dot(r, float3(.3, .55, .15)); r = lerp(r, b * m / max(y, .02), .30 * (1 - k) * smoothstep(.02, .10, y) * (1 - smoothstep(.75, 1, sat)) * Depth); r = max(lerp(float3(m, m, m), r, 1 + (.02 + .05 * deep) * (1 - pale) * smoothstep(.03, .20, sat) * (1 - .8 * smoothstep(.55, .95, sat)) * Depth), 0);
+            // black shows nothing of itself: it lives on what it gives back, a dark tone that is never quite nothing
+            float3 hue = lerp(float3(.97, .95, 1.07), pure, own * .75), body = hue * (.054 + .086 * soft * (.38 + .62 * k) + .020 * up) * lerp(.40, 1.55, ss) * saturate(1 - y / .19); r += body * dark; b += body * dark; b *= 1 - pale * (.30 - .18 * ss);
+            return r;
+        }
         ENDHLSL
         Pass
         {
@@ -63,12 +84,11 @@ Shader "Spire/PersonHair"
             half4 frag(V i) : SV_Target
             {
                 float g = i.r.w; float3 b = lerp(_HairC.rgb, _TipC.rgb, smoothstep(.45, .98, g)); float y = dot(b, float3(.3, .55, .15)); b = saturate(lerp(float3(y, y, y), b, 1.03)) * lerp(float3(.84, .80, .86), float3(1.06, 1.05, 1.03), smoothstep(0, .75, g));
-                float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); Light l = GetMainLight(TransformWorldToShadowCoord(i.w)); float d = dot(n, l.direction), att = smoothstep(.28, .62, l.shadowAttenuation), s = d + .06, k = smoothstep(.02, .075, s) * lerp(1, att, .88), hi = max(b.r, max(b.g, b.b)), lo = min(b.r, min(b.g, b.b)), st = smoothstep(.12, .50, (hi - lo) / max(hi, .02)), lt = smoothstep(.15, .55, hi);
+                float3 n = normalize(i.n), v = normalize(GetCameraPositionWS() - i.w); Light l = GetMainLight(TransformWorldToShadowCoord(i.w)); float d = dot(n, l.direction), att = smoothstep(.28, .62, l.shadowAttenuation), s = d + .06, k = smoothstep(-.12, .50, s) /* a soft run: with a hard step every lock that only just turns to the sun flashes like gloss */ * lerp(1, att, .88), hi = max(b.r, max(b.g, b.b)), lo = min(b.r, min(b.g, b.b)), st = smoothstep(.12, .50, (hi - lo) / max(hi, .02)), lt = smoothstep(.15, .55, hi);
                 // a shadow keeps the hair's own colour and only turns richer: gold goes to amber, silver to lilac, never to grey or green
                 float pw = lerp(.75, .48, lt); float3 own = pow(max(b, .001) / max(hi, .02), float3(pw, pw, pw)) * lerp(float3(.88, .68, .72), float3(.90, .76, .80), lt), sh = lerp(lerp(float3(.66, .62, .86), float3(.74, .72, .93), lt), own, st * lerp(.45, 1, lt));
-                float3 r = lerp(b * sh * lerp(float3(1, 1, 1), _SpireShade.rgb * 1.6, .18), b * float3(1.10, 1.06, 1.01), k); r *= lerp(.88, 1.06, smoothstep(-.35, .95, d)) * lerp(.94, 1.03, saturate(n.y * .6 + .55)); float t = smoothstep(-.03, .035, s) * (1 - smoothstep(.05, .12, s)) * att; r = lerp(r, b * lerp(float3(.98, .86, .98), float3(1.06, .80, .74), st), t * .40);
-                float a = atan2(i.r.x, i.r.z + .02); float3 h = normalize(v + float3(0, 1.15, 0) + l.direction * .35); float e = dot(n, h) + (Noise(float2(a * 16, i.r.y * 3)) - .5) * .055, ring = smoothstep(.890, .915, e) * (1 - smoothstep(.950, .975, e)) * (.30 + .70 * k); r = lerp(r, lerp(b * 1.35 + float3(.10, .10, .14), float3(1, .985, .95), .30 + .25 * lt), ring * lerp(.50, .72, lt));
-                r *= 1 - .10 * smoothstep(.62, .80, Noise(float2(a * 34, i.r.y * 2 + g * 2))) * (1 - g * .5); float3 back = normalize(l.direction * float3(-.8, .35, -.8) + float3(0, .45, 0)); r += (b * .55 + .14) * _SpireRim.rgb * smoothstep(.62, .72, 1 - saturate(dot(n, v))) * smoothstep(0, .35, dot(n, back)) * .7;
+                float3 r = lerp(b * sh * lerp(float3(1, 1, 1), _SpireShade.rgb * 1.6, .18), b * float3(1.10, 1.06, 1.01), k); r *= lerp(.88, 1.06, smoothstep(-.35, .95, d)) * lerp(.94, 1.03, saturate(n.y * .6 + .55)); float t = smoothstep(-.03, .035, s) * (1 - smoothstep(.05, .12, s)) * att; r = lerp(r, b * lerp(float3(.98, .86, .98), float3(1.06, .80, .74), st), t * .25);
+                r = Rich(r, b, y, i.r, ddx(i.r.xyz), ddy(i.r.xyz), n, d, k);
                 return Last(saturate(r), b, n, v, i.w, l.direction);
             }
             ENDHLSL

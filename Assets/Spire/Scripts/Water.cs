@@ -168,6 +168,7 @@ namespace SpireTest
         static void Show() { moveA.SetPixelData(far.move, 0); moveA.Apply(false); moveB.SetPixelData(near.move, 0); moveB.Apply(false); leanA.SetPixelData(far.lean, 0); leanA.Apply(true); leanB.SetPixelData(near.lean, 0); leanB.Apply(true); Shader.SetGlobalVector("_SpireSeaSet", new Vector4(Water.Height, Water.Clarity / 100, Water.Foam / 50, (float)(clock % 3600))); }
         void LateUpdate()
         {
+            using var mark_ = Mark_.Sea.Auto(); /* Otto 5/03: a mark for the profiler, nothing else */
             if (!mat) return; if (!eye) { var c = Camera.main; if (c) eye = c.transform; else return; } var p = transform.position; transform.position = new Vector3(eye.position.x, p.y, eye.position.z); transform.rotation = Quaternion.identity; if (drawn == Time.frameCount) return; drawn = Time.frameCount;
             // one step of the waves at a time on another thread; the picture takes the newest finished one
             gap += Mathf.Min(Time.deltaTime, .1f); if (work != null && !work.IsCompleted) return; if (work != null) { if (work.IsFaulted) { Debug.LogException(work.Exception); work = null; enabled = false; return; } Show(); }

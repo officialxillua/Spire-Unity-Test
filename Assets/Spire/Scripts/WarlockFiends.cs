@@ -183,19 +183,22 @@ namespace SpireTest
 
         // ---- light ----
         static void Warn(Vector3 at, float r, float l) { var g = at + Vector3.up * .07f; Fx.Add(l, k => { Fx.Ring(g, r - .1f, r, Fx.Hex, .9f, .9f); Fx.Ring(g, 0, r * k, Fx.Hex, .06f, .4f); }); }
-        static void Mark(Foe f, float l) { float seed = R(0, 6); Fx.Add(l, k => { if (!f.Hittable) return; var o = f.pos + Vector3.up * (f.height + .08f); float r = f.r + .45f; for (int i = 0; i < 4; i++) { float g = seed + Fight.T * 1.8f + i * 1.571f; Fx.Ring(o, r, r + .10f, Fx.Hex, .9f, .9f, true, g, .8f); Fx.Flat(o + Dir(g, r + .35f), o + Dir(g, r), .06f, Fx.Hex, .2f, 1); } }); }
+        static void Mark(Foe f, float l) { if (UmbraInk.On) { UmbraInk.Mark(f, l); return; } float seed = R(0, 6); Fx.Add(l, k => { if (!f.Hittable) return; var o = f.pos + Vector3.up * (f.height + .08f); float r = f.r + .45f; for (int i = 0; i < 4; i++) { float g = seed + Fight.T * 1.8f + i * 1.571f; Fx.Ring(o, r, r + .10f, Fx.Hex, .9f, .9f, true, g, .8f); Fx.Flat(o + Dir(g, r + .35f), o + Dir(g, r), .06f, Fx.Hex, .2f, 1); } }); }
         static void Breath(Vector3 at, float yaw, float reach, int n)
         {
+            if (n > 20 && UmbraInk.On) { UmbraInk.Breath(at, yaw, reach); return; } // his own; that of the pets stays
             float seed = R(0, 9); var o = at + Vector3.up * 1.3f; Fx.Toward(o + Dir(yaw, .4f), yaw, n, Fx.Hex, reach * 2.2f, .45f);
             Fx.Add(.5f, k => { float a = 1 - k; for (int i = 0; i < 9; i++) { float g = yaw + (i - 4) * .165f, r = reach * Mathf.Min(1, k * 2.4f) * (.62f + .38f * Mathf.PerlinNoise(i * 2.3f, seed)); var q = o + Dir(g, r) - Vector3.up * .45f * k; Fx.Dot(q, .30f + reach * .11f * k, i % 2 > 0 ? Plum : Fx.Hex, (i % 2 > 0 ? .5f : .34f) * a, i % 2 == 0); } });
         }
         static void Chain(Func<Vector3> a, Func<Vector3> b, float l)
         {
+            if (UmbraInk.On) { UmbraInk.Chain(a, b, l); return; }
             Fx.Add(l, k => { float o = Mathf.Min(1, k * 6), z = 1 - Mathf.Max(0, k - .7f) * 3.3f; Vector3 s = a(), e = Vector3.Lerp(s, b(), o), d = e - s; int n = Mathf.Clamp((int)(d.magnitude / .34f), 1, 30); for (int i = 0; i < n; i++) { var q = s + d * ((i + .15f) / n); Fx.Strip(q, q + d * (.7f / n), i % 2 > 0 ? .055f : .028f, i % 2 > 0 ? .055f : .028f, i % 2 > 0 ? Fx.Hex : Tooth, z, z, i % 2 > 0); } Fx.Dot(e, .22f, Fx.Hex, .8f * z); });
         }
         // a mouth in the ground: out 0 to 1 how far it has opened, bite 0 to 1 how far it is shut
         static void Mouth(Vector3 at, float r, float open, float bite)
         {
+            if (UmbraInk.On) { UmbraInk.Mouth(at, r, open, bite); return; }
             var g = at + Vector3.up * .05f; r *= open; Fx.Ring(g, 0, r * .86f, Plum, .92f, .55f, false); Fx.Ring(g + Vector3.up * .02f, r * .82f, r, Fx.Hex, .8f, .25f); int n = 14; for (int i = 0; i < n; i++) { float a = i * 6.283f / n + .1f; var b = g + Dir(a, r * .92f); float h = (i % 2 > 0 ? .85f : .55f) * open; var tip = b - Dir(a, Mathf.Lerp(.12f, r * .78f, bite)) + Vector3.up * h * (1 - .45f * bite); Fx.Strip(b, tip, .17f, .015f, Tooth, 1, 1, false); Fx.Strip(b, tip, .20f, .02f, Fx.Hex, .35f, 0); }
         }
     }

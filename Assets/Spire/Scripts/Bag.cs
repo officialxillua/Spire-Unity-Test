@@ -12,7 +12,7 @@ namespace SpireTest
     [Serializable]
     public class BagS
     {
-        public int v = 1, m = 40, z, hd, lamp = 1, bait, pole, home = -1, horse, luck; public string name = ""; public string[] k = new string[0]; public int[] n = new int[0]; public int cf, cl; public int mk; /* 1: the mask is hidden */ public string[] dy; /* the dyes of the outfits: Dyes.Keep */ public int[] jw, je, jc; /* necklaces, rings and earrings, only in the save: Jewel.Apart */ public int[] w = new int[12], e = new int[0], c = new int[0], sp = new int[5]; public int[] own = new int[0], poles = { 0 }, furn = new int[0]; public HorseS[] mh = new HorseS[0]; public PetS[] pt = new PetS[0]; public FishS[] fi = new FishS[0]; public string[] lk = new string[0]; public int[] ln = new int[0]; public string[] fr = new string[0]; public HouseS[] hs = new HouseS[0]; public int bk; public BankTx bt; /* the last change at the bank: Bank.cs */
+        public int v = 1, m = 40, z, hd, lamp = 1, bait, pole, home = -1, horse, luck; public string name = ""; public string[] k = new string[0]; public int[] n = new int[0]; public int cf, cl; public int mk; /* 1: the mask is hidden */ public int cs, ch, ah; /* the costume, and which parts are off: Costume.cs */ public string[] dy; /* the dyes of the outfits: Dyes.Keep */ public int[] jw, je, jc; /* necklaces, rings and earrings, only in the save: Jewel.Apart */ public int[] w = new int[12], e = new int[0], c = new int[0], sp = new int[5]; public int[] own = new int[0], poles = { 0 }, furn = new int[0]; public HorseS[] mh = new HorseS[0]; public PetS[] pt = new PetS[0]; public FishS[] fi = new FishS[0]; public string[] lk = new string[0]; public int[] ln = new int[0]; public string[] fr = new string[0]; public HouseS[] hs = new HouseS[0]; public int bk; public BankTx bt; /* the last change at the bank: Bank.cs */
     }
     public class Got { public string s, pic; public int code, rare; public float t; }
 
@@ -36,26 +36,26 @@ namespace SpireTest
         public static void Bench(BagS b, string id) { Jewel.Together(b); me = b; at = id; bench = null; } public static void Forget() { me = null; at = ""; until.Clear(); Commons.Forget(); Bank.Forget(); }
 
         // ---- goods ----
-        public static int Count(string k) { var b = Me; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
+        public static int Count(string k) { var b = Me; return FoodCore.All(b.k, b.n, k); } /* of all rarities */ public static int Own(string k) { var b = Me; return FoodCore.Own(b.k, b.n, k); } /* this pile alone */ public static bool Fits(string k, int n) { int c = Own(k), more = Piles(c + n) - Piles(c); return more == 0 || Used + more <= Cap; } // FOOD
         static void Set(string k, int n) { var b = Me; int i = Array.IndexOf(b.k, k); if (i < 0) { if (n <= 0) return; b.k = Add(b.k, k); b.n = Add(b.n, n); } else if (n > 0) b.n[i] = n; else { b.k = Cut(b.k, i); b.n = Cut(b.n, i); } }
         public static T[] Add<T>(T[] a, T v) { var o = new T[a.Length + 1]; a.CopyTo(o, 0); o[a.Length] = v; return o; } public static T[] Cut<T>(T[] a, int i) { var o = new List<T>(a); o.RemoveAt(i); return o.ToArray(); }
         public static int Cap { get { return Room + Me.z * More + (int)Sum(3); } }
         static int Piles(int n) { return (n + Stack - 1) / Stack; }
         public static int Used { get { var b = Me; int u = b.e.Length; foreach (int n in b.n) u += Piles(n); return u; } }
         public static bool Full { get { return Used >= Cap; } }
-        public static int Put(string k, int n = 1, bool tell = false) { int was = Count(k), got = 0; for (; got < n; got++) { if (Piles(was + got + 1) > Piles(was + got) && Used + Piles(was + got) - Piles(was) >= Cap) break; } if (got > 0) { Set(k, was + got); if (tell) Tell(k, got); } if (got < n) Menus.Say("Your bag is full"); Save(); return got; }
-        public static bool Take(string k, int n = 1) { int c = Count(k); if (c < n) return false; Set(k, c - n); Save(); return true; }
+        public static int Put(string k, int n = 1, bool tell = false) { int was = Own(k), got = 0; for (; got < n; got++) { if (Piles(was + got + 1) > Piles(was + got) && Used + Piles(was + got) - Piles(was) >= Cap) break; } if (got > 0) { Set(k, was + got); if (tell) Tell(k, got); } if (got < n) Menus.Say("Your bag is full"); Save(); return got; } // FOOD
+        public static bool Take(string k, int n = 1) { if (Count(k) < n) return false; while (n > 0) { var q = FoodCore.Least(Me.k, Me.n, k); if (q == null) break; int c = Own(q), t = Math.Min(n, c); Set(q, c - t); n -= t; } Save(); return true; } // FOOD: the least first
         public static void Tell(string k, int n) { var i = MD.Item(k); News.Add(new Got { s = i.n + (n > 1 ? "  x" + n : ""), pic = k, rare = i.r }); if (News.Count > 6) News.RemoveAt(0); }
         public static void Tell(string s) { News.Add(new Got { s = s }); if (News.Count > 6) News.RemoveAt(0); }
         public static void Marks(int n, bool tell = true) { Me.m = Mathf.Max(0, Me.m + n); if (tell && n > 0) News.Add(new Got { s = n + " marks", pic = "$" }); Save(); }
         // eat, drink, or rub in
         public static bool Use(string k)
         {
-            var i = MD.Item(k); var P = Game.I.hero; if (i == null || P.down) return false; if (i.bf > 0) { if (!Take(k)) return false; until[k] = Time.time + 300; Menus.Say(i.n + ", five minutes"); Sfx.Play("gulp", .8f); Quests.Do("eat", k); return true; } if (i.h <= 0) return false; if (P.hp >= 100) { Menus.Say("You are in full health"); return false; } if (!Take(k)) return false;
-            float h = i.h * (i.kind == "food" ? 1 + Sum(1) / 100 : 1); if (i.s > 0) eating.Add(new Vector2(h / i.s, i.s)); else P.HealQuiet(h); Sfx.Play(i.kind == "food" ? "heal" : "gulp", .7f); Quests.Do("eat", k); return true;
+            k = FoodCore.Least(Me.k, Me.n, k) ?? k; /* FOOD */ var i = MD.Item(k); var P = Game.I.hero; if (i == null || P.down) return false; if (i.bf > 0) { if (!Take(k)) return false; until[k] = Time.time + 300; Menus.Say(i.n + ", five minutes"); Sfx.Play("gulp", .8f); Quests.Do("eat", k); return true; } if (i.h <= 0) return false; if (P.hp >= 100) { Menus.Say("You are in full health"); return false; } if (!Take(k)) return false;
+            float h = i.h * (i.kind == "food" ? 1 + Sum(1) / 100 : 1); if (i.s > 0) eating.Add(new Vector2(h / i.s, i.s)); else P.HealQuiet(h); Sfx.Play(i.kind == "food" ? "heal" : "gulp", .7f); Quests.Do("eat", FoodCore.Base(k)); return true; // FOOD
         }
         public static float Left(string k) { float t; return until.TryGetValue(k, out t) ? Mathf.Max(0, t - Time.time) : 0; }
-        public static string Quick { get { foreach (var k in new[] { "tonic", "elixir", "stew", "roast", "pie", "troutdish", "grilled", "venison", "meat", "bread", "game" }) if (Count(k) > 0) return k; return null; } }
+        static readonly string[] quick = { "tonic", "elixir", "stew", "roast", "pie", "troutdish", "grilled", "venison", "meat", "bread", "game" }; public static string Quick { get { foreach (var k in quick) if (Count(k) > 0) return k; return null; } } // HUD-LAY: asked for in every picture
         public static void Tick(float dt) { Crafts.Tick(dt); for (int i = eating.Count - 1; i >= 0; i--) { var e = eating[i]; Game.I.hero.HealQuiet(e.x * Mathf.Min(dt, e.y)); e.y -= dt; if (e.y <= 0) eating.RemoveAt(i); else eating[i] = e; } }
 
         // ---- gear ----
@@ -80,12 +80,12 @@ namespace SpireTest
 
         // ---- the counters ----
         public static bool Pay(int n) { if (Me.m < n) { Menus.Say("You need " + (n - Me.m) + " more marks"); return false; } Me.m -= n; Sfx.Play("metal", .35f); Save(); return true; }
-        public static bool Buy(string k, int n = 1) { var i = MD.Item(k); if (i.b <= 0 || Full && Count(k) % Stack == 0 || !Pay(i.b * n)) { if (Full) Menus.Say("Your bag is full"); return false; } int got = Put(k, n); if (got < n) Marks((n - got) * i.b, false); return got > 0; }
+        public static bool Buy(string k, int n = 1) { var i = MD.Item(k); if (i.b <= 0 || Full && Own(k) % Stack == 0 || !Pay(i.b * n)) { if (Full) Menus.Say("Your bag is full"); return false; } int got = Put(k, n); if (got < n) Marks((n - got) * i.b, false); return got > 0; } // FOOD
         public static bool Buy(int c) { if (Full) { Menus.Say("Your bag is full"); return false; } if (!Pay(Gear.Price(Id, c))) return false; return Give(c); }
-        public static void Sell(string k, int n) { n = Mathf.Min(n, Count(k)); if (n < 1 || !Take(k, n)) return; int v = MD.Item(k).v * n; Marks(v, false); Sfx.Play("metal", .5f); Quests.Do("sell", "", v); }
+        public static void Sell(string k, int n) { n = Mathf.Min(n, Own(k)); if (n < 1 || !Take(k, n)) return; int v = MD.Item(k).v * n; Marks(v, false); Sfx.Play("metal", .5f); Quests.Do("sell", "", v); } // FOOD
         public static void Sell(int i) { var b = Me; int v = Gear.Worth(Id, b.e[i]); b.e = Cut(b.e, i); Marks(v, false); Sfx.Play("metal", .5f); Quests.Do("sell", "", v); }
         public static bool Can(RecipeD r) { if (Me.m < r.f) return false; foreach (var s in r.i) { int n; var k = MD.Key(s, out n); if (Count(k) < n) return false; } return true; }
-        public static bool Make(RecipeD r) { if (!Can(r)) return false; bool gear = r.o[0] == '#'; if (gear && Full) { Menus.Say("Your bag is full"); return false; } foreach (var s in r.i) { int n; var k = MD.Key(s, out n); Take(k, n); } Me.m -= r.f; if (gear) { int c = int.Parse(r.o.Substring(1)); Give(c); Quests.Do("craft", "gear"); if (Gear.Rank(Id, c) > 4) Quests.Do("craft5", ""); } else { Put(r.o, r.n); Quests.Do("craft", r.o, r.n); } Sfx.Play("metal", .8f); Save(); return true; }
+        public static bool Make(RecipeD r) { if (!Can(r)) return false; if (Food.Dish(r.o)) return Food.Cook(r); /* FOOD */ bool gear = r.o[0] == '#'; if (gear && Full) { Menus.Say("Your bag is full"); return false; } foreach (var s in r.i) { int n; var k = MD.Key(s, out n); Take(k, n); } Me.m -= r.f; if (gear) { int c = int.Parse(r.o.Substring(1)); Give(c); Quests.Do("craft", "gear"); if (Gear.Rank(Id, c) > 4) Quests.Do("craft5", ""); } else { Put(r.o, r.n); Quests.Do("craft", r.o, r.n); } Sfx.Play("metal", .8f); Save(); return true; }
         public static bool BiggerBag() { if (Me.z >= Gear.MoreBag.Length || !Pay(Gear.MoreBag[Me.z])) return false; Me.z++; Save(); return true; }
         public static bool Owns(int set) { var b = Me; var id = Id; for (int s = 0; s < 6; s++) if (Gear.Has(id, set, s)) { int c = Gear.Code(s, set); if (!Gear.Same(b.w[s], c) && !Array.Exists(b.e, v => Gear.Same(v, c)) && !Array.Exists(b.c, v => Gear.Same(v, c)) && !Bank.Holds(id, c)) return false; } return true; }
         // a whole outfit: pieces one has are put on, missing ones are made when it was paid for
@@ -104,7 +104,7 @@ namespace SpireTest
         public static bool AddPet(string k) { if (Me.pt.Length >= 6) { Menus.Say("Six animals are the most"); return false; } foreach (var q in Me.pt) q.o = 0; var d = Array.Find(MD.F.pets, p => p.k == k); Me.pt = Add(Me.pt, new PetS { k = k, n = d.n, o = 1 }); Save(); return true; }
         public static bool Feed(int i) { var q = Me.pt[i]; var d = Array.Find(MD.F.pets, p => p.k == q.k); foreach (var f in d.eats) if (Count(f) > 0) { Take(f); Quests.Do("feed"); bool was = q.a >= 100; q.a = Mathf.Min(100, q.a + (f == "mash" ? 10 : 6)); Menus.Say(q.n + " likes the " + MD.Item(f).n.ToLower()); if (!was && q.a >= 100) Menus.Say(q.n + " has grown up"); Save(); return true; } Menus.Say("Nothing " + q.n + " would eat in your bag"); return false; }
         public static FishS Fish(string k) { return Array.Find(Me.fi, f => f.k == k); }
-        public static void Caught(string k, int cm) { var f = Fish(k); if (f == null) { f = new FishS { k = k }; Me.fi = Add(Me.fi, f); } f.n++; f.cm = Mathf.Max(f.cm, cm); Put(k, 1, true); Quests.Do("fish", k); Save(); }
+        public static void Caught(string k, int cm) { var f = Fish(k); if (f == null) { f = new FishS { k = k }; Me.fi = Add(Me.fi, f); } f.n++; f.cm = Mathf.Max(f.cm, cm); Food.Find(k, 1); Quests.Do("fish", k); Save(); } // FOOD
 
         // ---- life skills: points for each, a level every 25 times a square ----
         public static int Life(string k) { int i = Array.IndexOf(Me.lk, k); return i < 0 ? 0 : Me.ln[i]; } public static int LifeLevel(int x) { return 1 + (int)Math.Floor(Math.Sqrt(x / 25.0)); } public static int LifeFrom(int l) { return 25 * (l - 1) * (l - 1); }

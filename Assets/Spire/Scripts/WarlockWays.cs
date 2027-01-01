@@ -93,7 +93,7 @@ namespace SpireTest
         /// nothing there to do it to: the mana comes back, and the skill with it
         static void Back(Hero p, string why)
         {
-            Hud.Note(why, 1.2f); var x = Fight.cx; if (x == null || x.s == null) return; p.energy = Mathf.Min(100, p.energy + x.s.cost * x.C / Mathf.Max(.1f, Worth("energy"))); int i = Array.IndexOf(p.c.skills, x.s); if (i >= 0 && i < p.ready.Length) p.ready[i] = Fight.T + .4f;
+            Hud.Note(why, 1.2f); var x = Fight.cx; if (x == null || x.s == null) return; p.energy = Mathf.Min(100, p.energy + x.s.cost * x.C / p.Pool / Mathf.Max(.1f, Worth("energy"))); int i = Array.IndexOf(p.c.skills, x.s); if (i >= 0 && i < p.ready.Length) p.ready[i] = Fight.T + .4f;
         }
         /// a target that is worth a spell: the one marked, or nobody
         static Foe Target(Hero p, float reach) { var f = p.target != null && p.target.Hittable ? p.target : p.Mark(reach); return f != null && f.Hittable && Far(f.pos, p.pos) - f.r <= reach ? f : null; }
@@ -104,7 +104,7 @@ namespace SpireTest
         static void Nip(Foe f, float dmg) { if (f == null || !f.Hittable || !Awake()) return; Purse q = null; foreach (var o in purses) if (o.f == f) { q = o; break; } if (q == null) purses.Add(q = new Purse { f = f }); q.d += dmg; Pay(q); }
         static void Pay(Purse q)
         {
-            if (q.d <= 0 || Fight.T < q.at || !q.f.Hittable || q.f.height > .1f) return; float d = q.d; q.d = 0; q.at = Fight.T + (q.f is Duelist ? 1.6f : q.f is Animal ? .9f : .12f); Quiet(q.f, d, Yaw(q.f.pos - me.pos), plain);
+            if (q.d <= 0 || Fight.T < q.at || !q.f.Hittable || q.f.height > .1f) return; float d = q.d; q.d = 0; q.at = Fight.T + (q.f is Duelist ? 1.6f : q.f is Animal ? .9f : .12f); Fight.Soft(() => Quiet(q.f, d, Yaw(q.f.pos - me.pos), plain));
         }
         static void Quiet(Foe f, float dmg, float yaw, Cast x) { float s = Fight.stop, t = Fight.trauma; var p = me; if (PetsOwn) WarlockLook.Small(); Fight.In(x, () => p.Strike(f, dmg, yaw, 0, 0, false)); if (f.Alive) { Fight.stop = s; Fight.trauma = t; } }
 
@@ -132,7 +132,7 @@ namespace SpireTest
 
         class Keeper : MonoBehaviour
         {
-            static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); }
+            static Keeper I; public static void Begin() { if (I) return; var g = new GameObject("Warlock ways"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: nothing here is laid out by Unity: one pass less for every picture */ }
             [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { made.Clear(); saidFor = -9; worn.Clear(); chosen = null; lab = false; WarlockLook.Reset(); Wipe(); PetsAnew(); if (Application.isBatchMode) return;
 #if UNITY_EDITOR
                 Begin(); DevTree.Add(Cls, Skills_, "abelskills,abelpets", Lab, Picked);
@@ -145,7 +145,7 @@ namespace SpireTest
                 WarlockLook.Keep();
                 if ((fiends.Count > 0 || ties.Count > 0 || coins.Count > 0) && (heart == null || Fight.P != me || !Fight.Zones.Contains(heart))) Wipe(); var P = Fight.P; if (P == null) return; Known(); PetHand();
             }
-            void OnGUI() { if (Event.current.type == EventType.Repaint) PetSigns(); }
+            void OnGUI() { if (Event.current.type == EventType.Repaint && !Loading.Hides) PetSigns(); }
             void OnDestroy() { WarlockLook.Reset(); Wipe(); }
         }
 

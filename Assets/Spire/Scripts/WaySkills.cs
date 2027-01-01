@@ -94,7 +94,7 @@ namespace SpireTest
         static float Pop(float k) { k = Mathf.Clamp01(k); float u = k - 1; return 1 + 2.4f * u * u * u + 1.4f * u * u; }
         static float Dist(Vector3 a, Vector3 b) { a.y = b.y = 0; return (a - b).magnitude; }
         static List<Foe> Those(Vector3 at, float r) { var o = new List<Foe>(); foreach (var f in Fight.Foes) if (f.Hittable && Dist(f.pos, at) - f.r < r) o.Add(f); o.Sort((a, b) => Dist(a.pos, at).CompareTo(Dist(b.pos, at))); return o; }
-        static Foe Target(float R = 14, float arc = 1.5f) { return P.Mark(R, arc) ?? Fight.Near(P.pos, R, P.a, 4); }
+        static Foe Target(float R = 14, float arc = 1.5f) { return P.Mark(R, arc) ?? (Combat.For(P) ? null : Fight.Near(P.pos, R, P.a, 4)); }
         static Vector3 Spot(float max = 13) { Foe f; var q = P.Aim(out f, max); return On(Ok(f) ? f.pos : q); }
         static void For(float l, Action<float> f, Action end = null) { runs.Add(new Run { l = l, f = f, end = end, cx = Fight.cx }); }
         static void Pull(Foe f, Vector3 to, float s) { if (!Soft(f)) return; var from = f.pos; float t = 0; For(s, dt => { t += dt; if (f.Hittable) { var q = Vector3.Lerp(from, to, Ease(t / s)); f.pos = new Vector3(q.x, f.pos.y, q.z); } }); }
@@ -104,7 +104,7 @@ namespace SpireTest
         static void Mark(Foe f, float d, float s) { f.markD = f.markUntil > T ? Mathf.Max(f.markD, d) : d; f.markUntil = Mathf.Max(f.markUntil, T + s); }
         static void Lure(Foe f, float s, Func<Vector3?> to) { if (f is Duelist || f.boss) { f.Slow(.35f, s); return; } var m = Of(f); m.lure = to; m.lureT = T + s; }
         // damage that goes on by itself (bleeding, rot): no blow, no halt, no store is filled by it
-        static void Quiet(Foe f, float dmg, float a, float kb = 0) { if (!Ok(f)) return; bool o = quiet_; quiet_ = true; try { f.Hurt(dmg * P.Might(), a, kb, 0, false); } finally { quiet_ = o; } }
+        static void Quiet(Foe f, float dmg, float a, float kb = 0) { if (!Ok(f)) return; bool o = quiet_; quiet_ = true; try { Fight.Soft(() => f.Hurt(dmg * P.Might(), a, kb, 0, false)); } finally { quiet_ = o; } }
 
         // ---- things ----
         public static Mesh Shape(string n, Func<Forge> make) { Mesh m; if (shapes.TryGetValue(n, out m) && m) return m; return shapes[n] = make().Done(n); }
@@ -144,7 +144,7 @@ namespace SpireTest
             if (m.tieT > T && m.tie != null) { foreach (var o in m.tie) if (o != f && Ok(o) && o.GetHashCode() > f.GetHashCode()) { Vector3 a = f.Chest, b = o.Chest; if (Crimson.On) { WaltzInk.Tie(a, b, T, 1, .01f, 3); continue; } var mid = (a + b) / 2 - Up(.25f) + Up(.06f * Mathf.Sin(T * 7)); Fx.Strip(a, mid, .05f, .05f, Rose, .9f, .9f); Fx.Strip(mid, b, .05f, .05f, Rose, .9f, .9f); } }
             if (m.charmT > T) { if (Crimson.On) WaltzInk.Collar(f.Chest, T, 1); else if (UnityEngine.Random.value < dt * 5) Heart(top, Rose); Foe b = null; float bd = 99; foreach (var o in Fight.Foes) if (o != f && o.Hittable) { float d = Dist(o.pos, f.pos) - o.r - f.r; if (d < bd) { bd = d; b = o; } } if (b != null) { var g = b; m.lure = () => g.Hittable ? g.pos : (Vector3?)null; m.lureT = T + .5f; if (bd < 2 && T > m.charmN) { m.charmN = T + 1.1f; float a = YawTo(f.pos, b.pos); f.a = a; Fx.Sweep(f.Chest, a, 1.9f, 1.8f, .2f, Rose, .22f); Sfx.Play("whoosh", .6f, 1, f.pos); L(.12f, () => { if (Ok(g)) Quiet(g, 12, a, 4); }); } } else { m.lure = () => f.pos + Dir(f.a, 1); m.lureT = T + .5f; } }
         }
-        static void Heart(Vector3 p, Color c) { Fx.Add(.9f, k => { var q = p + Up(.7f * k) + Vector3.right * .12f * Mathf.Sin(k * 7); float s = .13f * (1 - k * .4f), a = 1 - k; Fx.Dot(q + new Vector3(-s * .5f, s * .4f, 0), s * .8f, c, a, false); Fx.Dot(q + new Vector3(s * .5f, s * .4f, 0), s * .8f, c, a, false); Fx.Strip(q + Up(s * .35f), q - Up(s), s * .95f, .01f, c, a, a, false); }); }
+        static void Heart(Vector3 p, Color c) { if (GraceInk.On) { GraceInk.Heart_(p); return; } Fx.Add(.9f, k => { var q = p + Up(.7f * k) + Vector3.right * .12f * Mathf.Sin(k * 7); float s = .13f * (1 - k * .4f), a = 1 - k; Fx.Dot(q + new Vector3(-s * .5f, s * .4f, 0), s * .8f, c, a, false); Fx.Dot(q + new Vector3(s * .5f, s * .4f, 0), s * .8f, c, a, false); Fx.Strip(q + Up(s * .35f), q - Up(s), s * .95f, .01f, c, a, a, false); }); }
         static void Nap(Foe f, float s) { if (!Ok(f)) return; var m = Of(f); m.yawn = 0; bool great = !Soft(f); f.Stun(great ? .8f : s); m.asleep = T + (great ? .8f : s); Fx.Burst(f.Chest + Up(.6f), 14, Dream, 2.4f, -2, .9f); Pops.Say(f.pos + Up(2.5f * f.d.s), "Asleep", Pops.Good); }
         static void Yawn(Foe f, int n = 1) { if (!Ok(f)) return; var m = Of(f); if (m.asleep > T) return; m.yawn += n; m.yawnT = T + 9; if (m.yawn >= 3) Nap(f, 4); }
         static void Infect(Foe f, int n) { if (!Ok(f) || n <= 0) return; var m = Of(f); if (m.rot == 0) m.rotN = T + 1; m.rot = Mathf.Min(10, m.rot + n); Fx.Bits(f.Chest, 5 + n, Rot, 1.6f, 3, .6f, .05f); }
@@ -213,7 +213,7 @@ namespace SpireTest
         public static bool Has(string move) { return move.Length > 3 && move[2] >= '1' && move[2] <= '2' && move[3] == '_'; }
         public static Ev Events(Hero p, string m)
         {
-            P = p; E = new Ev(); var tg = p.target; switch (m.Substring(0, 2)) { case "bl": Blade(m, tg); break; case "sh": Shield(m, tg); break; case "ar": Archer(m, tg); break; case "wz": Wizard(m, tg); break; case "gn": Necro(m, tg); break; case "dn": Dance(m, tg); break; case "hn": Healer(m, tg); break; case "br": Brawl(m, tg); break; case "if": Ironfist(m, tg); break; case "cl": Cleric(m, tg); break; case "dr": Druid(m, tg); break; } return E;
+            P = p; E = new Ev(); { var own = new Ev(); if (WarlockWays.Events(p, m, own)) return own; } /* the Warlock's two other ways, the fox and the call of the Paladin come in by their own door. They were looked for in here, not found, and did nothing (31 December) */ var tg = p.target; switch (m.Substring(0, 2)) { case "bl": Blade(m, tg); break; case "sh": Shield(m, tg); break; case "ar": Archer(m, tg); break; case "wz": Wizard(m, tg); break; case "gn": Necro(m, tg); break; case "dn": Dance(m, tg); break; case "hn": Healer(m, tg); break; case "br": Brawl(m, tg); break; case "if": Ironfist(m, tg); break; case "cl": Cleric(m, tg); break; case "dr": Druid(m, tg); break; } return E;
         }
     }
 }

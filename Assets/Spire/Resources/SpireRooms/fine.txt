@@ -1,0 +1,11 @@
+# the fine houses of the palace quarter share a room (terry/29/houses.py): id|room file|turned round|panels,beams,doors,the same lighter,steps,stone
+base|80|e2dcce,966c48,4a6880,6c8a9e,b68a60,c8c2ba
+base|81|e2dcce,966c48,4a6880,6c8a9e,b68a60,c8c2ba
+260|80|0|ece6d8,8a6446,42668c,7c9cba,a87e58,c4c2be
+261|80|1|dfe2d2,6e4c34,3f6e58,7fa688,94683f,c2beb0
+262|80|0|f0e2d8,b48258,a05058,d09a94,be9468,d2c6bc
+263|80|1|ece6d8,8a6446,42668c,7c9cba,a87e58,c4c2be
+264|80|1|f0e2d8,b48258,a05058,d09a94,be9468,d2c6bc
+265|80|0|dfe2d2,6e4c34,3f6e58,7fa688,94683f,c2beb0
+266|81|0|dfe2d2,6e4c34,3f6e58,7fa688,94683f,c2beb0
+267|81|1|ece6d8,8a6446,42668c,7c9cba,a87e58,c4c2be

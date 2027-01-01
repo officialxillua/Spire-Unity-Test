@@ -39,8 +39,8 @@ namespace SpireTest
             {
                 if (!b.main) { Mx.Ring(r.x + 14, up - 4, 110, 22, b.name, 15, Mx.Cream, TextAnchor.MiddleLeft); Mx.Bar(r.x + 126, up + 3, 150, 8, b.part, PetColor(b.part)); up -= 22; continue; }
                 if (petWas != b.name) { petWas = b.name; petLag = b.part; } petLag = b.state > 0 || petLag < b.part ? b.part : Mathf.MoveTowards(petLag, b.part, Time.unscaledDeltaTime * .35f);
-                string say = b.state == 0 ? Mathf.CeilToInt(b.hp) + " / " + Mathf.RoundToInt(b.max) : (b.state == 1 ? "rests, " : "in pieces, ") + Mathf.CeilToInt(b.wait) + " s"; Mx.Sign("paw", r.x + 2, r.y, 18, Mx.Cream); Mx.Ring(r.x + 26, r.y - 3, 200, 24, b.name, 18, Mx.Cream, TextAnchor.MiddleLeft); Mx.Ring(r.x + r.width - 172, r.y - 3, 166, 24, say, 17, b.state > 0 ? Mx.Soft : Color.white, TextAnchor.MiddleRight);
-                Glass(r.x, r.y + 23, r.width, 13, b.part, petLag, b.state > 0 ? new Color(.50f, .58f, .70f) : PetColor(b.part));
+                string say = b.state == 0 ? HudWords.Of(Mathf.CeilToInt(b.hp), Mathf.RoundToInt(b.max)) /* HUD-LAY */ : (b.state == 1 ? "rests, " : "in pieces, ") + Mathf.CeilToInt(b.wait) + " s"; Mx.Sign("paw", r.x + 2, r.y, 18, Mx.Cream); Mx.Ring(r.x + 26, r.y - 3, 200, 24, b.name, 18, Mx.Cream, TextAnchor.MiddleLeft); Mx.Ring(r.x + r.width - 172, r.y - 3, 166, 24, say, 17, b.state > 0 ? Mx.Soft : Color.white, TextAnchor.MiddleRight);
+                Glass(r.x, r.y + 23, r.width, 13, b.part, petLag, b.state > 0 ? new Color(.50f, .58f, .70f) : b.part > .25f ? Tint(HudPlan.Pet, PetColor(b.part)) : PetColor(b.part)); // HUD-LAY
             }
             Off();
         }
@@ -53,7 +53,7 @@ namespace SpireTest
         {
             if (Cam.C == null) return; foreach (var b in WarlockWays.Bars())
             {
-                if (b.state == 1 || peace && b.part > .995f) continue; var s = Cam.C.WorldToScreenPoint(b.top); if (s.z < .5f || s.z > 45) continue; float w = b.main ? 84 : 60, x = s.x / scale - w / 2, y = H - s.y / scale; Mx.Bar(x, y, w, b.main ? 8 : 6, b.part, b.state > 0 ? Mx.Faint : Menus.PetColor(b.part));
+                if (b.state == 1 || peace && b.part > .995f) continue; var s = Cam.C.WorldToScreenPoint(b.top); if (s.z < .5f || s.z > 45 || !OnView(s, 200)) continue; /* HUD-LAY */ float z_ = Menus.WSize(HudPlan.WPets), w = (b.main ? 84 : 60) * z_, x = s.x / scale - w / 2, y = H - s.y / scale; Mx.A = Menus.WClear(HudPlan.WPets); Mx.Bar(x, y, w, (b.main ? 8 : 6) * z_, b.part, b.state > 0 ? Mx.Faint : Menus.PetColor(b.part)); Mx.A = 1; // HUD-LAY
             }
         }
     }

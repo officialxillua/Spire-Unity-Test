@@ -29,11 +29,14 @@ namespace SpireTest
         internal static int AnyKey() { if (Is(Side1, false)) return Side1; if (Is(Side2, false)) return Side2; var k = Keyboard.current; if (k != null) foreach (var q in k.allKeys) if (q != null && q.wasPressedThisFrame) return (int)q.keyCode; return 0; }
         internal static string KeyWord(int c) { return c == Side1 ? "Mouse3" : c == Side2 ? "Mouse4" : ((Key)c).ToString(); }
         internal static int KeyOf(string w) { Key k; return w == "Mouse3" ? Side1 : w == "Mouse4" ? Side2 : w.Length > 0 && !char.IsDigit(w[0]) && System.Enum.TryParse(w, out k) ? (int)k : 0; }
-        static bool KHeld(int i) { return Is(Keys[i], true); }
-        static bool KDown(int i) { var k = Keyboard.current; return k != null && i == (int)Act.Test && k[Key.Backquote].wasPressedThisFrame || Is(Keys[i], false) || i == (int)Act.Launch && !Loose && !Chat && Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame; }
+        static bool KHeld(int i) { return Is(Now((Act)i), true); }
+        static bool KDown(int i) { var k = Keyboard.current; return k != null && i == (int)Act.Test && k[Key.Backquote].wasPressedThisFrame || Is(Now((Act)i), false) || i == (int)Act.Launch && !Loose && !Chat && Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame; }
         public static bool Fire { get { return Robot ? RFire : !Loose && !Chat && Mouse.current != null && Mouse.current.leftButton.isPressed; } }
         public static bool FireDown { get { return Robot ? RFireDown : !Loose && !Chat && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame; } }
-        public static bool Aim { get { return Robot ? RAim : !Loose && !Chat && Mouse.current != null && Mouse.current.rightButton.isPressed; } }
+        public static bool Aim { get { return Robot ? RAim : Right && !Combat.Takes; } }
+        /// the right button itself, whatever it is for
+        public static bool Right { get { return !Robot && !Loose && !Chat && Mouse.current != null && Mouse.current.rightButton.isPressed; } }
+        public static bool RightDown { get { return !Robot && !Loose && !Chat && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame; } }
         public static Vector2 Look { get { return Robot ? RLook : Loose || Chat ? Vector2.zero : Mouse.current != null ? Mouse.current.delta.ReadValue() * .05f : Vector2.zero; } }
         /// X, for the marker on the map
         public static bool MarkDown { get { var k = Keyboard.current; return k != null && !Robot && !Chat && k.xKey.wasPressedThisFrame; } }
@@ -46,16 +49,21 @@ namespace SpireTest
         internal static int AnyKey() { if (!Input.anyKeyDown) return 0; foreach (KeyCode k in System.Enum.GetValues(typeof(KeyCode))) if ((k < KeyCode.Mouse0 || k == KeyCode.Mouse3 || k == KeyCode.Mouse4) && k != KeyCode.None && Input.GetKeyDown(k)) return (int)k; return 0; }
         internal static string KeyWord(int c) { return ((KeyCode)c).ToString(); }
         internal static int KeyOf(string w) { KeyCode k; return w.Length > 0 && !char.IsDigit(w[0]) && System.Enum.TryParse(w, out k) ? (int)k : 0; }
-        static bool KHeld(int i) { return Is(Keys[i], true); }
-        static bool KDown(int i) { return Is(Keys[i], false) || i == (int)Act.Test && Input.GetKeyDown(KeyCode.BackQuote) || i == (int)Act.Launch && !Loose && !Chat && Input.GetMouseButtonDown(2); }
+        static bool KHeld(int i) { return Is(Now((Act)i), true); }
+        static bool KDown(int i) { return Is(Now((Act)i), false) || i == (int)Act.Test && Input.GetKeyDown(KeyCode.BackQuote) || i == (int)Act.Launch && !Loose && !Chat && Input.GetMouseButtonDown(2); }
         public static bool Fire { get { return Robot ? RFire : !Loose && !Chat && Input.GetMouseButton(0); } }
         public static bool FireDown { get { return Robot ? RFireDown : !Loose && !Chat && Input.GetMouseButtonDown(0); } }
-        public static bool Aim { get { return Robot ? RAim : !Loose && !Chat && Input.GetMouseButton(1); } }
+        public static bool Aim { get { return Robot ? RAim : Right && !Combat.Takes; } }
+        public static bool Right { get { return !Robot && !Loose && !Chat && Input.GetMouseButton(1); } }
+        public static bool RightDown { get { return !Robot && !Loose && !Chat && Input.GetMouseButtonDown(1); } }
         public static Vector2 Look { get { return Robot ? RLook : Loose || Chat ? Vector2.zero : new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")); } }
         public static bool MarkDown { get { return !Robot && !Chat && Input.GetKeyDown(KeyCode.X); } }
         public static float Wheel { get { return Robot || Chat ? 0 : Mathf.Clamp(Input.mouseScrollDelta.y, -1, 1); } }
         public static Vector2 Pointer { get { return Input.mousePosition; } }
 #endif
+        /// the key an act lies on just now: in the action style the dash is on Alt and the jump on the space bar, but not while a window is open
+        public static int Now(Act a) { if (a == Act.Dodge || a == Act.Jump) if (Combat.On && !Hud.Open) return a == Act.Jump ? Keys[(int)Act.Dodge] : alt != 0 ? alt : alt = KeyOf("LeftAlt"); return Keys[(int)a]; }
+        static int alt; public static string Name(Act a) { return (a == Act.Dodge || a == Act.Jump) && Combat.On ? a == Act.Jump ? KeyText(Keys[(int)Act.Dodge]) : "Alt" : KeyText(Keys[(int)a]); }
         /// a key of the boxes that somebody added, and the plain numbers 1 to 0 whatever lies on them
         public static bool Code(int c) { return !Chat && !Robot && Is(c, false); }
         public static bool Digit(int i) { return Robot ? !Chat && RDown[(int)Act.S1 + i] : Code(KeyOf(DigitWord + (i + 1) % 10)); }

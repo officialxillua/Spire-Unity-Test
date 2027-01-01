@@ -17,10 +17,11 @@ namespace SpireTest
         /// who stands behind the counter of a shop at the moment (Folk)
         public static readonly Dictionary<string, Rig> Keepers = new Dictionary<string, Rig>();
 
+        static readonly string[] heroIds = new string[64];
         /// draws the person instead of the square of an old sheet. False: this sheet is none of people
         public static bool Draw(string sheet, int i, float x, float y, float w, float h, Color c)
         {
-            if (sheet != "heroes" && sheet != "givers" && sheet != "keepers") return false; string id = sheet + i; if (sheet == "keepers") { var s = Menus.Counter_; id = sheet + (s != null ? s.n + s.keeper : i.ToString()); } Shot q; if (!all.TryGetValue(id, out q)) all[id] = q = new Shot { size = sheet == "givers" ? 768 : 384 }; float T = Time.unscaledTime; q.seen = T;
+            if (sheet != "heroes" && sheet != "givers" && sheet != "keepers") return false; string id = sheet == "heroes" && i >= 0 && i < heroIds.Length ? heroIds[i] ?? (heroIds[i] = sheet + i) : sheet + i; /* HUD-LAY: the face of the hero is asked for in every picture */ if (sheet == "keepers") { var s = Menus.Counter_; id = sheet + (s != null ? s.n + s.keeper : i.ToString()); } Shot q; if (!all.TryGetValue(id, out q)) all[id] = q = new Shot { size = sheet == "givers" ? 768 : 384 }; float T = Time.unscaledTime; q.seen = T;
             // a look three times a second whether something is different
             if (T - q.asked > .33f) { q.asked = T; Ask(q, sheet, i); }
             if (q.t && !q.t.IsCreated()) q.key = ""; if (q.t && q.key != "") { GUI.color = c; GUI.DrawTexture(new Rect(x, y, w, h), q.t, ScaleMode.StretchToFill, true); GUI.color = Color.white; } return true;
@@ -29,7 +30,7 @@ namespace SpireTest
         {
             if (sheet == "heroes")
             {
-                if (i < 0 || i / 2 >= DB.Classes.Length) return; string cls = DB.Classes[i / 2].id; bool fem = i % 2 == 1; var l = PeopleStage.Of(cls, fem); var w = Worn(cls); if (w.Length == 6) w = Dyes.With(cls, w, fem, Bag.Class == cls ? Bag.Me : In.Robot || !Menus.On ? null : Bag.Other(cls)); string gown = Gowns.Of(cls, w); q.want = l.Save() + "/" + gown + "/" + Suit.Sign(w); q.who = () => { var f = new Figure(l); f.Dress(gown); Dyes.On(f, w); float up = f.helm != null ? .40f : .34f; return new Sitter { f = f, low = -.36f, high = up, done = f.Destroy }; };
+                if (i < 0 || i / 2 >= DB.Classes.Length) return; string cls = DB.Classes[i / 2].id; bool fem = i % 2 == 1; var l = PeopleStage.Of(cls, fem); var w = Worn(cls, fem); if (w.Length == 6) w = Dyes.With(cls, w, fem, Bag.Class == cls ? Bag.Me : In.Robot || !Menus.On ? null : Bag.Other(cls)); if (!In.Robot && !Gowns.Ready(cls, w, fem)) return; /* it is still being read: asked again soon */ string gown = Masks.Gown(cls, w) ?? Gowns.Of(cls, w); q.want = l.Save() + "/" + gown + "/" + Suit.Sign(w); q.who = () => { var f = new Figure(l); f.Dress(gown); Dyes.On(f, w); float up = f.helm != null ? .40f : .34f; return new Sitter { f = f, low = -.36f, high = up, done = f.Destroy }; };
             }
             else if (sheet == "givers")
             {
@@ -41,7 +42,7 @@ namespace SpireTest
             }
         }
         // what the hero of a class has on: his own bag knows it
-        static int[] Worn(string cls) { if (Bag.Class == cls) return Suit.Mine(cls); if (In.Robot || !Menus.On) return Suit.Class(cls); var b = Bag.Other(cls); if (b.w == null || b.w.Length < 6) return Suit.Class(cls); var o = new int[6]; for (int i = 0; i < 6; i++) o[i] = (b.hd >> i & 1) == 1 ? 0 : b.w[i]; return o; }
+        static int[] Worn(string cls, bool fem) { if (Bag.Class == cls) return Suit.Mine(cls); if (In.Robot || !Menus.On) return Suit.Class(cls); var b = Bag.Other(cls); if (b.w == null || b.w.Length < 6) return Suit.Class(cls); return Costume.Of(cls, b, fem); }
 
         static readonly Vector3 Far = new Vector3(0, -900, 0);
         /// once a picture of the game: one person at a time comes in, stands still for a moment, and is photographed

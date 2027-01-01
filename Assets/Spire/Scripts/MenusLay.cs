@@ -9,14 +9,14 @@ namespace SpireTest
 {
     public static partial class Menus
     {
-        class PartH { public string id, n; public bool bar; public Func<Rect> at; public PartH(string i, string t, bool b, Func<Rect> r) { id = i; n = t; bar = b; at = r; } }
+        class PartH { public string id, n; public bool bar; public int k, cat = -1; /* HUD-LAY: its number in HudPlan, and its category */ public Func<Rect> at; public PartH(string i, string t, bool b, Func<Rect> r) { id = i; n = t; bar = b; at = r; k = Array.IndexOf(HudPlan.Ids, i); } }
         class HudAt { public float ax, ay, x, y, s = 1, a = 1; }
         const float BarW = 394; static float BarX { get { return Cx - 399.5f; } }
         static readonly PartH[] HudBase = {
             new PartH("face", "Face, level and purse", false, () => new Rect(20, 14, 390, 126)), new PartH("compass", "Compass", false, () => new Rect(Cx - 320, 8, 640, 88)), new PartH("quest", "Quests", false, () => new Rect(W - 426, 270, 410, 196)), new PartH("round", "Small round map", false, () => new Rect(W - 236, 10, 222, 236)),
             new PartH("health", "Health", true, () => new Rect(BarX, H - 160, 388, 30)), new PartH("pet", "Your pet", true, PetPlace), new PartH("energy", "Energy, mana or drink", true, () => new Rect(Cx + 12, H - 160, 388, 30)), new PartH("breath", "Stamina", true, () => new Rect(Cx - 190, H - 129, 380, 16)),
             new PartH("one", "First five abilities", true, () => new Rect(BarX, H - 104, BarW, 72)), new PartH("two", "Second five abilities", true, () => new Rect(BarX + 405, H - 104, BarW, 72)), new PartH("move", "Class move", true, () => new Rect(BarX - 114, H - 110, 80, 80)), new PartH("parry", "Parry", true, () => new Rect(Cx + 433.5f, H - 110, 80, 80)), new PartH("food", "Food and drink", true, () => new Rect(Cx + 529.5f, H - 110, 80, 80)),
-            new PartH("combo", "Hit counter", false, () => new Rect(W - 430, H * .60f - 62, 390, 130)), new PartH("boss", "Boss bars", false, () => { float q = Mathf.Min(900, W - 960); return new Rect(Cx - q / 2 - 66, 8, q + 80, 122); }), new PartH("news", "What you picked up", false, () => new Rect(W - 460, H * .40f, 420, 116)), new PartH("fish", "Fishing", false, () => new Rect(Cx - 310, H - 208, 620, 118)), new PartH("keys", "Key hints", false, () => new Rect(Cx - 380, H - 46, 760, 42)) };
+            new PartH("combo", "Hit counter", false, () => new Rect(W - 430, H * .60f - 62, 390, 130)), new PartH("boss", "Boss bars", false, () => { float q = Mathf.Min(900, W - 960); return new Rect(Cx - q / 2 - 66, 8, q + 80, 122); }), new PartH("news", "What you picked up", false, () => new Rect(W - 460, H * .40f, 420, 116)), new PartH("fish", "Fishing", false, () => new Rect(Cx - 310, H - 208, 620, 118)), new PartH("keys", "Key hints", false, () => new Rect(Cx - 447, H - 46, 894, 42)) }; // HUD-LAY: the key hints are 894 wide
         // the ten and what belongs to them, and behind them the boxes somebody added
         static PartH[] hudAll; static PartH[] HudParts { get { if (hudAll == null || hudAll.Length != HudBase.Length + Boxes.N) { var l = new List<PartH>(HudBase); for (int i = 0; i < Boxes.N; i++) { int j = i; l.Add(new PartH("box" + j, "Added box " + (j + 1), true, () => BoxAt(j))); } hudAll = l.ToArray(); } return hudAll; } }
         static Rect BoxAt(int i) { return new Rect(BarX + 1 + 81 * (9 - i), H - 292, 74, 74); }
@@ -25,10 +25,13 @@ namespace SpireTest
         static bool Arranging { get { return win == SpireTest.Win.Arrange; } }
 
         // ---- kept as one line of text ----
-        static string LayText() { var b = new System.Text.StringBuilder(look + "|"); foreach (var q in lay) b.Append(string.Format(CultureInfo.InvariantCulture, "{0}:{1},{2},{3:0.#},{4:0.#},{5:0.##},{6:0.##};", q.Key, q.Value.ax, q.Value.ay, q.Value.x, q.Value.y, q.Value.s, q.Value.a)); return b.ToString(); }
+        // HUD-LAY: the places as before, then what is wished besides (HudWish.cs), then the five switches of the settings. Kept are the first two, each under its own name, so that an older game still reads its part
+        static string LayText() { return LayPlaces() + "#" + HudWish.Write(wish, k => partAt[k] == null ? null : partAt[k].id, catsOff) + "#" + Flags; }
+        static int PartNo(string id) { var p = PartOf(id); return p == null ? -1 : p.k; }
+        static string LayPlaces() { PartOf("face"); var b = new System.Text.StringBuilder(look + "|"); foreach (var q in lay) b.Append(string.Format(CultureInfo.InvariantCulture, "{0}:{1},{2},{3:0.#},{4:0.#},{5:0.##},{6:0.##};", q.Key, q.Value.ax, q.Value.ay, q.Value.x, q.Value.y, q.Value.s, q.Value.a)); return b.ToString(); }
         static void LayTake(string t)
         {
-            lay = new Dictionary<string, HudAt>(); look = 0; try
+            lay = new Dictionary<string, HudAt>(); look = 0; { var all = t.Split('#'); t = all[0]; HudWish.Read(all.Length > 1 ? all[1] : "", wish, PartNo, Cats.Length, out catsOff); int f; if (all.Length > 2 && int.TryParse(all[2], out f)) Flags = f; } /* HUD-LAY */ try
             {
                 var h = t.Split('|'); if (h.Length < 2) return; int.TryParse(h[0], out look); look = Mathf.Clamp(look, 0, Looks_.Length - 1); foreach (var r in h[1].Split(';'))
                 {
@@ -38,36 +41,44 @@ namespace SpireTest
             }
             catch (Exception) { lay = new Dictionary<string, HudAt>(); }
         }
-        static void LayRead() { if (lay == null) LayTake(In.Robot ? "" : PlayerPrefs.GetString("spire.hud", "")); }
-        static void LayKeep() { if (!In.Robot && !Showing) { PlayerPrefs.SetString("spire.hud", LayText()); PlayerPrefs.Save(); } }
-        static PartH PartOf(string id) { return Array.Find(HudParts, q => q.id == id); }
+        // HUD-LAY: a class may have an arrangement of its own. Then that one is read and kept, and the common one stays as it is
+        static string layFor = "", ownKey = ""; static string ClassNow { get { return Game.I != null && Game.I.hero != null ? Game.I.hero.c.id : ""; } }
+        static void LayRead()
+        {
+            var c = ClassNow; if (lay != null && (ReferenceEquals(c, layFor) || c == layFor || c == "" || In.Robot || Showing)) return; if (lay != null) { undo.Clear(); redo.Clear(); } layFor = c; ownKey = c == "" ? "" : "spire.hud.for." + c; string own = In.Robot || c == "" ? "" : PlayerPrefs.GetString(ownKey, "");
+            LayTake(In.Robot ? "" : own != "" ? own : PlayerPrefs.GetString("spire.hud", "") + "#" + PlayerPrefs.GetString("spire.hud.more", "")); planAt = -1; // HUD-LAY
+        }
+        static bool ClassOwn { get { return ownKey != "" && PlayerPrefs.GetString(ownKey, "") != ""; } set { if (ownKey == "" || In.Robot || Showing || value == ClassOwn) return; if (value) { PlayerPrefs.SetString(ownKey, LayBoth()); PlayerPrefs.Save(); } else { PlayerPrefs.DeleteKey(ownKey); PlayerPrefs.Save(); lay = null; undo.Clear(); redo.Clear(); LayRead(); } } }
+        static string LayBoth() { var q = LayText().Split('#'); return q[0] + "#" + q[1]; }
+        static void LayKeep() { if (!In.Robot && !Showing) { if (ClassOwn) PlayerPrefs.SetString(ownKey, LayBoth()); else { var q = LayText().Split('#'); PlayerPrefs.SetString("spire.hud", q[0]); PlayerPrefs.SetString("spire.hud.more", q[1]); } PlayerPrefs.Save(); } }
+        // HUD-LAY: PartOf is in HudPlaces.cs
 
         // ---- where a part lies now ----
-        static Vector2 Mid(PartH p, out float s, out float a) { LayRead(); HudAt o; if (!lay.TryGetValue(p.id, out o)) { s = a = 1; return p.at().center; } s = o.s; a = o.a; var r = p.at(); float w = r.width * s / 2, h = r.height * s / 2; return new Vector2(Mathf.Clamp(o.ax * W + o.x, Mathf.Min(w, 40), Mathf.Max(W - w, W - 40)), Mathf.Clamp(o.ay * H + o.y, Mathf.Min(h, 24), H - Mathf.Min(h, 24))); }
+        static Vector2 Mid(PartH p, out float s, out float a) { LayRead(); HudAt o; if (!lay.TryGetValue(p.id, out o)) return Std(p, out s, out a); /* HUD-LAY */ s = o.s; a = o.a; var r = p.at(); float w = r.width * s / 2, h = r.height * s / 2; return new Vector2(Mathf.Clamp(o.ax * W + o.x, Mathf.Min(w, 40), Mathf.Max(W - w, W - 40)), Mathf.Clamp(o.ay * H + o.y, Mathf.Min(h, 24), H - Mathf.Min(h, 24))); }
+        // HUD-LAY: where a part stands that nobody has moved: HudPlan says it, so that nothing lies over another thing. at() is still the measure of what is kept, old arrangements stay as they are
+        static Vector2 Std(PartH p, out float s, out float a) { s = a = 1; var m = p.at().center; Reckon(); int k = p.k; if (wish[k] != null) a = wish[k].Clear; if (!HudPlan.On[k] || HudPlan.Kept[k]) return m; s = HudPlan.K[k]; return new Vector2(HudPlan.X[k] + (m.x - HudPlan.DX[k]) * s, HudPlan.Y[k] + (m.y - HudPlan.DY[k]) * s); } // HUD-LAY
         static Rect Now(PartH p) { float s, a; var c = Mid(p, out s, out a); var r = p.at(); return new Rect(c.x - r.width * s / 2, c.y - r.height * s / 2, r.width * s, r.height * s); }
         static void Lay(PartH p, Vector2 c, float s, float a)
         {
-            var r = p.at(); s = Mathf.Clamp(s, .5f, 2); a = Mathf.Clamp01(a); c.x = Mathf.Clamp(c.x, 20, W - 20); c.y = Mathf.Clamp(c.y, 12, H - 12); if ((c - r.center).sqrMagnitude < 1 && Mathf.Abs(s - 1) < .01f && a > .99f) { lay.Remove(p.id); return; }
+            var r = p.at(); s = Mathf.Clamp(s, .5f, 2); a = Mathf.Clamp01(a); c.x = Mathf.Clamp(c.x, 20, W - 20); c.y = Mathf.Clamp(c.y, 12, H - 12); float s0, a0; if ((c - Std(p, out s0, out a0)).sqrMagnitude < 1 && Mathf.Abs(s - s0) < .01f && Mathf.Abs(a - a0) < .01f) /* HUD-LAY */ { lay.Remove(p.id); return; }
             float ax = c.x < W * .34f ? 0 : c.x > W * .66f ? 1 : .5f, ay = c.y < H * .34f ? 0 : c.y > H * .66f ? 1 : .5f; lay[p.id] = new HudAt { ax = ax, ay = ay, x = c.x - ax * W, y = c.y - ay * H, s = s, a = a };
         }
         // the brushes for a part; false when it is faded away altogether
-        public static string Mute; /* for measuring: this part is left out */ static bool Put(string id) { if (Mute != null && Mute == id) return false; var p = PartOf(id); float s, a; var c = Mid(p, out s, out a); if (a < .02f && !Arranging) return false; var m = p.at().center; Mx.Shift(c - m * s, s, Arranging ? Mathf.Max(a, .12f) : a); return true; }
-        static void Off() { Mx.Unshift(); }
+        public static string Mute; /* for measuring: this part is left out */ static bool Put(string id) { if (Mute != null && Mute == id) return false; var p = PartOf(id); Reckon(); if (Arranging ? !HudPlan.On[p.k] : p.k != HudPlan.Chat && Gone(p)) return false; /* HUD-LAY: switched off, or not in the part of the game one arranges */ float s, a; var c = Mid(p, out s, out a); if (p.k == HudPlan.Chat && ChatShut) a = 1; else if (!Arranging) a *= Fresh(p.k); if (a < .02f && !Arranging) return false; var m = p.at().center; Mx.Shift(c - m * s, s, Arranging ? Mathf.Max(a, .12f) : a); Dress(p.k); HudCost.In(id); /* Otto 6/01 */ return true; }
+        static void Off() { HudCost.Out(); /* Otto 6/01 */ Undress(); Mx.Unshift(); } // HUD-LAY: Dress, Undress: words and background of the part (HudStyle.cs)
 
         // ---- ready made ----
         static void Standard(int k)
         {
-            lay.Clear(); if (k == 0) return; Action<string, float, float, float> to = (id, x, y, s) => Lay(PartOf(id), new Vector2(x, y), s, 1);
+            lay.Clear(); if (k == 0) { Array.Clear(wish, 0, wish.Length); catsOff = 0; Flags = 31; } else foreach (var w in wish) if (w != null) { w.Size = w.Clear = w.Wide = w.Tall = 1; w.Up = false; w.Row = 0; } planAt = -1; Reckon(); /* HUD-LAY: the standard shows everything again */ if (k == 0) return; Action<string, float, float, float> to = (id, x, y, s) => Lay(PartOf(id), new Vector2(x, y), s, 1);
             if (k == 1) { to("one", Cx, H - 154, 1); to("two", Cx, H - 66, 1); to("move", Cx - 250, H - 108, 1); to("parry", Cx + 250, H - 108, 1); to("food", Cx + 342, H - 108, 1); to("health", Cx - 200, H - 218, 1); to("pet", Cx - 200, H - 262, 1); to("energy", Cx + 200, H - 218, 1); to("breath", Cx, H - 196, 1); }
-            else if (k == 4) { to("one", 226, H - 66, 1); to("two", W - 226, H - 66, 1); to("health", 224, H - 128, 1); to("pet", 224, H - 172, 1); to("energy", W - 224, H - 128, 1); to("move", 482, H - 70, 1); to("parry", W - 482, H - 70, 1); to("food", W - 576, H - 70, 1); to("breath", Cx, H - 30, 1); }
-            else { float s = k == 2 ? .78f : 1.2f; foreach (var p in HudParts) { var r = p.at(); var c = r.center; Vector2 o = p.bar || p.id == "keys" || p.id == "fish" ? new Vector2(Cx, H) : new Vector2(c.x < W * .3f ? 0 : c.x > W * .7f ? W : Cx, c.y < H * .3f ? 0 : c.y); if (k == 3 && p.bar) s = Mathf.Min(1.2f, (W - 80) / 1240); Lay(p, o + (c - o) * s, s, 1); if (k == 3) s = 1.2f; } }
+            else if (k == 4) { to("one", 226, H - 68, 1); to("two", W - 226, H - 68, 1); /* HUD-LAY */ to("health", 224, H - 128, 1); to("pet", 224, H - 172, 1); to("energy", W - 224, H - 128, 1); to("move", 482, H - 70, 1); to("parry", W - 482, H - 70, 1); to("food", W - 576, H - 70, 1); to("breath", Cx, H - 128, 1); /* HUD-LAY: was H - 30, on the discs of a narrow screen */ }
+            else { float s = k == 2 ? .78f : 1.2f; foreach (var p in HudParts) { if (p.id == "boss" || p.id == "combo" || p.id == "news") continue; /* HUD-LAY: these step aside by themselves */ float s0, a0; var c = Std(p, out s0, out a0); Vector2 o = p.bar || p.id == "keys" || p.id == "fish" ? new Vector2(Cx, H - 28 /* HUD-LAY: the line at the foot stays free */) : new Vector2(c.x < W * .3f ? 0 : c.x > W * .7f ? W : Cx, c.y < H * .3f || p.id == "quest" ? 0 : c.y); if (k == 3) s = p.bar ? Mathf.Min(1.2f, (W - 80) / 1240) : Mathf.Clamp(W / 1600, 1, 1.2f); Lay(p, o + (c - o) * s, s0 * s, 1); if (k == 3) s = 1.2f; } }
         }
 
         // ---- the window ----
-        static void Remember() { undo.Push(LayText()); if (undo.Count > 60) { var a = undo.ToArray(); undo.Clear(); for (int i = 39; i >= 0; i--) undo.Push(a[i]); } }
-        static List<PartH> Chosen() { var l = new List<PartH>(); var p = PartOf(mark); if (p == null) return l; if (together && p.bar) foreach (var q in HudParts) { if (q.bar) l.Add(q); } else l.Add(p); return l; }
-        static void Resize(float s, float a) { var l = Chosen(); if (l.Count == 0) return; float s0, a0; Mid(PartOf(mark), out s0, out a0); var o = Vector2.zero; foreach (var p in l) o += Now(p).center; o /= l.Count; float k = s / s0; foreach (var p in l) { float ps, pa; var c = Mid(p, out ps, out pa); Lay(p, o + (c - o) * k, ps * k, a); } }
-        static void Nudge(Vector2 d) { if (Chosen().Count == 0) return; Remember(); foreach (var p in Chosen()) { float s, a; var c = Mid(p, out s, out a); Lay(p, c + d, s, a); } LayKeep(); }
+        static void Remember() { redo.Clear(); /* HUD-LAY */ undo.Push(LayText()); if (undo.Count > 60) { var a = undo.ToArray(); undo.Clear(); for (int i = 39; i >= 0; i--) undo.Push(a[i]); } }
+        // HUD-LAY: Chosen, Resize, Nudge and the window are in MenusArrange.cs
         // ---- another key: click a box, press a key ----
         static bool keying; static int keyOf = -1; static string keySaid = "";
         // called before the keys of the window are looked at. True: it was for this
@@ -79,7 +90,7 @@ namespace SpireTest
         // the boxes that have a key, where they lie now
         static IEnumerable<KeyValuePair<int, Rect>> KeyBoxes()
         {
-            for (int i = 0; i < 10; i++) { var r = Now(PartOf(i < 5 ? "one" : "two")); float w = r.width / 5; yield return new KeyValuePair<int, Rect>(i, new Rect(r.x + i % 5 * w, r.y, w, r.height)); }
+            for (int i = 0; i < 10; i++) { var r = SlotRect(i); r.width = r.height = 76; r.x -= 3; r.y -= 3; yield return new KeyValuePair<int, Rect>(i, Lies(PartOf(i < 5 ? "one" : "two"), r)); } // HUD-LAY: the rows may be several
             yield return new KeyValuePair<int, Rect>(Boxes.Move, Now(PartOf("move"))); yield return new KeyValuePair<int, Rect>(Boxes.Parry, Now(PartOf("parry"))); yield return new KeyValuePair<int, Rect>(Boxes.Food, Now(PartOf("food"))); for (int i = 0; i < Boxes.N; i++) yield return new KeyValuePair<int, Rect>(Boxes.First + i, Now(PartOf("box" + i)));
         }
         static void KeyWindow(float tx, float ty, float tw, float th)
@@ -89,41 +100,8 @@ namespace SpireTest
             Mx.Text(x, y + 76, ww, 40, keyOf >= 0 ? Boxes.Called(keyOf) + ": press a key now" : "Click a box, then press the key you want for it", 23, keyOf >= 0 ? Mx.Gold : Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Text(x, y + 124, ww, 56, keySaid != "" ? keySaid : "If another box has that key, the two change places. The side buttons of a mouse work too.", 18, keySaid != "" ? Mx.Mint : Mx.Soft, TextAnchor.MiddleCenter, null, true);
             Mx.Box(Cx - 200, ty + th + 14, 400, 38, new Color(.05f, .11f, .19f, .85f), 10); Mx.Hints(Cx, ty + th + 19, "Click", "choose a box", "Esc", keyOf >= 0 ? "not this one" : "back");
         }
-        static float sizeV, solidV; static bool sliding;
-        static void Arrange_()
-        {
-            Playing_(); Mx.A = 1; float k = Set.Hud / 100; if (k != 1) Mx.Size(k); Mx.Box(0, 0, W, H, new Color(.03f, .07f, .13f, .28f)); Mx.Box(Cx - .5f, 0, 1, H, new Color(1, 1, 1, .10f)); Mx.Box(0, H / 2 - .5f, W, 1, new Color(1, 1, 1, .10f)); if (guideX >= 0) Mx.Box(guideX - 1, 0, 2, H, Mx.Of(Mx.Gold, .8f)); if (guideY >= 0) Mx.Box(0, guideY - 1, W, 2, Mx.Of(Mx.Gold, .8f));
-            var ch = Chosen(); PartH over = null; float small = 1e9f; float tw = 700, th = 358, tx = Cx - tw / 2, ty = H * .5f - th / 2 - 40; bool onTool = Mx.Over(tx, ty, tw, th); if (keying) { hudHeld = ""; KeyWindow(tx, ty, tw, th); if (k != 1) Mx.Size(1 / k); return; }
-            if (hudHeld == "" && !onTool) foreach (var p in HudParts) { var r = Now(p); if (Mx.Over(r.x, r.y, r.width, r.height) && r.width * r.height < small) { small = r.width * r.height; over = p; } }
-            foreach (var p in HudParts) { var r = Now(p); bool on = ch.Contains(p), o = over == p; float s, a; Mid(p, out s, out a); Mx.Box(r.x, r.y, r.width, r.height, on ? new Color(1, .84f, .50f, .14f) : new Color(.35f, .65f, .95f, o ? .20f : .08f), 8); Mx.Edge(r.x, r.y, r.width, r.height, on ? Mx.Gold : new Color(.75f, .88f, 1, o ? .95f : .45f), on ? 3 : 1.5f, 8); if (o || on || !Seen(p.id)) { float w = Mathf.Min(Mx.Wide(p.n, 17, Mx.Bold) + 20, 300), Y = r.height > 60 ? r.center.y - 14 : r.y - 30; if (Y < 2) Y = r.yMax + 2; Mx.Box(r.center.x - w / 2, Y, w, 28, new Color(.05f, .11f, .19f, .92f), 7); Mx.Text(r.center.x - w / 2 + 6, Y - 1, w - 12, 28, p.n + (a < .02f ? " (hidden)" : ""), 17, on ? Mx.Gold : Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); } }
-            // the tools, in the middle where nothing of the screen lies
-            Mx.Plate(tx, ty, tw, th, .96f); float x = tx + 34, y = ty + 24, ww = tw - 68; Mx.Head(x, y, 400, "Arrange the screen", 27, Mx.Cream); if (Mx.Btn(tx + tw - 174, y - 2, 140, 42, "Done", true)) { Close(); return; } if (Mx.Btn(tx + tw - 324, y - 2, 140, 42, "Undo", false, undo.Count > 0)) { LayTake(undo.Pop()); LayKeep(); }
-            y += 58; int c = Mx.Chips(x, y, ww, Standards, -1, 40); if (c >= 0) { Remember(); Standard(c); LayKeep(); } y += 56; Mx.Text(x, y, 110, 38, "Bars", 19, Mx.Soft, TextAnchor.MiddleLeft, Mx.Bold); c = Mx.Chips(x + 70, y, 270, Looks_, look, 38); if (c >= 0) { Remember(); look = c; LayKeep(); } Mx.Text(x + 350, y, 196, 38, "Move the bar as one", 18, Mx.Soft, TextAnchor.MiddleRight); if (Mx.Switch(x + ww - 78, y, together)) together = !together; y += 56;
-            { float bw = (ww - 14) / 2; if (Mx.Btn(x, y, bw, 42, Boxes.N < Boxes.Most ? "Add an ability box" : "No room for more boxes", false, Boxes.N < Boxes.Most, 19)) { if (Boxes.Add()) { mark = "box" + (Boxes.N - 1); lay.Remove(mark); together = false; Say("Drag it where you want it. Put an ability in it under Skills"); } } if (Mx.Btn(x + bw + 14, y, bw, 42, "Change keys", false, true, 19)) { keying = true; keyOf = -1; keySaid = ""; } y += 58; }
-            var m = PartOf(mark); if (m == null) Mx.Text(x, y + 6, ww, 60, "Drag any part to move it. Roll the wheel over it to make it larger or smaller.", 20, Mx.Cream, TextAnchor.MiddleCenter, null, true);
-            else
-            {
-                float s, a; Mid(m, out s, out a); if (!sliding) { sizeV = s * 100; solidV = a * 100; } Mx.Text(x, y, 230, 34, together && m.bar ? "The whole bar" : m.n, 20, Mx.Gold, TextAnchor.MiddleLeft, Mx.Bold); if (Mx.Btn(x, y + 40, 150, 38, "Put back", false, lay.ContainsKey(m.id), 18)) { Remember(); foreach (var p in ch) lay.Remove(p.id); LayKeep(); } if (m.id.StartsWith("box") && Mx.Btn(x + 160, y + 40, 66, 38, "Delete", false, true, 16)) { int gone = int.Parse(m.id.Substring(3)); for (int i = gone; i < Boxes.N; i++) { HudAt at; if (lay.TryGetValue("box" + (i + 1), out at)) lay["box" + i] = at; else lay.Remove("box" + i); } Boxes.Remove(gone); undo.Clear(); mark = ""; LayKeep(); return; }
-                bool was_ = sliding; string before = LayText(); Mx.Text(x + 236, y, 80, 36, "Size", 18, Mx.Soft, TextAnchor.MiddleLeft); bool b1 = Mx.Slide(901, x + 316, y, 230, ref sizeV, 50, 200, 5); Mx.Text(x + ww - 70, y, 70, 36, Mathf.RoundToInt(sizeV) + "%", 18, Mx.Cream, TextAnchor.MiddleRight, Mx.Bold); Mx.Text(x + 236, y + 42, 80, 36, "Solid", 18, Mx.Soft, TextAnchor.MiddleLeft); bool b2 = Mx.Slide(902, x + 316, y + 42, 230, ref solidV, 0, 100, 5); Mx.Text(x + ww - 70, y + 42, 70, 36, solidV < 1 ? "hidden" : Mathf.RoundToInt(solidV) + "%", 18, Mx.Cream, TextAnchor.MiddleRight, Mx.Bold); sliding = Mx.Dragging; if (sliding && !was_) undo.Push(before); if (b1 || b2) Resize(sizeV / 100, solidV / 100); if (was_ && !sliding) LayKeep();
-            }
-            // the hand
-            if (over != null) { float q = Mx.Wheel(0, 0, W, H); if (q != 0) { Remember(); mark = over.id; float s, a; Mid(over, out s, out a); Resize(Mathf.Clamp(s + .05f * Mathf.Sign(q), .5f, 2), a); LayKeep(); } }
-            if (hudHeld == "" && !onTool && Mx.Click) { Mx.TakeClick(); if (over != null) { mark = hudHeld = over.id; hudGrab = Mx.Mouse - Now(over).center; Remember(); Sfx.Play("tick", .5f); } else mark = ""; }
-            guideX = guideY = -1; if (hudHeld != "")
-            {
-                var p = PartOf(hudHeld); var r = Now(p); var to = Mx.Mouse - hudGrab; float hw = r.width / 2, hh = r.height / 2; if (!MKeys.Fine)
-                {
-                    var X = new List<float> { Cx }; var Y = new List<float> { H / 2 }; if (Mathf.Abs(to.x - hw - 16) < 9) { to.x = hw + 16; guideX = 16; } else if (Mathf.Abs(to.x + hw - W + 16) < 9) { to.x = W - 16 - hw; guideX = W - 16; } if (Mathf.Abs(to.y - hh - 12) < 9) { to.y = hh + 12; guideY = 12; } else if (Mathf.Abs(to.y + hh - H + 12) < 9) { to.y = H - 12 - hh; guideY = H - 12; }
-                    foreach (var q in HudParts) if (!ch.Contains(q) && q != p) { var z = Now(q).center; X.Add(z.x); Y.Add(z.y); } if (guideX < 0) foreach (var v in X) if (Mathf.Abs(to.x - v) < 7) { to.x = v; guideX = v; break; } if (guideY < 0) foreach (var v in Y) if (Mathf.Abs(to.y - v) < 7) { to.y = v; guideY = v; break; }
-                }
-                var d = to - r.center; if (d.sqrMagnitude > .01f) foreach (var q in Chosen()) { float s, a; var z = Mid(q, out s, out a); Lay(q, z + d, s, a); } if (!Mx.Held) { hudHeld = ""; guideX = guideY = -1; LayKeep(); }
-            }
-            Mx.Box(Cx - 330, ty + th + 14, 660, 38, new Color(.05f, .11f, .19f, .85f), 10); Mx.Hints(Cx, ty + th + 19, "Drag", "move", "Wheel", "size", "Arrows", "a little", "Alt", "no snapping", "U", "done"); if (k != 1) Mx.Size(1 / k);
-        }
-        // is there something to see of this part just now, or does only its box stand for it
-        static bool Seen(string id) { switch (id) { case "combo": return P.comboN > 2; case "boss": return Fight.Boss != null; case "news": return Bag.News.Count > 0; case "fish": return true; case "quest": return Quests.Followed != null; case "keys": return Set.Hints; case "round": return Set.Round; case "food": return Bag.Quick != null; case "pet": return P.c.id == WarlockWays.Cls; } return true; }
         public static string LayTest() { var s = Now(PartOf("face")); Standard(4); var t = LayText(); LayTake(t); bool same = LayText() == t; Lay(PartOf("face"), new Vector2(W - 210, H - 300), 1.5f, .5f); var r = Now(PartOf("face")); return "kept the same " + same + ", face from " + s + " to " + r; }
         public static void LayPreview(string n) { LayRead(); undo.Clear(); mark = "one"; together = n == "arrange2"; Standard(n == "arrange2" ? 1 : n == "arrange3" ? 4 : 0); look = n == "arrange2" ? 2 : n == "arrange3" ? 1 : 0; if (n == "arrange") { Lay(PartOf("quest"), new Vector2(240, H * .45f), 1.1f, 1); mark = "quest"; } win = n == "arrange" || n == "arrange2" ? SpireTest.Win.Arrange : SpireTest.Win.None; }
-        public static void LayClear() { lay = null; look = 0; mark = hudHeld = ""; together = false; }
+        public static void LayClear() { lay = null; look = 0; Array.Clear(wish, 0, wish.Length); catsOff = 0; markCat = -1; /* HUD-LAY */ mark = hudHeld = ""; together = false; }
     }
 }

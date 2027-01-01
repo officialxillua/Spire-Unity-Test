@@ -50,14 +50,14 @@ namespace SpireTest
 
         // whom it goes for: the hero, or in the free for all whoever stands nearest
         Duelist prey; float choose; Vector3 Goal(out bool down) { choose -= Time.deltaTime; if (Duel.Free && choose <= 0) { choose = UnityEngine.Random.Range(2f, 4f); prey = null; float b = Fight.P.down ? 1e9f : (Fight.P.pos - pos).magnitude; foreach (var f in Fight.Foes) { var q = f as Duelist; if (q != null && q != this && q.Alive && (q.pos - pos).magnitude < b) { b = (q.pos - pos).magnitude; prey = q; } } } if (prey != null && prey.Alive) { down = false; return prey.pos; } prey = null; down = Fight.P.down; return Fight.P.pos; }
-        void Reach(float dmg, bool big, Vector3 to) { if (prey != null) { prey.Struck(this, dmg, big); return; } var P = Fight.P; if (P.height > 1.9f) return; float was = P.hp; int q = P.TakeHit(dmg * Duel.Share * 1.1f, pos, false, this, big); if (P.hp < was) { Duel.Theirs.Land(was - P.hp, big); Duel.Last = this; } if (q == 2) mv = null; }
+        void Reach(float dmg, bool big, Vector3 to) { if (prey != null) { prey.Struck(this, dmg, big); return; } var P = Fight.P; if (P.height > 1.9f) return; float was = P.hp; int q = P.TakeHit(dmg * Duel.Share * 1.1f * Hero.Hard, pos, false, this, big); if (P.hp < was) { Duel.Theirs.Land(was - P.hp, big); Duel.Last = this; } if (q == 2) mv = null; }
         // blows between two partners
-        void Struck(Duelist by, float dmg, bool big) { if (!Alive || inv > 0) return; float yaw = Mathf.Atan2(pos.x - by.pos.x, pos.z - by.pos.z); if (block > 0 && !big) { Sfx.Play("block", .5f, 1, pos); return; } dmg = Mathf.Round(dmg * Duel.Share); hp -= dmg; flash = .13f; Fx.Hit(pos + Vector3.up * 1.1f, yaw, big, by.col); Sfx.Hit(big, pos, type, hp <= 0); vel += new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (big ? 6 : 2); if (big) { mv = null; hurtT = .4f; } if (hp <= 0) { hp = 0; st = "die"; t = dead = 0; mv = null; by.won++; Duel.Fallen(this, by); } }
+        void Struck(Duelist by, float dmg, bool big) { if (!Alive || inv > 0) return; float yaw = Mathf.Atan2(pos.x - by.pos.x, pos.z - by.pos.z); if (block > 0 && !big) { Sfx.Play("block", .5f, 1, pos); return; } dmg = Mathf.Max(1, Mathf.Round(dmg * Duel.Share * Hero.Hard)); hp -= dmg; flash = .13f; Fx.Hit(pos + Vector3.up * 1.1f, yaw, big, by.col); Sfx.Hit(big, pos, type, hp <= 0); vel += new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (big ? 6 : 2); if (big) { mv = null; hurtT = .4f; } if (hp <= 0) { hp = 0; st = "die"; t = dead = 0; mv = null; by.won++; Duel.Fallen(this, by); } }
 
         public override void Tick(float dt)
         {
             if (peer != null) { Real(dt); return; } t += dt; idle += dt; flash -= dt; inv -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; bool down; var goal = Goal(out down); var to = goal - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Mathf.Atan2(to.x, to.z); var n = to / D; var P = Fight.P; bool far = c.far > 0; float[] pose = way != null ? way.Stand(idle) : c.stance; float rate = 12;
-            if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; Hurt(burnD * .5f, A + Mathf.PI, 0, 0, false); } }
+            if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; Hurt(burnD * .5f * Hero.Hard, A + Mathf.PI, 0, 0, false); } }
             pos += new Vector3(vel.x, 0, vel.z) * dt; float fr = Mathf.Exp(-(height > 0 ? 1.5f : 7) * dt); vel.x *= fr; vel.z *= fr; if (height > 0 || vel.y > 0) { vel.y -= 20 * dt; height += vel.y * dt; if (height <= 0) { height = 0; vel.y = 0; if (st == "air") { st = "down"; t = 0; Fx.Dust(pos, 9, 4); } } }
             var G = DB.Kinds["grunt"]; bool cutting = false;
             if (st == "die") { dead += dt; pose = Rig.Along(G.down.k, Mathf.Min(t, .5f), null); rate = 14; }
@@ -149,7 +149,7 @@ namespace SpireTest
         public static void Leave() { if (!On) return; if (Rival != null) Tell(Rival, "x"); Rival = null; On = false; Phase = ""; Other = null; Stake = 0; darts.Clear(); if (place) place.SetActive(false); }
         // ---- somebody real ----
         public static NetPeer Rival; static MoveD saidMove; public static bool AgainMe, AgainHim; static int asked = -1, askedStake; static float askedAt;
-        public static void Tell(NetPeer p, string s) { var r = NetPlay.Live; if (r != null) r.Tell(p.id, s); }
+        public static void Tell(NetPeer p, string s) { var r = NetPlay.Live; if (r != null) { r.Tell(p.id, s); SeenWords.Spent(); /* NET-WORDS: a duel goes first, but counts */ } }
         public static void Ask(NetPeer p, int stake) { if (stake > Bag.Me.m) { Menus.Say("You do not have that much"); return; } asked = p.id; askedStake = stake; askedAt = Time.unscaledTime; Tell(p, "q|" + stake); Menus.Say("You asked " + p.name + " for a duel"); }
         static bool Open_ { get { return Game.Now == Mode.City && !On; } }
         public static void Told(NetPeer p, string m)
@@ -219,7 +219,7 @@ namespace SpireTest
             {
                 var s = darts[i]; s.t += dt; var P = Fight.P; var goal = s.at != null ? s.at.pos : P.pos; float w = Mathf.DeltaAngle(s.a * Mathf.Rad2Deg, Mathf.Atan2(goal.x - s.p.x, goal.z - s.p.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad; if (s.t < .35f) s.a += Mathf.Clamp(w, -1.3f * dt, 1.3f * dt); var f = new Vector3(Mathf.Sin(s.a), 0, Mathf.Cos(s.a)); s.p += f * 17 * dt; s.p.y = Mathf.Lerp(s.p.y, 1.15f, 5 * dt); Fx.Strip(s.p, s.p - f * .9f, .1f, .02f, s.c, .95f, 0); Fx.Dot(s.p, .3f, s.c, .8f); Fx.Dot(s.p, .12f, Fx.White, 1); bool end = s.t > 1.5f || new Vector2(s.p.x, s.p.z).magnitude > 27.5f; for (int j = 0; j < 18 && !end; j += 3) { float dx = s.p.x - Posts[j], dz = s.p.z - Posts[j + 1]; end = dx * dx + dz * dz < Posts[j + 2] * Posts[j + 2]; }
                 if (!end && s.at != null) { if (s.at.Alive && (s.at.Chest - s.p).magnitude < .8f) { s.at.Dart(s.by, s.dmg); end = true; } }
-                else if (!end && !P.down && (P.Chest - s.p).magnitude < .75f) { float was = P.hp; int q = P.TakeHit(s.dmg * Share * 1.1f, s.p - f * .1f, false, null, false); if (q == 2) { P.Shoot(new Shot { p = s.p, a = Mathf.Atan2(s.by.pos.x - s.p.x, s.by.pos.z - s.p.z), sp = 22, dmg = s.dmg * 2, tg = s.by, home = true, turn = 9, c = Fx.Teal }); end = true; } else if (q == 1) end = true; if (P.hp < was) { Theirs.Land(was - P.hp, false); Last = s.by; } }
+                else if (!end && !P.down && (P.Chest - s.p).magnitude < .75f) { float was = P.hp; int q = P.TakeHit(s.dmg * Share * 1.1f * Hero.Hard, s.p - f * .1f, false, null, false); if (q == 2) { P.Shoot(new Shot { p = s.p, a = Mathf.Atan2(s.by.pos.x - s.p.x, s.by.pos.z - s.p.z), sp = 22, dmg = s.dmg * 2, tg = s.by, home = true, turn = 9, c = Fx.Teal }); end = true; } else if (q == 1) end = true; if (P.hp < was) { Theirs.Land(was - P.hp, false); Last = s.by; } }
                 if (end) { Fx.Burst(s.p, 6, s.c, 3); darts.RemoveAt(i); }
             }
         }

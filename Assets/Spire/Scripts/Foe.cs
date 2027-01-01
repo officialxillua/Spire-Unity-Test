@@ -6,7 +6,7 @@ namespace SpireTest
 {
     public class Foe
     {
-        public KindD d; public string type; public Vector3 pos, vel; public float a, hp, max, r, t, cool, dur, po = 100, slowUntil, slowBy, markUntil, markD = 1, openUntil, flash, clock, hover, tether;
+        /* a boss's guard: twice the 100 it was (Dalton, 31 December) */ public const float Guard = 200; public KindD d; public string type; public Vector3 pos, vel; public float a, hp, max, r, t, cool, dur, po = Guard, slowUntil, slowBy, markUntil, markD = 1, openUntil, flash, clock, hover, tether;
         public string st = "spawn"; public BlowD atk, after; public Rig rig; public bool boss, rage, helper, shielded, gone, clone, passive; public float height, sink, sunk, tip; public int phase = 1;
         public float trickIn; public int trickN, phaseCalls; public bool guards; public float lastHp = -1;
         public float burnT, burnD, burnN, plagueUntil; public System.Action<float> onHurt;
@@ -36,7 +36,7 @@ namespace SpireTest
 
         public virtual void Stun(float s)
         {
-            if (!Hittable) return; NetFoes.Did(this, 1, s, 0); /* NET-FOES */
+            if (!Hittable || boss && Fight.Served) return; NetFoes.Did(this, 1, s, 0); /* NET-FOES */
             if (boss) { po -= 9; if (po <= 0 && st != "stun") Break(); }
             else { st = "stun"; t = 0; dur = s; Drop(); }
         }
@@ -63,7 +63,7 @@ namespace SpireTest
             var at = pos - new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * r * .7f + Vector3.up * ((boss ? 1.9f : 1.1f) + height);
             rig.Shove(yaw, boss ? .35f : big ? 1.25f : .55f); if (NetFoes.Remote) NetFoes.Soft(at); else /* NET-FOES */ { Fx.Hit(at, yaw, big, Fight.P != null ? Fight.P.col : Fx.White); Sfx.Hit(big, at, boss ? "boss" : type, hp <= 0); }
             var push = new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * kb;
-            if (boss) { if (st != "stun") { po -= dmg * .33f / Mathf.Max(1, max / 2375f); if (po <= 0) Break(); } }
+            if (boss) { if (st != "stun" && !Fight.Served) { po -= dmg * .33f / Mathf.Max(1, max / 2375f); if (po <= 0) Break(); } }
             else if (!big && height <= .1f && st != "air") vel += push * .55f;
             else
             {
@@ -98,13 +98,13 @@ namespace SpireTest
         public virtual void Tick(float dt)
         {
             var P = Fight.P; Vector3 to = (Lured ? Goal : WaySkills.Goal(this, P.pos)) - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Mathf.Atan2(to.x, to.z); if (Cave.Maze) { bool free; var g = Cave.Way(pos, Goal, out free); if (!free) { to = g - pos; to.y = 0; D = Mathf.Max(12, to.magnitude); if (to.sqrMagnitude > .01f) to = to.normalized * D; A = Mathf.Atan2(to.x, to.z); } } clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1;
-            if (burnT > 0) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Hurt(burnD * .5f, A + Mathf.PI, 0, 0, false); if (!Alive) return; } }
+            if (burnT > 0) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Fight.Soft(() => Hurt(burnD * .5f * Hero.Hard, A + Mathf.PI, 0, 0, false)); if (!Alive) return; } }
             if (atk != null || st == "rec") t -= dt * (1 - slow);
             if (boss)
             {
                 phase = hp < max * .5f ? 3 : hp < max * .75f ? 2 : 1;
-                if (hp < max * .5f && !rage && Alive) { rage = true; po = 100; Hud.Note((name ?? Fight.BossName) + " is enraged", 2); Sfx.Play("roar", 1, .9f, pos); Fight.Shake(1); Fx.Shock(pos, 7, Fx.Fire, .7f); st = "roar"; t = 0; Drop(); }
-                if (st != "stun") po = Mathf.Min(100, po + 2.5f * dt);
+                if (hp < max * .5f && !rage && Alive) { rage = true; po = Guard; Hud.Note((name ?? Fight.BossName) + " is enraged", 2); Sfx.Play("roar", 1, .9f, pos); Fight.Shake(1); Fx.Shock(pos, 7, Fx.Fire, .7f); st = "roar"; t = 0; Drop(); }
+                if (st != "stun") po = Mathf.Min(Guard, po + 2.5f * dt);
             }
             float[] pose = d.stand; float rate = 16; bool leap = st == "wind" && atk != null && (atk.lp.Length > 0 || atk.sky > 0) || st == "swing" && atk != null && atk.sky > 0;
             pos += new Vector3(vel.x, 0, vel.z) * dt; float fr = Mathf.Exp(-(height > 0 ? 1.5f : 7) * dt); vel.x *= fr; vel.z *= fr;
@@ -120,7 +120,7 @@ namespace SpireTest
                 case "hurt": pose = Rig.Along(d.hurt[hurtSide % d.hurt.Length].k, t, null); rate = 26; if (t > dur) Free(Mathf.Max(cool, .5f)); break;
                 case "air": pose = Rig.Along(d.air.k, t, null); rate = 24; break;
                 case "down": pose = Rig.Along(d.down.k, t, null); rate = 24; if (t > 1.15f) Free(.7f); break;
-                case "stun": pose = Rig.Along(d.stun.k, d.stun.len > 0 ? t % d.stun.len : 0, null); rate = 12; if (Random.value < dt * 12) Fx.Burst(pos + Vector3.up * 1.9f * d.s, 1, Fx.Gold, 2, 2); if (t > dur) { Free(.5f); po = 100; } break;
+                case "stun": pose = Rig.Along(d.stun.k, d.stun.len > 0 ? t % d.stun.len : 0, null); rate = 12; if (Random.value < dt * 12) Fx.Burst(pos + Vector3.up * 1.9f * d.s, 1, Fx.Gold, 2, 2); if (t > dur) { Free(.5f); po = Guard; } break;
                 case "die": pose = Rig.Along(d.die.k, t, null); rate = 26; if (!boss) { pos += fall * dt; fall *= Mathf.Exp(-4.5f * dt); height = -Mathf.Max(0, t - d.die.len - Lies + .9f) * .55f * d.s; } if (t < d.die.len && Random.value < dt * (boss ? 90 : 14)) Fx.Burst(pos + Vector3.up * Random.Range(.1f, .8f) * d.s, 1, Fight.FloorCol, 1.5f, -5, 1); if (t > d.die.len + (boss ? .35f : Lies)) { gone = true; rig.Destroy(); return; } break;
                 case "rec" when after == null: pose = Rig.Along(d.rc.k, t, null); rate = 20; if (t > dur) Free(boss ? .4f : Random.Range(.7f, 1.4f)); break;
                 default: pose = Blow(P, to, D, A, dt); rate = st == "swing" ? 34 : st == "wind" ? 22 : 18; break;

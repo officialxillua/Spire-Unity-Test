@@ -27,7 +27,7 @@ namespace SpireTest
             // the planks of Pikeholt; who swims is under them
             if (z < -1256 && x > 215 && x < 305 && h < -.58f && !(Afloat.In && Afloat.May(new Vector3(x, 0, z))) && Afloat.OnPlanks(x, z)) h = -.58f;
             // the wide steps before the door of the great tower
-            if (z < -692 && z > -712.5f && Mathf.Abs(x) < 19.7f) h = Mathf.Max(h, Mathf.Clamp01((-692 - z) / 10.6f) * 3.2f); return Mathf.Max(h, GreatTower.Floor(x, z));
+            if (z < -692 && z > -712.5f && Mathf.Abs(x) < 19.7f) h = Mathf.Max(h, Mathf.Clamp01((-692 - z) / 10.6f) * 3.2f); return Camps.Floor(x, z, Mathf.Max(h, GreatTower.Floor(x, z)));
         }
         // false: the city's own rules hold
         public bool Keep(ref Vector3 p)
@@ -41,7 +41,7 @@ namespace SpireTest
             for (int k = 0; k < 2; k++) { float cz = k * 92, dx = p.x, dz = p.z - cz, r = Mathf.Sqrt(dx * dx + dz * dz); if (r < 65 && r > .1f) { p.x = dx / r * 65; p.z = cz + dz / r * 65; } }
             for (int k = 0; k < 2; k++)
             {
-                List<int> l; if (near.TryGetValue(Key(Mathf.FloorToInt(p.x / Net), Mathf.FloorToInt(p.z / Net)), out l)) foreach (int id in l)
+                HouseBlocks.Out(ref p); List<int> l; if (near.TryGetValue(Key(Mathf.FloorToInt(p.x / Net), Mathf.FloorToInt(p.z / Net)), out l)) foreach (int id in l)
                 {
                     if (id >= 0) { float dx = p.x - plan.solid[id * 4], dz = p.z - plan.solid[id * 4 + 1], w = plan.solid[id * 4 + 2] + .32f, m = dx * dx + dz * dz; if (m < w * w && m > 1e-5f) { m = Mathf.Sqrt(m); p.x += dx / m * (w - m); p.z += dz / m * (w - m); } }
                     else { int o = (-id - 1) * 6; float X = p.x - plan.walls[o], Z = p.z - plan.walls[o + 1], s = Mathf.Sin(plan.walls[o + 2]), c = Mathf.Cos(plan.walls[o + 2]), u = X * c - Z * s, v = X * s + Z * c, w = plan.walls[o + 3] + .32f, d = plan.walls[o + 4] + .32f; if (Mathf.Abs(u) >= w || Mathf.Abs(v) >= d) continue; if (w - Mathf.Abs(u) < d - Mathf.Abs(v)) u = u < 0 ? -w : w; else v = v < 0 ? -d : d; p.x = plan.walls[o] + u * c + v * s; p.z = plan.walls[o + 1] - u * s + v * c; }
@@ -52,14 +52,14 @@ namespace SpireTest
                 if (n.y >= .66f && Ground(p.x, p.z) < -2.75f && Floor(p.x, p.z) < -2.7f && !Afloat.May(p)) { var up = new Vector2(-n.x, -n.z); for (int q = 1; q < 12 && up.sqrMagnitude < 1e-5f; q++) { var v = Normal(gi + q, gj); up = new Vector2(-v.x, -v.z); } up.Normalize(); p.x += up.x * .2f; p.z += up.y * .2f; }
                 float e = Coast(p.x, p.z); if (e < 2.5f) { float ex = Coast(p.x + 2, p.z) - Coast(p.x - 2, p.z), ez = Coast(p.x, p.z + 2) - Coast(p.x, p.z - 2), m = Mathf.Sqrt(ex * ex + ez * ez); if (m > .01f) { p.x += ex / m * (2.5f - e); p.z += ez / m * (2.5f - e); } }
             }
-            p.y = Floor(p.x, p.z); if (p.y < -2.9f && Afloat.May(p)) p.y = -2.9f; return true;
+            Camps.Push(ref p); p.y = Floor(p.x, p.z); if (p.y < -2.9f && Afloat.May(p)) p.y = -2.9f; return true;
         }
         float Coast(float x, float z) { return (Mix(aux, (x - X0) / S, (z - Z0) / S, this).g * 255 - 128) / 4; }
         // how far the camera can go back before it meets a hill or a house
         public float Free(Vector3 at, Vector3 back)
         {
             if (Palace.In(at.x, at.z)) return Palace.Look(at, back);
-            for (int i = 1; i <= 12; i++) { var q = at + back * (i / 12f); if (q.y < Floor(q.x, q.z) + .2f) return (i - 1) / 12f; List<int> l; if (!near.TryGetValue(Key(Mathf.FloorToInt(q.x / Net), Mathf.FloorToInt(q.z / Net)), out l)) continue; foreach (int id in l) { if (id >= 0) continue; int o = (-id - 1) * 6; float X = q.x - plan.walls[o], Z = q.z - plan.walls[o + 1], s = Mathf.Sin(plan.walls[o + 2]), c = Mathf.Cos(plan.walls[o + 2]); if (Mathf.Abs(X * c - Z * s) < plan.walls[o + 3] + .25f && Mathf.Abs(X * s + Z * c) < plan.walls[o + 4] + .25f && q.y < Ground(q.x, q.z) + plan.walls[o + 5]) return (i - 1) / 12f; } }
+            for (int i = 1; i <= 12; i++) { var q = at + back * (i / 12f); if (q.y < Floor(q.x, q.z) + .2f || Camps.Hides(q)) return (i - 1) / 12f; List<int> l; if (!near.TryGetValue(Key(Mathf.FloorToInt(q.x / Net), Mathf.FloorToInt(q.z / Net)), out l)) continue; foreach (int id in l) { if (id >= 0) continue; int o = (-id - 1) * 6; float X = q.x - plan.walls[o], Z = q.z - plan.walls[o + 1], s = Mathf.Sin(plan.walls[o + 2]), c = Mathf.Cos(plan.walls[o + 2]); if (Mathf.Abs(X * c - Z * s) < plan.walls[o + 3] + .25f && Mathf.Abs(X * s + Z * c) < plan.walls[o + 4] + .25f && q.y < Ground(q.x, q.z) + plan.walls[o + 5]) return (i - 1) / 12f; } }
             return 1;
         }
     }

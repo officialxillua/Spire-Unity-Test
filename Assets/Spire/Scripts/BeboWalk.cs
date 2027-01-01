@@ -156,8 +156,8 @@ namespace SpireTest
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || !Out || !Cam.C || Game.NoHud || Dev.NoText || Game.Now != Mode.City || Hud.Open || Menus.win != Win.None || !Game.I || Game.I.hero == null || !City(Game.I.hero)) return; if (style == null) { style = new GUIStyle(GUI.skin.label) { richText = false, clipping = TextClipping.Overflow }; body = Resources.Load<Font>("SpireFonts/Kanit-Regular"); bold = Resources.Load<Font>("SpireFonts/Kanit-SemiBold"); }
-            float k = Screen.height / 1080f, W = Screen.width / k; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 6; float D = Flat(Game.I.hero.pos, p); Put(W / 2 - 500, 100, 1000, 26, "Bebo is testing: " + Now + (hid || D > 6 ? "   " + D.ToString("0") + " m away" : ""), 17, new Color(1, .90f, .62f, .95f), true);
-            if (rig != null && !hid && rig.root && rig.root.gameObject.activeSelf)
+            float k = Screen.height / 1080f; var keep = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); GUI.depth = 6; float D = Flat(Game.I.hero.pos, p); Menus.TestsLine("Bebo is testing: " + Now + (hid || D > 6 ? "   " + D.ToString("0") + " m away" : "")); // HUD-LAY
+            if (Menus.WOn(HudPlan.WCrew) /* HUD-LAY */ && rig != null && !hid && rig.root && rig.root.gameObject.activeSelf)
             {
                 var v = Cam.C.WorldToScreenPoint(p + Vector3.up * 2.12f); if (v.z > .3f && v.z < 45)
                 {
