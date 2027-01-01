@@ -113,7 +113,7 @@ namespace SpireTest
             for (int i = 0; i < n; i++)
             {
                 float X = bx + i * (s + g); int k = P.slots[i]; if (k < 0) { Lean(X, by + s / 2, -.12f); Box(X, by, s, s, new Color(.09f, .07f, .19f, .55f), 8); Edge(X, by, s, s, new Color(1, 1, 1, .14f), 1.5f, 8); Even(); Text(X, by, s, s, KeyName[i], 17, new Color(1, 1, 1, .35f), TextAnchor.MiddleCenter); continue; }
-                var d = P.c.skills[k]; float left = P.ready[k] - Fight.T, tot = d.cd * P.CastOf(k).T, back = Mathf.Clamp01(-left * 4); bool poor = left <= 0 && P.energy < d.cost * (drunk ? .55f : 1) / P.Pool; Tile(X, by, s, row, k, P.col, left <= 0 && back < 1, left > 0 ? .42f : poor ? .55f : 1);
+                var d = P.c.skills[k]; float left = P.ready[k] - Fight.T, tot = d.cd * P.CastOf(k).T, back = Mathf.Clamp01(-left * 4); bool poor = Steed.Behind && TwoRules.Needs(d.move) != null /* TWO */ || left <= 0 && P.energy < d.cost * (drunk ? .55f : 1) / P.Pool; Tile(X, by, s, row, k, P.col, left <= 0 && back < 1, left > 0 ? .42f : poor ? .55f : 1);
                 if (left > 0) { Lean(X, by + s / 2, -.12f); Box(X, by, s, s * Mathf.Clamp01(left / Mathf.Max(.1f, tot)), new Color(.05f, .03f, .14f, .72f), 6); Even(); Text(X, by, s, s, left < 9.95f ? left.ToString("0.0") : ((int)left).ToString(), 24, Color.white, TextAnchor.MiddleCenter, true, false, .9f); }
                 Box(X - 5, by + s - 15, 22, 20, new Color(.08f, .05f, .18f, .95f), 5); Text(X - 5, by + s - 15, 22, 20, KeyName[i], 15, left > 0 ? Dim : GoldC, TextAnchor.MiddleCenter, true);
             }
