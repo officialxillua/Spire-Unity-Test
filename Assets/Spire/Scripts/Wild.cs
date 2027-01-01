@@ -57,6 +57,7 @@ namespace SpireTest
         public static bool Fell() { if (!On) return false; if (Cave.On) { Hud.Note("You fell. Somebody carries you out", 3.4f); Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; Cave.Carried(); }); return true; } Steed.Drop(); Hud.Note("You fell. Somebody carries you back to the road", 3.4f); Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; var a = new Vector3(0, 0, -94); float best = (P.pos - a).magnitude; foreach (var p in Isle.I.plan.places) { if (p.big == 0 || p.name == "The great tower") continue; var q = new Vector3(p.x, 0, p.z + 24); if (Isle.Outside(q) && (q - P.pos).magnitude < best) { best = (q - P.pos).magnitude; a = q; } } P.pos = a; Game.I.Keep(ref P.pos); Fight.Lock = null; }); return true; }
 
         // those who trade out in the open: Old Wen at Clover pond
+        public static Person Wen { get { return wen; } } /* GIANT: he lends a hand at the line (Giants.cs) */
         static Person wen; static void Stalls(float dt)
         {
             if (!Menus.On) return; MD.Load(); foreach (var s in MD.F.shops)

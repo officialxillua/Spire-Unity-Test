@@ -45,7 +45,7 @@ namespace SpireTest
             if (F != null) return; var t = Resources.Load<TextAsset>("SpireMenus/menus"); if (t == null) throw new Exception("Spire: menus.json is missing from Resources/SpireMenus"); F = JsonUtility.FromJson<MenuFile>(t.text); F.skills = Hearing.Enlist(F.skills); /* HEAR */ if (!F.newq && !Quests.Editor) F.givers = Array.FindAll(F.givers, g => g.nw == 0);
             foreach (var i in F.items) by[i.k] = i; foreach (var w in F.wear) { wear[w.id] = w; for (int i = 0; i < w.pics.Length; i++) pic[w.id + "_" + w.pics[i]] = i; } for (int i = 0; i < F.comPics.Length; i++) pic["com_" + F.comPics[i]] = i;
         }
-        public static ItemD Item(string k) { Load(); ItemD i; if (by.TryGetValue(k, out i)) return i; i = Food.Make(k); if (i != null) by[k] = i; return i; } // FOOD: a better one is made from the plain one, once
+        public static ItemD Item(string k) { Load(); ItemD i; if (by.TryGetValue(k, out i)) return i; i = Food.Make(k); if (i == null) i = Giants.Item(k); /* GIANT: a trophy, a giant as the longest fish */ if (i != null) by[k] = i; return i; } // FOOD: a better one is made from the plain one, once
         public static WearD Wear(string id) { Load(); return wear[id]; }
         public static int Pic(string k) { int i; return pic.TryGetValue(k, out i) ? i : -1; }
         // "meat 2" is two pieces of meat

@@ -106,6 +106,8 @@ namespace SpireTest
                 else if (P.c.id == "healer") { if (Tick_(X, y, ww, "Little fox beside you", DevSummon.Fox)) DevSummon.Fox = !DevSummon.Fox; y += 46; if (Btn(X, y, ww, 40, "Call Lull, her white horse", false, true, 18)) Game.Next = () => { Show(Panel.None); if (SteedSpirit.Mine == null) { Note("Turn her on: Spire > Horse > Enchantress", 2.4f); return; } Steed.Drop(); Steed.Key(); }; y += 50; }
                 else { Text(X, y, ww, 30, "This class has none of its own. Play one that has:", 17, Dim, TextAnchor.MiddleLeft); y += 36; var who = new[] { "warlock", "necro", "healer" }; q = Row(X, ref y, ww, Array.ConvertAll(who, w_ => Array.Find(DB.Classes, z => z.id == w_).name), -1, 3); if (q >= 0) { int to = Array.FindIndex(DB.Classes, z => z.id == who[q]); Game.Next = () => Game.I.Become(to, P.female); } }
                 DevTwo(X, ref y, ww); // TWO: a stand-in on the same horse (TwoUp.cs)
+                DevPvp(X, ref y, ww); // PVP: a player to fight alone (PvpStand.cs)
+                DevGiant(X, ref y, ww); // GIANT: the next fish is a giant, and a stand-in who helps (Giants.cs)
                 Text(X, y, ww, 90, "Click a pet to call it or to send it away. All your heroes share these pets. The ones you had before the first change are kept.", 17, Dim, TextAnchor.UpperLeft, false, true);
             }
             else if (Dev.Page == "Money")
