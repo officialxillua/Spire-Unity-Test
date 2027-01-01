@@ -108,7 +108,21 @@ namespace SpireTest
         static bool Ask(Func<ManS, bool> f) { string w = Why(); if (w != null) { Menus.Say(w); return false; } if (Time.unscaledTime < again || todo != null) return false; todo = f; var P = Game.I.hero; due = Time.unscaledTime + (P.peace && !P.drawn ? 0 : .5f); late = due + 1.5f; Sfx.Play("whoosh", .5f); return true; }
         /// the weapon of that place
         public static bool Take(int place) { var m = Me; if (m == null || place == m.at || place < 0 || place >= m.ac.Length) return false; return Ask(q => WieldCore.Hold(q, place)); }
-        public static void Next() { var m = Me; if (m == null) return; if (m.ac.Length < 2) { Menus.Say(Why() ?? "You carry no other weapon"); return; } Take((m.at + 1) % m.ac.Length); }
+        /// the other one of the two main weapons
+        public static void Next() { var m = Me; if (m == null) return; WieldCore.Mains(m); int p = WieldCore.MainAt(m, 1 - m.mLast); if (p < 0) { Menus.Say(Why() ?? "You carry no other weapon"); return; } Take(p); }
+        /// a carried weapon becomes main weapon k (0 or 1)
+        public static bool Pick(int k, int place)
+        {
+            var m = Me; if (m == null || place < 0 || place >= m.ac.Length) return false; string c = m.ac[place]; WieldCore.Mains(m); if (WieldCore.Main(m, k) == c) return false; if (k == m.mLast && WieldCore.Main(m, 1 - k) != c) return Take(place); if (!WieldCore.Pick(m, k, c)) return false; Bag.Save(); Sfx.Play("metal", .5f); return true;
+        }
+        /// a weapon of the bag becomes main weapon k. Into the hand it only comes where the hand is
+        public static bool Fit(int k, int i)
+        {
+            var m = Me; if (m == null || i < 0 || i >= m.e.Length || Gear.Place(m.e[i]) != WieldCore.Hand) return false; int code = m.e[i]; string c = Choose(code); if (c == "" || !Can(code)) { Menus.Say(c == "" ? "Nobody can use that" : WhyNot(code)); return false; } WieldCore.Mains(m);
+            if (c == Hand) { if (!Bag.Wear(i)) return false; if (WieldCore.Pick(m, k, c)) Bag.Save(); return true; }
+            if (k == m.mLast) return Ask(q => { int j = i < q.e.Length && q.e[i] == code ? i : Array.IndexOf(q.e, code); if (j < 0 || !WieldCore.Draw(q, j, c, Bag.Cap - Bag.Used)) return false; WieldCore.Pick(q, k, c); return true; });
+            if (!WieldCore.Stow(m, i, c, k, Bag.Cap - Bag.Used)) { Menus.Say("Your bag is full"); return false; } Bag.Save(); Sfx.Play("metal", .6f); return true;
+        }
         /// for Bag.Wear: -1 nothing of ours, 0 it cannot be, 1 it will be in the hand in a moment
         public static int Wear(int i)
         {

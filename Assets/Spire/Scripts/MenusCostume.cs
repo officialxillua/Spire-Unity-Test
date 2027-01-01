@@ -12,7 +12,7 @@ namespace SpireTest
         // the tile that opens the page
         static void CostumeTile(float x, float y, float w, float h, float s)
         {
-            var b = Bag.Me; int set = Costume.On(Id, b), i = set >= 0 ? set : b.cs < 0 && Costume.Own(Id, b, -b.cs - 1) ? -b.cs - 1 : -1; GmTray(x, y, w, h, "Costume"); float X = x + 14, Y = y + 42; string of = Id; int k = i; Costume.Open(ref of, ref k); if (Mx.Slot(X, Y, s, set >= 0 ? Gear.Rarity(of, Gear.Code(1, k)) : -1, costume)) { costume = !costume; top = 0; }
+            var b = Bag.Me; int set = Costume.On(Id, b), i = set >= 0 ? set : b.cs < 0 && Costume.Own(Id, b, -b.cs - 1) ? -b.cs - 1 : -1; GmTray(x, y, w, h, "Costume"); float X = x + (w - s) / 2, Y = y + 42; string of = Id; int k = i; Costume.Open(ref of, ref k); if (Mx.Slot(X, Y, s, set >= 0 ? Gear.Rarity(of, Gear.Code(1, k)) : -1, costume)) { costume = !costume; top = 0; }
             if (i >= 0) Mx.Piece(of, Gear.Code(1, k), X + 6, Y + 6, s - 12, set >= 0 ? 1 : .38f); else Mx.Sign("shirt", X + s * .28f, Y + s * .28f, s * .44f, new Color(1, 1, 1, .26f)); Mx.Text(X - 14, Y + s + 1, s + 28, 24, set >= 0 ? "On" : "Off", 16, set >= 0 ? Mx.Gold : Mx.Soft, TextAnchor.MiddleCenter, Mx.Bold);
         }
 

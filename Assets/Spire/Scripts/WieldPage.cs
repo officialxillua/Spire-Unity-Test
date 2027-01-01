@@ -8,17 +8,17 @@ namespace SpireTest
         /// a question with yes and no is on the screen: then Y belongs to it
         public static bool Asking { get { return askHead != null; } }
         /// the line on the keys page
-        public static string WeaponLine { get { return Wield.On ? "H, " + Wield.KeyWord + "|Weapon out, next weapon" : "H|Weapon out, in peace"; } }
+        public static string WeaponLine { get { return Wield.On ? "H, " + Wield.KeyWord + "|Weapon out, other main weapon" : "H|Weapon out, in peace"; } }
 
         // on paper, above "In your bag", when the weapon is the chosen place
         static void CarriedRow(float x, ref float y, float w)
         {
-            var m = Wield.Me; if (m == null) return; Mx.Section(x, y, w, "You carry", true); Mx.Text(x, y, w, 32, m.ac.Length + " of " + WieldCore.Places, 17, Mx.InkSoft, TextAnchor.MiddleRight); y += 40; float g = 10, cw = (w - 2 * g) / 3;
+            var m = Wield.Me; if (m == null) return; WieldCore.Mains(m); Mx.Section(x, y, w, "You carry", true); Mx.Text(x, y, w, 32, m.ac.Length + " of " + WieldCore.Places, 17, Mx.InkSoft, TextAnchor.MiddleRight); y += 40; float g = 10, cw = (w - 2 * g) / 3;
             for (int i = 0; i < WieldCore.Places; i++)
             {
-                float X = x + i * (cw + g); bool has = i < m.ac.Length, on = has && i == m.at, o = has && Mx.Point(X, y, cw, 104); Mx.Card(X, y, cw, 104, on ? new Color(.86f, .66f, .32f, .55f) : new Color(.78f, .66f, .46f, o ? .62f : .30f)); if (on || o) Mx.CardRim(X, y, cw, 104, on ? Mx.InkGold : Mx.Of(Mx.InkGold, .8f)); if (!has) { Mx.Text(X, y, cw, 104, "Free", 17, Mx.InkSoft, TextAnchor.MiddleCenter); continue; }
-                int c = on ? m.w[7] : m.aw[i]; if (c != 0) Mx.Piece(m.ac[i], c, X + cw / 2 - 30, y + 4, 60); Mx.Text(X + 4, y + 62, cw - 8, 22, Wield.Title(m.ac[i]), 15, Mx.Ink, TextAnchor.MiddleCenter, Mx.Bold); Mx.Text(X + 4, y + 81, cw - 8, 20, "Level " + Wield.LevelOf(m.ac[i]), 15, Mx.InkSoft, TextAnchor.MiddleCenter);
-                if (!on && Mx.Hit(X, y, cw, 104)) Wield.Take(i);
+                float X = x + i * (cw + g); bool has = i < m.ac.Length, hand = has && i == m.at, on = has && m.ac[i] == WieldCore.Main(m, gmMain), o = has && Mx.Point(X, y, cw, 104); Mx.Card(X, y, cw, 104, on ? new Color(.86f, .66f, .32f, .55f) : new Color(.78f, .66f, .46f, o ? .62f : .30f)); if (on || o) Mx.CardRim(X, y, cw, 104, on ? Mx.InkGold : Mx.Of(Mx.InkGold, .8f)); if (!has) { Mx.Text(X, y, cw, 104, "Free", 17, Mx.InkSoft, TextAnchor.MiddleCenter); continue; }
+                int c = hand ? m.w[7] : m.aw[i], k = m.ac[i] == m.m1 ? 1 : m.ac[i] == m.m2 ? 2 : 0; Mx.Text(X + 8, y + 4, cw - 16, 24, k == 0 ? "Spare" : k.ToString(), k == 0 ? 14 : 20, k == 0 ? Mx.InkSoft : Mx.InkGold, TextAnchor.MiddleLeft, Mx.Bold); if (c != 0) Mx.Piece(m.ac[i], c, X + cw / 2 - 30, y + 4, 60); Mx.Text(X + 4, y + 62, cw - 8, 22, Wield.Title(m.ac[i]), 15, Mx.Ink, TextAnchor.MiddleCenter, Mx.Bold); Mx.Text(X + 4, y + 81, cw - 8, 20, "Level " + Wield.LevelOf(m.ac[i]), 15, Mx.InkSoft, TextAnchor.MiddleCenter);
+                if (!on && Mx.Hit(X, y, cw, 104)) Wield.Pick(gmMain, i);
             }
             y += 116;
         }
