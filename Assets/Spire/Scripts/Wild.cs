@@ -7,9 +7,9 @@ using UnityEngine;
 namespace SpireTest
 {
     [Serializable] public class WildAt { public string n; public float w, d, rc, R, a, dm, mv, ln, hi, h0; public float[] h; public int big, un, ring; }
-    [Serializable] public class WildK { public string n, m, id, coat; public int lv, hp, xp, m0, m1, co; public float r, h, s, res, rm, wv, wd, sh, fs, ag, v, po, tr; public string[] ld; public WildAt[] at; public bool Gob { get { return m[0] == 'g'; } } }
+    [Serializable] public class WildK { public string n, m, id, coat; public int lv, hp, xp, m0, m1, co; public float r, h, s, res, rm, wv, wd, sh, fs, ag, v, po, tr, ear; /* HEAR: ear above 0: it is blind and hunts by sound; so many metres off it hears a run */ public string[] ld; public WildAt[] at; public bool Gob { get { return m[0] == 'g'; } } }
     [Serializable] public class WildFile { public WildK[] kinds; public float[] spawns, nodes; }
-    public class Den { public bool extra, hidden; public WildK k; public Vector3 c; public float back; public Foe f; public float hp = -1; }
+    public class Den { public float heardAt; /* HEAR: when it may teach hearing again */ public bool extra, hidden; public WildK k; public Vector3 c; public float back; public Foe f; public float hp = -1; }
     public class Node { public int k; public Vector3 p; public float a, s, back; public GameObject g; }
 
     public static class Wild
@@ -24,13 +24,13 @@ namespace SpireTest
         public static float Y(float x, float z) { if (Cave.On) return Cave.Floor(x, z); return On && Isle.I ? Isle.I.Floor(x, z) : 0; }
         public static float Gap(int lv) { int d = lv - P.level; return d > 0 ? 1 + .12f * d : Mathf.Max(.65f, 1 + .04f * d); }
         /// somebody hit or was hit: the weapon stays out for a while
-        public static void Stir() { Fought = Fight.T; if (On && P != null && !P.drawn && !Steed.Riding) P.drawn = true; }
+        public static void Stir() { Fought = Fight.T; if (On && P != null && !P.drawn && !Steed.Reins /* TWO */) P.drawn = true; }
 
         // before the fight is reckoned
         public static void Tick(float dt)
         {
             Here = null; if (P == null || Game.Now != Mode.City || !Isle.I) { if (On) Leave(); Giver.Hide(); return; } Load(); bool now = Cave.On || Isle.Outside(P.pos) && !Inside.On && !Inside.Auto; if (now && !On) { On = true; Fight.Active = true; Fight.Floor = 1; Fight.Wave = 0; look = 0; } else if (!now && On) Leave(); Giver.Tick(dt); if (!On) return;
-            if (P.drawn && Fight.T - Fought > 16) { bool any = false; foreach (var f in Fight.Foes) if (f.Hunting) any = true; if (!any && Fight.Lock == null) P.drawn = false; } P.peace = !P.drawn || Steed.Riding;
+            if (P.drawn && Fight.T - Fought > 16) { bool any = false; foreach (var f in Fight.Foes) if (f.Hunting) any = true; if (!any && Fight.Lock == null) P.drawn = false; } P.peace = !P.drawn || Steed.Reins; /* TWO: the one behind fights */
             look -= dt; if (look <= 0)
             {
                 look = .25f; Den first = null; float fd = 74 * 74; foreach (var d in Dens)
@@ -50,7 +50,7 @@ namespace SpireTest
         {
             if (NetFoes.NoPay) return; // NET-FOES: it fell for all, but this hero did not strike it
             var k = d.k; d.back = d.extra ? 1e9f : Time.time + k.res * UnityEngine.Random.Range(.85f, 1.2f); int gap = P.level - k.lv; float w = gap <= -1 ? Mathf.Min(1.25f, 1 - .08f * gap) : new[] { 1, 1, 1, 1, .7f, .45f, .25f, .12f }[Mathf.Min(7, gap)]; P.GainXp(Mathf.Max(1, Mathf.RoundToInt(k.xp * .5f * w))); if (!Menus.On || In.Robot && !Loud) return;
-            if (Quests.Soft(k.n) > 0) { Pops.Say(f.pos + Vector3.up * (k.h + .5f), "It has had enough", Pops.Good); Quests.Do("kill", k.n); return; } int m = UnityEngine.Random.Range(k.m0, k.m1 + 1); if (m > 0) Bag.Marks(m); foreach (var l in k.ld) { var q = l.Split(' '); if (UnityEngine.Random.value < float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)) Bag.Put(q[0], UnityEngine.Random.Range(1, int.Parse(q[2]) + 1), true); } Quests.Do("kill", k.n);
+            if (Quests.Soft(k.n) > 0) { Pops.Say(f.pos + Vector3.up * (k.h + .5f), "It has had enough", Pops.Good); Quests.Do("kill", k.n); return; } int m = UnityEngine.Random.Range(k.m0, k.m1 + 1); if (m > 0) Bag.Marks(m); foreach (var l in k.ld) { var q = l.Split(' '); if (UnityEngine.Random.value < float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture)) Food.Find(q[0], UnityEngine.Random.Range(1, int.Parse(q[2]) + 1)); } Quests.Do("kill", k.n); // FOOD
         }
         public static bool Loud, Quiet;
         /// the hero fell out here: he wakes where the road begins
@@ -87,7 +87,7 @@ namespace SpireTest
         }
         static void Take(Node n)
         {
-            var k = What[n.k]; if (Hands.Ask(n, k, Take)) return; int c = (UnityEngine.Random.value < .4f ? 2 : 1) + Hands.More, got = Bag.Put(k, c, true); if (got == 0) { Menus.Say("Your bag is full"); return; } n.back = Time.time + Wait[n.k]; P.a = Mathf.Atan2(n.p.x - P.pos.x, n.p.z - P.pos.z); P.Bow = .55f; Fx.Burst(n.g.transform.position + Vector3.up * .4f, 14, n.k == 0 ? new Color(.7f, .95f, 1) : n.k == 1 ? new Color(1, .62f, .3f) : new Color(.85f, .62f, .36f), 2.2f); Sfx.Play(n.k == 1 ? "metal" : "pick", .8f); n.g.SetActive(false); Quests.Do("gather", k, got);
+            var k = What[n.k]; if (Hands.Ask(n, k, Take)) return; int c = (UnityEngine.Random.value < .4f ? 2 : 1) + Hands.More, got = Food.Find(k, c) /* FOOD */; if (got == 0) { Menus.Say("Your bag is full"); return; } n.back = Time.time + Wait[n.k]; P.a = Mathf.Atan2(n.p.x - P.pos.x, n.p.z - P.pos.z); P.Bow = .55f; Fx.Burst(n.g.transform.position + Vector3.up * .4f, 14, n.k == 0 ? new Color(.7f, .95f, 1) : n.k == 1 ? new Color(1, .62f, .3f) : new Color(.85f, .62f, .36f), 2.2f); Sfx.Play(n.k == 1 ? "metal" : "pick", .8f); n.g.SetActive(false); Quests.Do("gather", k, got);
         }
 
         // ---- small models ----
@@ -148,7 +148,11 @@ namespace SpireTest
             vel += new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * kb * (k.po > 0 ? .3f : 1) * .8f; if (hp <= 0 && !NetFoes.Holds(this) /* NET-FOES */) { Die(); return true; } bool fights = k.at.Length > 0 && (k.ag > 0 || k.co > 0); if (fights) { Anger(); foreach (var f in Fight.Foes) { var o = f as Animal; if (o != null && o != this && o.k == k && k.ag > 0 && (o.pos - pos).magnitude < 15) o.Anger(); } } else Scare();
             if (k.po > 0) { if (!Fight.Served) poise -= dmg * (big ? 1.4f : 1); if (poise <= 0) { poise = k.po; Stun(1.1f); } } else if (big || st != "swing") { st = "hurt"; t = 0; dur = big ? .5f : .28f; now = null; jumpH = 0; } return true;
         }
-        public void Anger() { if (mode == "hunt" || !Alive) return; mode = "hunt"; cool = UnityEngine.Random.Range(.2f, .9f); leash = 0; Cry(); }
+        public void Anger() { if (mode == "hunt" || !Alive) return; mode = "hunt"; cool = UnityEngine.Random.Range(.2f, .9f); leash = 0; quiet = 0; noise = Fight.P.pos; /* HEAR */ Cry(); }
+        // HEAR: one that hunts by sound knows only where it heard the hero last
+        Vector3 noise; float quiet; void Listen(Hero P, float D, float dt) { if (HearingCore.Hears(k.ear, Hearing.Loud, D, r)) { noise = P.pos; quiet = 0; } else quiet += dt; }
+        /// for the sight of sounds (Hearing.cs): dug in, its body, and where it means to go
+        public bool Buried { get { return under; } } public Transform Root { get { return q != null ? q.root : body != null ? body.root : null; } } public Vector3 Next { get { if (now != null || wait > 0 && mode == "home") return pos + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); if (mode == "hunt") return k.ear > 0 && !NetFoes.Led(this) ? noise : Fight.P.pos; if (mode == "flee") return pos * 2 - Fight.P.pos; return mode == "back" ? den.c : goal; } }
         void Scare() { if (mode == "flee") return; mode = "flee"; tired = 9; Fx.Dust(pos, 5, 2, .5f); }
         void Cry() { if (Fight.T < cry) return; cry = Fight.T + 7; if (k.h > 1.3f && k.at.Length > 0) Sfx.Play("roar", .55f, k.h > 2 ? .85f : 1.25f, pos); }
         // beaten for a chapter in which it lives on: 1 gets up and trots off, 2 lies down and sleeps for a while
@@ -158,14 +162,14 @@ namespace SpireTest
         static float Yaw(Vector3 d) { return Mathf.Atan2(d.x, d.z); }
         public override void Tick(float dt)
         {
-            var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Fight.Soft(() => Hurt(burnD * .5f * Hero.Hard, a + Mathf.PI, 0, 0, false)); } } var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, pitch = 0, nod = 0; if (k.po > 0 && st != "stun") poise = Mathf.Min(k.po, poise + k.po * .04f * dt); bool blind = P.down || Steed.Riding && D > 6;
-            if (st == "die") { dead += dt; if (soft == 1) { Off_(A, dt); return; } if (soft == 2 && Mathf.Repeat(dead, 3.2f) < dt) Fx.Bits(Nose(), 3, new Color(.9f, .95f, 1), .3f, -.3f, 1.4f, .05f); if (dead > (soft == 2 ? 80 : 5.2f)) { Remove(); return; } }
+            var P = Fight.P; clock += dt; t += dt; flash -= dt; float slow = slowUntil > Fight.T ? 1 - slowBy : 1; if (burnT > 0 && Alive) { burnT -= dt; burnN -= dt; if (burnN <= 0) { burnN = .5f; WarlockWays.Ember(this); Fight.Soft(() => Hurt(burnD * .5f * Hero.Hard, a + Mathf.PI, 0, 0, false)); } } var to = P.pos - pos; to.y = 0; float D = Mathf.Max(.01f, to.magnitude), A = Yaw(to), v = 0, pitch = 0, nod = 0; if (k.po > 0 && st != "stun") poise = Mathf.Min(k.po, poise + k.po * .04f * dt); bool blind = P.down || Steed.Reins && D > 6; /* TWO: who fights from behind the saddle is seen as if he stood there */
+            if (k.ear > 0) Listen(P, D, dt); /* HEAR */ if (st == "die") { dead += dt; if (soft == 1) { Off_(A, dt); return; } if (soft == 2 && Mathf.Repeat(dead, 3.2f) < dt) Fx.Bits(Nose(), 3, new Color(.9f, .95f, 1), .3f, -.3f, 1.4f, .05f); if (dead > (soft == 2 ? 80 : 5.2f)) { Remove(); return; } }
             else if (st == "stun" || st == "hurt") { nod = st == "stun" ? .35f : -.25f * Mathf.Clamp01(1 - t / dur); if (t > dur) { st = "move"; t = 0; if (mode == "home") mode = "hunt"; } if (st == "stun" && UnityEngine.Random.value < dt * 10) Fx.Burst(pos + Vector3.up * k.h, 1, Fx.Gold, 1.5f, 1); }
             else if (now != null)
             {
                 float w = now.w + .12f; if (st == "wind")
                 {
-                    if (t < w - .14f) Turn(A, 6, dt); nod = -.28f * Mathf.Clamp01(t / w * 1.6f); pitch = -5 * Mathf.Clamp01(t / w * 1.6f); if (now.ln > 0) { var g = pos + Vector3.up * .1f; var f = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); Fx.Flat(g, g + f * now.ln * Mathf.Clamp01(t / w), k.r + .15f, Fx.Fire, .12f, .3f, false); if (UnityEngine.Random.value < dt * 14) Fx.Dust(pos - f * k.r, 2, 1.5f, .5f); } if (now.ring > 0) Fx.Ring(pos + Vector3.up * .1f, now.R * Mathf.Clamp01(t / w) - .15f, now.R * Mathf.Clamp01(t / w), Fx.Gold, 0, .5f);
+                    if (t < w - .14f) Turn(k.ear > 0 && !NetFoes.Led(this) ? Yaw(noise - pos) : A, 6, dt); /* HEAR */ nod = -.28f * Mathf.Clamp01(t / w * 1.6f); pitch = -5 * Mathf.Clamp01(t / w * 1.6f); if (now.ln > 0) { var g = pos + Vector3.up * .1f; var f = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); Fx.Flat(g, g + f * now.ln * Mathf.Clamp01(t / w), k.r + .15f, Fx.Fire, .12f, .3f, false); if (UnityEngine.Random.value < dt * 14) Fx.Dust(pos - f * k.r, 2, 1.5f, .5f); } if (now.ring > 0) Fx.Ring(pos + Vector3.up * .1f, now.R * Mathf.Clamp01(t / w) - .15f, now.R * Mathf.Clamp01(t / w), Fx.Gold, 0, .5f);
                     if (!warnedA && t > w - .30f) { warnedA = true; Fx.Flash(Nose(), .55f + k.h * .3f, now.un > 0 ? Fx.Gold : new Color(1, .35f, .3f)); Sfx.Play(now.un > 0 ? "warnun" : "warn", .8f, 1, pos); } if (t >= w) { t = 0; st = "swing"; hit = 0; Sfx.Play("whoosh", .8f, 1.1f, pos); }
                 }
                 else if (st == "swing")
@@ -185,7 +189,8 @@ namespace SpireTest
         {
             cool -= dt; if (mode == "hunt")
             {
-                Wild.Fought = Mathf.Max(Wild.Fought, Fight.T - 8); leash = D > (Cave.Maze ? 46 : 24) || (pos - den.c).magnitude > 46 ? leash + dt : 0; if (P.down || leash > 2.5f || Steed.Riding && D > 16) { mode = "back"; return; } int busy = 0; foreach (var f in Fight.Foes) { var o = f as Animal; if (f.atk != null || o != null && o.now != null) busy++; } float near = r + 1.1f; if (cool <= 0 && busy < 2) { var L = new List<WildAt>(); foreach (var b in k.at) if (D < (b.ln > 0 ? b.ln : r + b.R + .5f) && (b.ln <= 0 || D > 2.6f)) L.Add(b); if (L.Count > 0) { now = L[UnityEngine.Random.Range(0, L.Count)]; st = "wind"; t = 0; warnedA = false; hit = 0; v = 0; return; } }
+                if (k.ear > 0) { if (quiet > HearingCore.GiveUp) { mode = "back"; return; } to = noise - pos; to.y = 0; D = Mathf.Max(.01f, to.magnitude); if (D > .3f) A = Yaw(to); else A = a; } // HEAR
+                Wild.Fought = Mathf.Max(Wild.Fought, Fight.T - 8); leash = D > (Cave.Maze ? 46 : 24) || (pos - den.c).magnitude > 46 ? leash + dt : 0; if (P.down || leash > 2.5f || Steed.Reins /* TWO */ && D > 16) { mode = "back"; return; } int busy = 0; foreach (var f in Fight.Foes) { var o = f as Animal; if (f.atk != null || o != null && o.now != null) busy++; } float near = r + 1.1f; if (cool <= 0 && busy < 2) { var L = new List<WildAt>(); foreach (var b in k.at) if (D < (b.ln > 0 ? b.ln : r + b.R + .5f) && (b.ln <= 0 || D > 2.6f)) L.Add(b); if (L.Count > 0) { now = L[UnityEngine.Random.Range(0, L.Count)]; st = "wind"; t = 0; warnedA = false; hit = 0; v = 0; return; } }
                 if (D > near + (cool > .5f ? 1.6f : 0)) { v = D > 7 ? k.v : k.v * .62f; Turn(A + (cool > .5f ? .5f * Mathf.Sin(clock * .7f + r * 9) : 0), 7, dt); } else { v = 0; Turn(A, 5, dt); } return;
             }
             if (mode == "flee") { tired -= dt; if (k.co > 0 && k.at.Length > 0 && D < r + 1.1f && tired < 7) { Anger(); return; } v = k.v * (tired < 9 - k.tr ? .62f : 1); Turn(A + Mathf.PI + .45f * Mathf.Sin(clock * 2.2f), 5, dt); if (tired <= 0 && D > 12 || D > k.fs + 8) { mode = "back"; wait = 2; } return; }
@@ -193,7 +198,7 @@ namespace SpireTest
             // at home: a few steps, a mouthful of grass, a look round
             if (!blind && D < Sees(P)) { Notice(P, D); if (mode != "home") return; } if (eats > 0) { eats -= dt; if (q != null) q.Set("graze"); Turn(A, 3, dt); return; } var g = goal - pos; g.y = 0; if (wait > 0) { wait -= dt; if (q != null && wait < .1f) q.Set("idle"); if (wait <= 0) { goal = den.c + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * k.rm * Mathf.Sqrt(UnityEngine.Random.value); tired = 14; } return; } tired -= dt; if (g.magnitude < .6f || tired < 0) { wait = UnityEngine.Random.Range(3f, k.wd * .7f); if (q != null) q.Set(UnityEngine.Random.value < .65f ? "graze" : "idle"); return; } v = k.wv; Turn(Yaw(g), 2.4f, dt);
         }
-        float Sees(Hero P) { bool soft = P.speed < 2.6f && P.height <= 0; return k.ag > 0 ? k.ag * (soft ? .75f : 1) * (P.level > k.lv + 6 ? .5f : 1) : k.sh * (trust > 0 ? .15f : soft ? .28f : 1); }
+        float Sees(Hero P) { if (k.ear > 0) return HearingCore.Hears(k.ear, Hearing.Loud, new Vector2(P.pos.x - pos.x, P.pos.z - pos.z).magnitude, r) ? 1e9f : 0; /* HEAR */ bool soft = P.speed < 2.6f && P.height <= 0 && !Steed.Behind; /* TWO: nobody sneaks on a horse */ return HearingCore.Further(Hearing.Loud) /* HEAR */ * (k.ag > 0 ? k.ag * (soft ? .75f : 1) * (P.level > k.lv + 6 ? .5f : 1) : k.sh * (trust > 0 ? .15f : soft ? .28f : 1)); }
         void Notice(Hero P, float D) { if (k.ag > 0) { Anger(); return; } if (k.sh > 0) Scare(); }
         public void Feed() { trust++; eats = 3.2f; wait = 4; Fx.Burst(pos + Vector3.up * (k.h + .2f), 6, new Color(1, .6f, .7f), 1.2f, -1, .9f); Sfx.Play("gulp", .5f); }
     }
@@ -217,13 +222,13 @@ namespace SpireTest
         // those of the great tower have bodies of their own
         static readonly string[] Named = { "Goblin runt", "tw_runt", "Tunnel digger", "tw_digger", "Goblin knifer", "tw_knifer", "Goblin firepot", "tw_firepot", "Goblin hexer", "tw_hexer", "Goblin doorward", "tw_doorward", "Chained brute", "tw_brute" };
         static bool Own(WildK k) { return Array.IndexOf(Named, k.n) >= 0; } static string Skin(WildK k) { int i = Array.IndexOf(Named, k.n); return i >= 0 ? Named[i + 1] : k.m == "g3" ? "bruiser" : "goblin"; }
-        public void Come() { Anger(); }
+        public void Come() { Anger(); } public Vector3 Next { get { return angry ? Fight.P.pos : wait > 0 ? pos + new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) : goal; } } // HEAR
         void Anger() { if (angry) return; angry = true; leash = 0; Settle(UnityEngine.Random.Range(.3f, 1.1f)); Sfx.Play("roar", .45f, k.m == "g3" ? 1.1f : 1.5f, pos); Pops.Say(pos + Vector3.up * (k.h + .5f), "!", Pops.Bad); }
         public override bool Hurt(float dmg, float yaw, float kb, float lift, bool big) { Wild.Stir(); Call(); if (k.m == "g3") { kb *= .4f; lift *= .3f; big = big && UnityEngine.Random.value < .4f; } return base.Hurt(dmg, yaw, kb, lift, big); }
         void Call() { Anger(); foreach (var f in Fight.Foes) { var o = f as Gob; if (o != null && (o.pos - pos).magnitude < 13 && Cave.See(o.pos, pos)) o.Anger(); } }
         public override void Tick(float dt)
         {
-            power = Wild.Gap(k.lv) * (k.m == "g3" ? 1.5f : 1.05f); var P = Fight.P; var to = P.pos - pos; to.y = 0; float D = to.magnitude; if (!angry && Alive && !P.down && D < k.ag * (P.speed < 2.6f ? .7f : 1) && !(Steed.Riding && D > 9) && Cave.See(pos, P.pos)) { if (NetFoes.Led(this)) NetFoes.Want(this); else /* NET-FOES */ Call(); }
+            power = Wild.Gap(k.lv) * (k.m == "g3" ? 1.5f : 1.05f); var P = Fight.P; var to = P.pos - pos; to.y = 0; float D = to.magnitude; if (!angry && Alive && !P.down && !(Steed.Reins /* TWO */ && D > 9) && (D < k.ag * (P.speed < 2.6f && !Steed.Behind /* TWO */ ? .7f : 1) * HearingCore.Further(Hearing.Loud) && Cave.See(pos, P.pos) || D < HearingCore.Through(k.ag, Hearing.Loud) /* HEAR: also through a wall */)) { if (NetFoes.Led(this)) NetFoes.Want(this); else /* NET-FOES */ Call(); }
             if (NetFoes.Led(this)) { angry = NetFoes.Angry(this, angry); base.Tick(dt); return; } // NET-FOES: somebody else's game runs its mind
             if (angry || !Alive || st != "move") { if (angry) { Wild.Fought = Mathf.Max(Wild.Fought, Fight.T - 8); leash = D > 24 || (pos - den.c).magnitude > (Cave.Maze ? 75 : 42) ? leash + dt : 0; if ((P.down || leash > 3) && st == "move") { angry = false; goal = den.c; wait = 0; } } base.Tick(dt); return; }
             clock += dt; hp = Mathf.Min(max, hp + max * .1f * dt); var g = goal - pos; g.y = 0; float v = 0; if (wait > 0) { wait -= dt; if (wait <= 0) goal = den.c + Quaternion.Euler(0, UnityEngine.Random.value * 360, 0) * Vector3.forward * k.rm * Mathf.Sqrt(UnityEngine.Random.value); } else if (g.magnitude < .5f || (tetherT += dt) > 14) { tetherT = 0; wait = UnityEngine.Random.Range(3f, 9f); } else { v = (pos - den.c).magnitude > k.rm + 6 ? 2.6f : k.wv; a += Mathf.DeltaAngle(a * Mathf.Rad2Deg, Mathf.Atan2(g.x, g.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-4 * dt)); pos += new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * v * dt; } Idle(v, dt);
@@ -302,7 +307,7 @@ namespace SpireTest
         static string key = ""; static Vector3 at; static Person who; static Quad beast; static GameObject cage; static float ang, voice; static readonly Dictionary<string, Mesh> shapes = new Dictionary<string, Mesh>(); static readonly List<Den> guards = new List<Den>(); static int line;
         public static void Reset() { key = ""; who = null; beast = null; cage = null; shapes.Clear(); guards.Clear(); Runs.Clear(); }
         public static void Hide() { if (who != null) { who.Destroy(); who = null; } if (beast != null) { beast.Destroy(); beast = null; } if (cage) UnityEngine.Object.Destroy(cage); cage = null; key = ""; foreach (var d in guards) { if (d.f != null && d.f.Alive && !d.f.Hunting) { d.f.Remove(); Fight.Foes.Remove(d.f); d.f = null; } } guards.Clear(); Wild.Dens.RemoveAll(d => d.k == null || d.extra && (d.f == null || d.f.gone)); }
-        static void Speak(Vector3 p, string s, float wait) { voice = wait; Pops.Say(p + Vector3.up * 2.2f, s, Pops.Good); }
+        static void Speak(Vector3 p, string s, float wait) { voice = wait; Pops.Say(p + Vector3.up * 2.2f, s, Pops.Good); Hearing.Voice(p); /* HEAR */ }
         public static void Tick(float dt)
         {
             GoalD g; string id = Quests.Need(out g); if (id == "") { if (key != "") Hide(); return; } var P = Fight.P; string n = g.w.Length > 0 ? g.w[0] : ""; var W = Array.Find(All, q => q.k == n); if (W == null) return; voice -= dt;
