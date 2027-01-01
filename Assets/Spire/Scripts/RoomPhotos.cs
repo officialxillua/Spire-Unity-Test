@@ -112,6 +112,7 @@ namespace SpireTest
             }
             if (words.Remove("nobounce")) { Gfx.Glob = false; Gfx.Apply(); }
             if (words.Exists(w => w.StartsWith("umbra"))) yield return StartCoroutine(UmbraPhotos.Run(words, Say)); // how the Warlock moves and casts
+            if (words.Exists(w => w.StartsWith("troupe"))) yield return StartCoroutine(TroupePhotos.Run(words, Say)); // how the Two Hander and the others of the Troupe move and strike
             if (words.Exists(w => w.StartsWith("grace"))) yield return StartCoroutine(GracePhotos.Run(words, Say)); // how the Enchantress moves and casts
             if (words.Exists(w => w.StartsWith("waltz"))) yield return StartCoroutine(WaltzPhotos.Run(words, Say)); // how the Blade Dancer moves
             if (words.Exists(w => w.StartsWith("dancered") || w.StartsWith("dancefilm"))) yield return StartCoroutine(CrimsonPhotos.Run(words, Say)); // black and red, Blade Dancer

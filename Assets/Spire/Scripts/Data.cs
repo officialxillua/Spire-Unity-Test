@@ -47,9 +47,13 @@ namespace SpireTest
         public static readonly Dictionary<string, MoveD> Moves = new Dictionary<string, MoveD>();
         public static readonly Dictionary<string, BlowD> Blows = new Dictionary<string, BlowD>();
         public static readonly Dictionary<string, KindD> Kinds = new Dictionary<string, KindD>();
-        // strength of the enemies and of their blows on the ten levels
-        public static readonly float[] FloorHp = { 0, 1, 1.2f, 1.4f, 1.65f, 1.9f, 2.2f, 2.5f, 2.85f, 3.2f, 3.7f };
-        public static readonly float[] FloorDmg = { 0, 1, 1.06f, 1.13f, 1.2f, 1.28f, 1.36f, 1.45f, 1.55f, 1.65f, 1.8f };
+        // strength of the enemies and of their blows on the ten levels of the Spire (Dalton, 1 January). Its enemies are of level 2 to 20.
+        // Measured so that level ten is as hard for a hero of level 20 in the best gear, refined to +10, as it was before for a hero of level 10; whoever brings less has a harder time of it
+        public static readonly float[] FloorHp = { 0, 1.35f, 1.9f, 2.4f, 2.95f, 3.5f, 4.2f, 5, 6, 7.1f, 8.4f };
+        public static readonly float[] FloorDmg = { 0, 1.35f, 1.4f, 1.5f, 1.55f, 1.65f, 1.75f, 1.85f, 1.95f, 2.05f, 2.2f };
+        public static int FloorLevel(int floor) { return 2 * Mathf.Clamp(floor, 1, 10); }
+        /// how hard the blows of the Spire are for a hero of this level: as out on the land (Wild.Gap), each level he lacks counts for an eighth. Anywhere else this counts for nothing
+        public static float FloorBlow(int level) { return Game.Now != Mode.Spire ? 1 : FloorDmg[Fight.Floor] * (1 + .12f * Mathf.Max(0, FloorLevel(Fight.Floor) - level)); }
         static readonly string[][] WavesA = { new[] { "grunt", "grunt", "grunt" }, new[] { "skirm", "skirm", "grunt", "grunt" }, new[] { "grunt", "skirm", "caster", "caster", "grunt" } };
         static readonly string[][] WavesB = { new[] { "grunt", "grunt", "skirm" }, new[] { "skirm", "skirm", "grunt", "caster" }, new[] { "grunt", "grunt", "skirm", "caster", "caster" } };
         static readonly string[][] WavesC = { new[] { "grunt", "skirm", "skirm", "grunt" }, new[] { "caster", "grunt", "skirm", "skirm", "caster" }, new[] { "grunt", "grunt", "grunt", "skirm", "skirm", "caster" } };

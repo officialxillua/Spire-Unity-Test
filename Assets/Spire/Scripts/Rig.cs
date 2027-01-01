@@ -135,7 +135,7 @@ namespace SpireTest
         /// lays the body over the skeleton: called at the end of every picture
         public void Drive(float dt)
         {
-            var f = man; if (f == null || !root) return; WaltzIn(dt); UmbraIn(dt); GraceIn(dt); var J = f.J; var at = f.at; var rot = f.rot; float S = f.size; int n = J.Length; var back = Quaternion.Inverse(root.rotation); clock += dt; f.over = Mathf.Max(0, Up); Roll(dt); float k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; free += ((Free ? 1 : 0) - free) * k; steps += ((Free || Steps ? 1 : 0) - steps) * k; if (free < .004f) free = 0; if (steps < .004f) steps = 0; if (free > .996f) free = 1; if (steps > .996f) steps = 1;
+            var f = man; if (f == null || !root) return; WaltzIn(dt); UmbraIn(dt); GraceIn(dt); TroupeIn(dt); var J = f.J; var at = f.at; var rot = f.rot; float S = f.size; int n = J.Length; var back = Quaternion.Inverse(root.rotation); clock += dt; f.over = Mathf.Max(0, Up); Roll(dt); float k = dt > 0 ? 1 - Mathf.Exp(-11 * dt) : 1; free += ((Free ? 1 : 0) - free) * k; steps += ((Free || Steps ? 1 : 0) - steps) * k; if (free < .004f) free = 0; if (steps < .004f) steps = 0; if (free > .996f) free = 1; if (steps > .996f) steps = 1;
             // the recorded steps, if they have a say
             bool walks = steps > 0 || Free || Steps; if (walks) { if (nr == null || nr.Length != n) nr = new Quaternion[n]; float yaw = root.eulerAngles.y * Mathf.Deg2Rad; Lean.Steps.Begin(); f.walk.Tall = armed && cls == "warlock" && !Fighter.Old ? 1 : 0; f.walk.Follow(root.position - new Vector3(0, Up, 0), yaw, Up, UpV, Side, dt); Lean.Steps.End(); if (dt > 0 || !drawn) { System.Array.Copy(rot, nr, n); nHip = at[hips]; nHip.y -= Up / S; } }
             /* Otto 4/03: two small helpers of this method. They were made anew as objects for every person in every picture; written like this they cost nothing */ Quaternion T(int i) { return back * b[i].rotation; } Vector3 I(Vector3 p) { return root.InverseTransformPoint(p) / S; } Quaternion R0 = T(0), R1 = T(1), R2 = T(2); Vector3 H = I(b[0].position) + R0 * hipAt;
@@ -152,7 +152,7 @@ namespace SpireTest
                 if (free > 0) { int q = cla[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = arm[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = fore[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); q = hand[i]; rot[q] = Quaternion.Slerp(rot[q], nr[q], free); } f.Chain(arm[i]); f.Chain(fore[i]); f.Chain(hand[i]); b[w].position = root.TransformPoint((at[hand[i]] + rot[hand[i]] * palm[i]) * S); f.walk.Hold(1 - i, armed && arms.Count > 0 ? i == 0 || !freeLeft ? 1 : .85f : Air ? .5f : .38f, dt);
             }
             for (int i = 1; i < n; i++) if (f.walk.IsFinger(i)) { rot[i] = rot[f.body.up[i]] * f.walk.Bend(i); f.Chain(i); }
-            Rolled(dt); SaddleIn(); Strike(dt); WaltzOut(dt); GraceOut(dt); float um = UmbraOut(dt); SaddleOut(); /* TWO: RigSaddle.cs, only for somebody who strikes from a horse */ /* her own recordings (Umbra.cs) bring the book along; without them it is held and read from as before */ if (tome != null && um < 1) Hang(dt); Shape(); if (tome != null && um < 1) Read(dt);
+            Rolled(dt); SaddleIn(); Strike(dt); WaltzOut(dt); GraceOut(dt); TroupeOut(dt); float um = UmbraOut(dt); SaddleOut(); /* TWO: RigSaddle.cs, only for somebody who strikes from a horse */ /* her own recordings (Umbra.cs) bring the book along; without them it is held and read from as before */ if (tome != null && um < 1) Hang(dt); Shape(); if (tome != null && um < 1) Read(dt);
             if (tome != null && um < 1) Leaf(dt); UmbraBook(um, dt);
             // hair keeps its own place in the world while the body moves on
             if (f.hair != null) { var v = atWas - root.position; if (!drawn || v.magnitude > 1.2f) f.hair.fresh = true; else f.hair.Carry(back * rootWas, back * v / S); } drawn = true; atWas = root.position; rootWas = root.rotation; f.Pose(dt, clock); Free = Steps = Side = false; Up = UpV = 0; Blow = null;
@@ -207,7 +207,7 @@ namespace SpireTest
         }
         void Leaf(float dt) { if (read != null && read.Weight > 0) { tome.Put(read.at, read.rot, man.size); return; } var f = man; int h = hand[1]; float open = fighter != null ? fighter.Book : 0; tome.Tick(f.J[h], f.J[mid[1]], f.J[f.body.Bone("LeftIndexProximal")], f.J[f.body.Bone("LeftLittleProximal")], open, fighter != null && fighter.On && open > .3f, dt); if (belt != null && belt.On > 0) tome.Put(belt.at, belt.rot, f.size); else tome.Lay(f.at[h], f.rot[h], f.size); }
         // put away, the book of the Warlock hangs at the hip (PeopleBelt.cs): it is never out of sight, as other weapons are
-        Belt belt; bool Seen(Renderer r) { return !none && (armed || tome != null && man != null && r == tome.skin || waltz != null && shownW || grace != null && shownG); }
+        Belt belt; bool Seen(Renderer r) { return !none && (armed || tome != null && man != null && r == tome.skin || waltz != null && shownW || grace != null && shownG || troupe != null && shownT); }
         /// nothing in his hands and nothing at his hip, whatever he does: for the page of the creator that shows the body without armour
         bool none; public bool Unarmed { set { if (none == value) return; none = value; foreach (var r in arms) if (r) r.enabled = Seen(r); } }
         void Hang(float dt)

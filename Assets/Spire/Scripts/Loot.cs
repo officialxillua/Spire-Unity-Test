@@ -15,6 +15,8 @@ namespace SpireTest
         /// for the tests: one of each colour
         public static void Show(Vector3 at) { for (int r = 0; r < 5; r++) Fling(at, 0, 1, r); }
         static void Fling(Vector3 at, int code, int marks, int rare) { float a = Random.value * 6.283f, v = Random.Range(2.2f, 4.2f); all.Add(new Drop { p = at + Vector3.up * 1.4f, v = new Vector3(Mathf.Sin(a) * v, Random.Range(4.5f, 6.5f), Mathf.Cos(a) * v), code = code, marks = marks, rare = rare, wait = code != 0 ? 1.5f : Random.Range(.8f, 1.1f) }); }
+        /// one piece that an enemy of the wild leaves behind
+        public static void One(Vector3 at, int code) { Fling(at, code, 0, Gear.Rarity(Bag.Class, code)); Sfx.Play("coin", .6f); }
         public static bool Any { get { return all.Count > 0; } }
         public static void Tick(float dt)
         {
@@ -30,10 +32,10 @@ namespace SpireTest
         // a small cut stone of light: eight sides
         static void Gem(Vector3 p, float r, Color c, float turn) { var up = Vector3.up * r * 1.35f; for (int i = 0; i < 4; i++) { float a = turn + i * Mathf.PI / 2; var s = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * r; var s2 = new Vector3(Mathf.Sin(a + Mathf.PI / 2), 0, Mathf.Cos(a + Mathf.PI / 2)) * r; Fx.Strip(p + up, p + s, .012f, .03f, Color.Lerp(c, Color.white, .5f), 1, 1, false); Fx.Strip(p - up, p + s, .012f, .03f, c, 1, 1, false); Fx.Strip(p + s, p + s2, .03f, .03f, Color.Lerp(c, Color.white, .25f), 1, 1, false); } Fx.Dot(p, r * 1.5f, c, .55f); Fx.Dot(p, r * .7f, Color.white, .8f); }
 
-        // ---- the weapon in the hand: from Uncommon on a thin line of light along it, Epic and Legendary shed sparks ----
+        // ---- the weapon in the hand: refined to +5 or more, a soft light round it (WeaponGlow.cs) ----
         public static void Glow(Hero P, float dt)
         {
-            if (!Menus.On || P.down || P.peace && !P.drawn || Steed.Riding || Acts.On || !P.rig.root.gameObject.activeInHierarchy) return; var w = Bag.Me.w; if (w == null || w.Length < 8 || w[7] == 0) return; int r = Gear.Rarity(P.c.id, w[7]); if (r < 1) return; var c = Gear.RareC[r]; float k = .16f + .07f * r + .05f * Mathf.Sin(Time.time * 2.2f); int n = P.c.id == "dance" || P.c.id == "ironfist" ? 2 : 1; for (int i = 0; i < n; i++) { Vector3 a, b; P.rig.Edge(i, out a, out b); if ((b - a).sqrMagnitude < .01f) continue; Fx.Strip(a, b, .05f + .012f * r, .03f, c, k * .8f, k * .5f); if (r > 2 && Random.value < dt * (r > 3 ? 9 : 4)) Fx.Bits(Vector3.Lerp(a, b, Random.value), 1, c, .35f, -.6f, .8f, .028f); }
+            if (!Menus.On || P.down || P.peace && !P.drawn || Steed.Riding || Acts.On || !P.rig.root.gameObject.activeInHierarchy) return; var w = Bag.Me.w; if (w == null || w.Length < 8 || w[7] == 0) return; WeaponGlow.Lit(P, w[7], dt); // the light lies round the weapon itself
         }
     }
 }

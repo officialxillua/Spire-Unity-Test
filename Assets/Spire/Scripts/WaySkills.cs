@@ -110,7 +110,7 @@ namespace SpireTest
         public static Mesh Shape(string n, Func<Forge> make) { Mesh m; if (shapes.TryGetValue(n, out m) && m) return m; return shapes[n] = make().Done(n); }
         static Thing Put(Mesh m, Vector3 at, float life, Quaternion q, Action<Thing> f = null, float s = 1)
         {
-            var g = Geo.Put(m, null, at); var r = g.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; var t = new Thing { g = g, r = r, tr = g.transform, l = life, p = at, q = q, f = f, s = s }; g.transform.localScale = Vector3.one * .001f; g.transform.localRotation = q; things.Add(t); if (things.Count > 160) { UnityEngine.Object.Destroy(things[0].g); things[0].g = null; things.RemoveAt(0); } return t;
+            var g = Geo.Put(m, null, at); var r = g.GetComponent<MeshRenderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; var t = new Thing { g = g, r = r, tr = g.transform, l = life, p = at, q = q, f = f, s = s }; g.transform.localScale = Vector3.one * .001f; g.transform.localRotation = q; if (TroupeInk.Hides(m)) g.SetActive(false); /* he has pictures of his own for it */ things.Add(t); if (things.Count > 160) { UnityEngine.Object.Destroy(things[0].g); things[0].g = null; things.RemoveAt(0); } return t;
         }
         static Thing Put(Mesh m, Vector3 at, float life, float yaw = 0, Action<Thing> f = null, float s = 1) { return Put(m, at, life, Q(yaw), f, s); }
         // thrown in an arc from the hand; what happens when it lands

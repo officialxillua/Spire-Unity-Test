@@ -111,7 +111,7 @@ namespace SpireTest
         public static double Most(int kind, int n) { return Math.Min(1, Start + (1 - Start) * n * BeatLen(kind) / (MaxOutSeconds - Lead)); }
         /// when the one game reckons the n-th beat: when everybody's word can be there
         public static double ReckonAt(int kind, int seed, int n) { return BeatAt(kind, n) + Window + Grace + (BeatKind(kind, seed, n) == Hold ? HoldFor : 0); }
-        public static int BossLife(int kind, int step, int pulled) { return (int)Math.Round(HpBase(Kinds[In(kind, 0, Kinds.Length - 1)].lv) * BossHp[In(step, 0, Steps - 1)] * (HpAlone + HpEach * In(pulled, 1, 6))); }
+        public static int BossLife(int kind, int step, int pulled) { return (int)Math.Round(2 * /* twice the life, like every enemy: Foe.Life */ HpBase(Kinds[In(kind, 0, Kinds.Length - 1)].lv) * BossHp[In(step, 0, Steps - 1)] * (HpAlone + HpEach * In(pulled, 1, 6))); }
         public static double BossBlow(int kind, int step, int blow) { return HitBase(Kinds[In(kind, 0, Kinds.Length - 1)].lv) * BossHit[In(step, 0, Steps - 1)] * BlowHit[In(blow, 0, 2)]; }
 
         // ---- the trophy: a thing in the bag whose name says it all. "gt.kind.step.cm.yymmdd" ----

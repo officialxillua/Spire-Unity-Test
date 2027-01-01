@@ -20,7 +20,7 @@ namespace SpireRules
         public static readonly Dictionary<int, int[]> Cities = new Dictionary<int, int[]>();
         /// the floor every player is on today. The server never takes a floor from a game's word
         public const int FloorToday = 1;
-        public const int Levels = 3, MostLevel = 50;
+        public const int Levels = 3, MostLevel = 250;
         // times in ms
         public const int OffAfter = 300000;      // the switch goes off this long after it was turned off, counted anew from every fight with a player
         public const int MarkWarn = 3000;        // the first blow counts this long after the marked one's game said it has shown the alert
