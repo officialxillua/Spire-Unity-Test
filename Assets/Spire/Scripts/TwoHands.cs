@@ -15,6 +15,8 @@ namespace SpireTest
             if (!Rule) return In.FireDown; if (In.Aim) return In.FireDown || In.RightDown && In.Fire;
             if (In.FireDown && !peace && told < 3 && Time.unscaledTime > next) { told++; next = Time.unscaledTime + 8; Hud.Note("Hold the right mouse button to attack", 1.8f); } return false;
         }
+        /// the left button alone strikes nothing, but it pulls the weapon out (Owen, 1 January, 15:42). Only outside, where one fights; in the city there is H
+        public static bool Pulls(Hero p) { return Rule && In.FireDown && !In.Aim && p.peace && !p.drawn && !p.down && Wild.On && !Steed.Riding && !Steed.Reins && !Steed.Behind && !Afloat.On && !Acts.On && Folk.Sitting == null && !Hud.Open; }
         public static bool Held { get { return In.Fire && (!Rule || In.Aim); } }
         /// how fast one walks with the right button held. It was half; now that every blow needs it, three quarters
         public static float Pace { get { return Rule ? .75f : .5f; } }

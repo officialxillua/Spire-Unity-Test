@@ -165,9 +165,11 @@ namespace SpireTest
         void Lack() { if (Fight.T > hint) { hint = Fight.T + 1.2f; Hud.Note(c.res == "mana" ? "Not enough mana" : c.res == "drunk" ? "Too sober. Swig with Z" : "Not enough energy", .9f); } }
         bool Spend(float n) { n /= Pool; if (c.res != "drunk") n /= Worth("energy"); if (energy < n) { Lack(); return false; } energy -= n; rest = 1.1f; return true; }
 
+        /// the weapon comes out of its place, ready to fight
+        void PullOut() { bool bare = !drawn; peace = false; Wild.Stir(); if (bare) { rig.Armed(true); pull = .32f; Sfx.Play("draw", .8f); } } // HANDS
         bool Do(string k, int skill)
         {
-            if (Afloat.On) return true; if (Steed.Behind) { string no = !TwoUp.Ready ? "" : k == "dodge" ? "No dodging up here. " + MKeys.Names[(int)MKey.Book] + " gets you off" : k == "jump" ? "The one in front jumps" : Saddle_(k, skill); if (no != null) { if (no != "" && Fight.T > hint) { hint = Fight.T + 1.2f; Hud.Note(no, 1.3f); } return true; } } /* TWO */ if (Wild.On && peace && !down && !Steed.Reins /* TWO */ && Folk.Sitting == null && k != "dodge" && k != "jump") { bool bare = !drawn; peace = false; Wild.Stir(); if (bare) { rig.Armed(true); pull = .32f; Sfx.Play("draw", .8f); } }
+            if (Afloat.On) return true; if (Steed.Behind) { string no = !TwoUp.Ready ? "" : k == "dodge" ? "No dodging up here. " + MKeys.Names[(int)MKey.Book] + " gets you off" : k == "jump" ? "The one in front jumps" : Saddle_(k, skill); if (no != null) { if (no != "" && Fight.T > hint) { hint = Fight.T + 1.2f; Hud.Note(no, 1.3f); } return true; } } /* TWO */ if (Wild.On && peace && !down && !Steed.Reins /* TWO */ && Folk.Sitting == null && k != "dodge" && k != "jump") PullOut();
             // the weapon has to be in the hand first; the blow waits for it
             if (pull > 0 && k != "dodge" && k != "jump" && !down) { bufT = Mathf.Max(bufT, .12f); return false; }
             if (down || hurt > 0 || peace && k != "dodge" && k != "jump") return !peace || k != "dodge"; bool busy = move != null && t < MoveFree;
@@ -238,7 +240,7 @@ namespace SpireTest
             if (hurt > 0) hurt -= dt;
             if (!Hud.Open && !Duel.Hold)
             {
-                bool took = !Angler.On && !WarlockWays.Choosing && Combat.Keys(this), bold = Combat.For(this); if (Angler.On) { } else { if (In.Down(Act.Dodge)) Press("dodge"); if (In.Down(Act.Jump)) Press("jump"); if (!bold && In.Down(Act.Parry)) Press("parry"); if (!took && In.Down(Act.Launch)) Press("launch"); if (In.Down(Act.ClassMove)) Press("class"); if (took) { } else if (TwoHands.Down(peace)) Press("hit"); /* HANDS: TwoHands.cs */ else if (TwoHands.Held && bufT <= 0 && move != null && t > MoveFree - .05f) Press("hit");
+                bool took = !Angler.On && !WarlockWays.Choosing && Combat.Keys(this), bold = Combat.For(this); if (Angler.On) { } else { if (In.Down(Act.Dodge)) Press("dodge"); if (In.Down(Act.Jump)) Press("jump"); if (!bold && In.Down(Act.Parry)) Press("parry"); if (!took && In.Down(Act.Launch)) Press("launch"); if (In.Down(Act.ClassMove)) Press("class"); if (took) { } else if (TwoHands.Pulls(this)) PullOut(); else if (TwoHands.Down(peace)) Press("hit"); /* HANDS: TwoHands.cs */ else if (TwoHands.Held && bufT <= 0 && move != null && t > MoveFree - .05f) Press("hit");
                 }
                 if (!Angler.On && !WarlockWays.Choosing) for (int i = 0; i < 10; i++) if (In.Down(Act.S1 + i)) Press("skill", i);
                 if (!Angler.On && !WarlockWays.Choosing) for (int i = 0; i < Boxes.N; i++) if (Boxes.Down(i) && !Boxes.Pet(this, i)) Press("skill", 10 + i);
