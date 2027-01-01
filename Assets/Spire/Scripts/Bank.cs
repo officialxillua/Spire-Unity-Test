@@ -107,7 +107,7 @@ namespace SpireTest
         public override string Name { get { return "The bank"; } } public override string Line { get { return "One vault for all your characters. No interest, no fee"; } }
         public override BankS In { get { var b = Bag.Me; if (SpireTest.In.Robot || Menus.Showing) { if (!demo || !ReferenceEquals(whose, b)) Sample(b); } return now ?? (now = new BankS()); } }
         public override int Cap { get { return Room + In.z * More; } }
-        public override string Shut { get { var b = Bag.Me; var q = In; return demo || now != null && may && ReferenceEquals(b, whose) ? null : "Make a hero of this class first"; } }
+        public override string Shut { get { var b = Bag.Me; var q = In; return demo || now != null && may && ReferenceEquals(b, whose) ? null : "Make a hero first"; } }
         public override int NextPrice { get { int z = In.z; return z < Prices.Length ? Prices[z] : 0; } } public override int NextRoom { get { return More; } }
 
         public override bool Pay(long n) { var b = Bag.Me; n = Math.Min(Math.Min(n, b.m), Full - In.m); if (n < 1 || !Do(new BankTx { m = -(int)n, a = n })) return false; Sfx.Play("metal", .5f); return true; }

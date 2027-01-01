@@ -37,7 +37,7 @@ namespace SpireTest
         static bool wieldSure;
         static void DevWield(float X, ref float y, float ww)
         {
-            Title(X, ref y, "One hero, the weapon decides"); if (Tick_(X, y, ww, "On. Your own heroes stay untouched", Wield.Switch)) { bool to = !Wield.Switch; Game.Next = () => Wield.Turn(to); } y += 44;
+            Title(X, ref y, "Your weapons");
             if (Wield.Failed) { Text(X, y, ww, 28, "It could not be made from your heroes: see the Console.", 16, GoldC, TextAnchor.MiddleLeft); y += 32; } if (!Wield.On) return;
             int q = Row(X, ref y, ww, new[] { "All plain weapons", "Next weapon", wieldSure ? "Sure? Press again" : "Make him anew" }, -1, 3);
             if (q == 0) { foreach (var c in WieldCore.Ids) { int code = WieldCore.Tag(c, Gear.Code(7, 1)); if (Wield.Me != null && WieldCore.At(Wield.Me, c) < 0 && System.Array.IndexOf(Wield.Me.e, code) < 0) Bag.Give(code); } }

@@ -198,7 +198,7 @@ namespace SpireTest
         static bool CombatPage(float x, float y, float ww)
         {
             bool ch = false, can = Combat.Can(P.c.id); if (!can) combos = false; if (combos) { ComboPage(x, y, ww); return false; }
-            if (!can) Later(x, ref y, ww, "Combat style", "Action combat is ready for the Blade Dancer and the Hunter. " + P.c.name + " comes later");
+            if (!can) Later(x, ref y, ww, "Combat style", "Action combat is ready for the Twin blades and the Bow. " + P.c.name + " comes later");
             else { int q = Combat.For(P) ? 1 : 0; if (Pick_(x, ref y, ww, "Combat style", q == 1 ? "Every skill has its own keys, and goes where you look" : "Skills on the number keys, with lock-on", ref q, new[] { "Classic", "Action" })) Combat.Turn(P, q == 1); }
             if (!can || !Combat.For(P)) { bool need = TwoHands.Needs; if (Toggle(x, ref y, ww, "Hold the right button to attack", "The left button strikes only while the right one is held", ref need)) TwoHands.Needs = need; }
             if (can && Combat.For(P))

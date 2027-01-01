@@ -14,7 +14,7 @@ namespace SpireTest
     public class Cloud : MonoBehaviour
     {
         [Serializable] class Where { public string url, key; }
-        public static CloudUser U; public static string Said = ""; public static bool Busy { get { return job != null; } } public static bool On { get { return U != null && U.On && ready; } } public static bool Saved { get { return On && sent == packed; } } static bool ready; static Task job; static Action<Exception> then; static string sent = "", packed = ""; static float next; static Task keeping; static string going;
+        public static CloudUser U; public static string Said = ""; public static bool Busy { get { return job != null; } } public static bool On { get { return U != null && U.On && ready; } } public static bool Saved { get { return On && sent == packed && (!Wield.On || WieldCloud.Saved); /* WEAPON */ } } static bool ready; static Task job; static Action<Exception> then; static string sent = "", packed = ""; static float next; static Task keeping; static string going;
         /// nobody plays without an account: closed until somebody is logged in. In the editor everything stays open
         public static bool Closed { get { return !Application.isEditor && U != null && !On && !Alone; } }
         /// the account is known, but the server does not answer: one plays with what is on this computer

@@ -1,5 +1,5 @@
 // One hero, the weapon decides how he fights (Owen, 1 January). By Abel. The rules are in WieldCore.cs, old saves in WieldSave.cs, what one sees in WieldPage.cs, the plan in weapon/plan.md.
-// EVERYTHING hangs on Wield.Switch, off for everybody; the button is in dev mode, page Hero. Off: every call from here gives back what it was given, and the same keys are written as ever.
+// There are no classes any more, only weapons, for everybody (Owen, 1 January, 15:14). Inside, the id of a class is the name of a way to use a weapon. Wield.Switch is only off when the old heroes could not be put together, until the next start, and in the tests.
 // On: the game keeps its saves in a room of its own (Who.P ends in "arms."), so the real heroes are neither read after the first time nor ever written. In there the things of the person lie under "one",
 // and level, skills, keys and ways of a weapon where they always lay: under the id of its class.
 using System;
@@ -10,9 +10,9 @@ namespace SpireTest
 {
     public static class Wield
     {
-        public const string Man = "one", Done = "spire.unity.arms.done", KeyWord = "Y"; const string Key = "spire.arms.on";
+        public const string Man = "one", Done = "spire.unity.arms.done", KeyWord = "Y"; const string Key = "spire.arms.all";
         /// what everybody gets who never touched the button
-        const bool Usual = false;
+        const bool Usual = true;
         static bool read, on; static int hush; public static bool Making, Failed; /// the hero who is "played" while old saves are put together
         public static string As;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { read = Making = Failed = false; hush = 0; As = null; todo = null; fresh = null; again = boxAt = 0; mem.Clear(); levels.Clear(); words.Clear(); pool = 100; }
