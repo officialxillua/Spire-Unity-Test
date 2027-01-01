@@ -43,7 +43,7 @@ namespace SpireTest
             if (n == "other")
             {
                 if (NetPlay.I) s.peer = NetPlay.I.PeerOf(g.transform, out s.wears); if (s.peer != null) { s.name = s.peer.name == "" ? "Somebody" : s.peer.name; int lv = Pvp.LevelOf(s.peer.id); s.what = "Player, " + (lv > 0 ? "level " + lv + ", " : "") + Wield.Title(s.peer.cls); return s; }
-                foreach (var j in JerryBody.All) if (j.rig != null && j.rig.root == g.transform) { s.name = "Jerry Jr"; s.what = "Companion, Paladin"; s.says = "I go where you go. Mostly behind you."; s.does = "Fights beside you and answers to V"; return s; } return null;
+                foreach (var j in JerryBody.All) if (j.rig != null && j.rig.root == g.transform) { s.name = "Jerry Jr"; s.what = "Companion with mace and shield"; s.says = "I go where you go. Mostly behind you."; s.does = "Fights beside you and answers to V"; return s; } return null;
             }
             foreach (var k in Faces.Keepers) if (k.Value != null && k.Value.root == g.transform) { var q = System.Array.Find(MD.F.shops, e => e.n == k.Key); s.name = q != null && !string.IsNullOrEmpty(q.keeper) ? q.keeper : "Shopkeeper"; s.what = (q != null ? Shop(q.k) : "Trader") + ", " + k.Key; s.says = Towns.LineOf(s.name); s.does = "Buys and sells"; return s; }
             if (n == "somebody") { Citizen(s, "guest " + Mathf.RoundToInt(g.transform.position.x * 10) + " " + Mathf.RoundToInt(g.transform.position.z * 10)); s.what += ", a guest here"; return s; }

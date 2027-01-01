@@ -15,7 +15,7 @@ namespace SpireTest
         static Vault vault; static Thing thing, dragged; static Vector2 dragAt; static bool dragOn; static float pressed = -9; static string sum = "100", seek = "", sureOf = ""; static int part = 1, sortBy, topBag, topVault; static float sureTill;
 
         static string Nr(long n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-        static string ClassName(string id) { var c = Array.Find(DB.Classes, q => q.id == id); return c == null ? "another class" : c.name; }
+        static string ClassName(string id) { var c = Array.Find(DB.Classes, q => q.id == id); return c == null ? "another weapon" : c.name; }
         static string Digits(string s) { var b = new System.Text.StringBuilder(); foreach (char c in s ?? "") if (c >= '0' && c <= '9' && b.Length < 10) b.Append(c); return b.ToString(); }
         /// what is dear is asked for twice
         static bool Twice(string what) { if (sureOf == what && Time.unscaledTime < sureTill) { sureOf = ""; return true; } sureOf = what; sureTill = Time.unscaledTime + 3; return false; }

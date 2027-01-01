@@ -14,6 +14,8 @@ namespace SpireTest
     public class ManS : BagS
     {
         public string[] ac = new string[0]; public int[] aw = new int[0], ao = new int[0]; public int at; public WieldPageS[] pg = new WieldPageS[0];
+        /// the two main weapons, by their class, and which of them was in the hand last (0 or 1). The third one carried is a spare
+        public string m1 = "", m2 = ""; public int mLast;
         /// what found no room: goods of the crafts. They come by themselves
         public string[] xk = new string[0]; public int[] xn = new int[0];
     }
@@ -53,6 +55,32 @@ namespace SpireTest
             if (n == 0) { m.ac = new[] { cls }; m.aw = new int[1]; m.ao = new int[1]; m.at = 0; } m.at = Math.Max(0, Math.Min(m.ac.Length - 1, m.at)); m.cs = Suit(Class(m), m.cs);
             // what lies in the hand is not also in its place; should it ever be, the hand is right, and a second piece goes into the bag
             foreach (bool off in new[] { false, true }) { var a = off ? m.ao : m.aw; int s = off ? Off : Hand; if (a[m.at] == 0) continue; if (m.w[s] == 0) m.w[s] = a[m.at]; else if (m.w[s] != a[m.at]) m.e = Add(m.e, a[m.at]); a[m.at] = 0; }
+            Mains(m);
+        }
+
+        // ---- two main weapons (Owen, 1 January) ----
+        public static string Main(ManS m, int k) { return k == 1 ? m.m2 : m.m1; }
+        /// its place, -1: there is none
+        public static int MainAt(ManS m, int k) { return At(m, Main(m, k)); }
+        static void Main(ManS m, int k, string c) { if (k == 1) m.m2 = c; else m.m1 = c; }
+        /// both are carried and not the same, and what is in the hand is one of them: whatever else comes into the hand takes the place of the one that was there
+        public static void Mains(ManS m)
+        {
+            string c = Class(m); if (c == "") return; if (At(m, m.m1) < 0) m.m1 = ""; if (At(m, m.m2) < 0 || m.m2 == m.m1) m.m2 = ""; if (c != m.m1 && c != m.m2) Main(m, Main(m, m.mLast) == "" ? m.mLast : m.m1 == "" ? 0 : m.m2 == "" ? 1 : m.mLast, c);
+            foreach (var q in m.ac) if (q != m.m1 && q != m.m2) { if (m.m1 == "") m.m1 = q; else if (m.m2 == "") m.m2 = q; } m.mLast = c == m.m2 ? 1 : 0;
+        }
+        /// a carried weapon becomes this main weapon. Was it the other one, the two change places. The hand keeps what it has, so a spare cannot come where the hand is: Hold does that
+        public static bool Pick(ManS m, int k, string cls)
+        {
+            if (At(m, cls) < 0 || Main(m, k) == cls) return false; if (Main(m, 1 - k) == cls) { Main(m, 1 - k, Main(m, k)); Main(m, k, cls); } else if (k == m.mLast) return false; else Main(m, k, cls); Mains(m); return true;
+        }
+        /// a weapon of the bag becomes the main weapon that is not in the hand. false: the bag is full
+        public static bool Stow(ManS m, int i, string cls, int k, int room)
+        {
+            int code = m.e[i], j = At(m, cls), old, off = 0; if (j == m.at) return false;
+            if (j < 0 && m.ac.Length < Places) { m.e = Cut(m.e, i); m.ac = Add(m.ac, cls); m.aw = Add(m.aw, code); m.ao = Add(m.ao, 0); Main(m, k, cls); Mains(m); return true; }
+            if (j < 0) { j = MainAt(m, k); if (j < 0 || j == m.at) return false; off = m.ao[j]; if (off != 0 && m.aw[j] != 0 && room < 1) return false; m.ac[j] = cls; m.ao[j] = 0; }
+            old = m.aw[j]; m.aw[j] = code; if (old != 0) m.e[i] = old; else m.e = Cut(m.e, i); if (off != 0) m.e = Add(m.e, off); Main(m, k, cls); Mains(m); return true;
         }
         public static WieldPageS Page(ManS m, string cls) { foreach (var p in m.pg) if (p != null && p.c == cls) { if (p.sp == null || p.sp.Length != 5) p.sp = new int[5]; return p; } var q = new WieldPageS { c = cls }; m.pg = Add(m.pg, q); return q; }
         static void Away(ManS m) { var p = Page(m, Class(m)); p.sp = (int[])m.sp.Clone(); } static void Here(ManS m) { var p = Page(m, Class(m)); m.sp = (int[])p.sp.Clone(); }
@@ -63,7 +91,7 @@ namespace SpireTest
         /// the weapon of another place comes into the hand
         public static bool Hold(ManS m, int i)
         {
-            if (i < 0 || i >= m.ac.Length || i == m.at) return false; Away(m); m.aw[m.at] = m.w[Hand]; m.ao[m.at] = m.w[Off]; m.at = i; m.w[Hand] = m.aw[i]; m.w[Off] = m.ao[i]; m.aw[i] = m.ao[i] = 0; Here(m); return true;
+            if (i < 0 || i >= m.ac.Length || i == m.at) return false; Away(m); m.aw[m.at] = m.w[Hand]; m.ao[m.at] = m.w[Off]; m.at = i; m.w[Hand] = m.aw[i]; m.w[Off] = m.ao[i]; m.aw[i] = m.ao[i] = 0; Here(m); Mains(m); return true;
         }
         /// a weapon of the bag comes into the hand, as this class. What has to make room goes into the bag: room, how many more pieces it takes. false: it is full
         public static bool Draw(ManS m, int i, string cls, int room)
@@ -74,13 +102,13 @@ namespace SpireTest
             }
             if (m.ac.Length < Places) { m.e = Cut(m.e, i); m.ac = Add(m.ac, cls); m.aw = Add(m.aw, code); m.ao = Add(m.ao, 0); Hold(m, m.ac.Length - 1); return true; }
             // all three places are taken: the one in the hand makes room, its off hand too
-            int h = m.w[Hand], o = m.w[Off]; if (h != 0 && o != 0 && room < 1) return false; Away(m); if (h != 0) m.e[i] = h; else m.e = Cut(m.e, i); if (o != 0) m.e = Add(m.e, o); m.ac[m.at] = cls; m.w[Hand] = code; m.w[Off] = 0; Here(m); return true;
+            int h = m.w[Hand], o = m.w[Off]; if (h != 0 && o != 0 && room < 1) return false; Away(m); if (h != 0) m.e[i] = h; else m.e = Cut(m.e, i); if (o != 0) m.e = Add(m.e, o); m.ac[m.at] = cls; m.w[Hand] = code; m.w[Off] = 0; Here(m); Mains(m); return true;
         }
         /// a carried weapon goes into the bag, with its off hand. Never the last one. If it was in the hand, the next one comes
         public static bool Lay(ManS m, int i, int room)
         {
             if (i < 0 || i >= m.ac.Length || m.ac.Length < 2) return false; bool hand = i == m.at; int w = hand ? m.w[Hand] : m.aw[i], o = hand ? m.w[Off] : m.ao[i], n = (w != 0 ? 1 : 0) + (o != 0 ? 1 : 0); if (n > room) return false;
-            if (hand) Hold(m, (i + 1) % m.ac.Length); if (w != 0) m.e = Add(m.e, w); if (o != 0) m.e = Add(m.e, o); m.ac = Cut(m.ac, i); m.aw = Cut(m.aw, i); m.ao = Cut(m.ao, i); if (m.at > i) m.at--; return true;
+            if (hand) Hold(m, (i + 1) % m.ac.Length); if (w != 0) m.e = Add(m.e, w); if (o != 0) m.e = Add(m.e, o); m.ac = Cut(m.ac, i); m.aw = Cut(m.aw, i); m.ao = Cut(m.ao, i); if (m.at > i) m.at--; Mains(m); return true;
         }
 
         // ---- many heroes become one ----

@@ -14,12 +14,14 @@ namespace SpireTest
         /// not of a hero, but of the account
         static readonly string[] Common = { "spire.unity.home", "spire.unity.home.before", "spire.unity.home.lost", "spire.unity.bank", "spire.unity.bank.last", "spire.unity.parts", "spire.unity.race.pay", "spire.warlock.pet" };
         public static readonly string[] Shared = { "spire.unity.friends", "spire.price.day" };
+        /// put together when there was no hero yet (a new computer, the server did not answer). Should old ones come in later, it is done again, as long as no new one was made
+        const int Nobody = 2;
         static string Un(string who) { return "spire.unity." + who + "."; }
 
         /// before the heroes are read: are the old ones together? Called by Game, at the start and when another account came in
         public static void Ready()
         {
-            if (!Wield.Switch || In.Robot || Who.Between || PlayerPrefs.GetInt(Who.P + Wield.Done, 0) == 1) return;
+            if (!Wield.Switch || In.Robot || Who.Between || (PlayerPrefs.GetInt(Who.P + Wield.Done, 0) == 1 || PlayerPrefs.GetInt(Who.P + Wield.Done, 0) == Nobody && PlayerPrefs.GetInt(Who.P + Un(Wield.Man) + "made", 0) == 1)) return;
             try { Make(); } catch (Exception e) { Debug.LogException(e); Wield.Failed = true; /* until the next start: with the old heroes */ Menus.Say("The one hero could not be made. Your heroes are as they were"); } finally { Wield.Making = false; Wield.As = null; Wield.Forget(); }
         }
         /// made anew from the heroes of now, at the next Ready. What the one hero was is kept under ".before"
@@ -61,7 +63,7 @@ namespace SpireTest
                 foreach (var h in all) foreach (var k in new[] { "bag", "bag.before", "craft", "rest", "fog" }) PlayerPrefs.DeleteKey(to + Un(h.cls) + k);
                 if (L.Count > 1) Menus.Say(L.Count + " heroes are one now: " + all[0].name);
             }
-            PlayerPrefs.Save(); PlayerPrefs.SetInt(to + Wield.Done, 1); PlayerPrefs.Save();
+            PlayerPrefs.Save(); PlayerPrefs.SetInt(to + Wield.Done, L.Count > 0 ? 1 : Nobody); PlayerPrefs.Save();
         }
         static T Json<T>(string k) where T : class { var s = PlayerPrefs.GetString(k, ""); if (s == "") return null; try { return JsonUtility.FromJson<T>(s); } catch (Exception) { return null; } }
         static void Num(string from, string to, string k) { if (PlayerPrefs.HasKey(from + k)) PlayerPrefs.SetInt(to + k, PlayerPrefs.GetInt(from + k)); } static void Text(string from, string to, string k) { if (PlayerPrefs.HasKey(from + k)) PlayerPrefs.SetString(to + k, PlayerPrefs.GetString(from + k)); }
@@ -91,15 +93,17 @@ namespace SpireTest
         }
     }
 
-    /// The one hero in the account: a row of its own beside the old one ("unity.arms"; the old one is "unity" and stays as it is). Only with the switch on. Nothing goes up before it was seen what lies there
+    /// The one hero in the account: a row of its own beside the old one ("unity-arms"; the old one is "unity" and stays as it is). Only with the switch on. Nothing goes up before it was seen what lies there
     public class WieldCloud : MonoBehaviour
     {
-        const string Row = "unity.arms", Stamp = "spire.unity.arms.t"; Task<object> asked; Task keeping; string of = "", body = "", going = ""; bool known; float next;
+        const string Row = "unity-arms" /* the server takes no dot in a name */, Stamp = "spire.unity.arms.t"; Task<object> asked; Task keeping; string of = "", body = "", going = ""; bool known; float next; static bool said; /// what goes up lies there already
+        public static bool Saved { get; private set; }
+        static void Trouble(Exception e) { Saved = false; if (said || e == null) return; said = true; Debug.LogWarning("Spire: the online save was refused. " + e.GetBaseException().Message); }
         void Update()
         {
-            if (!Wield.On || !Cloud.On || Who.Between || Game.I == null || Game.Building) return; if (of != Who.P) { of = Who.P; known = false; asked = null; keeping = null; body = ""; next = 0; }
-            if (asked != null) { if (!asked.IsCompleted) return; var a = asked; asked = null; if (a.IsFaulted || a.IsCanceled) { var e = a.Exception; next = Time.unscaledTime + 60; return; } Came(a.Result); return; }
-            if (keeping != null) { if (!keeping.IsCompleted) return; bool bad = keeping.IsFaulted || keeping.IsCanceled; var e = keeping.Exception; keeping = null; if (bad) next = Time.unscaledTime + 60; else body = going; return; }
+            if (!Wield.On || !Cloud.On || Who.Between || Game.I == null || Game.Building) return; if (of != Who.P) { of = Who.P; known = Saved = false; asked = null; keeping = null; body = ""; next = 0; }
+            if (asked != null) { if (!asked.IsCompleted) return; var a = asked; asked = null; if (a.IsFaulted || a.IsCanceled) { Trouble(a.Exception); next = Time.unscaledTime + 60; return; } Came(a.Result); return; }
+            if (keeping != null) { if (!keeping.IsCompleted) return; bool bad = keeping.IsFaulted || keeping.IsCanceled; var e = keeping.Exception; keeping = null; if (bad) { Trouble(e); next = Time.unscaledTime + 60; } else { body = going; Saved = true; } return; }
             if (Time.unscaledTime < next) return; if (!known) { asked = Cloud.U.Load(Row); return; } next = Time.unscaledTime + 30; var s = Words(); if (s != null) keeping = Cloud.U.Keep(Row, s);
         }
         // what goes up, or null when that lies there already
