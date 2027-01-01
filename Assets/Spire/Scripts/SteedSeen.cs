@@ -16,8 +16,10 @@ namespace SpireTest
         static bool City { get { return Game.Now == Mode.City && !Cave.On && !Inside.On && !Inn.In; } }
         static bool Place(NetPeer q, out Vector3 at) { at = Vector3.zero; if (q == null || q.last == null || (q.last.flags & 1024) != 0 || !City || q.last.place != 0) return false; at = new Vector3(q.last.x, q.last.y, q.last.z); return true; }
         static float Flat(Vector3 a, Vector3 b) { a.y = b.y = 0; return (a - b).magnitude; } static int I(float v) { return Mathf.RoundToInt(v); } static Vector3 Dir(float a) { return new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); }
+        /// TWO: the horse somebody else rides, as this PC draws it (TwoUp.cs)
+        public static bool Ridden(int id, out Quad q, out Vector3 p, out float a, out float sp, out float y) { Other o; if (others.Count > 0 && others.TryGetValue(id, out o) && o.q != null && o.w.state == 1 && o.placed) { q = o.q; p = o.p; a = o.a; sp = o.sp; y = o.y; return true; } q = null; p = Vector3.zero; a = sp = y = 0; return false; }
         /// how much higher the name of somebody stands who sits on a horse (NetPlay.OnGUI)
-        public static float Lift(int id) { Other o; return others.Count > 0 && others.TryGetValue(id, out o) && o.q != null && o.w.state == 1 ? .95f : 0; }
+        public static float Lift(int id) { if (TwoUp.Rides(id)) return 1.3f; /* TWO: over the name of the one in front */ Other o; return others.Count > 0 && others.TryGetValue(id, out o) && o.q != null && o.w.state == 1 ? .95f : 0; }
 
         // ---- mine ----
         static void Mine(float T)

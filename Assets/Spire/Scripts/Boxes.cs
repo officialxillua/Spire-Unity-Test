@@ -43,8 +43,10 @@ namespace SpireTest
         static string Taken(int code)
         {
             for (int i = 0; i < Acts.Length; i++) if (Acts[i] != "" && In.Keys[i] == code && (i != (int)Act.Test || Dev.Allowed)) return Acts[i]; for (int i = 0; i < Menu.Length; i++) if (Menu[i] != "" && MKeys.K[i] == code) return Menu[i];
-            string w = In.KeyWord(code); return w == "R" ? "calling pets" : Dev.Allowed && (w == "F4" || w == "F8" || w == "Backquote" || w == "BackQuote") ? "dev mode" : "";
+            string w = In.KeyWord(code); return w == "R" ? "calling pets" : code == Pvp.Key ? "marking a player" /* PVP */ : Dev.Allowed && (w == "F4" || w == "F8" || w == "Backquote" || w == "BackQuote") ? "dev mode" : "";
         }
+        /// PVP: whom a key belongs to, a box or anything else; "" when it is free (Pvp.cs asks before it takes a key)
+        public static string Whose(int code) { Read(); int b = Holds(code); return b >= 0 ? Called(b).ToLowerInvariant() : Taken(code); }
         /// gives a box this key. If another box has it, the two change places. Gives back what there is to say
         public static string Give(int place, int code)
         {

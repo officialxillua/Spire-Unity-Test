@@ -36,7 +36,7 @@ namespace SpireTest
         /// how many more of these go in
         public int Fits(string k) { int c = Count(k), free = Cap - Used; return free < 0 ? 0 : free * Stack + Piles(c) * Stack - c; }
         /// how many more of these the bag of the hero takes
-        public static int BagFits(string k) { int c = Bag.Count(k), free = Bag.Cap - Bag.Used; return free < 0 ? 0 : free * Bag.Stack + (c + Bag.Stack - 1) / Bag.Stack * Bag.Stack - c; }
+        public static int BagFits(string k) { int c = Bag.Own(k) /* FOOD */, free = Bag.Cap - Bag.Used; return free < 0 ? 0 : free * Bag.Stack + (c + Bag.Stack - 1) / Bag.Stack * Bag.Stack - c; }
         /// a number means something else for every class (its own outfits, its own weapon). Those pieces stay with the class; all others are for everybody
         public static string Whose(string cls, int c) { int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; }
         public static bool May(string cls, string of) { return of == "" || of == cls; }
@@ -104,7 +104,7 @@ namespace SpireTest
 
         public override bool Pay(long n) { var b = Bag.Me; n = Math.Min(Math.Min(n, b.m), Full - In.m); if (n < 1 || !Do(new BankTx { m = -(int)n, a = n })) return false; Sfx.Play("metal", .5f); return true; }
         public override bool Draw(long n) { var b = Bag.Me; n = Math.Min(Math.Min(n, Most), Full - b.m); if (n < 1 || !Do(new BankTx { m = (int)n, a = -n })) return false; Sfx.Play("metal", .5f); return true; }
-        public override int Put(string k, int n) { n = Math.Min(n, Bag.Count(k)); int f = Fits(k); if (n > 0 && f < 1) Menus.Say("The bank is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { -n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
+        public override int Put(string k, int n) { n = Math.Min(n, Bag.Own(k)) /* FOOD */; int f = Fits(k); if (n > 0 && f < 1) Menus.Say("The bank is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { -n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override int Take(string k, int n) { n = Math.Min(n, Count(k)); int f = BagFits(k); if (n > 0 && f < 1) Menus.Say("Your bag is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override bool Put(int i) { var b = Bag.Me; if (i < 0 || i >= b.e.Length) return false; if (Used >= Cap) { Menus.Say("The bank is full"); return false; } if (!Do(new BankTx { e = new[] { b.e[i] }, s = new[] { -1 } })) return false; Sfx.Play("whoosh", .4f); return true; }
         public override bool Take(int code, string of) { if (!May(Bag.Class, of)) { Menus.Say("Made for another class"); return false; } if (Bag.Full) { Menus.Say("Your bag is full"); return false; } if (Find(In, Bag.Class, code) < 0 || !Do(new BankTx { e = new[] { code }, s = new[] { 1 } })) return false; Sfx.Play("whoosh", .4f); return true; }

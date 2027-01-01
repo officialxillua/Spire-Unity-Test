@@ -19,17 +19,17 @@ namespace SpireTest
         [Serializable] class ClipE { public string n; public float d; public int F, f, at; } [Serializable] class FileE { public float fps; public ClipE[] clips; } const int W = 33;
         static FileE file; static float[] data; static ClipE now; static float t, from; static readonly float[] a = new float[W], a2 = new float[W]; static string name = ""; static int beat;
         public static void Reset() { file = null; data = null; now = null; Angler.Reset(); Menus.Emote = Play; }
-        public static bool On { get { return now != null || Angler.On; } } public static string Name { get { return now != null ? name : Angler.On ? "Fishing" : ""; } }
+        public static bool On { get { return now != null || Angler.On || Giants.Helping /* GIANT */; } } public static string Name { get { return now != null ? name : Angler.On || Giants.Helping ? "Fishing" : ""; } }
         static bool Load() { if (file != null) return data != null; string h; int o; var r = Packed.Open("SpireData/emotes", out h, out o); if (r == null) { file = new FileE { clips = new ClipE[0] }; return false; } file = JsonUtility.FromJson<FileE>(h); data = new float[(r.Length - o) / 4]; Buffer.BlockCopy(r, o, data, 0, data.Length * 4); return true; }
         public static void Play(string n)
         {
             var P = Fight.P; if (P == null || P.down || !P.peace && !Wild.On || Steed.Riding || P.height > 0 || Fight.Foes.Exists(f => f.Hunting) || !Load()) return; var c = Array.Find(file.clips, q => q.n == n && q.F == (P.female ? 1 : 0)); if (c == null) return; if (n == "Toss coin") { if (Bag.Me.m < 1) { Menus.Say("You have no marks to toss"); return; } Bag.Marks(-1, false); } Angler.Stop(); P.drawn = false; P.peace = true; now = c; name = n; t = 0; beat = -1; from = 0; if (Folk.Sitting == null) P.a = Cam.Yaw + Mathf.PI; else now = null;
         }
-        public static void Stop() { now = null; Angler.Stop(); }
+        public static void Stop() { now = null; Angler.Stop(); Giants.LetGo(); /* GIANT */ }
         /// the pose while something goes on. False: the hero moves by himself
         public static bool Body(Hero me, Vector3 d, float dt, out float[] pose, out float rate, out Vector3 off)
         {
-            pose = null; rate = 16; off = Vector3.zero; if (now == null && !Angler.On) return false; if (d.magnitude > .3f || !me.peace || me.down || me.height > 0 || Steed.Riding || Game.Now == Mode.Spire) { Stop(); return false; } if (Angler.On) return Angler.Body(me, dt, out pose, out rate);
+            pose = null; rate = 16; off = Vector3.zero; if (now == null && !Angler.On && !Giants.Helping /* GIANT */) return false; if (d.magnitude > .3f || !me.peace || me.down || me.height > 0 || Steed.Riding || Game.Now == Mode.Spire) { Stop(); return false; } if (Angler.On) return Angler.Body(me, dt, out pose, out rate); if (Giants.Helping) return Giants.Body(me, dt, out pose, out rate); // GIANT: the hands on somebody else's line
             t += dt; float len = (now.f - 1) / file.fps; if (now.d > 0 && t >= now.d) { now = null; return false; } float at = t; bool dance = now.n == "Dance"; if (now.d <= 0) { if (dance) at = t % len; else if (t > len - 1) { float lo = 3, k = len - lo - 1; at = lo + (t - lo) % k; } }
             Read(now, at, a); if (now.d <= 0 && !dance && t > 3) { float lo = 3, k = len - lo - 1, u = (at - lo) / 1f; if (u < 1 && t > len - 1) { Read(now, at + k, a2); u = u * u * (3 - 2 * u); for (int i = 0; i < W; i++) a[i] = Mathf.Lerp(a2[i], a[i], u); } }
             pose = new float[29]; Array.Copy(a, pose, 29); var f = me.Fwd; off = new Vector3(f.z, 0, -f.x) * -a[29] + f * a[30] + Vector3.up * a[31]; rate = t < .2f ? 16 : 34; Extra(me, dt); return true;
@@ -87,7 +87,7 @@ namespace SpireTest
         /// every frame out of doors
         public static void Tick(float dt)
         {
-            near = null; if (!Wild.On || !Load()) { if (On) Stop(); return; } var P = Fight.P; if ((look -= dt) < 0) { look = 1; Find(); }
+            Giants.Early(dt); /* GIANT: the keys at a giant's line, and the offer to take hold of somebody's */ near = null; if (!Wild.On || !Load()) { if (On) Stop(); return; } var P = Fight.P; if ((look -= dt) < 0) { look = 1; Find(); }
             foreach (var s in all)
             {
                 float d = new Vector2(s.p.x - P.pos.x, s.p.z - P.pos.z).magnitude; if (d > 60) continue; var c = s.gold ? new Color(1, .82f, .35f) : new Color(.8f, .97f, 1); s.r -= dt * .8f; if (s.r < 0) { s.r = 1; var q = s.p + new Vector3(UnityEngine.Random.Range(-.35f, .35f), .05f, UnityEngine.Random.Range(-.35f, .35f)); float R = UnityEngine.Random.Range(.7f, 1.25f); Fx.Add(1.7f, k => Fx.Ring(q, R * k, R * k + .05f, c, .1f * (1 - k), .8f * (1 - k))); } if (UnityEngine.Random.value < dt * (s.gold ? 8 : 2)) Fx.Bits(s.p + new Vector3(UnityEngine.Random.Range(-.6f, .6f), .1f, UnityEngine.Random.Range(-.6f, .6f)), 1, c, .8f, 1, .8f, s.gold ? .05f : .035f);
@@ -104,7 +104,7 @@ namespace SpireTest
         static void Cast() { if (Bait == "") { Menus.Say("No bait left"); Stop(); return; } int c; if (!all.Exists(s => s.id == at.id) || gone.TryGetValue(at.id, out c) && c >= 6) { Menus.Say("The fish have moved on"); Stop(); return; } S = Ph.Cast; t = 0; bait = Bait; fish = null; if (caught) UnityEngine.Object.Destroy(caught.gameObject); caught = null; Sfx.Play("whoosh", .5f, .8f); }
         static void Press()
         {
-            if (S == Ph.Idle || (S == Ph.Got || S == Ph.Lost) && t > .7f) Cast(); else if (S == Ph.Wait && t > .4f) { S = Ph.Idle; t = 0; Menus.Say("Too soon"); Plop(.5f); } else if (S == Ph.Bite) { if (UnityEngine.Random.value >= Pole.s) Bag.Take(bait); S = Ph.Reel; t = 0; ten = .42f; dst = 1; pull = false; pullT = UnityEngine.Random.Range(.8f, 1.5f); slack = 0; Sfx.Play("strap", .8f); Plop(1.4f); }
+            if (S == Ph.Idle || (S == Ph.Got || S == Ph.Lost) && t > .7f) Cast(); else if (S == Ph.Wait && t > .4f) { S = Ph.Idle; t = 0; Menus.Say("Too soon"); Plop(.5f); } else if (S == Ph.Bite) { if (UnityEngine.Random.value >= Pole.s) Bag.Take(bait); S = Ph.Reel; t = 0; ten = .42f; dst = 1; pull = false; pullT = UnityEngine.Random.Range(.8f, 1.5f); slack = 0; Sfx.Play("strap", .8f); Plop(1.4f); Giants.Struck(at.w.n, at.p); /* GIANT: now and then it is one */ }
         }
         static void Plop(float k) { var p = at.p + Vector3.up * .05f; Fx.Add(.7f, u => Fx.Ring(p, .7f * k * u, .7f * k * u + .06f, new Color(.8f, .97f, 1), .1f * (1 - u), .9f * (1 - u))); Fx.Bits(p, Mathf.CeilToInt(10 * k), new Color(.75f, .95f, 1), 2.6f * k, 9, .5f, .045f); Sfx.Play("drip", .5f * k, 1, null); Sfx.Play("ice", .12f * k, .6f); }
         static int asked; static KindF Pick()
@@ -113,9 +113,11 @@ namespace SpireTest
             for (; r >= 0; r--) { var L = Array.FindAll(F.fish, f => f.r == r && (f.w & at.w.k) != 0 && (f.d == 0 || (f.d == 2) == n)); if (L.Length > 0) return L[UnityEngine.Random.Range(0, L.Length)]; } return F.fish[0];
         }
         static void Lose(string s) { S = Ph.Lost; t = 0; Menus.Say(s); Sfx.Play("cork", .6f, .8f); }
+        /// GIANT: the giant on this line is gone (0), landed (1), or it comes up to fight and the rod is put away (2)
+        public static void GiantOver(int how, string say) { if (at == null) return; if (how == 2) { Stop(); return; } S = how == 1 ? Ph.Idle : Ph.Lost; t = 0; ten = 0; dst = 1; pull = false; if (say != null) Menus.Say(say); } // GIANT
         static void Run(float dt)
         {
-            t += dt; nib = Mathf.Max(0, nib - dt); if (S == Ph.Cast) { if (t > .95f) { S = Ph.Wait; t = 0; wait = UnityEngine.Random.Range(2.6f, 7.5f) * Array.Find(F.baits, b => b.k == bait).q * Pole.w; nibble = UnityEngine.Random.Range(1.2f, 3); Plop(1); } }
+            t += dt; nib = Mathf.Max(0, nib - dt); if (S == Ph.Reel && Giants.Mine) { Giants.Reel(out ten, out dst, out pull, out hold); return; } /* GIANT: a giant is not reeled in, it is held in time (Giants.cs) */ if (S == Ph.Cast) { if (t > .95f) { S = Ph.Wait; t = 0; wait = UnityEngine.Random.Range(2.6f, 7.5f) * Array.Find(F.baits, b => b.k == bait).q * Pole.w; nibble = UnityEngine.Random.Range(1.2f, 3); Plop(1); } }
             else if (S == Ph.Wait) { if ((nibble -= dt) < 0 && wait - t > .9f) { nibble = UnityEngine.Random.Range(1.2f, 3); nib = .25f; Plop(.35f); } if (t > wait) { S = Ph.Bite; t = 0; fish = Pick(); Plop(1.2f); Sfx.Play("level", .15f, 1.6f); } }
             else if (S == Ph.Bite) { if (t > new[] { 1.5f, 1.4f, 1.3f, 1.2f, 1.1f }[fish.r] * Pole.a) { Bag.Take(bait); Lose("It took the bait and left"); } }
             else if (S == Ph.Reel)
@@ -185,8 +187,8 @@ namespace SpireTest
         static readonly string[] FishSay = { "Cast again when you are ready", "Casting", "Wait for the float to go under", "Now! Strike!", "Hold to reel. Let go when it pulls", "", "Better luck with the next one" }, FishKey = { "Cast", "Casting", "Reel in", "Strike", "Hold to reel", "Cast again", "Cast again" };
         static void Fishing_()
         {
-            if (!Angler.On || win != SpireTest.Win.None) return; int s = (int)Angler.S; float w = 620, x = Cx - w / 2, y = H - 208; Mx.Plate(x, y, w, 118, .93f); string say = FishSay[s]; if (s == 4) say = Angler.Pulls ? "It pulls! Let go a little" : Angler.Tension > .78f ? "Too tight" : Angler.Tension < .12f ? "Too slack, reel" : "Hold to reel";
-            if (s == 5) { var i = MD.Item(Angler.Fish); Mx.Img("slot", x + 20, y + 17, 84, 84); Mx.Img("slotrare", x + 20, y + 17, 84, 84, Gear.RareC[Angler.Rare]); Mx.Item(Angler.Fish, x + 26, y + 23, 72); Mx.Text(x + 122, y + 16, 360, 34, i.n, 25, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 122, y + 50, 380, 26, Gear.Rare[Angler.Rare] + (Angler.New ? ", new in your book" : Angler.Record ? ", your longest" : ""), 18, Color.Lerp(Gear.RareC[Angler.Rare], Color.white, .3f), TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 122, y + 76, 380, 26, Angler.Cm + " cm. " + (Angler.Kept ? "Worth " + i.v + " marks." : "Your bag is full, so you let it go."), 18, Mx.Soft, TextAnchor.MiddleLeft); }
+            if (!Angler.On || win != SpireTest.Win.None) return; if (GiantPanel_()) return; /* GIANT: the beats of a giant in the place of the reel */ int s = (int)Angler.S; float w = 620, x = Cx - w / 2, y = H - 208; Mx.Plate(x, y, w, 118, .93f); string say = FishSay[s]; if (s == 4) say = Angler.Pulls ? "It pulls! Let go a little" : Angler.Tension > .78f ? "Too tight" : Angler.Tension < .12f ? "Too slack, reel" : "Hold to reel";
+            if (s == 5) { var i = MD.Item(Angler.Kept ? Food.Seen(Angler.Fish) : Angler.Fish); /* FOOD: how good this one is */ Mx.Img("slot", x + 20, y + 17, 84, 84); Mx.Img("slotrare", x + 20, y + 17, 84, 84, Gear.RareC[i.r]); Mx.Item(Angler.Fish, x + 26, y + 23, 72); Mx.Text(x + 122, y + 16, 360, 34, i.n, 25, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 122, y + 50, 380, 26, Gear.Rare[i.r] + (Angler.New ? ", new in your book" : Angler.Record ? ", your longest" : ""), 18, Color.Lerp(Gear.RareC[i.r], Color.white, .3f), TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 122, y + 76, 380, 26, Angler.Cm + " cm. " + (Angler.Kept ? "Worth " + i.v + " marks." : "Your bag is full, so you let it go."), 18, Mx.Soft, TextAnchor.MiddleLeft); }
             else { Mx.Text(x + 30, y + 14, w - 60, 40, say, 24, s == 3 || s == 4 && (Angler.Pulls || Angler.Tension > .78f) ? Mx.Gold : Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); if (s == 4) { float bx = x + 30, bw = w - 60; Mx.Bar(bx, y + 62, bw, 12, Angler.Near, Mx.Mint); Mx.Nine("bar", bx - 2, y + 84, bw + 4, 16, 24, 8, Color.white); Mx.Box(bx + bw * .12f, y + 87, bw * .66f, 10, new Color(.35f, .85f, .75f, .45f), 5); Mx.Box(bx + bw * .78f, y + 87, bw * .22f, 10, new Color(1, .35f, .35f, .55f), 5); Mx.Img("pip", bx + bw * Angler.Tension - 12, y + 80, 24, 24, Mx.Gold); } }
             if (s != 4 && s != 5) { string b = Angler.Bait; float bx = x + 30; if (b != "") { Mx.Item(b, bx, y + 58, 44); Mx.Text(bx + 54, y + 58, 240, 44, MD.Item(b).n + ", " + Bag.Count(b) + " left", 18, Mx.Soft, TextAnchor.MiddleLeft); Mx.KeyCap(bx + 270, y + 66, "F", 28); Mx.Text(bx + 306, y + 58, 120, 44, "other bait", 17, Mx.Soft, TextAnchor.MiddleLeft); } }
             if (s != 5) { Mx.KeyCap(x + w - 170, y + (s == 4 ? 18 : 64), "E", 32); Mx.Text(x + w - 130, y + (s == 4 ? 12 : 58), 120, 44, FishKey[s], 18, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); }

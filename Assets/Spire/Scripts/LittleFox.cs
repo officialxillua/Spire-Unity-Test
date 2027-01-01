@@ -150,7 +150,7 @@ namespace SpireTest
                 if (I) return; var g = new GameObject("Little fox keeper"); DontDestroyOnLoad(g); I = g.AddComponent<Keeper>(); I.useGUILayout = false; /* HUD-LAY: one pass less for every picture */
             }
             void LateUpdate() { Known(); if (Fight.P != null && !In.Robot) Tend(); Net(); }
-            void OnGUI() { if (Event.current.type == EventType.Repaint) Sign(); }
+            void OnGUI() { if (Event.current.type == EventType.Repaint && !Loading.Hides) Sign(); }
             void OnDestroy() { if (room != null) room.Told -= Told; room = null; Away(); foreach (var o in others.Values) o.body.Destroy(); others.Clear(); }
         }
     }

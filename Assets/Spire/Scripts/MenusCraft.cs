@@ -18,7 +18,7 @@ namespace SpireTest
         static Color Tint(CGood g) { Color c; return !string.IsNullOrEmpty(g.tint) && ColorUtility.TryParseHtmlString(g.tint, out c) ? c : Color.white; }
         static void Ware_(string k, float x, float y, float s, float a = 1) { var g = Crafts.Good(k); if (g == null) { Mx.Item(k, x, y, s, a); return; } var i = MD.Item(g.pic); if (i != null) Mx.Cell("items", i.ic, 10, 160, x, y, s, s, Mx.Of(Tint(g), a)); }
         static int RareOf(string k) { var g = Crafts.Good(k); if (g != null) return Mathf.Clamp(g.r, 0, 4); var i = MD.Item(k); return i != null ? i.r : 0; } static string TextOf(string k) { var g = Crafts.Good(k); if (g != null) return g.t; var i = MD.Item(k); return i != null ? i.t : ""; }
-        static string LifeSign(string k) { switch (k) { case "fish": return "fish"; case "cook": return "pot"; case "mine": return "pick"; case "gath": return "leaf"; case "hunt": return "paw"; case "tame": return "heart"; case "make": return "hammer"; case "ride": return "horse"; } return "swords"; }
+        static string LifeSign(string k) { switch (k) { case "fish": return "fish"; case "cook": return "pot"; case "mine": return "pick"; case "gath": return "leaf"; case "hunt": return "paw"; case "tame": return "heart"; case "make": return "hammer"; case "ride": return "horse"; case Hearing.Key: return "eye"; /* HEAR */ } return "swords"; }
 
         /// takes the place of the old page of life skills. False: the switch is off, the old page is drawn
         static bool CraftPage(float y)
@@ -32,15 +32,15 @@ namespace SpireTest
         // ---- the nine life skills, and what the ranks of the chosen one bring ----
         static void Ranks_(float y)
         {
-            var S = MD.F.skills; float pw = 500, g = 16, w = (R - L - pw - 28 - 2 * g) / 3, h = (B - y - 2 * g) / 3; if (sel < 0 || sel >= S.Length) sel = Mathf.Max(0, Array.FindIndex(S, s => Crafts.LifeOf(s.k) != null));
+            var S = MD.F.skills; int co = S.Length > 9 ? 4 : 3; /* HEAR: ten of them now, four beside each other */ float pw = 500, g = 16, w = (R - L - pw - 28 - (co - 1) * g) / co, h = (B - y - 2 * g) / 3; if (sel < 0 || sel >= S.Length) sel = Mathf.Max(0, Array.FindIndex(S, s => Crafts.LifeOf(s.k) != null));
             for (int i = 0; i < S.Length; i++)
             {
-                float x = L + i % 3 * (w + g), Y = y + i / 3 * (h + g); int v = Bag.Life(S[i].k), l = Bag.LifeLevel(v), a = Bag.LifeFrom(l), n = Bag.LifeFrom(l + 1); bool on = sel == i, o = Mx.Point(x, Y, w, h); float e = Mx.Ease(x, Y, o || on);
+                float x = L + i % co * (w + g), Y = y + i / co * (h + g); int v = Bag.Life(S[i].k), l = Bag.LifeLevel(v), a = Bag.LifeFrom(l), n = Bag.LifeFrom(l + 1); bool on = sel == i, o = Mx.Point(x, Y, w, h); float e = Mx.Ease(x, Y, o || on);
                 Mx.Plate(x, Y, w, h, .93f, false); Mx.CardRim(x + 2, Y + 2, w - 4, h - 4, on ? Mx.Gold : Mx.Of(Mx.Gold, .22f + .4f * e)); Mx.Img("disc", x + 20, Y + 24, 92, 92); Mx.Sign(LifeSign(S[i].k), x + 43, Y + 47, 46, l > 1 ? Mx.Gold : Mx.Faint); Mx.Text(x + 126, Y + 24, w - 140, 36, S[i].n, 24, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 126, Y + 58, w - 140, 28, Crafts.Rank(l).n, 19, l > 1 ? Mx.Gold : Mx.Soft, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(x + 126, Y + 86, w - 140, 26, "Level " + l, 17, Mx.Soft, TextAnchor.MiddleLeft);
                 Mx.Text(x + 24, Y + 128, w - 48, 50, S[i].t + (S[i].t.EndsWith(".") ? "" : "."), 16, Mx.Soft, TextAnchor.UpperLeft, null, true); Mx.Bar(x + 24, Y + h - 50, w - 48, 11, (v - a) / (float)(n - a), l > 1 ? Mx.Gold : Mx.Lit(Mx.Accent)); Mx.Text(x + 24, Y + h - 35, w - 48, 24, n - v + " points to level " + (l + 1), 15, Mx.Soft, TextAnchor.MiddleRight); if (Mx.Hit(x, Y, w, h)) sel = i;
             }
             var d = S[sel]; var life = Crafts.LifeOf(d.k); int lv = Crafts.LevelOf(d.k); float px = R - pw, X = px + 36, ww = pw - 72, q = y + 28; Mx.Page(px, y, pw, B - y); Mx.Head(X, q, ww, d.n, 32, Mx.Ink); q += 48; Mx.Text(X, q, ww, 28, Crafts.Rank(lv).n + ", level " + lv, 20, Mx.InkGold, TextAnchor.MiddleLeft, Mx.Bold); q += 38;
-            string how = life != null ? life.how : "The rank counts already. What it brings, and something to do with the hands, comes in a later step."; float th = Mx.Tall(how, 18, ww); Mx.Text(X, q, ww, th, how, 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); q += th + 18; Mx.Section(X, q, ww, "Ranks", true); q += 42;
+            string how = life != null ? life.how : d.k == Hearing.Key ? Hearing.How /* HEAR */ : "The rank counts already. What it brings, and something to do with the hands, comes in a later step."; float th = Mx.Tall(how, 18, ww); Mx.Text(X, q, ww, th, how, 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); q += th + 18; if (d.k == Hearing.Key) { HearRanks(X, q, ww); return; } /* HEAR */ Mx.Section(X, q, ww, "Ranks", true); q += 42;
             foreach (var r in Crafts.F.ranks) { bool has = lv >= r.l; Mx.Img(has ? "check" : "piprim", X + 2, q + 7, 20, 20, has ? Mx.InkGood : Mx.InkGold); Mx.Text(X + 34, q, ww - 130, 32, r.n, 20, has ? Mx.Ink : Mx.InkSoft, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(X + ww - 100, q, 100, 32, "level " + r.l, 17, Mx.InkSoft, TextAnchor.MiddleRight); q += 32; if (life != null) foreach (var p in life.perks) if (p.l == r.l) { th = Mx.Tall(p.t, 17, ww - 34); Mx.Text(X + 34, q, ww - 34, th, p.t, 17, has ? Mx.InkGood : Mx.InkSoft, TextAnchor.UpperLeft, null, true); q += th; } q += 10; }
         }
 
@@ -101,7 +101,7 @@ namespace SpireTest
         // ---- while one plays: the hand at work, and the brew ----
         static void CraftHud()
         {
-            if (!Crafts.On) return; /* HUD-LAY: the brew stands below the face, HudPlaces.cs */ if (!Hands.Busy || win != SpireTest.Win.None || !Put("craft")) return;
+            GiantHud_(); /* GIANT: the panel of somebody who helps at a giant's line (Giants.cs) */ if (!Crafts.On) return; /* HUD-LAY: the brew stands below the face, HudPlaces.cs */ if (!Hands.Busy || win != SpireTest.Win.None || !Put("craft")) return;
             float w = 360, x = Cx - w / 2, y = H * .66f, v = Hands.At, a = Hands.Mid - Hands.Half, b = Hands.Half * 2; Mx.Veil(x, y - 6, w, 66, .8f); Mx.Text(x, y - 8, w, 30, Hands.Hint, 18, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Bar(x, y + 32, w, 14, v, Mx.Lit(Mx.Accent)); Mx.Box(x + w * a, y + 29, w * b, 20, new Color(1, .82f, .38f, Hands.Good(v) ? .95f : .6f), 6); Mx.Img("star", x + w * v - 15, y + 24, 30, 30, Hands.Good(v) ? Color.white : Mx.Gold); Off(); // HUD-LAY
         }
     }

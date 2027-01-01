@@ -38,6 +38,8 @@ namespace SpireTest
         static Loading me; static bool on; static Gauge g; static Action act; static readonly List<Action> after = new List<Action>(); static string place = "", tip = ""; static float fade, shown, began, asked, up; static int painted, views, thinAt = -9; static bool fast, told, making; static float from; const int Round = 16; const float Wall = 30, Made = .9f; // Made: how much of the bar the making of the world takes at the start // two pictures for each of eight views
         /// true while the picture covers the game
         public static bool On { get { return on && !In.Robot; } } // never in the way of a self-test, not even in the picture before Update has seen it
+        /// true while nothing of the game is to be seen behind it: what draws itself beside the HUD stays away (the pet button lay on the loading screen)
+        public static bool Hides { get { return fade >= 1 && !In.Robot; } }
         /// while it is up there is time for more in one picture: is some of it left?
         public static bool Room { get { return on && act == null && Time.realtimeSinceStartup - began < .045f; } }
         /// PeopleFar works at a simpler body
@@ -131,7 +133,7 @@ namespace SpireTest
         }
         void OnGUI()
         {
-            if (fade <= 0 || In.Robot || Event.current.type != EventType.Repaint) return; GUI.depth = -2000; try { Mx.Begin(); Mx.A = fade * fade * (3 - 2 * fade); Paint(place, tip, on ? shown : 1); } catch (Exception e) { Fault(e); } finally { Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; painted++; }
+            GUI.depth = -2000; /* always, also when nothing is painted: else it loses its place on top */ if (fade <= 0 || In.Robot || Event.current.type != EventType.Repaint) return; try { Mx.Begin(); Mx.A = fade * fade * (3 - 2 * fade); Paint(place, tip, on ? shown : 1); } catch (Exception e) { Fault(e); } finally { Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; painted++; }
         }
         static void Paint(string name, string tip, float bar)
         {
