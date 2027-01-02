@@ -15,13 +15,14 @@ namespace SpireTest
         static Vault vault; static Thing thing, dragged; static Vector2 dragAt; static bool dragOn; static float pressed = -9; static string sum = "100", seek = "", sureOf = ""; static int part = 1, sortBy, topBag, topVault; static float sureTill;
 
         static string Nr(long n) { return n.ToString("N0", CultureInfo.InvariantCulture); }
-        static string ClassName(string id) { var c = Array.Find(DB.Classes, q => q.id == id); return c == null ? "another class" : c.name; }
+        static string ClassName(string id) { var c = Array.Find(DB.Classes, q => q.id == id); return c == null ? "another weapon" : c.name; }
         static string Digits(string s) { var b = new System.Text.StringBuilder(); foreach (char c in s ?? "") if (c >= '0' && c <= '9' && b.Length < 10) b.Append(c); return b.ToString(); }
         /// what is dear is asked for twice
         static bool Twice(string what) { if (sureOf == what && Time.unscaledTime < sureTill) { sureOf = ""; return true; } sureOf = what; sureTill = Time.unscaledTime + 3; return false; }
         static string Asks(string what, string s) { return sureOf == what && Time.unscaledTime < sureTill ? "Press again to buy" : s; }
 
-        static void Bank() { VaultWindow(SpireTest.Bank.I, "The Tidemark Exchange"); }
+        /// opened with the button in the bag: only to look at. At (MenusTown.cs), the counter itself, sets it back
+        static bool bankLook; static void Bank() { if (bankLook) VaultWindow(BankSeen.I, "Your bank"); else VaultWindow(SpireTest.Bank.I, "The Tidemark Exchange"); }
 
         static void VaultWindow(Vault v, string head)
         {
@@ -39,7 +40,7 @@ namespace SpireTest
                 if (Mx.Held) { if (dragOn) { if (goes) { float x = right ? rx : L; Mx.CardRim(x - 3, y0 - 3, w + 6, B - y0 + 6, Mx.Gold); } float s = 84; Draw_(dragged, Mx.Mouse.x - s / 2, Mx.Mouse.y - s / 2, s, .9f); } }
                 else { var q = dragged; dragged = null; if (dragOn && goes) Move(v, q, q.n); dragOn = false; }
             }
-            Foot("Click", "choose", "Drag or press twice", "move it all", "Wheel", "more", "Esc", "leave the counter");
+            if (v is BankSeen) Foot("Click", "look at it", "Wheel", "more", "Esc", "close"); else Foot("Click", "choose", "Drag or press twice", "move it all", "Wheel", "more", "Esc", "leave the counter");
         }
 
         // ---- marks ----
@@ -91,7 +92,7 @@ namespace SpireTest
         static void Chosen(Vault v, float x, float y, float w)
         {
             if (thing != null) { var now = thing.side == 0 ? Bag.Me.k : v.In.k; if (thing.k != null) { int i = Array.IndexOf(now, thing.k); if (i < 0) thing = null; else thing.n = (thing.side == 0 ? Bag.Me.n : v.In.n)[i]; } else if (Array.IndexOf(thing.side == 0 ? Bag.Me.e : v.In.e, thing.code) < 0) thing = null; }
-            if (thing == null) { Mx.Img("lantern", x + w / 2 - 50, y + 20, 100, 150); Mx.Text(x, y + 186, w, 120, "Choose something on either side, or drag it across. All your characters share what lies here.", 19, Mx.InkSoft, TextAnchor.UpperCenter, null, true); return; }
+            if (thing == null) { Mx.Img("lantern", x + w / 2 - 50, y + 20, 100, 150); Mx.Text(x, y + 186, w, 120, v is BankSeen ? v.Shut + "." : "Choose something on either side, or drag it across. All your characters share what lies here.", 19, Mx.InkSoft, TextAnchor.UpperCenter, null, true); return; }
             var t = thing; bool open = v.Shut == null, put = t.side == 0; float yb = B - 218;
             if (t.k == null)
             {
@@ -111,7 +112,7 @@ namespace SpireTest
         static void Room_(Vault v, float x, float y, float w)
         {
             Mx.Section(x, y, w, "More room", true); y += 38; float h = 46; int p = v.NextPrice; if (p > 0) { if (Mx.Btn(x, y, w, h, Asks("vault", v.NextRoom + " places here, " + Nr(p)), false, v.Shut == null && Math.Max(v.In.m, (long)Bag.Me.m) >= p, 18, "chest", true) && Twice("vault") && v.Grow()) Say(v.NextRoom + " more places in the bank"); } else Mx.Text(x, y, w, h, "The bank has no more room to sell.", 17, Mx.InkSoft, TextAnchor.MiddleLeft); y += h + 8;
-            var b = Bag.Me; if (b.z < Gear.MoreBag.Length) { int c = Gear.MoreBag[b.z]; if (Mx.Btn(x, y, w, h, Asks("bag", Bag.More + " places in your bag, " + Nr(c)), false, b.m >= c, 18, "bag", true) && Twice("bag")) Bag.BiggerBag(); } else Mx.Text(x, y, w, h, "Your bag is as large as they come.", 17, Mx.InkSoft, TextAnchor.MiddleLeft);
+            var b = Bag.Me; if (b.z < Gear.MoreBag.Length) { int c = Gear.MoreBag[b.z]; if (Mx.Btn(x, y, w, h, Asks("bag", Bag.More + " places in your bag, " + Nr(c)), false, b.m >= c && !(v is BankSeen), 18, "bag", true) && Twice("bag")) Bag.BiggerBag(); } else Mx.Text(x, y, w, h, "Your bag is as large as they come.", 17, Mx.InkSoft, TextAnchor.MiddleLeft);
         }
     }
 }

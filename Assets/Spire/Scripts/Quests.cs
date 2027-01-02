@@ -15,12 +15,12 @@ namespace SpireTest
     public static class Quests
     {
         static QuestS me; static string at = ""; static float slow; static readonly Dictionary<string, float> clock = new Dictionary<string, float>(); static float told, toldStill, wound, lastZ = 1e9f; static Vector3 lastP; static int today; static string needs = "";
-        static string Key { get { return Who.P + "spire.unity." + Bag.Class + ".quests"; } }
+        static string Key { get { return Who.P + "spire.unity." + Wield.One(Bag.Class) + ".quests"; } } // WEAPON
         public static QuestS Me { get { if (me == null || at != Bag.Class) Load(); return me; } }
-        static void Load() { MD.Load(); at = Bag.Class; today = Today; wound = 0; var s = PlayerPrefs.GetString(Key, ""); me = null; if (s != "" && !In.Robot) try { me = JsonUtility.FromJson<QuestS>(s); } catch (Exception) { } if (me == null) me = new QuestS(); Mend(me); clock.Clear(); foreach (var id in Running) { var g = Get(id); if (g.time > 0 && g.on == 1) Array.Clear(g.have, 0, g.have.Length); } }
+        static void Load() { if (Wield.On && me != null) { at = Bag.Class; me.own = Wield.OwnOf(at); ClassQuests.Mine = me.own = Fill(me.own, ClassQuests.Many); return; } MD.Load(); at = Bag.Class; today = Today; wound = 0; var s = PlayerPrefs.GetString(Key, ""); me = null; if (s != "" && !In.Robot) try { me = JsonUtility.FromJson<QuestS>(s); } catch (Exception) { } if (me == null) me = new QuestS(); if (Wield.On) me.own = Wield.OwnOf(at); Mend(me); clock.Clear(); foreach (var id in Running) { var g = Get(id); if (g.time > 0 && g.on == 1) Array.Clear(g.have, 0, g.have.Length); } } // WEAPON
         static void Mend(QuestS q) { ClassQuests.Mine = q.own = Fill(q.own, ClassQuests.Many); q.lv = Fill(q.lv, QuietLevel.Many); q.tales = Fill(q.tales, MD.F.tales.Length); if (q.story == null) q.story = new RunS(); Array.Resize(ref q.n, MD.F.feats.Length); Array.Resize(ref q.step, MD.F.feats.Length); int d = Today; int all = Jobs; if (q.day != d || q.jobs == null || q.jobs.Length != 3 || (q.jn == 0 ? 15 : q.jn) != all) { q.day = d; q.jobs = Fill(null, 3); } q.jn = all; }
         static RunS[] Fill(RunS[] a, int n) { var o = new RunS[n]; for (int i = 0; i < n; i++) o[i] = a != null && i < a.Length && a[i] != null ? a[i] : new RunS(); return o; }
-        public static void Save() { if (Who.Between || me == null || In.Robot || Menus.Showing || !Heroes.Has(at)) return; PlayerPrefs.SetString(Key, JsonUtility.ToJson(me)); PlayerPrefs.Save(); } public static void Bench(QuestS q) { me = q; at = Bag.Class; Mend(q); } public static void Forget() { me = null; at = ""; clock.Clear(); }
+        public static void Save() { if (Who.Between || me == null || In.Robot || Menus.Showing || !Heroes.Has(at)) return; if (Wield.On) Wield.Keep(me, at); else PlayerPrefs.SetString(Key, JsonUtility.ToJson(me)); PlayerPrefs.Save(); } public static void Bench(QuestS q) { me = q; at = Bag.Class; Mend(q); } public static void Forget() { me = null; at = ""; clock.Clear(); } // WEAPON
         static int Today { get { var d = DateTime.Now; return d.Year * 372 + (d.Month - 1) * 31 + d.Day; } }
         // three jobs by lot from the date, the same for everybody
         public static int[] Roll(int d) { long s = (d * 7919L + 13) % 2147483647; var o = new List<int>(); while (o.Count < 3) { s = s * 16807 % 2147483647; int i = (int)(s % Jobs); if (!o.Contains(i)) o.Add(i); } return o.ToArray(); }
@@ -71,7 +71,7 @@ namespace SpireTest
         // after a question to work out, the page begins with what came of the answer
         static string Thought(QuestD d, RunS r, int part) { if (part < 1) return ""; var c = d.p[part - 1].ch; return c == null || d.p[part - 1].keep > 0 || r.choice < 1 || r.choice > c.Length || string.IsNullOrEmpty(c[r.choice - 1].r) ? "" : c[r.choice - 1].r + " "; }
         static RunS Run(string id) { var q = Me; if (id == "s") return q.story; int i = int.Parse(id.Substring(1)); return id[0] == 'd' ? q.jobs[i] : id[0] == 'c' ? q.own[i] : id[0] == 'l' ? q.lv[i] : q.tales[i]; }
-        public static bool Open(int tale) { var q = Me; if (Hidden(Tale(tale))) return false; if (q.tales[tale].on > 0) return true; if (Tale(tale).after != null) foreach (var s in Tale(tale).after) if (!Done(s)) return false; int lv = Tale(tale).lv; if (Bag.HeroLevel >= (lv > 0 ? lv : 1 + tale)) return true; int d = 0; for (int i = 0; i < tale; i++) if (q.tales[i].on == 3) d++; return tale > 1 && d >= Mathf.Min(tale - 1, 3) && (lv <= 0 || Bag.HeroLevel >= lv - 2); }
+        public static bool Open(int tale) { var q = Me; if (Hidden(Tale(tale))) return false; if (q.tales[tale].on > 0) return true; if (Tale(tale).after != null) foreach (var s in Tale(tale).after) if (!Done(s)) return false; int lv = Tale(tale).lv; if (Wield.Level >= (lv > 0 ? lv : 1 + tale)) return true; int d = 0; for (int i = 0; i < tale; i++) if (q.tales[i].on == 3) d++; return tale > 1 && d >= Mathf.Min(tale - 1, 3) && (lv <= 0 || Wield.Level >= lv - 2); } // WEAPON
         // Otto 4/10: the names of the quests ("t7", "d2") were put together anew at every call, some sixty small texts, and this list is asked for in every picture out in the wild (Need) and by every user of Running. Now each name is made once and kept
         static readonly Dictionary<int, string> names = new Dictionary<int, string>(); static string Id(char kind, int i) { int k = kind * 65536 + i; string n; if (!names.TryGetValue(k, out n)) names[k] = n = kind.ToString() + i; return n; }
         public static List<string> All { get { var L = new List<string> { "s" }; for (int i = 0; i < MD.F.tales.Length; i++) if (!Hidden(Tale(i))) L.Add(Id('t', i)); for (int i = 0; i < ClassQuests.Many; i++) if (ClassQuests.Of(i) != null) L.Add(Id('c', i)); if (QuietLevel.Any) for (int i = 0; i < QuietLevel.Many; i++) if (QuietLevel.Of(i) != null) L.Add(Id('l', i)); for (int i = 0; i < 3; i++) L.Add(Id('d', i)); return L; } }
@@ -111,8 +111,8 @@ namespace SpireTest
             }
             return needs = best;
         }
-        public static void Follow(string id) { Me.k = id; Save(); }
-        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; Me.k = id; Sfx.Play("level", .5f); Save(); }
+        public static void Follow(string id) { QuestNext.Else(); /* QHINT */ Me.k = id; Save(); }
+        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; QuestNext.Else(); /* QHINT */ Me.k = id; Sfx.Play("level", .5f); Save(); }
         public static void Drop(string id) { var r = Run(id); r.on = 0; r.part = 0; r.a = new int[0]; clock.Remove(id); QuietLevel.Dropped(id); Save(); }
 
         // ---- the heart of it ----
@@ -132,7 +132,7 @@ namespace SpireTest
         // the same thing is not said again and again
         static void Hint(string s) { if (told > 0) return; told = 20; Menus.Say(s); }
         /// is it the right time of day for this step? Says so if not. AnyHour: only for the menu of the editor
-        public static bool AnyHour; static bool Hour(GoalD o, bool say) { bool ok = AnyHour || !(o.c == "night" && !Night || o.c == "day" && Night); if (!ok && say) Hint((o.c == "night" ? "That counts only at night." : "That counts only by day.") + ClassQuests.Wait(o) + (New ? " Every tavern has a bed." : "")); return ok; }
+        public static bool AnyHour; static bool Hour(GoalD o, bool say) { bool ok = AnyHour || !(o.c == "night" && !Night || o.c == "day" && Night); if (!ok && say) Hint((o.c == "night" ? "That counts only at night." : "That counts only by day.") + ClassQuests.Wait(o) + (New ? " The Drowsy Lantern has a bed." /* QHINT: not every tavern has one */ : "")); return ok; }
         // the life skills learn from the same things
         static void Skill(string e, string w, int n)
         {
@@ -144,7 +144,7 @@ namespace SpireTest
             var g = Get(id); var r = Run(id); clock.Remove(id); if (g.choices != null) { r.on = 2; Menus.Say(g.name + ": you have to decide (N)"); return; } if (g.many && g.part + 1 < g.parts) { r.part++; r.a = new int[0]; if (id == "s" && r.v > 0) { } /* the first 21 chapters pay what they always paid */ else if (id[0] != 'c' && id[0] != 'l' && g.part >= r.pd) { r.pd = g.part + 1; Pay(Mathf.RoundToInt(g.xp * .12f), 0, null); } Menus.Say(g.name + ", part " + (r.part + 1)); return; }
             Close(id, g);
         }
-        static void Close(string id, Quest g) { var q = Me; if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); var n = Get("s"); if (n != null && n.d.nw > 0) Menus.Say("The story goes on with " + n.giver); } else Run(id).on = 3; if (q.k == id) q.k = ""; Save(); }
+        static void Close(string id, Quest g) { var q = Me; bool led = q.k == id || q.k == ""; /* QHINT */ if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); } else Run(id).on = 3; if (q.k == id) q.k = ""; QuestNext.Ended(id, g.d.id, led); /* QHINT: whom to speak to next */ Save(); }
         public static void Choose(string id, int n) { var g = Get(id); if (g.on != 2 || id[0] == 'c' && ClassPlay.Wrong(g, n)) return; var c = g.choices[n]; if (!string.IsNullOrEmpty(c.pet) && !Bag.AddPet(c.pet)) return; /* no room for the animal: the answer can wait */ var r = Run(id); r.choice = n + 1; bool stays = g.part + 1 >= g.parts || g.many && g.d.p[g.part].keep > 0; if (!string.IsNullOrEmpty(c.r) && stays) Reply = c.r; /* in between, the next page says it: Thought */ if (!string.IsNullOrEmpty(g.d.id) && stays) { if (Me.mem == null) Me.mem = new List<string>(); Me.mem.RemoveAll(s => s.StartsWith(g.d.id + ":")); Me.mem.Add(g.d.id + ":" + (n + 1)); } if (c.m > 0) Bag.Marks(c.m); Pay(0, 0, c.i); if (g.many && g.part + 1 < g.parts) { r.on = 1; r.part++; r.a = new int[0]; Save(); return; } Close(id, g); }
 
         // ---- new quests, what was done and chosen, and what people say ----
@@ -189,7 +189,7 @@ namespace SpireTest
         static void Greet(QuestD d, string who, ref string s, ref int best) { if (d.res == null || Hidden(d)) return; int at = Me.mem == null ? -1 : Me.mem.FindIndex(m => m.StartsWith(d.id + ":")); if (at < best) return; foreach (var w in d.res) if (w.n == who && (w.c == 0 || Chose(d.id + ":" + w.c)) && string.IsNullOrEmpty(w.till) && Is(w.when)) { s = w.t; best = at; } }
 
         /// a blow has cost health (Hero.TakeHit). What a hero pays with his own health for a spell is no wound
-        public static Action Struck; public static void Wounded(string where = "") { wound = 6; if (Struck != null) Struck(); Do("struck", where); foreach (var id in Running) { var g = Get(id); if (g.noHurt > 0 && g.on == 1) { var r = Run(id); for (int i = 0; i < r.a.Length; i++) if (g.goals[i].e == "kill") r.a[i] = 0; } } }
+        public static bool Wound { get { return wound > 0; } } /* QHINT */ public static Action Struck; public static void Wounded(string where = "") { wound = 6; if (Struck != null) Struck(); Do("struck", where); foreach (var id in Running) { var g = Get(id); if (g.noHurt > 0 && g.on == 1) { var r = Run(id); for (int i = 0; i < r.a.Length; i++) if (g.goals[i].e == "kill") r.a[i] = 0; } } }
 
         // ---- places and time ----
         // a clock that runs from a gate: nothing counts before one has gone out through it, and after running out one has to go through it again

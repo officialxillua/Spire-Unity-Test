@@ -1,0 +1,29 @@
+# Weapons instead of classes
+- There are no classes any more. You have one hero, and the weapon in your hand decides your abilities
+- Had several heroes? They are one hero now. Every weapon keeps its level, and your marks, gear and houses are all there
+- Two main weapons on the Hero page. Y changes between them
+- Open your bag on the Hero page and drag gear onto its place
+
+# Skills
+- One big skill tree for every weapon, with three columns. Your points come from fighting with that weapon
+- Look at the trees of all the other weapons before you try them
+- Skills of the body, such as strength and sprinting, grow by themselves while you play
+
+# Quests and bags
+- Quests now say what to do next and why a step isn't done yet
+- Up to 250 of one thing in a stack, and as many as you like in the bank
+- Look into your bank from anywhere
+
+# World
+- Horse races. Open Races at Longstride Mounts, ride one of three tracks or lay your own
+- Press Ctrl and click a creature or a person to look at them
+
+# Controls and menus
+- The game opens with the main menu, and Continue takes you back to where you were
+- A Main menu button in the Esc menu
+
+# Fixed
+- No more flickering while the game starts
+- Since 0.1.5 your hero is saved online
+- A left click attacks by itself again. You no longer have to hold the right button
+- Footsteps are half as loud, and the Longsword run looks calmer

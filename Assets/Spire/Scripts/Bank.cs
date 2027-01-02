@@ -16,7 +16,7 @@ namespace SpireTest
     /// what the window of a bank needs to know, whoever keeps it
     public abstract class Vault
     {
-        public const int Stack = 100;   // of one kind of goods that lie in one place
+        public const int Stack = 2000000000;   // of one kind of goods that lie in one place: as many as anybody can have (Owen, 1 January)
         public abstract string Name { get; } public abstract string Line { get; }
         public abstract BankS In { get; } public abstract int Cap { get; }
         /// null: open. Else why nothing can be done now (no hero, no server, no right to it)
@@ -30,16 +30,24 @@ namespace SpireTest
         public abstract bool Put(int bagIndex); public abstract bool Take(int code, string of);
         public abstract bool Grow();
 
-        public static int Piles(long n) { return (int)((n + Stack - 1) / Stack); }
+        public static int Piles(long n) { return n > 0 ? 1 : 0; }
         public int Used { get { var b = In; int u = b.e.Length; foreach (int n in b.n) u += Piles(n); return u; } }
         public int Count(string k) { var b = In; int i = Array.IndexOf(b.k, k); return i < 0 ? 0 : b.n[i]; }
         /// how many more of these go in
-        public int Fits(string k) { int c = Count(k), free = Cap - Used; return free < 0 ? 0 : free * Stack + Piles(c) * Stack - c; }
+        public int Fits(string k) { int c = Count(k), free = Cap - Used; return c > 0 || free > 0 ? Stack - c : 0; }
         /// how many more of these the bag of the hero takes
         public static int BagFits(string k) { int c = Bag.Own(k) /* FOOD */, free = Bag.Cap - Bag.Used; return free < 0 ? 0 : free * Bag.Stack + (c + Bag.Stack - 1) / Bag.Stack * Bag.Stack - c; }
         /// a number means something else for every class (its own outfits, its own weapon). Those pieces stay with the class; all others are for everybody
-        public static string Whose(string cls, int c) { int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; }
+        public static string Whose(string cls, int c) { if (Wield.On) return ""; int s = Gear.Place(c), n = Gear.Kind(c); return !Jewel.Is(c) && (s < 6 && n < 20 || (s == 7 || s == 8) && n < 32) ? cls : ""; } // WEAPON
         public static bool May(string cls, string of) { return of == "" || of == cls; }
+    }
+
+    /// the same vault, seen from anywhere (Owen, 1 January): one may look at everything, and nothing can be moved, paid or bought
+    public class BankSeen : Vault
+    {
+        public static readonly BankSeen I = new BankSeen(); static Vault B { get { return Bank.I; } } const string No = "You can only look from here. Go to the bank to use it";
+        public override string Name { get { return B.Name; } } public override string Line { get { return No; } } public override BankS In { get { return B.In; } } public override int Cap { get { return B.Cap; } } public override string Shut { get { return No; } } public override int NextPrice { get { return B.NextPrice; } } public override int NextRoom { get { return B.NextRoom; } }
+        public override bool Pay(long n) { return false; } public override bool Draw(long n) { return false; } public override int Put(string k, int n) { return 0; } public override int Take(string k, int n) { return 0; } public override bool Put(int i) { return false; } public override bool Take(int code, string of) { return false; } public override bool Grow() { return false; }
     }
 
     public class Bank : Vault
@@ -86,7 +94,7 @@ namespace SpireTest
         {
             Forget(); if (SpireTest.In.Robot || Who.Between || Menus.Showing) return; whose = b; cls = id; may = Heroes.Has(id); now = Read(); if (!may) return; bool changed = false;
             // the bags of the others: was one of them written and the bank not?
-            foreach (var q in DB.Classes) if (q.id != id && Heroes.Has(q.id)) { var o = Bag.Other(q.id); if (o != null && Ahead(o, q.id)) changed = true; }
+            if (!Wield.On) foreach (var q in DB.Classes) if (q.id != id && Heroes.Has(q.id)) { var o = Bag.Other(q.id); if (o != null && Ahead(o, q.id)) changed = true; } // WEAPON
             int n = No(now, id), k = b.bk; var x = Tx(now, id); if (k <= 0) { b.bk = Math.Max(1, n); b.bt = null; Mark(now, id, b.bk, null); changed = true; } /* a new hero, or an older version of the game has written the bag since: then the bag is right as it is */
             else if (n == k + 1 && x != null && x.no == n) { InBag(b, x); b.bk = n; b.bt = x; changed = true; } else if (Ahead(b, id)) changed = true; else if (n != k) { b.bk = Math.Max(n, k); b.bt = null; Mark(now, id, b.bk, null); changed = true; }
             if (changed) { Write(); Bag.Save(); } Sweep();
@@ -99,7 +107,7 @@ namespace SpireTest
         public override string Name { get { return "The bank"; } } public override string Line { get { return "One vault for all your characters. No interest, no fee"; } }
         public override BankS In { get { var b = Bag.Me; if (SpireTest.In.Robot || Menus.Showing) { if (!demo || !ReferenceEquals(whose, b)) Sample(b); } return now ?? (now = new BankS()); } }
         public override int Cap { get { return Room + In.z * More; } }
-        public override string Shut { get { var b = Bag.Me; var q = In; return demo || now != null && may && ReferenceEquals(b, whose) ? null : "Make a hero of this class first"; } }
+        public override string Shut { get { var b = Bag.Me; var q = In; return demo || now != null && may && ReferenceEquals(b, whose) ? null : "Make a hero first"; } }
         public override int NextPrice { get { int z = In.z; return z < Prices.Length ? Prices[z] : 0; } } public override int NextRoom { get { return More; } }
 
         public override bool Pay(long n) { var b = Bag.Me; n = Math.Min(Math.Min(n, b.m), Full - In.m); if (n < 1 || !Do(new BankTx { m = -(int)n, a = n })) return false; Sfx.Play("metal", .5f); return true; }
@@ -107,7 +115,7 @@ namespace SpireTest
         public override int Put(string k, int n) { n = Math.Min(n, Bag.Own(k)) /* FOOD */; int f = Fits(k); if (n > 0 && f < 1) Menus.Say("The bank is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { -n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override int Take(string k, int n) { n = Math.Min(n, Count(k)); int f = BagFits(k); if (n > 0 && f < 1) Menus.Say("Your bag is full"); n = Math.Min(n, f); if (n < 1 || !Do(new BankTx { k = new[] { k }, n = new[] { n } })) return 0; Sfx.Play("whoosh", .4f); return n; }
         public override bool Put(int i) { var b = Bag.Me; if (i < 0 || i >= b.e.Length) return false; if (Used >= Cap) { Menus.Say("The bank is full"); return false; } if (!Do(new BankTx { e = new[] { b.e[i] }, s = new[] { -1 } })) return false; Sfx.Play("whoosh", .4f); return true; }
-        public override bool Take(int code, string of) { if (!May(Bag.Class, of)) { Menus.Say("Made for another class"); return false; } if (Bag.Full) { Menus.Say("Your bag is full"); return false; } if (Find(In, Bag.Class, code) < 0 || !Do(new BankTx { e = new[] { code }, s = new[] { 1 } })) return false; Sfx.Play("whoosh", .4f); return true; }
+        public override bool Take(int code, string of) { if (!May(Bag.Class, of)) { Menus.Say(Wield.Word("Made for another class")); return false; } if (Bag.Full) { Menus.Say("Your bag is full"); return false; } if (Find(In, Bag.Class, code) < 0 || !Do(new BankTx { e = new[] { code }, s = new[] { 1 } })) return false; Sfx.Play("whoosh", .4f); return true; } // WEAPON
         /// from the account when enough lies there, else from the purse
         public override bool Grow() { int p = NextPrice; if (p <= 0) return false; bool here = In.m >= p; if (!here && Bag.Me.m < p) { Menus.Say("You need " + p.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " marks"); return false; } if (!Do(here ? new BankTx { a = -p, z = 1 } : new BankTx { m = -p, z = 1 })) return false; Sfx.Play("metal", .7f); return true; }
 

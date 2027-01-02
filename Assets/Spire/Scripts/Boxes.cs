@@ -21,7 +21,7 @@ namespace SpireTest
             if (place < 10) { In.Keys[(int)Act.S1 + place] = code; In.SlotKey[place] = In.KeyText(code); } else if (place == Move) In.Keys[(int)Act.ClassMove] = code; else if (place == Parry) In.Keys[(int)Act.Parry] = code; else if (place == Food) { MKeys.K[(int)MKey.Eat] = code; MKeys.Names[(int)MKey.Eat] = In.KeyText(code); } else more[place - First] = code;
         }
         public static string Name(int place) { int c = Code(place); string s; if (!keyText.TryGetValue(c, out s)) keyText[c] = s = In.KeyText(c); return s; } static readonly Dictionary<int, string> keyText = new Dictionary<int, string>(); // HUD-LAY: asked for in every picture; the name of a key never changes
-        public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? "Class move" : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); }
+        public static string Called(int place) { return place < 10 ? "Ability box " + (place + 1) : place == Move ? Wield.Word("Class move") : place == Parry ? "Parry" : place == Food ? "Food and drink" : "Added box " + (place - First + 1); } // WEAPON
 
         // ---- kept ----
         static void Read()
@@ -38,13 +38,15 @@ namespace SpireTest
         static int Holds(int code) { for (int i = 0; i < First + more.Count; i++) if (Raw(i) == code) return i; return -1; }
         public static bool Uses(int code) { Read(); return Holds(code) >= 0; }
         static readonly string[] Acts = { "walking", "walking", "walking", "walking", "sprinting", "dodging", "jumping", "", "the launch", "", "use and talk", "locking on", "your skills", "pause", "dev mode", "", "", "", "", "", "", "", "", "", "", "photos", "the map" };
-        static readonly string[] Menu = { "your hero", "your bag", "your skills", "your quests", "the map", "your horse", "people", "settings", "the book", "emotes", "chat", "", "use and talk", "yes", "no", "the menus", "the menus", "the menus", "the menus", "chat", "pause", "the menus", "the menus", "sound", "walking slowly", "your weapon", "the next enemy", "the mouse pointer", "", "looking at yourself", "walking slowly", "chat", "arranging the screen" };
+        static readonly string[] Menu = { "your hero", "your bag", "your skills", "your quests", "the map", "your horse", "people", "settings", "the book", "emotes", "chat", "", "use and talk", "yes", "no", "the menus", "the menus", "the menus", "the menus", "chat", "pause", "the menus", "the menus", "sound", "walking slowly", "your weapon", "the next enemy", "the mouse pointer", "", "your stats", "walking slowly", "chat", "arranging the screen" };
         // whom a key belongs to that no box may have; "" when it is free
         static string Taken(int code)
         {
             for (int i = 0; i < Acts.Length; i++) if (Acts[i] != "" && In.Keys[i] == code && (i != (int)Act.Test || Dev.Allowed)) return Acts[i]; for (int i = 0; i < Menu.Length; i++) if (Menu[i] != "" && MKeys.K[i] == code) return Menu[i];
-            string w = In.KeyWord(code); return w == "R" ? "calling pets" : Dev.Allowed && (w == "F4" || w == "F8" || w == "Backquote" || w == "BackQuote") ? "dev mode" : "";
+            string w = In.KeyWord(code); return w == "R" ? "calling pets" : code == Pvp.Key ? "marking a player" /* PVP */ : Dev.Allowed && (w == "F4" || w == "F8" || w == "Backquote" || w == "BackQuote") ? "dev mode" : "";
         }
+        /// PVP: whom a key belongs to, a box or anything else; "" when it is free (Pvp.cs asks before it takes a key)
+        public static string Whose(int code) { Read(); int b = Holds(code); return b >= 0 ? Called(b).ToLowerInvariant() : Taken(code); }
         /// gives a box this key. If another box has it, the two change places. Gives back what there is to say
         public static string Give(int place, int code)
         {
@@ -69,13 +71,11 @@ namespace SpireTest
         public static int Turned; public static IEnumerable<string> Moves(Hero h) { for (int i = 0; i < N; i++) { string m = On(h, i); if (m != "" && !m.StartsWith("pet:")) yield return m; } }
         public static void Fill(Hero h, int i, string what) { if (i < 0 || i >= N) return; Mine(h); on[i] = what; Turned++; PlayerPrefs.SetString(Where + "." + cls, string.Join(",", on)); PlayerPrefs.Save(); }
         public static void Fill(Hero h, int i, int skill) { if (skill >= 0 && skill < h.c.skills.Length && h.own[skill] >= 0 && !DoubleJump.Is(h.c.skills[skill])) Fill(h, i, h.c.skills[skill].move); }
-        /// its picture. While somebody tries abilities out in the editor they lie in other places than their pictures
+        /// its picture. With the big tree an ability is found by its move, not by its place
         public static Texture2D Pic(Hero h, int i)
         {
             int k = In_(h, i); if (k < 0) return null;
-#if UNITY_EDITOR
-            if (DevTree.Playing) return DevTree.Pic(h.c.skills[k].move);
-#endif
+            if (h.Treed) return DevTree.Pic(h.c.skills[k].move); // TREE
             return h.path > 0 ? null : Mx.Skill(Game.I.classI, k); // the second and third way: whoever draws it takes SkillPic (OtherWays.cs)
         }
         /// a pet lies in this box: it comes, or heels, or goes on. False when there is none

@@ -24,7 +24,7 @@ namespace SpireTest
         public static void Clear() { S.Clear(); F.Clear(); want = 0; if (on) cs.Dispatch(kClean, Max / 64, 1, 1); }
         static void Put(int kind, int shape, Vector3 p, Vector3 v, Vector3 q, float radius, float spread, int n, Color c, float size, float life, float a = 1)
         {
-            if (!on || n < 1) return; n = Mathf.Max(1, (int)(n * Amount)); if (S.Count >= SpoutMax || want + n > 32000) return; S.Add(new Spout { p = p, v = v, q = q, radius = radius, spread = spread, c = new Vector4(c.r, c.g, c.b, a), life = life, size = size, kind = kind, shape = shape, first = want }); want += n;
+            if (!on || n < 1 || TroupeInk.Mute) return; n = Mathf.Max(1, (int)(n * Amount * Hue.Now.S)); size *= Hue.Now.Z; /* MASTERY */ if (S.Count >= SpoutMax || want + n > 32000) return; S.Add(new Spout { p = p, v = v, q = q, radius = radius, spread = spread, c = new Vector4(c.r, c.g, c.b, a), life = life, size = size, kind = kind, shape = shape, first = want }); want += n;
         }
         static float Size(int e) { return e == 0 ? .034f : e == 1 ? .062f : e == 2 ? .020f : e == 3 ? .020f : e == 4 ? .055f : e >= 6 ? .056f : .022f; }
         static float Life(int e) { return e == 0 ? .75f : e == 1 ? .70f : e == 2 ? .95f : e == 3 ? .34f : e == 4 ? .95f : e == 8 ? .52f : e >= 6 ? .85f : .9f; }

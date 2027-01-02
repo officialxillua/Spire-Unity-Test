@@ -11,7 +11,7 @@ namespace SpireTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Begin() { Zoom = 1; near = 0; bare = Gowns.Bareheaded = false; kept.Clear(); }
 
         // every class keeps its own person, a man and a woman, between one game and the next
-        static string Key(string cls, bool fem) { return Who.P + "spire.person." + cls + (fem ? "_f" : "_m"); }
+        static string Key(string cls, bool fem) { return Who.P + "spire.person." + Wield.One(cls) + (fem ? "_f" : "_m"); } // WEAPON
         /// a hero was deleted: the next one of this class begins with a face of its own
         public static void Forget(string cls) { foreach (bool f in new[] { true, false }) { kept.Remove(Key(cls, f)); PlayerPrefs.DeleteKey(Key(cls, f)); } }
         public static PersonLook Of(string cls, bool fem) { string k = Key(cls, fem); PersonLook l; if (kept.TryGetValue(k, out l)) return l; l = In.Robot ? null : PersonLook.Load(PlayerPrefs.GetString(k, "")); if (l == null && !In.Robot && Who.P != "" && Heroes.Has(cls)) l = PersonLook.Load(PlayerPrefs.GetString("spire.person." + cls + (fem ? "_f" : "_m"), "")); /* from before the looks belonged to an account */ if (l == null) l = new PersonLook(fem); l.female = fem; l.hair = Looks.Cut(l.hair, fem); return kept[k] = l; }
@@ -20,7 +20,7 @@ namespace SpireTest
         // after a change in the creator
         public static void Apply() { var l = Now; var h = Game.I.hero; if (h != null && h.rig != null && h.rig.man != null) h.rig.Again(); if (!In.Robot) PlayerPrefs.SetString(Key(DB.Classes[Game.I.classI].id, l.female), l.Save()); }
 
-        static bool bare; public static void Tick(float dt) { { var me = Game.I.hero; if (me != null && me.rig != null && Menus.On && Bag.Class == me.c.id) { var w = Bag.Me.w; if (w != null && w.Length > 8) me.rig.Rearm(w[7], w[8]); } } { var me = Game.I.hero; if (me != null && me.rig != null) me.rig.Unarmed = Game.Now == Mode.Pick && Hud.Now == Panel.Pick && Hud.Tab == 1; } Faces.Tick(); { bool b = Game.Now == Mode.Pick && Hud.Now == Panel.Pick && Hud.Tab > 1; if (b != bare) { bare = Gowns.Bareheaded = b; var h = Game.I.hero; if (h != null && h.rig != null && h.rig.man != null) h.rig.Again(); } } if (Game.Now == Mode.Pick && !Hud.Paused) Zoom = Mathf.Clamp(Zoom * (1 - In.Wheel * .08f), .55f, 1.5f); }
+        static bool bare; public static void Tick(float dt) { { var me = Game.I.hero; if (me != null && me.rig != null && Menus.On && Bag.Class == me.c.id) { var w = Bag.Me.w; if (w != null && w.Length > 8) me.rig.Rearm(Gear.Plain(w[7]), Gear.Plain(w[8])); } } { var me = Game.I.hero; if (me != null && me.rig != null) me.rig.Unarmed = Game.Now == Mode.Pick && Hud.Now == Panel.Pick && Hud.Tab == 1; } Faces.Tick(); { bool b = Game.Now == Mode.Pick && Hud.Now == Panel.Pick && Hud.Tab > 1; if (b != bare) { bare = Gowns.Bareheaded = b; var h = Game.I.hero; if (h != null && h.rig != null && h.rig.man != null) h.rig.Again(); } } if (Game.Now == Mode.Pick && !Hud.Paused) Zoom = Mathf.Clamp(Zoom * (1 - In.Wheel * .08f), .55f, 1.5f); }
         // the camera of the creator: all of the figure, or close to the face or the hair
         public static bool View(Camera C, float dt)
         {

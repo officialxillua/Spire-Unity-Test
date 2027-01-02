@@ -178,7 +178,7 @@ namespace SpireTest
         // The line between the players knows six numbers for what is worn, and old servers and old versions take no more. But of the five pieces of the body only one is seen, the one that leads: so the dyes go into the places of the
         // other four, as kinds no gear has (from 304 on), and into the four bits of the old dye. Older versions look at the leading piece and see the outfit undyed.
         const int Free = 304; const long Room_ = (512 - Free) * 16;
-        public static string Send(string cls, int[] w, bool fem) { return string.Join(",", w == null || w.Length < Long ? w : w.Length >= Mix.Long ? Full(cls, w, fem) : Packed(cls, w, fem)); }
+        public static string Send(string cls, int[] w, bool fem) { if (w != null && w.Length < Mix.Long && w.Length >= 6 && Array.Exists(w, WieldCore.Is)) { w = (int[])w.Clone(); Array.Resize(ref w, Mix.Long); } return string.Join(",", w == null || w.Length < Long ? w : w.Length >= Mix.Long ? Full(cls, w, fem) : Packed(cls, w, fem)); } // WEAPON
         public static int[] Packed(string cls, int[] w, bool fem)
         {
             var o = new int[6]; Array.Copy(w, o, 6); int l = Leads(w); string body, head; Seen(cls, w, out body, out head); int n; var L = Order(l, body, head, fem, w[0] != 0, out n); if (n == 0) return o; long v = 0; for (int i = n - 1; i >= 0; i--) v = v * 31 + (L[i] < 0 || L[i] == Crown ? Spot_(w, More + 3, Crown) : Spot_(w, More, L[i])); if (v == 0) return o;

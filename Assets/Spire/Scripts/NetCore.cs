@@ -87,20 +87,22 @@ namespace SpireTest
         {
             if (m.Length < 2 || m[1] != '|') return; var q = m.Split('|'); switch (m[0])
             {
-                case 'W': Me = int.Parse(q[1]); token = q[2]; Max = int.Parse(q[4]); MyName = q[5]; State = NetState.On; Note = ""; back = 1000; pingAt = now - 9000; foreach (var p in Peers.Values) p.heard = -1; settle = now + 1500; break;
+                case 'W': Knows = q.Length > 6 ? q[6] : ""; /* NET-PVP */ Me = int.Parse(q[1]); token = q[2]; Max = int.Parse(q[4]); MyName = q[5]; State = NetState.On; Note = ""; back = 1000; pingAt = now - 9000; foreach (var p in Peers.Values) p.heard = -1; settle = now + 1500; break;
                 case 'J': case 'I': { int id = int.Parse(q[1]); if (id == Me) { MyName = q[2]; break; } NetPeer p; bool fresh = !Peers.TryGetValue(id, out p); if (fresh) { if (Peers.Count > 200) break; Peers[id] = p = new NetPeer { id = id }; } p.name = Clean(q[2], 18); if (p.cls != q[3] || p.fem != (q[4] == "f") || p.look != q[5]) p.dress++; p.cls = q[3]; p.fem = q[4] == "f"; p.look = q[5]; p.heard = now; if (fresh) { p.was = q.Length > 6 && q[6] == "1"; Came?.Invoke(p); } break; }
                 case 'L': { NetPeer p; if (Peers.TryGetValue(int.Parse(q[1]), out p)) { Peers.Remove(p.id); Left?.Invoke(p); } break; }
                 case 'A': for (int i = 1; i < q.Length; i++) { var v = q[i].Split(','); NetPeer p; int id; if (!int.TryParse(v[0], out id) || !Peers.TryGetValue(id, out p)) continue; try { p.Put(NetSnap.Read(v, 1), now); } catch (FormatException) { } } break;
                 case 'C': { int id = int.Parse(q[1]); string t = Clean(q[2], 90); NetPeer p = null; if (id != 0 && id != Me && !Peers.TryGetValue(id, out p)) break; if (p != null) { p.say = t; p.sayAt = now; } Said.Add((id == 0 ? "Server" : p != null ? p.name : MyName) + ": " + t); if (Said.Count > 60) Said.RemoveAt(0); Spoke?.Invoke(p, t); break; }
                 case 'D': { NetPeer p; if (Peers.TryGetValue(int.Parse(q[1]), out p)) Told?.Invoke(p, m.Substring(m.IndexOf('|', 2) + 1)); break; }
                 case 'F': Extra?.Invoke(m); break; // NET-FOES 2
+                case 'V': Versus?.Invoke(m); break; // NET-PVP: players fighting players (PvpNetCore.cs)
                 case 'p': { double s; if (double.TryParse(q[1], out s)) Ping = Math.Max(0, now % 100000000 - s); break; }
                 case 'E': { string t = q.Length > 2 ? Clean(q[2], 160) : ""; if (q[1] == "slow") { Note = t; break; } if (q[1] == "version" || q[1] == "out" || q[1] == "bad") { over = true; Note = t; link.Dispose(); link = null; State = NetState.Ended; Clear(); break; } if (q[1] == "full" || q[1] == "busy") back = Math.Max(back, 15000); token = q[1] == "closing" ? "" : token; Lose(now, t); break; }
             }
             // after a break: who did not come again is gone
             if (settle > 0 && now > settle) { settle = 0; foreach (var p in new List<NetPeer>(Peers.Values)) if (p.heard < 0) { Peers.Remove(p.id); Left?.Invoke(p); } }
         }
-        double settle;
+        double settle; /// NET-PVP: what else the server says it knows ("" for an older one or a line from player to player), and its words that begin with V
+        public string Knows = ""; public event Action<string> Versus;
         static string Clean(string s, int most) { var b = new StringBuilder(); foreach (char c in s) { if (char.IsControl(c) || c >= '\u200b' && c <= '\u200f' || c >= '\u202a' && c <= '\u202e' || c >= '\u2060' && c <= '\u206f' || c == '<' || c == '>') continue; b.Append(c); if (b.Length >= most) break; } return b.ToString(); }
         public void Dispose() { over = true; link?.Dispose(); link = null; State = NetState.Off; }
 

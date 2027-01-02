@@ -19,7 +19,7 @@ namespace SpireTest
         {
             if (a <= .01f) return; Vector3 pa = Vector3.zero, pb = pa, q = pa; float L = 0, py = 0; for (int i = 0; i <= n; i++)
             {
-                float u = i / (float)n; var p = at(u); var w = (at(Mathf.Min(1, u + .01f)) - at(Mathf.Max(0, u - .01f))).normalized; var s = Vector3.Cross(w, new Vector3(0, 1, .001f)).normalized; var y = Vector3.Cross(s, w); float g = u * 4.2f + seed; if (i > 0) L += (p - q).magnitude; q = p; var e = (y * (Mathf.Cos(g) * .9f + .35f) + s * Mathf.Sin(g)) * wide(u); var x = p - e; var z = p + e; if (i > 0) Fx.Paint(E, pa, pb, x, z, py, L, Blood, a, a, seed); pa = x; pb = z; py = L;
+                float u = i / (float)n; var p = at(u); var w = (at(Mathf.Min(1, u + .01f)) - at(Mathf.Max(0, u - .01f))).normalized; var s = Vector3.Cross(w, new Vector3(0, 1, .001f)).normalized; var y = Vector3.Cross(s, w); float g = u * 4.2f + seed; if (i > 0) L += (p - q).magnitude; q = p; var e = (y * (Mathf.Cos(g) * .9f + .35f) + s * Mathf.Sin(g)) * (wide(u) * Hue.Now.W /* MASTERY */); var x = p - e; var z = p + e; if (i > 0) Fx.Paint(E, pa, pb, x, z, py, L, Blood, a, a, seed); pa = x; pb = z; py = L;
             }
         }
         /// two bands that run round somebody
@@ -84,7 +84,7 @@ namespace SpireTest
         }
         static void Draw(Live o, float L, float sh, float a, float sd, float lw, float dn)
         {
-            if (a <= .01f) return; int n = Mathf.Clamp((int)(L * 11), 18, 44); Vector3 pa = Vector3.zero, pb = pa; float py = 0; for (int i = 0; i <= n; i++) { float y = i / (float)n, s = y * o.lead, f = Mathf.Sin(C01(y * .92f + .06f) * Mathf.PI); var b = Pick(o.b, s); var a0 = Pick(o.a, s); if (sh < 1) b = Vector3.Lerp(a0, b, sh); float wv = Mathf.Sin(y * 9 + sd) * .05f + Mathf.Sin(y * 17 + sd * 2) * .025f; var A = Vector3.Lerp(b, a0, C01(f * lw)) + Up(dn); var B = b + Up(dn + wv * .9f); float x = s * L; if (i > 0) Fx.Paint(E, pa, pb, A, B, py, x, Blood, a, a, sd); pa = A; pb = B; py = x; }
+            if (a <= .01f) return; int n = Mathf.Clamp((int)(L * 11), 18, 44); Vector3 pa = Vector3.zero, pb = pa; float py = 0; for (int i = 0; i <= n; i++) { float y = i / (float)n, s = y * o.lead, f = Mathf.Sin(C01(y * .92f + .06f) * Mathf.PI); var b = Pick(o.b, s); var a0 = Pick(o.a, s); if (sh < 1) b = Vector3.Lerp(a0, b, sh); float wv = Mathf.Sin(y * 9 + sd) * .05f + Mathf.Sin(y * 17 + sd * 2) * .025f; var A = Vector3.Lerp(b, a0, C01(f * lw * Hue.Now.W /* MASTERY */)) + Up(dn); var B = b + Up(dn + wv * .9f); float x = s * L; if (i > 0) Fx.Paint(E, pa, pb, A, B, py, x, Blood, a, a, sd); pa = A; pb = B; py = x; }
         }
         static void Call(Rig r, Waltz.Mark e, Vector3 ground, float yaw)
         {

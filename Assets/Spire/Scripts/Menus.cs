@@ -6,8 +6,8 @@ using UnityEngine;
 
 namespace SpireTest
 {
-    public enum Win { None, Book, Shop, Bank, Clothes, Stable, House, Talk, Cards, Roulette, Cabinet, DayWheel, Main, Pause, Levels, Won, Fell, Pick, Emotes, Ask, Reward, Nest, Arrange, Duel }
-    public enum Pg { Hero, Bag, Skills, Quests, Map, Book, People, Set }
+    public enum Win { None, Book, Shop, Bank, Clothes, Stable, House, Talk, Cards, Roulette, Cabinet, DayWheel, Main, Pause, Levels, Won, Fell, Pick, Emotes, Ask, Reward, Nest, Arrange, Duel, Race /* RACE */ }
+    public enum Pg { Hero, Bag, Skills, Quests, Map, Book, People, Set, Stats /* BODY: last, so that the others keep their numbers */ }
 
     public static partial class Menus
     {
@@ -15,7 +15,7 @@ namespace SpireTest
         // the choice of a hero belongs to the creator (Hud, PeopleStage); everything else is drawn here. Tests with a robot keep the old screen unless they ask for this one
         public static bool Force; public static bool Mine { get { return On && (!In.Robot || Force || Showing || NetPlay.Typing) && (Hud.Now != Panel.Pick || win == Win.Main || Stepped && Making != Step.Looks); } }
         public static bool Showing;             // a preview is on the screen: nothing is saved, nothing counts
-        public static Win win; public static Pg page; public static int PageNo { get { return (int)win * 8 + (int)page; } }
+        public static Win win; public static Pg page; public static int PageNo { get { return (int)win * 16 + (int)page; /* nine pages since Stats */ } }
         static float age, tabAge, sayT; static string say = ""; static readonly Queue<string> says = new Queue<string>(); static Vector2 lastMouse; static bool busy;
         static Hero P { get { return Game.I.hero; } } static string Id { get { return Game.I.hero.c.id; } } static float W { get { return Mx.W; } } static float H { get { return Mx.H; } } static float Cx { get { return Mx.W / 2; } }
 
@@ -60,14 +60,14 @@ namespace SpireTest
             bool free = win == Win.None && !P.down; if (MKeys.Down(MKey.Back) || MKeys.Down(MKey.Menu)) { bool tabKey = !MKeys.Down(MKey.Back); if (win == Win.None) { if (tabKey) Open(page == Pg.Map ? Pg.Hero : page); else Open(Win.Pause); } else if (CanClose()) Close(); return; }
             if (free && MKeys.Down(MKey.Book)) { Acts.Stop(); Steed.Key(); return; }
             if (free || win == Win.Book || win == Win.Emotes) { var all = new[] { MKey.Hero, MKey.Bag, MKey.Skills, MKey.Quests, MKey.Map, MKey.Book, MKey.People, MKey.Set }; for (int i = 0; i < 8; i++) if (MKeys.Down(all[i])) { if (win == Win.Book && (int)page == i) Close(); else Open((Pg)i); return; } }
-            if (win == Win.Book) { if (MKeys.Down(MKey.Prev)) Open((Pg)(((int)page + 7) % 8)); else if (MKeys.Down(MKey.Next)) Open((Pg)(((int)page + 1) % 8)); if (page == Pg.Skills && sel >= 0) for (int i = 0; i < 10; i++) if (In.Down(Act.S1 + i)) { P.Bind(i, sel); Game.I.Save(); Sfx.Play("tick"); } if (win == Win.Book && page == Pg.Skills && sel >= 0) for (int i = 0; i < Boxes.N; i++) if (Boxes.Down(i)) { Boxes.Fill(P, i, sel); Sfx.Play("tick"); } }
+            if (win == Win.Book) { if (MKeys.Down(MKey.Prev)) Open(Turned(-1)); else if (MKeys.Down(MKey.Next)) Open(Turned(1)); if (page == Pg.Skills && sel >= 0) for (int i = 0; i < 10; i++) if (In.Down(Act.S1 + i)) { if (P.Treed) { OneKey(i); continue; } /* TREE */ P.Bind(i, sel); Game.I.Save(); Sfx.Play("tick"); } if (win == Win.Book && page == Pg.Skills && sel >= 0) for (int i = 0; i < Boxes.N; i++) if (Boxes.Down(i)) { if (P.Treed) { OneBox(i); continue; } /* TREE */ Boxes.Fill(P, i, sel); Sfx.Play("tick"); } }
             if (win == Win.Pick) { if (MKeys.Down(MKey.Prev)) Hud.Tab = (Hud.Tab + 4) % 5; else if (MKeys.Down(MKey.Next)) Hud.Tab = (Hud.Tab + 1) % 5; }
             if (win == Win.Talk && MKeys.Down(MKey.Use) && age > .3f) { if (SayNext()) return; if (fresh != "") { Quests.Accept(fresh); Say("Written down in your journal"); fresh = ""; } else Close(); return; }
             if (MKeys.Down(MKey.Emote) && (free && Game.Now == Mode.City || win == Win.Emotes)) { if (win == Win.Emotes) Close(); else Open(Win.Emotes); }
             // as in the browser game: B is the bag as well while nobody fights, P stops a fight and looks at oneself in peace, H takes the weapon out or puts it away, Ctrl lets the mouse go, the full stop or Caps strolls
             if (free && HouseKey()) return; // in a house of one's own, or one for sale (MenusHouse.cs)
             if ((free || win == Win.Book) && P.peace && MKeys.Down(MKey.BagToo) && !Boxes.Uses(MKeys.K[(int)MKey.BagToo]) && !(win == Win.Book && page == Pg.Skills && sel >= 0)) { if (win == Win.Book && page == Pg.Bag) Close(); else Open(Pg.Bag); return; }
-            if (MKeys.Down(MKey.Self)) { if (win == Win.Pause || win == Win.Book && page == Pg.Hero) { Close(); return; } if (free) { if (P.peace) Open(Pg.Hero); else Open(Win.Pause); return; } }
+            if (MKeys.Down(MKey.Self)) { if (win == Win.Pause || win == Win.Book && page == Pg.Stats) { Close(); return; } if (free || win == Win.Book) { Open(Pg.Stats); return; } } // BODY: P was a second key for the hero, which has O
             if (free && !Steed.Riding && !P.Striking && !P.Dashing && MKeys.Down(MKey.Weapon)) { if (P.peace) { P.drawn = !P.drawn; if (P.drawn) Wild.Fought = Fight.T; Sfx.Play(P.drawn ? "metal" : "whoosh", .4f); } else if (Wild.On) { P.drawn = false; P.peace = true; Wild.Fought = -99; Fight.Lock = null; Sfx.Play("whoosh", .4f); } }
             if (free && MKeys.Down(MKey.Pointer) && !In.Robot) { In.Loose = !In.Loose; Cursor.lockState = In.Loose ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = In.Loose; }
             if (free && (MKeys.Down(MKey.Walk) || MKeys.Down(MKey.Walk2))) { Hero.Stroll = !Hero.Stroll; Say(Hero.Stroll ? "Walking" : "Running"); }
@@ -87,11 +87,11 @@ namespace SpireTest
             if (Game.I == null || Game.I.hero == null) return; var e = Event.current; if (e.type == EventType.KeyDown && typing != null) { Type(e); return; }
             if (MapView.Open) { MapView.Draw(P.pos, P.a); if (e.type != EventType.Repaint) return; Mx.Begin(); Tabs(28, true); Mx.End(); return; }
             if (e.type != EventType.Repaint) return; Mx.Begin(); Mx.TextSize = Set.Text;
-            bool full = win != Win.None && win != Win.Emotes; if (!full && Hud.Now != Panel.Test && !Dev.NoText) Playing_(); Hud.Extra(full); if (!full) QuietLevel.Draw();
+            bool full = win != Win.None && win != Win.Emotes; if (!full && Hud.Now != Panel.Test && !Dev.NoText) Playing_(); Hud.Extra(full); if (!full) { QuietLevel.Draw(); /* WEAPON: the row of carried weapons (CarriedHud) is not shown, Owen 1 January. Y still changes */ InspectDraw(); /* Inspect.cs */ }
             float a = Mathf.Clamp01(age * 6); Mx.A = a; switch (win)
             {
                 case Win.Book: Book(); break; case Win.Shop: Shop(); break; case Win.Bank: Bank(); break; case Win.Clothes: Clothes(); break; case Win.Stable: Stable(); break; case Win.House: House(); break; case Win.Talk: Talk(); break; case Win.Cards: Cards(); break; case Win.Roulette: Roulette(); break; case Win.Cabinet: Cabinet(); break; case Win.DayWheel: DayWheel(); break;
-                case Win.Main: MainMenu(); break; case Win.Pause: PauseMenu(); break; case Win.Levels: Levels(); break; case Win.Won: Won(); break; case Win.Fell: Fell(); break; case Win.Pick: if (Showing) Pick(); else Roster(); break; case Win.Emotes: Emotes(); break; case Win.Reward: Reward(); break; case Win.Nest: SpireTest.Nest.Gui(); break; case Win.Arrange: Arrange_(); break; case Win.Duel: Duel_(); break;
+                case Win.Main: MainMenu(); break; case Win.Pause: PauseMenu(); break; case Win.Levels: Levels(); break; case Win.Won: Won(); break; case Win.Fell: Fell(); break; case Win.Pick: if (Showing) Pick(); else Roster(); break; case Win.Emotes: Emotes(); break; case Win.Reward: Reward(); break; case Win.Nest: SpireTest.Nest.Gui(); break; case Win.Arrange: Arrange_(); break; case Win.Duel: Duel_(); break; case Win.Race: RaceWindow(); break; /* RACE: MenusRace.cs */
             }
             Mx.A = 1; Mx.Dim = false; if ((prize != null || prizes.Count > 0) && win == Win.None) Reward(); Ask(); News(); Mx.End();
         }
@@ -100,16 +100,16 @@ namespace SpireTest
         static void Field(string id, float x, float y, float w, ref string s, int max, string hint, bool paper = false, bool hide = false) { bool on = typing == id, o = Mx.Point(x, y, w, 46); if (on) s = field; Mx.Card(x, y, w, 46, paper ? new Color(1, .97f, .89f, .9f) : new Color(.05f, .11f, .18f, .9f)); Mx.CardRim(x, y, w, 46, on ? Mx.Gold : Mx.Of(paper ? Mx.InkGold : Mx.Faint, o ? .9f : .5f)); bool none = s == ""; Mx.Text(x + 16, y, w - 32, 46, none && !on ? hint : (hide ? new string('*', s.Length) : s) + (on && Mx.Pulse(8) > .5f ? "|" : ""), 21, none && !on ? paper ? Mx.InkSoft : Mx.Faint : paper ? Mx.Ink : Mx.Cream, TextAnchor.MiddleLeft); if (Mx.Hit(x, y, w, 46)) { typing = id; field = s; most = max; } else if (on && Mx.Click && !Mx.Over(x, y, w, 46)) typing = null; }
 
         // ---- the book: a head with eight medals, a page, and the keys at the foot ----
-        static readonly string[] TabName = { "Hero", "Bag", "Skills", "Quests", "Map", "Collection", "Players", "Settings" }, TabSign = { "hero", "bag", "skills", "quest", "map", "book", "people", "gear" };
+        static readonly string[] TabName = { "Hero", "Bag", "Skills", "Quests", "Map", "Collection", "Players", "Settings", "Stats" }, TabSign = { "hero", "bag", "skills", "quest", "map", "book", "people", "gear", "swords" }; static readonly int[] TabOrder = { 0, 1, 2, 8, 3, 4, 5, 6, 7 }; static Pg Turned(int by) { int n = TabOrder.Length; return (Pg)TabOrder[(System.Array.IndexOf(TabOrder, (int)page) + by + n) % n]; } // BODY
         static void Backdrop(bool open) { if (open) { Side(0, 610, false); Side(W - 700, 700, true); Mx.Box(0, 0, W, 116, new Color(.05f, .11f, .19f, .84f)); Mx.Box(0, H - 54, W, 54, new Color(.05f, .11f, .19f, .84f)); } else { Mx.Wash(.90f); Mx.Img("clouds", 0, H - W * .1875f + 30, W, W * .1875f, new Color(.62f, .78f, 1, .16f)); } }
         static void Side(float x, float w, bool right) { Mx.Pic(Hud.Fader, right ? x : x + w, 0, right ? w : -w, H, new Color(.05f, .11f, .19f, .92f)); }
         static void Head(string s, string sub, string sign) { float x = 52; Mx.Img("disc", x, 16, 84, 84); Mx.Sign(sign, x + 20, 36, 44, Mx.Lit(Mx.Accent)); Mx.Head(x + 102, 20, 300, s, 36, Mx.Cream); Mx.Text(x + 104, 68, 300, 26, sub, 18, Mx.Soft); }
         static void Tabs(float y, bool map = false)
         {
-            float gap = 112, x0 = Cx - 3.5f * gap; if (map) { Mx.Nine("shadow", x0 - 90, -30, 7 * gap + 180, 170, 96, 48, Color.white); }
-            for (int i = 0; i < 8; i++)
+            float gap = 104, x0 = Cx - 4 * gap; if (map) { Mx.Nine("shadow", x0 - 90, -30, 8 * gap + 180, 170, 96, 48, Color.white); }
+            for (int at = 0; at < TabOrder.Length; at++)
             {
-                bool on = map ? i == 4 : (int)page == i; float x = x0 + i * gap; bool o = Mx.Point(x - 44, 8, 88, 100); float e = Mx.Ease(x, 1, o), q = Mx.Ease(x, 2, on), r = 26 + 6 * q + 3 * e, cy = 44; if (on) Mx.Img("glow", x - 74, cy - 74, 148, 148, Mx.Of(Mx.Lit(Mx.Accent), .55f)); Mx.Img("disc", x - r, cy - r, r * 2, r * 2); if (q > 0) Mx.Img("discfill", x - r * .84f, cy - r * .84f, r * 1.68f, r * 1.68f, Mx.Of(Mx.Warm(Mx.Accent), q)); Mx.Sign(TabSign[i], x - r * .52f, cy - r * .52f, r * 1.04f, Color.Lerp(Mx.Soft, Color.white, Mathf.Max(e, q))); Mx.Text(x - 54, 80, 108, 26, TabName[i], 17, on ? Mx.Gold : Color.Lerp(Mx.Soft, Mx.Cream, e), TextAnchor.MiddleCenter, on ? Mx.Bold : null);
+                int i = TabOrder[at]; bool on = map ? i == 4 : (int)page == i; float x = x0 + at * gap; bool o = Mx.Point(x - 44, 8, 88, 100); float e = Mx.Ease(x, 1, o), q = Mx.Ease(x, 2, on), r = 26 + 6 * q + 3 * e, cy = 44; if (on) Mx.Img("glow", x - 74, cy - 74, 148, 148, Mx.Of(Mx.Lit(Mx.Accent), .55f)); Mx.Img("disc", x - r, cy - r, r * 2, r * 2); if (q > 0) Mx.Img("discfill", x - r * .84f, cy - r * .84f, r * 1.68f, r * 1.68f, Mx.Of(Mx.Warm(Mx.Accent), q)); Mx.Sign(TabSign[i], x - r * .52f, cy - r * .52f, r * 1.04f, Color.Lerp(Mx.Soft, Color.white, Mathf.Max(e, q))); Mx.Text(x - 54, 80, 108, 26, TabName[i], 17, on ? Mx.Gold : Color.Lerp(Mx.Soft, Mx.Cream, e), TextAnchor.MiddleCenter, on ? Mx.Bold : null);
                 int n = i == 0 ? Bag.Free : i == 2 ? P.Points : i == 3 ? Decide : 0; if (n > 0) { Mx.Img("pip", x + 14, 8, 30, 30, new Color(.86f, .32f, .25f)); Mx.Num(x + 14, 8, 30, 29, n > 99 ? "99" : n.ToString(), 14, Color.white); }
                 if (Mx.Hit(x - 44, 8, 88, 100)) { if (map) MapView.Show(false, Vector3.zero); int j = i; if (map) { Hud.Show(Panel.None); win = Win.None; } Open((Pg)j); }
             }
@@ -119,8 +119,8 @@ namespace SpireTest
         static void Book()
         {
             if (Floating) { SkillWindow(); return; } if (SkillsOpen) petView = false;
-            Backdrop(Live); float k = Mathf.Clamp01(tabAge * 5); k = 1 - (1 - k) * (1 - k); bool slim = W < 1740; Head(slim ? "" : TabName[(int)page], slim ? "" : Name + ", level " + P.level + " " + P.c.name, TabSign[(int)page]); Tabs(0); Purse(); Mx.Img("rule", Cx - 512, 104, 1024, 40, Mx.Of(Mx.Gold, .85f)); Mx.A *= k; Frame(140 + (1 - k) * 18, H - 72);
-            switch (page) { case Pg.Hero: HeroPage(); break; case Pg.Bag: BagPage(); break; case Pg.Skills: SkillPage(); WindowButton(); break; case Pg.Quests: QuestPage(); break; case Pg.Map: MapPage(); break; case Pg.Book: Collection(); break; case Pg.People: People(); break; case Pg.Set: Settings(); break; }
+            Backdrop(Live); float k = Mathf.Clamp01(tabAge * 5); k = 1 - (1 - k) * (1 - k); bool slim = W < 1790; Head(slim ? "" : TabName[(int)page], slim ? "" : Name + ", level " + P.level + " " + P.c.name, TabSign[(int)page]); Tabs(0); Purse(); Mx.Img("rule", Cx - 512, 104, 1024, 40, Mx.Of(Mx.Gold, .85f)); Mx.A *= k; Frame(140 + (1 - k) * 18, H - 72);
+            switch (page) { case Pg.Hero: HeroPage(); break; case Pg.Bag: BagPage(); break; case Pg.Skills: EvolveUnder(false); SkillPage(); EvolveOver(false); /* EVOLVE */ WindowButton(); break; case Pg.Stats: StatsPage(); break; case Pg.Quests: QuestPage(); break; case Pg.Map: MapPage(); break; case Pg.Book: Collection(); break; case Pg.People: People(); break; case Pg.Set: Settings(); break; }
         }
         // the room a page has: L R left and right, T B top and bottom
         static float L, R, T, B; static void Frame(float t, float b) { float w = Mathf.Min(W - 104, 1780); L = Cx - w / 2; R = Cx + w / 2; T = t; B = b; }

@@ -16,7 +16,7 @@ namespace SpireTest
     {
         static string id; public static string Id { get { if (id == null) Read(); return id; } }
         /// goes in front of every key a hero is saved under
-        public static string P { get { return Id == "" ? "" : "a." + Id + "."; } }
+        public static string P { get { return (Id == "" ? "" : "a." + Id + ".") + Wield.Tail; } } // WEAPON
         static void Read() { id = ""; try { var a = Environment.GetCommandLineArgs(); for (int i = 0; i + 1 < a.Length; i++) if (a[i] == "-account" && Regex.IsMatch(a[i + 1], "^[a-z0-9]{8,40}$")) id = a[i + 1]; } catch (Exception) { } }
         public static void Test(string s) { id = s; }
         /// the account of the servers. Without one: what the launcher said
@@ -25,8 +25,8 @@ namespace SpireTest
         // the first account on this computer takes over the heroes that were played without one
         public static void Adopt()
         {
-            if (Id == "" || PlayerPrefs.HasKey(P + "spire.unity.class") || !PlayerPrefs.HasKey("spire.unity.class") || PlayerPrefs.HasKey("spire.unity.claimed")) return;
-            foreach (var c in DB.Classes) { string k = "spire.unity." + c.id + "."; foreach (var q in new[] { "level", "xp", "floor", "made", "fem", "last" }) if (PlayerPrefs.HasKey(k + q)) PlayerPrefs.SetInt(P + k + q, PlayerPrefs.GetInt(k + q)); foreach (var q in new[] { k + "own", k + "slots", k + "ways", k + "bag", k + "quests", "spire.look." + c.id + "_f", "spire.look." + c.id + "_m", "spire.person." + c.id + "_f", "spire.person." + c.id + "_m" }) if (PlayerPrefs.HasKey(q)) PlayerPrefs.SetString(P + q, PlayerPrefs.GetString(q)); }
+            using var old_ = Wield.Old(); if (Id == "" || PlayerPrefs.HasKey(P + "spire.unity.class") || !PlayerPrefs.HasKey("spire.unity.class") || PlayerPrefs.HasKey("spire.unity.claimed")) return; // WEAPON
+            foreach (var c in DB.Classes) { string k = "spire.unity." + c.id + "."; foreach (var q in new[] { "level", "xp", "floor", "made", "fem", "last" }) if (PlayerPrefs.HasKey(k + q)) PlayerPrefs.SetInt(P + k + q, PlayerPrefs.GetInt(k + q)); foreach (var q in new[] { k + "own", k + "slots", k + "ways", k + "mastery" /* MASTERY */, k + "tree", k + "builds" /* TREE */, k + "bag", k + "quests", "spire.look." + c.id + "_f", "spire.look." + c.id + "_m", "spire.person." + c.id + "_f", "spire.person." + c.id + "_m" }) if (PlayerPrefs.HasKey(q)) PlayerPrefs.SetString(P + q, PlayerPrefs.GetString(q)); }
             if (PlayerPrefs.HasKey("spire.unity.home")) PlayerPrefs.SetString(P + "spire.unity.home", PlayerPrefs.GetString("spire.unity.home")); if (PlayerPrefs.HasKey("spire.unity.bank")) PlayerPrefs.SetString(P + "spire.unity.bank", PlayerPrefs.GetString("spire.unity.bank")); foreach (var q in new[] { "class", "female" }) PlayerPrefs.SetInt(P + "spire.unity." + q, PlayerPrefs.GetInt("spire.unity." + q, 0)); PlayerPrefs.SetString("spire.unity.claimed", Id); PlayerPrefs.Save();
         }
         /// a code the launcher has put down for this account is taken once
@@ -62,20 +62,20 @@ namespace SpireTest
         public static bool Take(string text, out string said) { return Take(Open(text), out said); }
         public static bool Take(Dictionary<string, object> d, out string said)
         {
-            var L = List(Get(d, "s")); if (d == null || L.Count == 0) { said = "That is not a Spire code. Copy it again, all of it."; return false; } if (Num(Get(d, "r"), 0, 99) != 1) { said = "These heroes are from an earlier season."; return false; }
+            using var old_ = Wield.Old(); var L = List(Get(d, "s")); if (d == null || L.Count == 0) { said = "That is not a Spire code. Copy it again, all of it."; return false; } if (Num(Get(d, "r"), 0, 99) != 1) { said = "These heroes are from an earlier season."; return false; } // WEAPON
             MD.Load(); var best = new Dictionary<string, object>(); foreach (var s in L) { var c = Cls(Get(s, "c") as string); if (c == null) continue; object o; if (!best.TryGetValue(c, out o) || Weight(Get(s, "g")) > Weight(Get(o, "g"))) best[c] = s; }
             int n = 0, here = 0, twins = Mathf.Max(0, L.Count - best.Count); string top = null; double most = -1; foreach (var q in best) { var g = Get(q.Value, "g"); string k = Who.P + "spire.unity." + q.Key + "."; double mine = PlayerPrefs.GetInt(k + "level", 0) * 1e7 + PlayerPrefs.GetInt(k + "xp", 0); if (PlayerPrefs.HasKey(k + "level") && mine >= Weight(g)) { here++; continue; } Put(q.Key, q.Value, k); n++; if (Weight(g) > most) { most = Weight(g); top = q.Key; } }
             if (n > 0) { int i = Array.FindIndex(DB.Classes, c => c.id == top); if (i >= 0) { PlayerPrefs.SetInt(Who.P + "spire.unity.class", i); PlayerPrefs.SetInt(Who.P + "spire.unity.female", Num(Get(Get(best[top], "k"), "fem"), 0, 1)); } PlayerPrefs.Save(); Heroes.Touch(); }
             said = n == 0 ? "These heroes are here already." : (n == 1 ? "One hero has" : n + " heroes have") + " arrived." + (here > 0 ? " " + here + " here " + (here == 1 ? "was" : "were") + " stronger and stayed." : "") + (twins > 0 ? " Of two of one class the stronger came." : ""); return n > 0;
         }
         static string Cls(string c) { if (c == "pike") c = "dance"; if (c == "monk") c = "healer"; return Array.Exists(DB.Classes, q => q.id == c) ? c : null; }
-        static double Weight(object g) { return Num(Get(g, "l"), 1, 50, 1) * 1e7 + Num(Get(g, "x"), 0, 9999999); }
+        static double Weight(object g) { return Num(Get(g, "l"), 1, ZoneRules.Top, 1) * 1e7 + Num(Get(g, "x"), 0, 9999999); }
         static void Put(string id, object hero, string key)
         {
-            var g = Get(hero, "g"); var look = Get(hero, "k"); var old = PlayerPrefs.GetString(key + "bag", ""); if (old != "") PlayerPrefs.SetString(key + "bag.before", old); int level = Num(Get(g, "l"), 1, 50, 1); PlayerPrefs.SetInt(key + "level", level); PlayerPrefs.SetInt(key + "made", 1); PlayerPrefs.SetInt(key + "fem", Num(Get(look, "fem"), 0, 1)); PlayerPrefs.SetInt(key + "xp", level >= 50 ? 0 : Num(Get(g, "x"), 0, DB.XpFor(level) - 1));
+            var g = Get(hero, "g"); var look = Get(hero, "k"); var old = PlayerPrefs.GetString(key + "bag", ""); if (old != "") PlayerPrefs.SetString(key + "bag.before", old); int level = Num(Get(g, "l"), 1, ZoneRules.Top, 1); PlayerPrefs.SetInt(key + "level", level); PlayerPrefs.SetInt(key + "made", 1); PlayerPrefs.SetInt(key + "fem", Num(Get(look, "fem"), 0, 1)); PlayerPrefs.SetInt(key + "xp", level >= ZoneRules.Top ? 0 : Num(Get(g, "x"), 0, DB.XpFor(level) - 1));
             // the skills: what is learned with its three changes, and which key it sits on
             var t = Get(g, "t"); var own = new int[11]; for (int i = 0; i < 11; i++) own[i] = Num(At(Get(t, "u"), i), -1, 7, i < 3 ? 0 : -1); for (int i = 0; i < 3; i++) own[i] = Mathf.Max(0, own[i]); var slots = new int[10]; var seen = new HashSet<int>(); for (int i = 0; i < 10; i++) { int v = Num(At(Get(t, "e"), i), -1, 10, -1); slots[i] = v >= 0 && own[v] >= 0 && seen.Add(v) ? v : -1; }
-            if (Array.TrueForAll(slots, v => v < 0)) for (int i = 0; i < 3; i++) slots[i] = i; PlayerPrefs.SetString(key + "own", string.Join(",", own)); PlayerPrefs.SetString(key + "slots", string.Join(",", slots));
+            if (Array.TrueForAll(slots, v => v < 0)) for (int i = 0; i < 3; i++) slots[i] = i; PlayerPrefs.DeleteKey(key + "tree"); /* TREE: made anew from his skills */ PlayerPrefs.SetString(key + "own", string.Join(",", own)); PlayerPrefs.SetString(key + "slots", string.Join(",", slots));
             // the bag
             var b = new BagS { m = Num(Get(g, "m"), 0, 9999999, 40), z = Num(Get(g, "z"), 0, Gear.MoreBag.Length), lamp = Num(Get(g, "y"), 0, 1, 1), name = Word(Get(look, "name"), 18) }; var K = new List<string>(); var N = new List<int>(); var goods = Get(g, "b") as Dictionary<string, object>; if (goods != null) foreach (var i in MD.F.items) { object v; int n = goods.TryGetValue(i.k, out v) ? Num(v, 0, 9999) : 0; if (n > 0) { K.Add(i.k); N.Add(n); } } b.k = K.ToArray(); b.n = N.ToArray();
             var w = List(Get(g, "w")); if (w.Count == 0) b.w = Bag.Fresh(id).w; else for (int i = 0; i < 9; i++) { int c = Num(At(w, i), 0, 99999); b.w[i] = Good(id, c) && Gear.Place(c) == i ? c : 0; } b.e = Codes(id, Get(g, "e"), 64); b.c = Codes(id, Get(g, "c"), 400);

@@ -16,25 +16,25 @@ namespace SpireTest
 
         static void HeroPage()
         {
-            float k = Mathf.InverseLerp(1396, 1720, R - L), w = Mathf.Lerp(372, 420, k), pw = Mathf.Lerp(400, 480, k), gap = Mathf.Lerp(10, 20, k), px = R - pw; if (sel < 0) { sel = 7; costume = false; } GmLook();
+            float k = Mathf.InverseLerp(1396, 1720, R - L), w = Mathf.Lerp(372, 420, k), pw = Mathf.Lerp(400, 480, k), gap = Mathf.Lerp(10, 20, k), px = R - pw; bool two = Wield.Me != null; if (two) WieldCore.Mains(Wield.Me); if (sel < 0) { sel = 7; costume = gmBag = false; gmMain = two ? Wield.Me.mLast : 0; } gmOver = -1; GmLook();
             GmNumbers(L, w, k);
             // the two columns
-            float s = Mathf.Lerp(80, 96, k), pitch = Mathf.Min((B - T - 50) / 6, s + 76); s = Mathf.Min(s, pitch - 36); float tw = s + 28, lx = L + w + gap, rx = px - gap - tw, held = 46 + pitch * GmHeld.Length;
+            float s = Mathf.Lerp(80, 96, k), pitch = Mathf.Min((B - T - 50) / 6, s + 76); s = Mathf.Min(s, pitch - 36); float tw = s + 28, lx = L + w + gap, rx = px - gap - tw, hp = two ? Mathf.Min(pitch, (B - T - 102) / 6) : pitch, hs = Mathf.Min(s, hp - 30), hx = rx + (tw - hs) / 2, held = 46 + hp * (GmHeld.Length + (two ? 1 : 0)); // WEAPON: two main weapons, so one place more
             GmTray(lx, T, tw, 46 + pitch * GmCloth.Length, "Clothing"); GmTray(rx, T, tw, held, "In hand");
-            for (int i = 0; i < GmCloth.Length; i++) Place(GmCloth[i], lx + 14, T + 42 + i * pitch, s, true); for (int i = 0; i < GmHeld.Length; i++) Place(GmHeld[i], rx + 14, T + 42 + i * pitch, s, false);
-            CostumeTile(rx, T + held + 10, tw, 46 + pitch, s); // MenusCostume.cs
+            for (int i = 0; i < GmCloth.Length; i++) Place(GmCloth[i], lx + 14, T + 42 + i * pitch, s, true); for (int i = 0; i < GmHeld.Length; i++) if (!two) Place(GmHeld[i], hx, T + 42 + i * hp, hs, false); else if (i == 0) for (int j = 0; j < 2; j++) MainPlace(j, hx, T + 42 + j * hp, hs); else Place(GmHeld[i], hx, T + 42 + (i + 1) * hp, hs, false);
+            CostumeTile(rx, T + held + 10, tw, 46 + hp, hs); // MenusCostume.cs
             GmJewels(Mathf.Min(Cx - lx - tw, rx - Cx) - 12, Mathf.Min(s, 80));
             // what is left in the middle turns the figure
             if ((Mx.Over(lx + tw, T, rx - lx - tw, B - T) || Mx.Over(rx, T + held, tw, B - T - held)) && Mx.TakeClick()) holding = true;
-            if (costume) CostumePage(px, T, pw, B - T); else PiecePage(px, T, pw, B - T); Foot("Mouse", "drag to turn", "O", "close", "Q E", "next page", "Esc", "back");
+            if (costume) CostumePage(px, T, pw, B - T); else if (gmBag) BagPaper(px, T, pw, B - T); else PiecePage(px, T, pw, B - T); GmDragging(); Foot("Mouse", "drag to turn", "O", "close", "Q E", "next page", "Esc", "back");
         }
 
         // ---- the numbers on the left ----
         static void GmNumbers(float x, float w, float k)
         {
             float pad = Mathf.Lerp(24, 30, k), X = x + pad, ww = w - 2 * pad, y = T + 24, f = Mathf.Lerp(84, 96, k), tx = X + f + 16, tw = ww - f - 16; var b = Bag.Me; Mx.Plate(x, T, w, B - T);
-            Mx.Face("heroes", Game.I.classI * 2 + (Game.I.female ? 1 : 0), 6, 288, X, y, f, Mx.Of(Mx.Lit(Mx.Accent), .55f)); Mx.Text(tx, y - 4, tw, 40, Name, 28, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(tx, y + 32, tw, 26, P.c.way + ", " + P.c.role.ToLower(), 17, Mx.Soft, TextAnchor.MiddleLeft);
-            bool max = P.level >= 50; float need = DB.XpFor(P.level); XpBar(tx + 2, y + 65, tw - 2, 12); Mx.Text(tx, y + 78, tw, 24, max ? "Highest level" : P.xp + " of " + (int)need + " experience" + (Rested.Pool > 0 ? ", rested" : ""), 16, Mx.Soft, TextAnchor.MiddleLeft); y += 118;
+            Mx.Face("heroes", Game.I.classI * 2 + (Game.I.female ? 1 : 0), 6, 288, X, y, f, Mx.Of(Mx.Lit(Mx.Accent), .55f)); Mx.Text(tx, y - 4, tw, 40, Name, 28, Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(tx, y + 32, tw, 26, P.c.name + ": " + P.c.role.ToLower(), 17, Mx.Soft, TextAnchor.MiddleLeft);
+            bool max = P.level >= ZoneRules.Top; float need = DB.XpFor(P.level); XpBar(tx + 2, y + 65, tw - 2, 12); Mx.Text(tx, y + 78, tw, 24, max ? "Highest level" : P.xp + " of " + (int)need + " experience" + (Rested.Pool > 0 ? ", rested" : ""), 16, Mx.Soft, TextAnchor.MiddleLeft); y += 118;
 
             int free = Bag.Free; Mx.Section(X, y, ww, "Stat points"); if (free > 0) { Mx.Card(X + ww - 118, y, 118, 32, Mx.Warm(Mx.Accent)); Mx.Text(X + ww - 118, y - 1, 118, 32, free + " to spend", 17, Color.white, TextAnchor.MiddleCenter, Mx.Bold); } y += 42;
             float sx = Mathf.Lerp(9, 14, k), nx = Mathf.Lerp(42, 56, k), num = Mathf.Lerp(42, 46, k);
@@ -57,8 +57,8 @@ namespace SpireTest
         static void Place(int i, float x, float y, float s, bool left)
         {
             var b = Bag.Me; bool pole = i == PoleAt; int c = pole ? 0 : b.w[i]; bool on = sel == i && !costume, hid = c != 0 && GmHides(i) && (b.hd >> i & 1) == 1;
-            if (Mx.Slot(x, y, s, c != 0 ? Gear.Rarity(Id, c) : -1, on)) { if (on && i == 6 && c != 0) { b.lamp = 1 - b.lamp; Bag.Save(); } if (!on) top = 0; sel = i; costume = false; }
-            if (pole) Mx.Cell("poles", b.pole, 8, 160, x + 8, y + 8, s - 16, s - 16, Color.white); else if (c != 0) Mx.Piece(Id, c, x + 6, y + 6, s - 12, hid ? .38f : 1); else GmGhost(i, x, y, s, new Color(1, 1, 1, .26f));
+            if (Mx.Slot(x, y, s, c != 0 ? Gear.Rarity(Id, c) : -1, on)) { if (on && i == 6 && c != 0) { b.lamp = 1 - b.lamp; Bag.Save(); } if (!on) top = 0; sel = i; costume = gmBag = false; }
+            if (!pole) GmTarget(i, i, x, y, s); if (pole) Mx.Cell("poles", b.pole, 8, 160, x + 8, y + 8, s - 16, s - 16, Color.white); else if (c != 0) Mx.Piece(Id, c, x + 6, y + 6, s - 12, hid ? .38f : 1); else GmGhost(i, x, y, s, new Color(1, 1, 1, .26f));
             if (hid) { float q = s * .30f, ex = x + s - q - 5, ey = y + 5; Mx.Img("disc", ex, ey, q, q); Mx.Sign("eye", ex + q * .2f, ey + q * .2f, q * .6f, Mx.Soft); Mx.Spin(ex + q / 2, ey + q / 2, 45); Mx.Box(ex + q * .14f, ey + q / 2 - 1.2f, q * .72f, 2.4f, Mx.Rose, 1); Mx.Even(); }
             if (i == 6 && c != 0) GmState(x, y, s, b.lamp > 0 ? "lit" : "out", b.lamp > 0); if (i == 0 && c != 0 && HasMask(c)) GmState(x, y, s, b.mk == 1 ? "no mask" : "mask", b.mk != 1);
             if (!pole && GmUp[i]) { float q = s * .30f, m = 2 * Mx.Pulse(2.4f); Mx.Img("disc", x - 5, y - 5, q, q); Mx.Img("discfill", x - 5 + q * .1f, y - 5 + q * .1f, q * .8f, q * .8f, new Color(.13f, .52f, .43f)); Mx.Sign("up", x - 5 + q * .22f, y - 5 + q * .20f - m * .5f, q * .56f, Color.white); }
@@ -98,17 +98,19 @@ namespace SpireTest
             int s = Gear.Place(q); if (Jewel.Is(q)) { float a = Jewel.Speed(q) - (c == 0 ? 0 : Jewel.Speed(c)), d = Jewel.Flat(q) - (c == 0 ? 0 : Jewel.Flat(c)); return a >= 0 && d >= 0 ? a + d : a <= 0 && d <= 0 ? a + d : 0; }
             return s == 6 ? Gear.Rank(Id, q) - (c == 0 ? 0 : Gear.Rank(Id, c)) : Better(q, c);
         }
-        static void GmLook() { for (int i = 0; i < GmUp.Length; i++) GmUp[i] = false; var b = Bag.Me; foreach (int q in b.e) { int s = Gear.Place(q); if (s >= 0 && s < b.w.Length && !GmUp[s] && Bag.CanWear(q) && GmBetter(q, b.w[s]) > .04f) GmUp[s] = true; } }
+        static void GmLook() { for (int i = 0; i < GmUp.Length; i++) GmUp[i] = false; var b = Bag.Me; foreach (int q in b.e) { int s = Gear.Place(q); if (s >= 0 && s < b.w.Length && !GmUp[s] && !(Wield.On && s == WieldCore.Hand && !Gear.Fits(Id, q)) && Bag.CanWear(q) && GmBetter(q, b.w[s]) > .04f) GmUp[s] = true; } } // WEAPON
 
         // ---- the page about one piece, and what the bag has for the same place ----
         static void PiecePage(float x, float y, float w, float h)
         {
             float pad = w < 440 ? 26 : 34, X = x + pad, ww = w - 2 * pad, Y = y + 28; Mx.Page(x, y, w, h); var b = Bag.Me; if (sel == PoleAt) { Poles(X, y + 26, ww, h - 52); return; }
-            int c = b.w[sel]; bool gem = sel >= 9;
+            if (Mx.Btn(X, y + h - 64, ww, 46, "Open your bag", false, true, 19, null, true)) { GmOpenBag(true); return; } h -= 60;
+            int c = GmWorn(); bool gem = sel >= 9;
             if (c == 0) { Mx.Head(X, Y, ww, Gear.Places[sel], 28, Mx.Ink); Mx.Rule(X, Y + 58, ww, Mx.InkGold); Mx.Text(X, Y + 78, ww, 30, "Nothing worn here.", 19, Mx.InkSoft); Y += 122; if (gem) GmSetCard(X, ref Y, ww); }
             else
             {
                 if (gem) { GmGemHead(X, ref Y, ww, c); GmSetCard(X, ref Y, ww); } else PieceHead(X, ref Y, ww, c, 0);
+                if (sel == 7 && Gear.Plus(c) >= WeaponGlow.From && GmShow(X, ref Y, ww, "Weapon glow", !WeaponGlow.Hidden)) { WeaponGlow.Hidden = !WeaponGlow.Hidden; Sfx.Play("tick", .5f); }
                 if (sel == 0 && HasMask(c))
                 {   // two things on one head, each shown by itself
                     if (GmShow(X, ref Y, ww, "Hood or helmet", (b.hd & 1) == 0)) { b.hd ^= 1; Bag.Save(); } if (GmShow(X, ref Y, ww, "Mask", b.mk != 1)) { b.mk = b.mk == 1 ? 0 : 1; Bag.Save(); } Y += 4;
@@ -116,15 +118,15 @@ namespace SpireTest
                 }
                 else
                 {
-                    bool two = GmHides(sel); float bw = two ? ww / 2 - 6 : ww; if (two && Mx.Btn(X + ww / 2 + 6, Y, bw, 48, (b.hd >> sel & 1) == 1 ? "Show it" : "Hide it", false, true, 19, null, true)) { b.hd ^= 1 << sel; Bag.Save(); }
-                    if (Mx.Btn(X, Y, bw, 48, sel == 6 ? b.lamp > 0 ? "Put it out" : "Light it" : "Take it off", false, true, 19, null, true)) { if (sel == 6) { b.lamp = 1 - b.lamp; Bag.Save(); } else Bag.Off(sel); }
+                    int other = Wield.Me != null && sel == WieldCore.Hand && gmMain != Wield.Me.mLast ? WieldCore.MainAt(Wield.Me, gmMain) : -1; /* the main weapon that is not in the hand */ bool two = GmHides(sel); float bw = two || other >= 0 ? ww / 2 - 6 : ww; if (other >= 0 && Mx.Btn(X + ww / 2 + 6, Y, bw, 48, "Take in hand", false, true, 19, null, true)) Wield.Take(other); if (two && Mx.Btn(X + ww / 2 + 6, Y, bw, 48, (b.hd >> sel & 1) == 1 ? "Show it" : "Hide it", false, true, 19, null, true)) { b.hd ^= 1 << sel; Bag.Save(); }
+                    if (Mx.Btn(X, Y, bw, 48, sel == 6 ? b.lamp > 0 ? "Put it out" : "Light it" : "Take it off", false, true, 19, null, true)) { if (sel == 6) { b.lamp = 1 - b.lamp; Bag.Save(); } else if (other >= 0) Wield.Lay(other); else Bag.Off(sel); }
                 }
                 Y += 66;
             }
-            c = b.w[sel]; Mx.Section(X, Y, ww, "In your bag", true); Y += 40; GmList.Clear(); for (int i = 0; i < b.e.Length; i++) if (Gear.Place(b.e[i]) == sel) GmList.Add(i); GmList.Sort((p, q) => { int d = Gear.Rank(Id, b.e[q]) - Gear.Rank(Id, b.e[p]); return d != 0 ? d : p - q; });
+            if (Wield.On && sel == WieldCore.Hand) CarriedRow(X, ref Y, ww); c = GmWorn(); Mx.Section(X, Y, ww, "In your bag", true); Y += 40; GmList.Clear(); for (int i = 0; i < b.e.Length; i++) if (Gear.Place(b.e[i]) == sel) GmList.Add(i); GmList.Sort((p, q) => { int d = Gear.Rank(Id, b.e[q]) - Gear.Rank(Id, b.e[p]); return d != 0 ? d : p - q; }); // WEAPON
             if (GmList.Count == 0) { Mx.Text(X, Y, ww, 80, gem ? (c == 0 ? "No " : "No other ") + Gear.Places[sel].ToLower() + " in your bag." : "Nothing for this place. Smiths, tailors and tanners sell gear, and the lords of the Spire drop it.", 18, Mx.InkSoft, TextAnchor.UpperLeft, null, true); return; }
             int rows = Mathf.Max(1, (int)((y + h - 16 - Y) / 74)), from = Scroll(X, Y, ww + 12, rows * 74 - 8, rows, GmList.Count);
-            for (int i = 0; i < rows && from + i < GmList.Count; i++) if (GmRow(X, Y + i * 74, ww, b.e[GmList[from + i]], c)) { Bag.Wear(GmList[from + i]); break; }
+            for (int i = 0; i < rows && from + i < GmList.Count; i++) { GmTake(GmList[from + i], X, Y + i * 74, ww, 66); if (GmRow(X, Y + i * 74, ww, b.e[GmList[from + i]], c)) { GmWear(GmList[from + i], gmMain); break; } }
         }
         static readonly List<int> GmList = new List<int>();
 
@@ -133,7 +135,7 @@ namespace SpireTest
         {
             bool can = Bag.CanWear(q), gem = Jewel.Is(q), o = Mx.Point(x, y, w, 66); float side = gem ? 118 : 76, tw = w - 74 - side; Mx.Card(x, y, w, 66, new Color(.78f, .66f, .46f, o ? .62f : .34f)); if (o) Mx.CardRim(x, y, w, 66, Mx.Of(Mx.InkGold, .8f));
             Mx.Img("slot", x + 5, y + 4, 58, 58); Mx.Img("slotrare", x + 5, y + 4, 58, 58, Gear.RareC[Gear.Rarity(Id, q)]); Mx.Piece(Id, q, x + 9, y + 8, 50, can ? 1 : .5f); Mx.Text(x + 74, y + 6, tw, 30, Gear.Name(Id, q), 18, Mx.Ink, TextAnchor.MiddleLeft, Mx.Bold);
-            Mx.Text(x + 74, y + 34, tw, 26, can ? "Rank " + Gear.Rank(Id, q) : Gear.Fits(Id, q) ? "Needs level " + Gear.Level(Id, q) : "Made for another class", 16, can ? Mx.InkSoft : Mx.InkBad, TextAnchor.MiddleLeft);
+            Mx.Text(x + 74, y + 34, tw, 26, can ? "Rank " + Gear.Rank(Id, q) : Wield.On ? Wield.WhyNot(q) : Gear.Fits(Id, q) ? "Needs level " + Gear.Level(Id, q) : "Made for another class", 16, can ? Mx.InkSoft : Mx.InkBad, TextAnchor.MiddleLeft); // WEAPON
             if (gem) { GmMore(x + w - side, y + 8, side - 10, Jewel.Speed(q) - (c == 0 ? 0 : Jewel.Speed(c)), "% speed"); GmMore(x + w - side, y + 34, side - 10, Jewel.Flat(q) - (c == 0 ? 0 : Jewel.Flat(c)), " damage"); }
             else { float d = GmBetter(q, c); if (Mathf.Abs(d) > .04f) { var col = d > 0 ? Mx.InkGood : Mx.InkBad; Mx.Sign(d > 0 ? "up" : "down", x + w - 40, y + (sel == 6 ? 21 : 12), 24, col); if (sel != 6) Mx.Text(x + w - 84, y + 36, 72, 24, (d > 0 ? "+" : "") + d.ToString("0.#"), 16, col, TextAnchor.MiddleRight, Mx.Bold); } }
             return Mx.Hit(x, y, w, 66);

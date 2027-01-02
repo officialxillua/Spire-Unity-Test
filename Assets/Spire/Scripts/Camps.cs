@@ -75,7 +75,7 @@ namespace SpireTest
             CityWalls.Solids(ref solid); if (!On) return; var L = new List<float>(solid.Length + 6000); for (int i = 0; i + 3 < solid.Length; i += 4) if (!Gone(solid[i], solid[i + 1])) for (int k = 0; k < 4; k++) L.Add(solid[i + k]);
             int n = BitConverter.ToInt32(land, Extra); for (int i = 0, o = Extra + 4; i < n; i++, o += 32) { L.Add(BitConverter.ToSingle(land, o)); L.Add(BitConverter.ToSingle(land, o + 8)); L.Add(.43f); L.Add(6); } solid = L.ToArray();
         }
-        public static void Names(ref Isle.Place[] places) { if (!On) return; var L = new List<Isle.Place>(places); foreach (var s in All) L.Add(new Isle.Place { x = s.x, z = s.z, name = s.name, text = s.text, kind = "camp", big = 0 }); places = L.ToArray(); }
+        public static void Names(ref Isle.Place[] places) { if (!On) return; var L = new List<Isle.Place>(places); foreach (var s in All) L.Add(new Isle.Place { x = s.x, z = s.z, name = s.name, text = CampZones.Words(s.id, s.text), kind = "camp", big = 0 }); places = L.ToArray(); }
         public static void Pond(List<Vector3> P, List<Vector3> U, List<int> T)
         {
             var d = File("pond"); int n = BitConverter.ToInt32(d, 0), m = BitConverter.ToInt32(d, 4), o = 8; for (int i = 0; i < n; i++, o += 24) { P.Add(new Vector3(BitConverter.ToSingle(d, o), BitConverter.ToSingle(d, o + 4), BitConverter.ToSingle(d, o + 8))); U.Add(new Vector3(BitConverter.ToSingle(d, o + 12), BitConverter.ToSingle(d, o + 16), BitConverter.ToSingle(d, o + 20))); } for (int i = 0; i < m; i++, o += 4) T.Add(BitConverter.ToInt32(d, o));

@@ -29,17 +29,12 @@ namespace SpireTest
         static int Find(Hero h, string m) { if (string.IsNullOrEmpty(m)) return -1; for (int i = 0; i < h.c.skills.Length && i < h.own.Length; i++) if (h.own[i] >= 0 && h.c.skills[i].move == m) return i; return -1; }
         public static int Slot(Hero h, int i) { if (!For(h)) return h.slots[i]; return Find(h, bar[i]); }
         public static bool Knows(Hero h, string m) { return Find(h, m) >= 0; }
-        /// what the big tree in the editor has to carry along: every ability has keys here, not only ten
+        /// every ability has keys here, not only ten
         public static List<string> With(Hero h, IEnumerable<string> l) { var o = new List<string>(l); if (For(h)) foreach (var m in Moves(h.c.id)) if (!o.Contains(m)) o.Add(m); return o; }
         public static string At(Hero h, int i) { Read(h); return bar[i]; }
         public static void Put(Hero h, int i, string m) { Read(h); int was = Array.IndexOf(bar, m); if (was >= 0) bar[was] = bar[i]; bar[i] = was == i ? "" : m; if (In.Robot) return; PlayerPrefs.SetString(at + "bar", string.Join(",", bar)); PlayerPrefs.Save(); }
         public static Texture2D Pic(Hero h, int k)
-        {
-#if UNITY_EDITOR
-            if (k >= 0 && DevTree.Playing && For(h)) return DevTree.Pic(h.c.skills[k].move);
-#endif
-            return null;
-        }
+        { return k >= 0 && h.Treed ? DevTree.Pic(h.c.skills[k].move) : null; } // TREE
 
         // ---- the combinations ----
         // First what is held: ^ Shift, s back, w forward, d to a side, nothing. Then the key: L and R the mouse, B both, or a letter. No two abilities of a class share one, whichever way they come from:
@@ -181,11 +176,8 @@ namespace SpireTest
             string c = P.c.id; if (m == DoubleJump.Move) return new[] { In.Name(Act.Jump), In.Name(Act.Jump) }; if (Combat.For(P)) { var k = Combat.Caps(Combat.Combo(c, m)); if (k.Length > 0) return k; }
             else
             {
-#if UNITY_EDITOR
-                if (DevTree.One && DevTree.Tree != null) { int t = Array.IndexOf(DevTree.Tree.keys, m); if (t >= 0) { one[0] = In.SlotKey[t]; return one; } }
-                else
-#endif
-                { int s = Array.FindIndex(P.c.skills, q => q.move == m), t = s < 0 ? -1 : Array.IndexOf(P.slots, s); if (t >= 0) { one[0] = In.SlotKey[t]; return one; } }
+                var tree = DevTree.Tree; if (tree != null) { int t = Array.IndexOf(tree.keys, m); if (t >= 0) { one[0] = In.SlotKey[t]; return one; } } // TREE
+                else { int s = Array.FindIndex(P.c.skills, q => q.move == m), t = s < 0 ? -1 : Array.IndexOf(P.slots, s); if (t >= 0) { one[0] = In.SlotKey[t]; return one; } }
             }
             for (int i = 0; i < Boxes.N; i++) if (Boxes.On(P, i) == m) { one[0] = Boxes.Name(Boxes.First + i); return one; } return none;
         }
@@ -206,13 +198,14 @@ namespace SpireTest
         static bool CombatPage(float x, float y, float ww)
         {
             bool ch = false, can = Combat.Can(P.c.id); if (!can) combos = false; if (combos) { ComboPage(x, y, ww); return false; }
-            if (!can) Later(x, ref y, ww, "Combat style", "Action combat is ready for the Blade Dancer and the Hunter. " + P.c.name + " comes later");
+            if (!can) Later(x, ref y, ww, "Combat style", "Action combat is ready for the Twin blades and the Bow. " + P.c.name + " comes later");
             else { int q = Combat.For(P) ? 1 : 0; if (Pick_(x, ref y, ww, "Combat style", q == 1 ? "Every skill has its own keys, and goes where you look" : "Skills on the number keys, with lock-on", ref q, new[] { "Classic", "Action" })) Combat.Turn(P, q == 1); }
+            if (!can || !Combat.For(P)) { bool need = TwoHands.Needs; if (Toggle(x, ref y, ww, "Hold the right button to attack", "The left button strikes only while the right one is held", ref need)) TwoHands.Needs = need; }
             if (can && Combat.For(P))
             {
-                if (P.c.far > 0) ch |= Toggle(x, ref y, ww, "Aim assist", "While your crosshair is on an enemy, shots bend a little towards it", ref Set.Assist); else Later(x, ref y, ww, "Aim assist", "Only for classes that shoot");
+                if (P.c.far > 0) ch |= Toggle(x, ref y, ww, "Aim assist", "While your crosshair is on an enemy, shots bend a little towards it", ref Set.Assist); else Later(x, ref y, ww, "Aim assist", Wield.Word("Only for classes that shoot")); // WEAPON
                 ch |= Toggle(x, ref y, ww, "Combo list", "Your skills and their keys, beside the fight", ref Set.Combos); if (Mx.Btn(x, y + 14, 320, 50, "Change the combos", true)) { combos = true; Combat.Said = ""; } y += 86;
-                Mx.Text(x, y, ww, 60, "Dash: Alt. Jump: Space. Parry: V. C or middle button: launch. Z: class move. Nothing locks on: Q belongs to a skill. The number keys work too, once you put a skill on the bar.", 17, Mx.Soft, TextAnchor.UpperLeft, null, true);
+                Mx.Text(x, y, ww, 60, "Dash: Alt. Jump: Space. Parry: V. C or middle button: launch. Z: " + Wield.Word("class") + " move. Nothing locks on: Q belongs to a skill. The number keys work too, once you put a skill on the bar.", 17, Mx.Soft, TextAnchor.UpperLeft, null, true); // WEAPON
             }
             return ch;
         }

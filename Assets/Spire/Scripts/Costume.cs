@@ -14,35 +14,61 @@ namespace SpireTest
 {
     public static class Costume
     {
-        /// the class outfit that is worn as a costume, or -1
+        /// the class outfit that is worn as a costume, or -1. With one hero for all weapons it may be that of another one: Open (WieldCore.Suit)
+        public static void Open(ref string cls, ref int set) { WieldCore.OpenSuit(ref cls, ref set); }
         public static int On(string cls, BagS b) { int s = b == null ? -1 : b.cs - 1; return s >= 0 && Own(cls, b, s) ? s : -1; }
         /// the same as Bag.Owns, for any bag. Asked in every picture, so it makes nothing
         public static bool Own(string cls, BagS b, int set)
         {
-            if (b == null || b.w == null || set < 0 || set >= MD.Wear(cls).sets.Length) return false; bool any = false;
+            Open(ref cls, ref set); if (b == null || b.w == null || set < 0 || set >= MD.Wear(cls).sets.Length) return false; bool any = false;
             for (int s = 0; s < 6; s++) { if (!Gear.Has(cls, set, s)) continue; any = true; if (Mine(cls, b, Gear.Code(s, set)) == 0) return false; } return any;
         }
         // the very piece one owns, with its old dye, or 0
-        static int Mine(string cls, BagS b, int c) { int s = Gear.Place(c); if (Gear.Same(b.w[s], c)) return b.w[s]; int v = In(b.e, c); if (v == 0) v = In(b.c, c); return v != 0 ? v : Bank.Holds(cls, c) ? c : 0; }
+        static int Mine(string cls, BagS b, int c) { c = Wield.Tag(cls, c); int s = Gear.Place(c); if (Gear.Same(b.w[s], c)) return b.w[s]; int v = In(b.e, c); if (v == 0) v = In(b.c, c); return v != 0 ? v : Bank.Holds(cls, c) ? c : 0; } // WEAPON
         static int In(int[] L, int c) { if (L != null) for (int i = 0; i < L.Length; i++) if (Gear.Same(L[i], c)) return L[i]; return 0; }
 
         /// what is seen of a hero: his costume, or else his armour, without the parts that are switched off
         public static int[] Of(string cls, BagS b, bool fem)
         {
-            int set = On(cls, b); if (set >= 0) { var q = Suit.Set(cls, set); for (int i = 0; i < 6; i++) if (q[i] != 0) q[i] = Mine(cls, b, q[i]); Head(cls, q, (b.ch & 1) == 0, (b.ch & 2) == 0, fem); Parts.Off(q, b.ch >> 2); return q; }
+            int set = On(cls, b); if (set >= 0) { Open(ref cls, ref set); var q = Suit.Set(cls, set); for (int i = 0; i < 6; i++) if (q[i] != 0) q[i] = Gear.Plain(Mine(cls, b, q[i])); if (b.ca != 0) Armed(cls, b, set, q); Head(cls, q, (b.ch & 1) == 0, (b.ch & 2) == 0, fem); Parts.Off(q, b.ch >> 2); return q; }
             // every piece shows its own set (Mix.cs). Chest and legs cannot be hidden
-            var w = b.w; var o = new int[6]; for (int i = 0; i < 6; i++) o[i] = i != 1 && i != 3 && (b.hd >> i & 1) == 1 ? 0 : w[i]; int lead = o[1], off = b.ah; if (w[0] != 0 && Masks.Has(cls, w[0], fem)) { o[0] = w[0]; Head(cls, o, (b.hd & 1) == 0, b.mk == 0, fem); }
+            var w = Gear.Plain(b.w); /* nobody sees how fine it is */ var o = new int[6]; for (int i = 0; i < 6; i++) o[i] = i != 1 && i != 3 && (b.hd >> i & 1) == 1 ? 0 : w[i]; int lead = o[1], off = b.ah; if (w[0] != 0 && Masks.Has(cls, w[0], fem)) { o[0] = w[0]; Head(cls, o, (b.hd & 1) == 0, b.mk == 0, fem); }
             // a piece that is hidden or not worn at all is not to be seen, if the set on the chest has such a piece
             for (int p = 0; p < 3; p++) if (lead != 0 && o[Parts.Place[p]] == 0 && Piece(cls, lead, Parts.Place[p])) off |= 1 << p; Parts.Off(o, off); return o;
         }
-        static bool Piece(string cls, int lead, int place) { int k = Gear.Kind(lead); return k > 19 || Gear.Has(cls, k, place); }
+        // the parts of the costume where he would rather see his armour. Each piece shows its own set (Mix.cs)
+        static void Armed(string cls, BagS b, int set, int[] q)
+        {
+            bool chest = Arm(b, Chest); for (int i = 0; i < Name.Length; i++) if (Arm(b, i)) q[At[i]] = Gear.Plain(b.w[At[i]]); if (!chest) return;
+            // what the costume has no piece for comes from the set on the chest, and there lies the armour now: so the costume is named for it. No headgear at all: then no hood of the armour either
+            for (int p = 2; p < 6; p++) if (p != 3 && q[p] == 0) q[p] = Gear.Code(p, set); if (q[0] == 0) q[0] = Crowned(cls, set) ? Gear.Code(0, set) : Parts.None | Parts.Bald;
+        }
+        static bool Crowned(string cls, int set) { string body, head; Dyes.Seen(cls, Suit.Set(cls, set), out body, out head); return head != ""; }
+        static bool Arm(BagS b, int i) { return At[i] >= 0 && (b.ca >> i & 1) == 1 && b.w[At[i]] != 0; }
+
+        // ---- the page, while a costume is on: each part is left out, or shows the armour, or the costume ----
+        public const int None = 0, Armour = 1, Dress = 2, Chest = 7, Legs = 8; /// the place of each part among the pieces of armour, -1: it belongs to the chest or to the headpiece
+        static readonly int[] At = { 0, -1, 5, 2, 4, -1, -1, 1, 3 };
+        /// which of the three there are for this part: bit 0 nothing, bit 1 the armour, bit 2 the costume. Mask, belt and collar go with the piece they are on: there bit 2 only says that they are seen
+        public static int Can(string cls, BagS b, bool fem, int i)
+        {
+            int set = On(cls, b); if (set < 0) return 0; Open(ref cls, ref set); if (i >= Chest) return b.w[At[i]] != 0 ? 6 : 4; var q = Suit.Set(cls, set);
+            if (i == 1) { int c = Arm(b, 0) ? Gear.Plain(b.w[0]) : q[0]; return c != 0 && Masks.Has(cls, c, fem) ? 5 : 0; }
+            if (i == 0) return (b.w[0] != 0 ? 3 : 0) | (Crowned(cls, set) ? 5 : 0);
+            string own = Gowns.One(cls, Gear.Code(1, set)); if (At[i] < 0) return Parts.Can(Arm(b, Chest) ? Gowns.One(cls, Gear.Plain(b.w[1])) : own, fem, i - 2) ? 5 : 0;
+            int o = Parts.Can(own, fem, i - 2) ? 5 : 0; if (b.w[At[i]] != 0) { o |= 2; if (Parts.Can(Gowns.One(cls, Gear.Plain(b.w[At[i]])), fem, i - 2)) o |= 1; } return o;
+        }
+        public static int State(BagS b, int i, int can) { if (i < Chest && (b.ch >> i & 1) == 1) return None; if (Arm(b, i)) return Armour; return (can & 4) != 0 ? Dress : None; }
+        public static void Pick(BagS b, int i, int to) { int m = 1 << i; if (to == None) { b.ch |= m; return; } b.ch &= ~m; if (to == Armour) b.ca |= m; else b.ca &= ~m; }
+
+        static bool Piece(string cls, int lead, int place) { Wield.Open(ref cls, ref lead); int k = Gear.Kind(lead); return k > 19 || Gear.Has(cls, k, place); } // WEAPON
         static void Head(string cls, int[] o, bool hood, bool mask, bool fem) { int c = o[0]; if (c != 0 && Masks.Has(cls, c, fem)) { if (hood && mask) return; if (hood || mask) { o[0] = c | (hood ? Masks.NoMask : Masks.Only); return; } } else if (hood) return; o[0] = Parts.None | Parts.Bald; }
 
         // ---- the switches of the page ----
         /// 0 headpiece, 1 mask, 2 up: the parts. Is there such a thing on what is seen now?
         public static bool Has(string cls, BagS b, bool fem, int i)
         {
-            int set = On(cls, b); int[] w; if (set >= 0) w = Suit.Set(cls, set); else { w = new int[6]; Array.Copy(b.w, w, 6); }
+            int set = On(cls, b); int[] w; if (set >= 0) { Open(ref cls, ref set); w = Suit.Set(cls, set); } else { w = new int[6]; Array.Copy(Gear.Plain(b.w), w, 6); }
             if (i == 1) return w[0] != 0 && Masks.Has(cls, w[0], fem); string body, head; Dyes.Seen(cls, w, out body, out head); if (i == 0) return head != ""; if (body == "" || !Parts.Can(body, fem, i - 2)) return false; if (set >= 0 || i > 4) return true; int s = Parts.Place[i - 2]; return w[s] != 0 || w[1] != 0 && !Piece(cls, w[1], s);
         }
         public static bool Shown(string cls, BagS b, int i) { if (On(cls, b) >= 0) return (b.ch >> i & 1) == 0; if (i == 0) return (b.hd & 1) == 0; if (i == 1) return b.mk == 0; int p = i - 2; return (b.ah >> p & 1) == 0 && !(p < 3 && b.w[Parts.Place[p]] != 0 && (b.hd >> Parts.Place[p] & 1) == 1); }
@@ -51,7 +77,7 @@ namespace SpireTest
             if (On(cls, b) >= 0) { b.ch ^= 1 << i; return; } if (i == 0) { b.hd ^= 1; return; } if (i == 1) { b.mk = b.mk == 0 ? 1 : 0; return; }
             int p = i - 2; bool shown = Shown(cls, b, i); b.ah &= ~(1 << p); if (p < 3 && b.w[Parts.Place[p]] != 0) { int m = 1 << Parts.Place[p]; b.hd = shown ? b.hd | m : b.hd & ~m; } else if (shown) b.ah |= 1 << p;
         }
-        public static readonly string[] Name = { "Headpiece", "Mask", "Cape", "Gloves", "Boots", "Belt", "Collar" };
+        public static readonly string[] Name = { "Headpiece", "Mask", "Cape", "Gloves", "Boots", "Belt", "Collar", "Chest", "Legs" };
     }
 
     // An outfit without some of its parts. Dyes.Seat has written on every triangle where it belongs; here those of a part are left out, and the skin that only this part had covered is shown again.

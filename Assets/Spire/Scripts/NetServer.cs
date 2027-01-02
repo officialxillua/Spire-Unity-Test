@@ -112,17 +112,17 @@ namespace SpireServer
 
     class Player
     {
-        public int id, place, x, z; public string name = "", cls = "", sex = "m", look = "", snap, token; public Line line; public long heard, lostAt, stamp; public bool fresh; public readonly Bucket snaps = new Bucket(26, 40), others = new Bucket(3, 12), says = new Bucket(.5, 5), whispers = new Bucket(40, 80), bytes = new Bucket(24000, 48000); public int bad;
+        public int id, place, x, z; public string name = "", cls = "", sex = "m", look = "", snap, token; public Line line; public long heard, lostAt, stamp; public bool fresh; public readonly Bucket snaps = new Bucket(26, 40), others = new Bucket(3, 12), says = new Bucket(.5, 5), whispers = new Bucket(40, 80), bytes = new Bucket(24000, 48000); public int bad; public string home; /* NET-PVP 2: from where, as a number that means nothing after this run */
         public string Card() { return id + "|" + name + "|" + cls + "|" + sex + "|" + look; }
     }
-    class Room { public string name; public readonly Foes foes = new Foes(); /* NET-FOES 1 */ public readonly Dictionary<int, Player> all = new Dictionary<int, Player>(); }
+    class Room { public string name; public readonly Foes foes = new Foes(); /* NET-FOES 1 */ public readonly Pvp pvp = new Pvp(); /* NET-PVP 1 */ public readonly Dictionary<int, Player> all = new Dictionary<int, Player>(); }
 
     public class Relay
     {
         static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew(); public static long Now { get { return clock.ElapsedMilliseconds; } }
         readonly Settings set; readonly object gate = new object(); readonly Dictionary<string, Room> rooms = new Dictionary<string, Room>(); readonly Dictionary<string, int> lines = new Dictionary<string, int>(); readonly HashSet<string> shut = new HashSet<string>(); readonly byte[] salt = new byte[16]; TcpListener ear; volatile bool stop; int next = 1, open; long beat; public long In, Out, Refused; static readonly RandomNumberGenerator rng = RandomNumberGenerator.Create();
         public const int Keep = 15000, Silent = 20000;
-        public Relay(Settings s) { set = s; rng.GetBytes(salt); }
+        public Relay(Settings s) { set = s; rng.GetBytes(salt); Pvp.Out = Log; /* NET-PVP 3 */ }
         void Log(string s) { if (!set.Quiet) Console.WriteLine(DateTime.Now.ToString("HH:mm:ss") + "  " + s); }
         // addresses are only kept as a number that means nothing after this run, to count lines and to keep out who was sent away
         string Mark(string from) { using (var h = new HMACSHA256(salt)) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(from ?? ""))).Substring(0, 12); }
@@ -158,8 +158,8 @@ namespace SpireServer
                     if (token.Length == 24) foreach (var o in r.all.Values) if (Same(o.token, token)) { p = o; break; }
                     bool back = p != null; if (!back) { int total = 0; foreach (var x in rooms.Values) total += x.all.Count; if (r.all.Count >= set.MaxPlayers || total >= set.MaxAll) { Refused++; No(line, "full", "The server is full. It tries again by itself."); if (r.all.Count == 0) rooms.Remove(r.name); return; } p = new Player { id = next++, token = Token() }; r.all[p.id] = p; }
                     else if (p.line != null) { p.line.Close(); }
-                    p.line = line; p.lostAt = 0; p.heard = Now; p.snap = null; p.fresh = false; Dress(r, p, name, cls, sex, look);
-                    line.Say("W|" + p.id + "|" + p.token + "|" + set.Tick + "|" + set.MaxPlayers + "|" + p.name); foreach (var o in r.all.Values) if (o != p) line.Say("J|" + o.Card() + "|1"); Tell(r, (back ? "I|" : "J|") + p.Card() + (back ? "" : "|0"), p);
+                    p.line = line; p.home = mark; /* NET-PVP 4 */ p.lostAt = 0; p.heard = Now; p.snap = null; p.fresh = false; Dress(r, p, name, cls, sex, look);
+                    line.Say("W|" + p.id + "|" + p.token + "|" + set.Tick + "|" + set.MaxPlayers + "|" + p.name + "|" + SpireRules.PvpRule.Welcome /* NET-PVP 5: an older game reads over it */); foreach (var o in r.all.Values) if (o != p) line.Say("J|" + o.Card() + "|1"); Tell(r, (back ? "I|" : "J|") + p.Card() + (back ? "" : "|0"), p);
                     Log(p.name + (back ? " is back" : " came in") + " (" + r.name + ", " + r.all.Count + " here)");
                 }
                 string m; while ((m = line.Hear()) != null) { Interlocked.Add(ref In, m.Length); if (!Take(r, p, m)) break; }
@@ -194,12 +194,13 @@ namespace SpireServer
                     // a word of the game itself for one player alone (duels, pets): passed on as it is, without what cannot be seen
                     case 'D': { if (!p.whispers.Take()) { p.bad++; break; } int k = rest.IndexOf('|'), id; Player o; if (k < 1 || k > 9 || rest.Length > 1800 || !int.TryParse(rest.Substring(0, k), NumberStyles.None, CultureInfo.InvariantCulture, out id)) { p.bad += 5; break; } if (id != p.id && r.all.TryGetValue(id, out o) && o.line != null) o.line.Say("D|" + p.id + "|" + Words.Plain(rest.Substring(k + 1))); break; }
                     case 'F': r.foes.Take(r, p, rest); break; // NET-FOES 2: shared enemies (NetFoesServer.cs)
+                    case 'V': r.pvp.Take(r, p, rest); break; // NET-PVP 6: players fighting players (NetPvpServer.cs)
                     default: p.bad += 10; break;
                 }
                 if (p.bad > 200) { Kick(p, "The server did not understand your game any more."); return false; } return true;
             }
         }
-        void Kick(Player p, string why) { Refused++; foreach (var r in rooms.Values) if (r.all.ContainsKey(p.id)) r.foes.Gone(r, p.id); /* NET-FOES 5 */ if (p.line != null) { p.line.Say("E|out|" + why); p.line.Close(); } p.line = null; p.lostAt = Now - Keep; Log(p.name + " was sent away"); }
+        void Kick(Player p, string why) { Refused++; foreach (var r in rooms.Values) if (r.all.ContainsKey(p.id)) { r.foes.Gone(r, p.id); /* NET-FOES 5 */ r.pvp.Gone(r, p); /* NET-PVP 7 */ } if (p.line != null) { p.line.Say("E|out|" + why); p.line.Close(); } p.line = null; p.lostAt = Now - Keep; Log(p.name + " was sent away"); }
 
         // twenty times a second: to each what is new about the others. Who is far away is told less often, who is in another place hardly at all
         void Beat()
@@ -212,17 +213,17 @@ namespace SpireServer
                     List<string> empty = null; foreach (var r in rooms.Values)
                     {
                         List<Player> gone = null; foreach (var p in r.all.Values) { if (p.line != null && Now - p.heard > Silent) { p.line.Drop(); p.line = null; p.lostAt = Now; } if (p.line == null && Now - p.lostAt >= Keep) (gone ?? (gone = new List<Player>())).Add(p); }
-                        if (gone != null) foreach (var p in gone) { r.all.Remove(p.id); r.foes.Gone(r, p.id); /* NET-FOES 3 */ Tell(r, "L|" + p.id, null); Log(p.name + " left (" + r.name + ", " + r.all.Count + " here)"); } if (r.all.Count == 0) { (empty ?? (empty = new List<string>())).Add(r.name); continue; }
+                        if (gone != null) foreach (var p in gone) { r.all.Remove(p.id); r.foes.Gone(r, p.id); /* NET-FOES 3 */ r.pvp.Gone(r, p); /* NET-PVP 8 */ Tell(r, "L|" + p.id, null); Log(p.name + " left (" + r.name + ", " + r.all.Count + " here)"); } if (r.all.Count == 0) { (empty ?? (empty = new List<string>())).Add(r.name); continue; }
                         foreach (var me in r.all.Values)
                         {
                             if (me.line == null) continue; b.Length = 0; b.Append('A'); foreach (var o in r.all.Values)
                             {
-                                if (o == me || o.snap == null) continue; int every = 1; if (o.place != me.place || o.place != 0) every = 20; else { long dx = (o.x - me.x) / 100, dz = (o.z - me.z) / 100, d = dx * dx + dz * dz; if (d > 150 * 150) every = 10; else if (d > 60 * 60) every = 4; }
+                                if (o == me || o.snap == null) continue; int every = 1; if (o.place != me.place || o.place > 0 && o.place < 11) every = 20; /* the levels of the Spire are climbed alone; the city (0) and the arena (11, 12) are not */ else { long dx = (o.x - me.x) / 100, dz = (o.z - me.z) / 100, d = dx * dx + dz * dz; if (d > 150 * 150) every = 10; else if (d > 60 * 60) every = 4; }
                                 if (every == 1 ? o.fresh : (beat + o.id) % every == 0) b.Append('|').Append(o.id).Append(',').Append(o.snap);
                             }
                             if (b.Length > 1) { me.line.Say(b.ToString(), true); Interlocked.Add(ref Out, b.Length); }
                         }
-                        foreach (var p in r.all.Values) p.fresh = false; r.foes.Beat(r); /* NET-FOES 4 */
+                        foreach (var p in r.all.Values) p.fresh = false; r.foes.Beat(r); /* NET-FOES 4 */ r.pvp.Beat(r); /* NET-PVP 9 */
                     }
                     if (empty != null) foreach (var n in empty) rooms.Remove(n);
                 }

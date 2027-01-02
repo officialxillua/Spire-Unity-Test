@@ -20,7 +20,7 @@ namespace SpireTest
             set { askedFog = true; noFog = value; PlayerPrefs.SetInt("spire.dev.fogoff", value ? 1 : 0); }
         }
         static bool noFog, askedFog; static bool Foggy { get { return !NoFog && !In.Robot; } }
-        static string FogKey { get { return Game.I == null || Game.I.hero == null ? "" : Who.P + "spire.unity." + Game.I.hero.c.id + "."; } }
+        static string FogKey { get { return Game.I == null || Game.I.hero == null ? "" : Who.P + "spire.unity." + Wield.One(Game.I.hero.c.id) + "."; } } // WEAPON
         static bool Seen_()
         {
             string k = FogKey; if (k == "") return false; if (seen != null && seenOf == k) return true; Keep_(); seenOf = k; seen = null; maps = Heroes.Free ? 0 : PlayerPrefs.GetInt(k + "maps", 0); var t = Heroes.Free ? "" : PlayerPrefs.GetString(k + "fog", ""); try { if (t != "") seen = Convert.FromBase64String(t); } catch (FormatException) { }
@@ -121,7 +121,7 @@ namespace SpireTest
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Spire/Map/Fog on or off", priority = 70)] static void Fog() { MapView.NoFog = !MapView.NoFog; Debug.Log("Fog of war: " + (MapView.NoFog ? "off, only here in the editor" : "on")); }
         [UnityEditor.MenuItem("Spire/Map/Take me to the nearest old map", priority = 71)] public static void Go() { if (!Application.isPlaying || of == null) { Debug.Log("Start the game and stand in the world first"); return; } var H = Game.I.hero; Old b = null; float d = 1e18f; for (int i = 0; i < all.Count; i++) { if (all[i].spot == null || MapView.HasMap(i)) continue; float e = (all[i].p - H.pos).sqrMagnitude; if (e < d) { d = e; b = all[i]; } } if (b == null) { Debug.Log("All old maps are found"); return; } H.pos = b.p + new Vector3(3, 0, 0); Game.I.Keep(ref H.pos); if (Isle.I) Isle.I.Jumped = true; }
-        [UnityEditor.MenuItem("Spire/Map/Cover this hero's map again", priority = 72)] public static void Cover() { if (!Application.isPlaying || Game.I == null || Game.I.hero == null) return; string k = Who.P + "spire.unity." + Game.I.hero.c.id + "."; PlayerPrefs.DeleteKey(k + "fog"); PlayerPrefs.DeleteKey(k + "maps"); MapView.ForgetFog(); Debug.Log("The mist is back"); }
+        [UnityEditor.MenuItem("Spire/Map/Cover this hero's map again", priority = 72)] public static void Cover() { if (!Application.isPlaying || Game.I == null || Game.I.hero == null) return; string k = Who.P + "spire.unity." + Wield.One(Game.I.hero.c.id) + "."; PlayerPrefs.DeleteKey(k + "fog"); PlayerPrefs.DeleteKey(k + "maps"); MapView.ForgetFog(); Debug.Log("The mist is back"); } // WEAPON
 #endif
     }
 }

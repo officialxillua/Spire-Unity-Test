@@ -2,7 +2,7 @@
  "_": "The class quests: one that opens the two other columns of the skill tree (level 15) and one for the mount (level 18), for each class, and four for the pets of the Warlock (9, 16, 28, 40). Written by Billy. Read by ClassQuests.cs. The three switches: columns, once the one big tree is in the game; mounts, once the twelve mounts can be ridden; pets, once Owen wants the pets to be learned in quests.",
  "columns": false,
  "mounts": false,
- "pets": false,
+ "pets": true,
  "quests": [
   {
    "cls": "blade",
@@ -960,7 +960,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Sell goods for marks",
+        "l": "Sell goods, counted in marks",
         "e": "sell",
         "w": [],
         "n": 150,
@@ -972,7 +972,7 @@
         "nd": []
        },
        {
-        "l": "Bid at The Last Gavel",
+        "l": "Bid at the counter of The Last Gavel",
         "e": "shop",
         "w": [
          "auction"
@@ -1966,7 +1966,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Eat a proper supper at the inn",
+        "l": "Eat a roast and bread at the inn",
         "e": "bring",
         "w": [
          "cq_ways"
@@ -3102,7 +3102,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Catch blows on your shield",
+        "l": "Block blows with your shield",
         "e": "block",
         "w": [],
         "n": 6,
@@ -3527,7 +3527,7 @@
       "nh": 0,
       "o": [
        {
-        "l": "Ask at Loom & Madder",
+        "l": "Ask at the counter of Loom & Madder",
         "e": "shop",
         "w": [
          "Loom & Madder"
@@ -3541,7 +3541,7 @@
         "nd": []
        },
        {
-        "l": "Ask at Buckle & Burr",
+        "l": "Ask at the counter of Buckle & Burr",
         "e": "shop",
         "w": [
          "saddler"
@@ -3555,7 +3555,7 @@
         "nd": []
        },
        {
-        "l": "Ask at Oak & Hide",
+        "l": "Ask at the counter of Oak & Hide",
         "e": "shop",
         "w": [
          "tanner"

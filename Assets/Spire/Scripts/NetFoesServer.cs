@@ -31,7 +31,7 @@ namespace SpireServer
         void Near(Room r, Den d, string s, int but = 0) { foreach (var id in d.near.Keys) if (id != but) Say(Of(r, id), s); }
         void All(Room r, string s) { foreach (var id in who.Keys) Say(Of(r, id), s); }
         static string Lead(Den d) { return "F|l|" + d.id + "|" + d.leader + "|" + d.hp + "|" + d.max; }
-        public static int Cap(int level) { return 400 + 150 * In(level, 1, 50); }
+        public static int Cap(int level) { return 400 + 150 * In(level, 1, 250); }
 
         /// one word of a player, without the F| in front. Never throws; what it does not understand costs points
         public void Take(Room r, Player p, string rest)
@@ -56,7 +56,7 @@ namespace SpireServer
             {
                 case 'c':
                     {
-                        int max, lv, res, x, z, hp = 0; if (q.Length < 7 || q.Length > 8 || !Num(q[2], 1, 2000000, out max) || !Num(q[3], 0, 99, out lv) || !Num(q[4], 1, int.MaxValue, out res) || !Num(q[5], -200000, 200000, out x) || !Num(q[6], -200000, 200000, out z) || q.Length == 8 && !Num(q[7], 0, 2000000, out hp)) return false;
+                        int max, lv, res, x, z, hp = 0; if (q.Length < 7 || q.Length > 8 || !Num(q[2], 1, 2000000, out max) || !Num(q[3], 0, 999, out lv) || !Num(q[4], 1, int.MaxValue, out res) || !Num(q[5], -200000, 200000, out x) || !Num(q[6], -200000, 200000, out z) || q.Length == 8 && !Num(q[7], 0, 2000000, out hp)) return false;
                         if (d == null) { if (dens.Count >= MostDens) return true; dens[den] = d = new Den { id = den }; }
                         if (d.deadUntil > now) { if (now - d.diedAt < Quick) { Say(p, "F|n|" + den + "|" + (d.deadUntil - now)); return true; } d.deadUntil = 0; All(r, "F|z|" + den + ",0"); /* a quest wants it sooner: back for all */ }
                         if (d.near.Count == 0) { d.max = max; d.lv = lv; d.res = In(res, 5, 86400); d.hp = hp > 0 ? Math.Min(hp, max) : max; d.x = x; d.z = z; d.state = null; d.flags = 0; d.known = true; d.leader = p.id; d.leadAt = d.stateAt = now; d.hitAt = 0; }

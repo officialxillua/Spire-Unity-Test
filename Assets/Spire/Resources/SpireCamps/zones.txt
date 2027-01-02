@@ -1,0 +1,47 @@
+# MONSTER ZONES OF FLOOR ONE. This is the one list to change when the floor is scaled: level, health, xp, coins, damage and loot of every camp enemy are read from here when the game starts.
+# Floor One runs from level 1 to 20. The levels below are a first proposal, lowest zone first. The level range a zone shows on the map is worked out from its enemies.
+# zone  | id | name | x | z | reach in metres | how many stand there
+# enemy | zone | id | name | rank | level | health | xp | coins from | coins to | damage of its two attacks | seconds until it comes back | loot: item chance most
+# The name and id of an enemy must stay. Where each one stands: foes/foes.txt. How they move and fight: Scripts/CampFoes.cs. Tiers of gear are not dropped yet: only materials and potions.
+zone | kob | Kobold Mine | 174 | -523 | 60 | 16
+enemy | kob | miner | Kobold miner | normal | 4 | 400 | 44 | 2 | 5 | 11,15 | 75 | iron 0.8 2,claw 0.3 1
+enemy | kob | slinger | Kobold slinger | normal | 4 | 320 | 44 | 2 | 5 | 11,9 | 75 | iron 0.4 1,claw 0.4 1,hide 0.3 1
+enemy | kob | bomber | Kobold bomb thrower | normal | 5 | 380 | 58 | 3 | 7 | 17,17 | 75 | iron 0.6 2,ember 0.12 1,claw 0.3 1
+enemy | kob | guard | Tunnel guard | heavy | 5 | 980 | 96 | 5 | 10 | 14,12 | 90 | iron 0.8 3,bar 0.3 1,claw 0.4 1
+enemy | kob | boss | Kobold mine boss | boss | 6 | 2900 | 310 | 20 | 34 | 23,26 | 450 | bar 1 3,iron 1 5,claw 1 3
+zone | bandit | Bandit Fort | 450 | -980 | 70 | 16
+enemy | bandit | sword | Bandit swordsman | normal | 6 | 680 | 86 | 3 | 8 | 13,19 | 75 | bread 0.4 2,leather 0.35 1,iron 0.3 1
+enemy | bandit | archer | Bandit archer | normal | 6 | 520 | 84 | 3 | 8 | 12,18 | 75 | feather 0.7 3,wood 0.5 2,leather 0.25 1
+enemy | bandit | thief | Bandit cutthroat | normal | 6 | 540 | 88 | 5 | 11 | 7,12 | 75 | tonic 0.2 1,pelt 0.4 1,leather 0.3 1
+enemy | bandit | brute | Bandit brute | heavy | 7 | 1900 | 205 | 9 | 18 | 21,25 | 150 | roast 0.6 2,bar 0.5 2,leather 0.8 2
+enemy | bandit | leader | Bandit leader | boss | 8 | 4200 | 480 | 28 | 45 | 16,24 | 450 | bar 1 3,leather 1 3,tonic 1 2,elixir 0.4 1
+zone | poach | Poachers' Camp | -558 | -1272 | 70 | 17
+enemy | poach | po_skin | Poacher skinner | normal | 8 | 900 | 112 | 4 | 10 | 7,12 | 75 | hide 0.5 2,leather 0.4 1,meat 0.4 1
+enemy | poach | po_axe | Poacher huntress | normal | 8 | 720 | 112 | 4 | 10 | 12,12 | 75 | pelt 0.5 2,deerskin 0.4 1,wood 0.3 1
+enemy | poach | po_net | Poacher trapper | normal | 8 | 720 | 112 | 4 | 10 | 10,12 | 75 | leather 0.5 1,claw 0.4 2,tonic 0.15 1
+enemy | poach | po_brute | Bear wrestler | heavy | 9 | 1800 | 216 | 9 | 18 | 21,24 | 120 | bearhide 0.6 1,claw 0.8 3,bar 0.4 2
+enemy | poach | po_boss | Hunt master | boss | 10 | 4300 | 500 | 30 | 50 | 20,20 | 450 | bearhide 1 2,greatantler 0.5 1,tonic 1 2,elixir 0.4 1
+zone | gnoll | Gnoll War Camp | -334 | -980 | 60 | 17
+enemy | gnoll | gn_axe | Gnoll raider | normal | 10 | 1120 | 140 | 5 | 12 | 17,12 | 75 | claw 0.5 2,leather 0.4 1,iron 0.3 1
+enemy | gnoll | gn_bone | Gnoll bone thrower | normal | 10 | 900 | 140 | 5 | 12 | 13,13 | 75 | claw 0.4 2,hide 0.4 1,meat 0.4 2
+enemy | gnoll | gn_claw | Gnoll huntress | normal | 10 | 1120 | 140 | 5 | 12 | 8,10 | 75 | claw 0.6 2,pelt 0.4 2,tonic 0.15 1
+enemy | gnoll | gn_brute | Gnoll skull crusher | heavy | 11 | 2200 | 264 | 11 | 22 | 25,23 | 120 | bar 0.5 2,claw 0.8 3,hide 0.8 2
+enemy | gnoll | gn_boss | Gnoll warlord | boss | 12 | 5160 | 600 | 36 | 60 | 21,27 | 450 | bar 1 3,claw 1 4,hide 1 3,elixir 0.5 1
+zone | liz | Lizardfolk Village | 489 | -1545 | 70 | 16
+enemy | liz | li_spear | Lizardfolk warrior | normal | 12 | 1340 | 168 | 6 | 14 | 13,11 | 75 | hide 0.5 2,claw 0.4 1,iron 0.3 1
+enemy | liz | li_jav | Lizardfolk hunter | normal | 12 | 1080 | 168 | 6 | 14 | 14,13 | 75 | hide 0.4 1,claw 0.4 2,wood 0.4 2
+enemy | liz | li_shaman | Water shaman | normal | 13 | 1160 | 182 | 6 | 15 | 12,17 | 75 | tonic 0.3 2,claw 0.4 1,ember 0.1 1
+enemy | liz | li_shell | Shell guard | heavy | 13 | 2600 | 312 | 13 | 26 | 17,15 | 120 | bar 0.5 2,hide 0.8 2,iron 0.6 3
+enemy | liz | li_boss | Lizard king | boss | 14 | 6020 | 700 | 42 | 70 | 27,30 | 450 | bar 1 3,hide 1 4,claw 1 3,elixir 0.6 1
+zone | cult | Cult of the Spider | -696 | -572 | 70 | 17
+enemy | cult | cu_blade | Spider acolyte | normal | 15 | 1680 | 210 | 7 | 17 | 8,14 | 75 | tonic 0.3 1,ember 0.15 1,leather 0.3 1
+enemy | cult | cu_venom | Venom brewer | normal | 15 | 1340 | 210 | 7 | 17 | 18,18 | 75 | tonic 0.5 2,elixir 0.1 1,ember 0.15 1
+enemy | cult | cu_weaver | Web witch | normal | 15 | 1340 | 210 | 7 | 17 | 17,12 | 75 | tonic 0.3 1,ember 0.25 1,feather 0.3 2
+enemy | cult | cu_guard | Temple guard | heavy | 16 | 3200 | 384 | 16 | 32 | 15,25 | 120 | bar 0.6 2,iron 0.7 3,tonic 0.3 1
+enemy | cult | cu_boss | High priestess | boss | 17 | 7310 | 850 | 51 | 85 | 18,20 | 450 | bar 1 3,ember 1 2,elixir 1 1,tonic 1 3
+zone | ogre | Ogre Camp | 653 | -250 | 70 | 14
+enemy | ogre | og_club | Ogre bruiser | heavy | 18 | 3600 | 432 | 18 | 36 | 27,25 | 120 | bar 0.6 2,meat 0.8 3,hide 0.6 2
+enemy | ogre | og_cook | Ogre camp cook | heavy | 18 | 3600 | 432 | 18 | 36 | 24,26 | 120 | roast 1 3,meat 1 3,iron 0.5 3
+enemy | ogre | og_rock | Ogre boulder thrower | heavy | 18 | 3600 | 432 | 18 | 36 | 28,28 | 120 | iron 1 5,bar 0.4 2,hide 0.5 2
+enemy | ogre | og_guard | Ogre gate guard | heavy | 19 | 3800 | 456 | 19 | 38 | 30,27 | 120 | bar 0.8 3,hide 0.8 2,iron 0.8 4
+enemy | ogre | og_chief | Ogre chief | boss | 20 | 8600 | 1000 | 60 | 100 | 32,35 | 450 | bar 1 5,bearhide 1 2,elixir 1 2,ember 0.5 1

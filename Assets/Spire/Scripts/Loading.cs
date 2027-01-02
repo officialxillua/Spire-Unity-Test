@@ -51,7 +51,12 @@ namespace SpireTest
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { if (me || Application.isBatchMode || !Game.I) return; var o = new GameObject("Loading"); DontDestroyOnLoad(o); me = o.AddComponent<Loading>(); me.useGUILayout = false; Begin("Spire: Floor One"); }
 
         /// the picture first, then the work behind it
-        public static void Go(string name, Action a) { if (!me || In.Robot || on) { if (on && act == null) place = name; Game.Next = a; return; } float f = fade; Begin(name); if (!on) { Game.Next = a; return; } act = a; fade = f; painted = 0; asked = Time.unscaledTime; }
+        /// takes: how long it comes over what was there. glide: from the main menu, the logo moves from its place there to the one here while the rest changes (Owen, 1 January: a smooth way over)
+        static float takes = .18f; static bool glide; static float Soft(float v) { v = Mathf.Clamp01(v); return v * v * (3 - 2 * v); }
+        /// 0 to 1: how far the main menu is gone already, 0 while nobody leaves it
+        public static float Leaving { get { return on && glide && act != null ? Mathf.Clamp01(fade) : 0; } }
+        public static void Go(string name, Action a, float takes = .18f, bool glide = false) { Loading.takes = Mathf.Max(.05f, takes); Loading.glide = glide; Go_(name, a); }
+        static void Go_(string name, Action a) { if (!me || In.Robot || on) { if (on && act == null) place = name; Game.Next = a; return; } float f = fade; Begin(name); if (!on) { Game.Next = a; return; } act = a; fade = f; painted = 0; asked = Time.unscaledTime; }
         /// from now on the game is covered until the place round the hero is ready
         public static void Begin(string name = null)
         {
@@ -91,7 +96,7 @@ namespace SpireTest
             try { Long(); Calm.Collector(); } catch (Exception e) { Fault(e); }
             began = Time.realtimeSinceStartup; if (!on) { fade = Mathf.MoveTowards(fade, 0, Mathf.Min(Time.unscaledDeltaTime, .05f) / .6f); return; } if (In.Robot || !Game.I) { var a = act; End(false); fade = 0; if (a != null) Game.Next = a; return; } // a test sets its own rate
             if (!Game.Building) up += Mathf.Min(Time.unscaledDeltaTime, .25f); if (up > Wall) { Debug.LogWarning("Spire: the loading picture was taken away after " + Wall + " s of pictures. " + (g != null ? g.Says() : "") + ". " + place); var a = act; End(); if (a != null) Game.Next = a; return; } // whatever went wrong: nobody stays behind it
-            if (act != null) { fade = Mathf.MoveTowards(fade, 1, Mathf.Min(Time.unscaledDeltaTime, .05f) / .18f); if ((fade < 1 || painted < 2) && Time.unscaledTime - asked < 1) return; var a = act; act = null; try { a(); } catch (Exception e) { Debug.LogException(e); } }
+            if (act != null) { fade = Mathf.MoveTowards(fade, 1, Mathf.Min(Time.unscaledDeltaTime, .05f) / takes); if ((fade < 1 || painted < 2) && Time.unscaledTime - asked < 1 + takes) return; var a = act; act = null; try { a(); } catch (Exception e) { Debug.LogException(e); } }
             var H = Game.I.hero; if (H != null) H.inv = Mathf.Max(H.inv, .1f);
         }
 
@@ -110,8 +115,9 @@ namespace SpireTest
             try { Watch(); } catch (Exception e) { Fault(e); } if (!on && Game.Building) Begin("Spire: Floor One"); /* a world made anew without a new start of the program */ if (!on || act != null || In.Robot) return;
             // the world is still being made (Game.Awake in parts): the bar is how far that is, and nothing is counted yet
             if (Game.Building) { making = true; shown = Mathf.MoveTowards(shown, Game.Built * Made, Time.unscaledDeltaTime * 2.5f); return; }
+            if (Cloud.Settling) { making = true; shown = Mathf.MoveTowards(shown, Made, Time.unscaledDeltaTime * 2.5f); return; } /* the account may still bring other heroes */
             // it stands. Only the menu is to come: no least time, just a few even pictures
-            if (making) { making = false; from = Made; g = new Gauge { Short = 0, Plain = true }; Debug.Log("Spire: " + Game.Woke + (Isle.I ? "island: " + Isle.I.Report : "no island") + "; pictures: " + Kept.Taken + " taken from this computer (" + Kept.Early + " read ahead), " + Kept.Made + " pressed anew, " + Kept.Ms.ToString("0") + " ms on the main thread"); }
+            if (making) { making = false; from = Made; g = new Gauge { Short = .6f /* the hero on the stage puts his things on */, Plain = true }; Debug.Log("Spire: " + Game.Woke + (Isle.I ? "island: " + Isle.I.Report : "no island") + "; pictures: " + Kept.Taken + " taken from this computer (" + Kept.Early + " read ahead), " + Kept.Made + " pressed anew, " + Kept.Ms.ToString("0") + " ms on the main thread"); }
             bool pick = Game.Now == Mode.Pick; int left = 0; bool sounds = false;
             // whatever goes wrong in the counting: then there is nobody to wait for
             try { if (!pick) left = Towns.Left() + Giver.Left(); sounds = Soundscape.Waits; } catch (Exception e) { Fault(e); left = 0; }
@@ -133,14 +139,15 @@ namespace SpireTest
         }
         void OnGUI()
         {
-            GUI.depth = -2000; /* always, also when nothing is painted: else it loses its place on top */ if (fade <= 0 || In.Robot || Event.current.type != EventType.Repaint) return; try { Mx.Begin(); Mx.A = fade * fade * (3 - 2 * fade); Paint(place, tip, on ? shown : 1); } catch (Exception e) { Fault(e); } finally { Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; painted++; }
+            GUI.depth = -2000; /* always, also when nothing is painted: else it loses its place on top */ if (fade <= 0 || In.Robot || Event.current.type != EventType.Repaint) return; try { Mx.Begin(); bool over = Leaving > 0; Mx.A = over ? Soft(fade * 1.15f) : Soft(fade); Paint(place, tip, on ? shown : 1, over ? Soft(fade) : 1); } catch (Exception e) { Fault(e); } finally { Mx.A = 1; GUI.color = Color.white; GUI.matrix = Matrix4x4.identity; painted++; }
         }
-        static void Paint(string name, string tip, float bar)
+        static void Paint(string name, string tip, float bar, float way = 1)
         {
             float W = Mx.W, H = Mx.H, c = W / 2; Mx.Box(0, 0, W, H, new Color(.045f, .10f, .165f)); Mx.Img("clouds", 0, H - W * .1875f + 40, W, W * .1875f, new Color(.80f, .88f, 1, .20f));
-            if (Looks.Logo) Mx.Pic(Looks.Logo, c - 190, H * .5f - 400, 380, 380, Color.white);
-            Mx.Head(c - 600, H * .5f + 20, 1200, name, 50, Mx.Cream, TextAnchor.UpperCenter);
-            float w = 520, y = H * .5f + 122; Mx.Box(c - w / 2, y, w, 5, new Color(1, 1, 1, .13f), 2.5f); if (bar > .01f) Mx.Box(c - w / 2, y, w * bar, 5, Mx.Gold, 2.5f);
+            // on the way from the main menu: the logo is there all the time and only moves (MainMenu draws it at 96, 26, 420 wide); the words come last and rise a little
+            float mine = Mx.A, late = way < 1 ? Soft((way - .5f) / .5f) : 1, up = (1 - late) * 18; if (Looks.Logo) { if (way < 1) Mx.A = 1; float z = Mathf.Lerp(420, 380, way); Mx.Pic(Looks.Logo, Mathf.Lerp(96, c - 190, way), Mathf.Lerp(26, H * .5f - 400, way), z, z, Color.white); Mx.A = mine * late; }
+            Mx.Head(c - 600, H * .5f + 20 + up, 1200, name, 50, Mx.Cream, TextAnchor.UpperCenter);
+            float w = 520, y = H * .5f + 122 + up; Mx.Box(c - w / 2, y, w, 5, new Color(1, 1, 1, .13f), 2.5f); if (bar > .01f) Mx.Box(c - w / 2, y, w * bar, 5, Mx.Gold, 2.5f);
             Mx.Text(c - 600, y + 34, 1200, 32, tip, 20, Mx.Soft, TextAnchor.MiddleCenter);
         }
     }

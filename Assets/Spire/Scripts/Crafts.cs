@@ -37,7 +37,7 @@ namespace SpireTest
 
         // ---- what a hero has: read once for each class, mended if something is missing or broken ----
         static CraftS me; static string at = ""; static string Key(string cls) { return Who.P + "spire.unity." + cls + ".craft"; } static string whose = "";
-        public static CraftS Me { get { if (me == null || at != Bag.Class || whose != Who.P) { at = Bag.Class; whose = Who.P; CraftS s = null; var t = PlayerPrefs.GetString(Key(at), ""); if (t != "") try { s = JsonUtility.FromJson<CraftS>(t); } catch (Exception) { } me = Mend(s); Stop(); } return me; } }
+        public static CraftS Me { get { if (me == null || at != Wield.One(Bag.Class) || whose != Who.P) { at = Wield.One(Bag.Class); whose = Who.P; CraftS s = null; var t = PlayerPrefs.GetString(Key(at), ""); if (t != "") try { s = JsonUtility.FromJson<CraftS>(t); } catch (Exception) { } me = Mend(s); Stop(); } return me; } } // WEAPON
         public static CraftS Mend(CraftS s)
         {
             if (s == null) s = new CraftS(); Pair(ref s.k, ref s.n, Pile); Pair(ref s.cr, ref s.cp, 9999999); Pair(ref s.dk, ref s.dn, 9999999); s.on = Once(s.on); s.rk = Once(s.rk); s.rm = Once(s.rm); s.on = Array.FindAll(s.on, k => Array.IndexOf(s.cr, k) >= 0); if (s.on.Length > Most) Array.Resize(ref s.on, Most); s.od = Mathf.Max(0, s.od); if (s.ck == null || s.cn < 1) { s.ck = ""; s.cn = 0; } s.cn = Mathf.Min(s.cn, Batch + 1); return s;
@@ -113,7 +113,8 @@ namespace SpireTest
         static bool Works(string e) { return Brew != null && brew.e == e && !Duel.On; }
         public static float Eye { get { return On && Works("eye") ? brew.a : 0; } }
         /// the factor Bag.Bonus takes over; 1 when nothing is at work
-        public static float Of(string stat)
+        public static float Of(string stat) { return Of_(stat) * Body.Worth(stat); /* BODY: the skills of the body */ }
+        static float Of_(string stat)
         {
             if (!On || Brew == null || Duel.On) return 1; switch (stat) { case "damage": return Bag.Left("ember") > 0 ? 1 : brew.e == "damage" ? 1 + brew.a : brew.e == "night" ? 1 + brew.a * (Quests.Night ? 1 : .3f) : 1; case "taken": return brew.e == "taken" && Bag.Left("salve") <= 0 ? 1 - brew.a : 1; case "energy": case "stamina": case "walk": return brew.e == stat ? 1 + brew.a : 1; }
             return 1;

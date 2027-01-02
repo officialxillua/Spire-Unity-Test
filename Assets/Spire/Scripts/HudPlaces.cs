@@ -36,10 +36,10 @@ namespace SpireTest
             if (!again) return; runsAt = f; runsOf = me; runsNow = Quests.Running; if (runsNow.Count > 0 && !runsNow.Contains(me.k)) me.k = runsNow[0]; runsFor = me.k; questNow = runsNow.Count == 0 ? null : Quests.Get(me.k); others.Clear(); foreach (var id in runsNow) { if (id == me.k) continue; if (others.Count > 2) break; var o = Quests.Get(id); if (o != null) others.Add(new KeyValuePair<string, string>(o.name, HudWords.Of(o.Done, o.goals.Length))); }
         }
         static int seenAt = -1; static readonly List<KeyValuePair<string, string>> others = new List<KeyValuePair<string, string>>(); // the names of the other quests that run, and how far they are
-        static List<string> HudRuns { get { Runs(); return runsNow; } } static Quest HudQuest { get { Runs(); return questNow; } }
+        static List<string> HudRuns { get { Runs(); return runsNow; } } static Quest HudQuest { get { Runs(); return QuestNext.Shown(runsNow.Count) ?? questNow; /* QHINT: nothing followed: whom to speak to next */ } }
         static float QuestTall()
         {
-            if (Time.frameCount - questAt < 10 && Time.frameCount >= questAt && questPeace == P.peace) return questTall; questAt = Time.frameCount; questPeace = P.peace; var q = HudQuest; if (q == null) return questTall = 0; int others = P.peace ? Mathf.Min(3, HudRuns.Count - 1) : 0; return questTall = 48 + (q.on == 2 ? 30 : q.goals.Length * 32) + (Quests.Clock(q.id) >= 0 ? 30 : 0) + (P.peace ? 14 + 35 * others : 0);
+            if (Time.frameCount - questAt < 10 && Time.frameCount >= questAt && questPeace == P.peace) return questTall; questAt = Time.frameCount; questPeace = P.peace; var q = HudQuest; if (q == null) return questTall = 0; int others = P.peace ? Mathf.Min(3, HudRuns.Count - 1) : 0; return questTall = 48 + (q.on == 2 ? 30 : q.goals.Length * 32) + (Quests.Clock(q.id) >= 0 ? 30 : 0) + (P.peace ? 14 + 35 * others : 0) + QuestHints.More(q); // QHINT
         }
         static void Is(int k, float x, float y, float w, float h) { HudPlan.Set(k, x, y, w, h); }
         static void Is(int k, Rect r) { HudPlan.Set(k, r.x, r.y, r.width, r.height); }
@@ -63,7 +63,7 @@ namespace SpireTest
             // what comes and goes in the middle
             if (BeboWalk.Out && open && Game.Now == Mode.City) Is(HudPlan.Tests, Cx - 310, 104, 620, 26); if (open && Hud.Said != "") { float w = Mathf.Min(W - 80, WideIn(HudPlan.Note, Hud.Said, 27) + 150); Is(HudPlan.Note, Cx - w / 2, H * .19f, w, 66); } if (open && sayT > 0 && say != "") { float w = Mathf.Min(W - 80, WideIn(HudPlan.Say, say, 25) + 130); Is(HudPlan.Say, Cx - w / 2, H * .19f, w, 60); }
             if (open && prize != null) Is(HudPlan.Reward, Cx - 430, H * .25f - 86, 860, prize.xp > 0 || prize.marks > 0 || prize.gifts != null && prize.gifts.Length > 0 ? 290 : 172); if (open && Crafts.On && Hands.Busy) Is(HudPlan.Craft, Cx - 180, H * .66f - 8, 360, 66);
-            if (open && near && Game.I.here != null) { float w = WideIn(HudPlan.Prompt, Game.I.here.say, 25) + 150; Is(HudPlan.Prompt, Cx - w / 2, H * .72f - 3, w, 72); } if (open && near) { bool mine = HouseNow > 0; if (mine || Visits.On) Is(HudPlan.House, 40, H * .44f, 340, HouseNow == 2 ? 182 : 60); }
+            if (open && near && Game.I.here != null) { float w = WideIn(HudPlan.Prompt, Game.I.here.say, 25) + 150; Is(HudPlan.Prompt, Cx - w / 2, H * .72f - 3, w, 72); } if (open && near) { bool mine = HouseNow > 0; if (mine || Visits.On) Is(HudPlan.House, 40, H * .44f, 340, HouseNow == 2 ? 182 : 60); else if (RaceShown) Is(HudPlan.House, 40, H * .44f, 340, 182); /* RACE: out of doors its place is the race's (MenusRace.cs) */ }
             // at the sides and at the foot
             if (Bag.News.Count > 0) { float w = 0; foreach (var g in Bag.News) w = Mathf.Max(w, Mathf.Min(420, WideIn(HudPlan.News, g.s, 20) + (g.pic != null || g.code != 0 ? 96 : 52))); Is(HudPlan.News, W - 40 - w, H * .40f, w, Bag.News.Count * HudPlan.NewsRow - 8); HudPlan.NewsWant = Bag.News.Count; }
             if (SpireTest.Set.Fps) Is(HudPlan.Frame, W - 284, H - 28, 270, 24); NetPlay.Tell();

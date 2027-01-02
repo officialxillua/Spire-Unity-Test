@@ -29,6 +29,8 @@ namespace SpireTest
         /// TWO: a blow threw him off: whoever sits on the same horse falls too
         public static void Thrown() { TwoUp.Dropped(true); Off(); }
         public static bool Room(out Quad q, out Vector3 p, out float a, out float y) { var o = H; bool on = Reins && o.q != null; q = on ? o.q : null; p = on ? o.p : Vector3.zero; a = on ? o.a : 0; y = on ? o.y : 0; return on && o.st == St.Ride && o.q.Two; }
+        /// RACE: the ridden horse is set on the line before the start, rested. false: he does not sit on it
+        public static bool Line(Vector3 p, float a) { var o = H; if (o == null || o.st != St.Ride) return false; o.p = p; o.a = o.heading = a; o.sp = o.om = o.y = o.vy = 0; o.jump = -1; o.breath = 100; o.tired = o.stop = false; if (P != null) P.pos = p; return true; }
         public static void Drop() { Off(); if (H != null) { H.q.Destroy(); H = null; } }
 
         static void Step(Horse o, float? want, float v, float dt)
@@ -49,8 +51,8 @@ namespace SpireTest
             if (o.st == St.On) { u = Mathf.Clamp01(o.t / Up1); if (u >= 1) { o.st = St.Ride; o.t = 0; } } else if (o.st == St.Off) { u = 1 - Mathf.Clamp01(o.t / Down1); if (u <= 0) { Off(); return false; } }
             if (o.st == St.Ride)
             {
-                bool want = d.magnitude > .1f && !o.stop && !TwoUp.Boards /* TWO: it stands while the other one climbs up */; float v = want ? Canter : 0; if (Hero.Stroll) v *= .32f; if (want && sprint && !o.tired) { v = Gallop; o.breath = Mathf.Max(0, o.breath - (o.sp > 11.5f ? 6 : 2) * dt * (Dev.Breath ? 0 : 1)); if (o.breath <= 0) { o.tired = true; Menus.Say(o.s.n + " is out of breath"); } } else o.breath = Mathf.Min(100, o.breath + (o.sp < 3 ? 16 : 7) * dt); if (o.tired && o.breath > 35) o.tired = false; if (want) o.heading = Mathf.Atan2(d.x, d.z); if (jump && o.jump < 0) { o.jump = 0; o.breath = Mathf.Max(0, o.breath - 4); }
-                if (TwoUp.Carries) v *= TwoRules.Slower; /* TWO */ Step(o, want ? o.heading : (float?)null, v, dt); way += o.sp * dt; if (way > 20) { way -= 20; Quests.Do("ride", "horse", 20); } if (o.stop && o.sp < 1.6f && o.y <= 0) { o.stop = false; o.st = St.Off; o.t = 0; o.sp = 0; if (!Clear(o.p + s * .9f * o.side)) o.side = -o.side; }
+                bool want = d.magnitude > .1f && !o.stop && !TwoUp.Boards /* TWO: it stands while the other one climbs up */ && !Race.Hold /* RACE: on the line, until Go */; float v = want ? Canter : 0; if (Hero.Stroll) v *= .32f; if (want && sprint && !o.tired) { v = Gallop; o.breath = Mathf.Max(0, o.breath - (o.sp > 11.5f ? 6 : 2) * dt * (Dev.Breath ? 0 : 1)); if (o.breath <= 0) { o.tired = true; Menus.Say(o.s.n + " is out of breath"); } } else o.breath = Mathf.Min(100, o.breath + (o.sp < 3 ? 16 : 7) * dt); if (o.tired && o.breath > 35) o.tired = false; if (want) o.heading = Mathf.Atan2(d.x, d.z); if (jump && o.jump < 0 && !Race.Hold /* RACE */) { o.jump = 0; o.breath = Mathf.Max(0, o.breath - 4); }
+                if (TwoUp.Carries) v *= TwoRules.Slower; /* TWO */ v *= SpireTest.Body.Ride; /* BODY */ Step(o, want ? o.heading : (float?)null, v, dt); way += o.sp * dt; if (way > 20) { way -= 20; Quests.Do("ride", "horse", 20); } if (o.stop && o.sp < 1.6f && o.y <= 0) { o.stop = false; o.st = St.Off; o.t = 0; o.sp = 0; if (!Clear(o.p + s * .9f * o.side)) o.side = -o.side; }
             }
             else Step(o, null, 0, dt); Draw(o, dt);
             // hips on the saddle, legs round the barrel, hands at the reins; the faster, the lower and further forward
