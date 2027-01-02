@@ -12,7 +12,7 @@ namespace SpireTest
 {
     public static class SpirePlaytest
     {
-        const string Version = "0.1.5"; // of the next build
+        const string Version = "0.1.6"; // of the next build
         const string Scene = "Assets/Spire/Spire.unity", Report = "Self-test/build.txt";
         static void Say(string s) { Directory.CreateDirectory("Self-test"); File.AppendAllText(Report, DateTime.Now.ToString("HH:mm:ss ") + s + "\n"); }
         [MenuItem("Spire/Make the playtest build", priority = 19)]

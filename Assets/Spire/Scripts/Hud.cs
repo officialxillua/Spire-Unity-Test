@@ -133,7 +133,7 @@ namespace SpireTest
             else bossLag = 1;
             if (Fight.Lock != null) { var s2 = Cam.C.WorldToScreenPoint(Fight.Lock.Chest); if (s2.z > 0) { float x = s2.x / scale, yy = H - s2.y / scale, r = 24 + 3 * Mathf.Sin(Time.unscaledTime * 5); Spin(x, yy, 45 + Time.unscaledTime * 40); Edge(x - r, yy - r, r * 2, r * 2, GoldC, 3, 2); Even(); Gem(x, yy, 3, Color.white); } }
             foreach (var f in Fight.Foes) if (!f.boss && f.Hittable && f.hp < f.max) { var s2 = Cam.C.WorldToScreenPoint(f.pos + Vector3.up * (2.2f * f.d.s + f.height)); if (s2.z > 0) Bar(s2.x / scale - 40, H - s2.y / scale, 80, 7, f.hp / f.max, 0, new Color(.88f, .25f, .34f), new Color(1, .65f, .45f)); }
-            if (In.Aim || P.c.far > 0 && !TwoHands.Rule /* HANDS */) { var c = new Color(1, 1, 1, .85f); Gem(cx, H / 2, 3, c); foreach (int q in new[] { -1, 1 }) { Box(cx + q * 17 - 6, H / 2 - 1, 12, 2, c); Box(cx - 1, H / 2 + q * 17 - 6, 2, 12, c); } }
+            if (In.Aim || P.c.far > 0 && !TwoHands.Bare /* HANDS */) { var c = new Color(1, 1, 1, .85f); Gem(cx, H / 2, 3, c); foreach (int q in new[] { -1, 1 }) { Box(cx + q * 17 - 6, H / 2 - 1, 12, 2, c); Box(cx - 1, H / 2 + q * 17 - 6, 2, 12, c); } }
         }
 
         // ---- the choice of a class, and the creator ----

@@ -115,8 +115,9 @@ namespace SpireTest
             try { Watch(); } catch (Exception e) { Fault(e); } if (!on && Game.Building) Begin("Spire: Floor One"); /* a world made anew without a new start of the program */ if (!on || act != null || In.Robot) return;
             // the world is still being made (Game.Awake in parts): the bar is how far that is, and nothing is counted yet
             if (Game.Building) { making = true; shown = Mathf.MoveTowards(shown, Game.Built * Made, Time.unscaledDeltaTime * 2.5f); return; }
+            if (Cloud.Settling) { making = true; shown = Mathf.MoveTowards(shown, Made, Time.unscaledDeltaTime * 2.5f); return; } /* the account may still bring other heroes */
             // it stands. Only the menu is to come: no least time, just a few even pictures
-            if (making) { making = false; from = Made; g = new Gauge { Short = 0, Plain = true }; Debug.Log("Spire: " + Game.Woke + (Isle.I ? "island: " + Isle.I.Report : "no island") + "; pictures: " + Kept.Taken + " taken from this computer (" + Kept.Early + " read ahead), " + Kept.Made + " pressed anew, " + Kept.Ms.ToString("0") + " ms on the main thread"); }
+            if (making) { making = false; from = Made; g = new Gauge { Short = .6f /* the hero on the stage puts his things on */, Plain = true }; Debug.Log("Spire: " + Game.Woke + (Isle.I ? "island: " + Isle.I.Report : "no island") + "; pictures: " + Kept.Taken + " taken from this computer (" + Kept.Early + " read ahead), " + Kept.Made + " pressed anew, " + Kept.Ms.ToString("0") + " ms on the main thread"); }
             bool pick = Game.Now == Mode.Pick; int left = 0; bool sounds = false;
             // whatever goes wrong in the counting: then there is nobody to wait for
             try { if (!pick) left = Towns.Left() + Giver.Left(); sounds = Soundscape.Waits; } catch (Exception e) { Fault(e); left = 0; }
