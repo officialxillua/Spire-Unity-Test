@@ -11,7 +11,7 @@ namespace SpireTest
         /// the switch: true lets players hear it too
         public const bool ForPlayers = true;
         /// how loud, against the old steps of a run (1 is as loud as those were): at a run, at a walk, sneaking, landing, cloth
-        public static float Run = .17f, Walk = .075f, Sneak = .02f, Land = .16f, Cloth = .04f; // Owen, 29 December: one should not notice them
+        public static float Run = .085f, Walk = .0375f, Sneak = .01f, Land = .08f, Cloth = .02f; // Owen, 29 December: one should not notice them; 1 January: half as loud again
         /// metres a second: below the first it counts as sneaking, the second is a walk, from the third on a run
         public static float SneakAt = 1.3f, WalkAt = 2.6f, RunAt = 6;
         /// chance: how much every step differs in height and in loudness (.05 is 5 parts in a hundred up or down); the right foot against the left

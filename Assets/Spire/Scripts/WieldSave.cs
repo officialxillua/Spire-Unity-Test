@@ -97,14 +97,15 @@ namespace SpireTest
     public class WieldCloud : MonoBehaviour
     {
         const string Row = "unity-arms" /* the server takes no dot in a name */, Stamp = "spire.unity.arms.t"; Task<object> asked; Task keeping; string of = "", body = "", going = ""; bool known; float next; static bool said; /// what goes up lies there already
-        public static bool Saved { get; private set; }
+        public static bool Saved { get; private set; } /// the first question is answered, or nobody answers
+        public static bool Answered { get; private set; }
         static void Trouble(Exception e) { Saved = false; if (said || e == null) return; said = true; Debug.LogWarning("Spire: the online save was refused. " + e.GetBaseException().Message); }
         void Update()
         {
-            if (!Wield.On || !Cloud.On || Who.Between || Game.I == null || Game.Building) return; if (of != Who.P) { of = Who.P; known = Saved = false; asked = null; keeping = null; body = ""; next = 0; }
-            if (asked != null) { if (!asked.IsCompleted) return; var a = asked; asked = null; if (a.IsFaulted || a.IsCanceled) { Trouble(a.Exception); next = Time.unscaledTime + 60; return; } Came(a.Result); return; }
+            if (!Wield.On || !Cloud.On || Who.Between || Game.I == null || Game.Building) return; if (of != Who.P) { of = Who.P; known = Saved = Answered = false; asked = null; keeping = null; body = ""; next = 0; }
+            if (asked != null) { if (!asked.IsCompleted) return; var a = asked; asked = null; Answered = true; if (a.IsFaulted || a.IsCanceled) { Trouble(a.Exception); next = Time.unscaledTime + 60; return; } Came(a.Result); return; }
             if (keeping != null) { if (!keeping.IsCompleted) return; bool bad = keeping.IsFaulted || keeping.IsCanceled; var e = keeping.Exception; keeping = null; if (bad) { Trouble(e); next = Time.unscaledTime + 60; } else { body = going; Saved = true; } return; }
-            if (Time.unscaledTime < next) return; if (!known) { asked = Cloud.U.Load(Row); return; } next = Time.unscaledTime + 30; var s = Words(); if (s != null) keeping = Cloud.U.Keep(Row, s);
+            if (Time.unscaledTime < next) return; if (!known) { asked = Cloud.U.Load(Cloud.Row(Row)); return; } next = Time.unscaledTime + 30; var s = Words(); if (s != null) keeping = Cloud.U.Keep(Cloud.Row(Row), s);
         }
         // what goes up, or null when that lies there already
         string Words() { string s = WieldSave.Pack(); if (s == body) return null; going = s; long t = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); PlayerPrefs.SetString(Who.P + Stamp, t.ToString()); return "{\"v\":1,\"t\":" + t + "," + s + "}"; }
@@ -114,6 +115,6 @@ namespace SpireTest
             // played on another computer since: that one counts. The one of here is kept
             WieldSave.Anew(); if (!WieldSave.Unpack(r)) { PlayerPrefs.SetInt(Who.P + Wield.Done, 1); return; } PlayerPrefs.SetString(Who.P + Stamp, there.ToString()); PlayerPrefs.Save(); Menus.Say("Your hero from the other computer"); Who.Between = true; /* nothing of the old one is written any more */ Game.Next = Wield.Again;
         }
-        void OnApplicationQuit() { if (!Wield.On || !Cloud.On || !known || In.Robot || Who.Between) return; try { Game.I.Save(); Bag.Save(); Quests.Save(); var s = Words(); if (s != null) Task.Run(() => Cloud.U.Keep(Row, s)).Wait(2500); } catch (Exception) { } }
+        void OnApplicationQuit() { if (!Wield.On || !Cloud.On || !known || In.Robot || Who.Between) return; try { Game.I.Save(); Bag.Save(); Quests.Save(); var s = Words(); if (s != null) Task.Run(() => Cloud.U.Keep(Cloud.Row(Row), s)).Wait(2500); } catch (Exception) { } }
     }
 }

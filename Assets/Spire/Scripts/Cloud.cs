@@ -19,18 +19,31 @@ namespace SpireTest
         public static bool Closed { get { return !Application.isEditor && U != null && !On && !Alone; } }
         /// the account is known, but the server does not answer: one plays with what is on this computer
         public static bool Alone { get; private set; }
+        // ---- the start: nobody sees how the heroes change when the account comes in (Owen, 1 January: "flickering when you first open the game") WEAPON ----
+        static bool settled, asked_; static float settleBy;
+        /// it is not known yet whose heroes stand there: the loading picture stays up so long, at most 8 seconds
+        public static bool Settling
+        {
+            get
+            {
+                if (settled) return false; if (U == null || In.Robot) { settled = true; return false; } if (Game.Building) return true; float now = Time.realtimeSinceStartup; if (settleBy == 0) settleBy = now + 8;
+                bool wait = !asked_ || job != null || Game.Next != null || Who.Between || On && Wield.On && !WieldCloud.Answered; if (wait && now < settleBy) return true; settled = true; return false;
+            }
+        }
+        /// the heroes of the editor are others than those of the game players have: each keeps its own on the server (Owen, 1 January, 16:20) WEAPON
+        public static string Row(string k) { return Application.isEditor ? k + "-dev" : k; }
         static string Book { get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Spire", "session.bin"); } }
         static object Kept() { try { if (!System.IO.File.Exists(Book) || new System.IO.FileInfo(Book).Length > 65536) return null; var b = Turn(System.IO.File.ReadAllBytes(Book), false); return b == null ? null : Js.Read(Encoding.UTF8.GetString(b)); } catch (Exception) { return null; } }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            U = null; job = null; ready = Alone = false; lastSeal = ""; Said = sent = packed = ""; keeping = null; var t = Resources.Load<TextAsset>("SpireData/server"); if (!t || Application.isBatchMode) return; var w = JsonUtility.FromJson<Where>(t.text); if (w == null || w.url == null || !w.url.StartsWith("https://")) return; U = new CloudUser(w.url, w.key); var g = new GameObject("Account"); DontDestroyOnLoad(g); g.AddComponent<Cloud>();
+            settled = asked_ = false; settleBy = 0; U = null; job = null; ready = Alone = false; lastSeal = ""; Said = sent = packed = ""; keeping = null; var t = Resources.Load<TextAsset>("SpireData/server"); if (!t || Application.isBatchMode || Array.IndexOf(Environment.GetCommandLineArgs(), "-spire-trial") >= 0 /* only a look whether it starts (SpireTryBuild.cs): it never touches an account */) return; var w = JsonUtility.FromJson<Where>(t.text); if (w == null || w.url == null || !w.url.StartsWith("https://")) return; U = new CloudUser(w.url, w.key); var g = new GameObject("Account"); DontDestroyOnLoad(g); g.AddComponent<Cloud>();
         }
         bool tried; float born; void Start() { born = Time.realtimeSinceStartup; }
         // a moment later: by then it is known whether somebody plays or a test runs
         void Again()
         {
-            tried = true; if (In.Robot) return; PlayerPrefs.DeleteKey("spire.cloud.kept"); var o = Kept(); string k = Js.Str(o, "refresh"), who = Js.Str(o, "id"); if (k == "") { Said = "Open Spire with the launcher and log in there."; return; }
+            tried = asked_ = true; if (In.Robot) return; PlayerPrefs.DeleteKey("spire.cloud.kept"); var o = Kept(); string k = Js.Str(o, "refresh"), who = Js.Str(o, "id"); if (k == "") { Said = "Open Spire with the launcher and log in there."; return; }
             Said = "Logging in"; Task<bool> a = U.Again(k); Do(a, e => { if (e != null) { if (who == "") Said = e.Message; else Lone(who); return; } if (a.Result) Arrive(); else { Said = "Your login has run out. Log in again in the launcher."; try { System.IO.File.Delete(Book); } catch (Exception) { } } });
         }
         static void Lone(string who) { Said = "The server does not answer. You play with what is on this computer."; Game.I.Save(); Bag.Save(); Quests.Save(); Who.Between = true; Who.Cloud(who); Alone = true; Brought(); Menus.Say("Playing without the server"); Game.Next = Game.I.Reload; }
@@ -41,7 +54,7 @@ namespace SpireTest
         // whose heroes are the newer ones: those on the server or those on this computer
         static void Arrive()
         {
-            Seal(); Said = "Fetching your heroes"; Game.I.Save(); Bag.Save(); Quests.Save(); Who.Between = true; Who.Cloud(U.Id); var a = U.Load("unity"); Do(a, e =>
+            Seal(); Said = "Fetching your heroes"; Game.I.Save(); Bag.Save(); Quests.Save(); Who.Between = true; Who.Cloud(U.Id); var a = U.Load(Row("unity")); Do(a, e =>
             {
                 if (e != null) { Lone(U.Id); return; } using var old_ = Wield.Old(); var r = a.Result; if (r != null) { long there = (long)Js.Num(r, "t"), here; long.TryParse(PlayerPrefs.GetString(Who.P + "spire.unity.t", "0"), out here); if (there > here) Unpack(r); Ready("Welcome back"); return; } // WEAPON
                 if (PlayerPrefs.HasKey(Who.P + "spire.unity.class")) { Ready("Welcome back"); return; } var b = U.Load("slots"); Do(b, x => { using var old2_ = Wield.Old(); string said = ""; if (x == null && b.Result != null) Moving.Take(b.Result as Dictionary<string, object>, out said); if (!PlayerPrefs.HasKey(Who.P + "spire.unity.class")) Who.Adopt(); Ready(said == "" ? "Logged in" : "From the browser game: " + char.ToLowerInvariant(said[0]) + said.Substring(1)); }); // WEAPON
@@ -69,9 +82,9 @@ namespace SpireTest
         {
             if (!tried && !Game.Building /* Juno: nobody is logged in under a world that is still being made */ && Time.realtimeSinceStartup - born > 1) Again();
             if (job != null && job.IsCompleted) { var j = job; var f = then; job = null; then = null; Exception e = j.IsFaulted ? j.Exception.GetBaseException() : null; f?.Invoke(e); return; } if (!On || In.Robot) return; Seal(); if (keeping != null) { if (!keeping.IsCompleted) return; if (keeping.IsFaulted) next = Time.unscaledTime + 60; else sent = going; keeping = null; }
-            if (Time.unscaledTime < next || Busy) return; next = Time.unscaledTime + 20; Pack(); if (packed != "" && packed != sent) { going = packed; keeping = U.Keep("unity", going); }
+            if (Time.unscaledTime < next || Busy) return; next = Time.unscaledTime + 20; Pack(); if (packed != "" && packed != sent) { going = packed; keeping = U.Keep(Row("unity"), going); }
         }
-        void OnApplicationQuit() { if (!On || In.Robot) return; try { Game.I.Save(); Bag.Save(); Quests.Save(); Pack(); if (packed != "" && packed != sent) Task.Run(() => U.Keep("unity", packed)).Wait(2500); } catch (Exception) { } }
+        void OnApplicationQuit() { if (!On || In.Robot) return; try { Game.I.Save(); Bag.Save(); Quests.Save(); Pack(); if (packed != "" && packed != sent) Task.Run(() => U.Keep(Row("unity"), packed)).Wait(2500); } catch (Exception) { } }
 
         // ---- a seal only this user of this computer can open (Windows) ----
         [StructLayout(LayoutKind.Sequential)] struct Blob { public int n; public IntPtr p; }
