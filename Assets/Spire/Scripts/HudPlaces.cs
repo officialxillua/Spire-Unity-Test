@@ -27,13 +27,13 @@ namespace SpireTest
         static int planAt = -1, questAt = -99; static float planW, planH, questTall, keysWide, keysText; static bool questPeace;
         static readonly string[] KeyLine = { "Tab", "book", "M", "map", "N", "quests", "K", "emotes", "U", "arrange", "Shift", "run", "X", "jump", "Esc", "pause" };
         static float KeysWide { get { if (keysText != Mx.TextSize) { keysText = Mx.TextSize; keysWide = -30; for (int i = 0; i < KeyLine.Length; i += 2) keysWide += Mx.CapW(KeyLine[i], 28) + 8 + Mx.Wide(KeyLine[i + 1], 17) + 30; } return keysWide; } }
-        static Quest questNow; static List<string> runsNow; static int runsAt = -99; static object runsOf; static string runsFor;
+        static Quest questNow; static string nowK = ""; static List<string> runsNow; static int runsAt = -99; static object runsOf; static string runsFor;
         // Quests.Running makes every quest of the game anew to see which ones run. The list is asked for six times in a second or so, and at once when another quest is followed, the one followed has ended or another hero plays;
         // the one that is followed is looked up in every picture, so its numbers are never old
         static void Runs()
         {
-            int f = Time.frameCount; if (seenAt == f && runsNow != null) return; seenAt = f; var me = Quests.Me; bool again = runsNow == null || f - runsAt >= 10 || f < runsAt || !ReferenceEquals(me, runsOf) || me.k != runsFor; if (!again) { questNow = runsNow.Count == 0 ? null : Quests.Get(me.k); again = runsNow.Count > 0 && (questNow == null || questNow.on != 1 && questNow.on != 2); }
-            if (!again) return; runsAt = f; runsOf = me; runsNow = Quests.Running; if (runsNow.Count > 0 && !runsNow.Contains(me.k)) me.k = runsNow[0]; runsFor = me.k; questNow = runsNow.Count == 0 ? null : Quests.Get(me.k); others.Clear(); foreach (var id in runsNow) { if (id == me.k) continue; if (others.Count > 2) break; var o = Quests.Get(id); if (o != null) others.Add(new KeyValuePair<string, string>(o.name, HudWords.Of(o.Done, o.goals.Length))); }
+            int f = Time.frameCount; if (seenAt == f && runsNow != null) return; seenAt = f; var me = Quests.Me; bool again = runsNow == null || f - runsAt >= 10 || f < runsAt || !ReferenceEquals(me, runsOf) || me.k + me.off != runsFor; if (!again) { questNow = runsNow.Count == 0 || nowK == "" ? null : Quests.Get(nowK); again = runsNow.Count > 0 && nowK != "" && (questNow == null || questNow.on != 1 && questNow.on != 2); }
+            if (!again) return; runsAt = f; runsOf = me; runsNow = Quests.Running; nowK = Quests.Pick(runsNow); /* the campaign, unless something else was chosen */ runsFor = me.k + me.off; questNow = nowK == "" ? null : Quests.Get(nowK); others.Clear(); foreach (var id in runsNow) { if (id == nowK) continue; if (others.Count > 2) break; var o = Quests.Get(id); if (o != null) others.Add(new KeyValuePair<string, string>(o.name, HudWords.Of(o.Done, o.goals.Length))); }
         }
         static int seenAt = -1; static readonly List<KeyValuePair<string, string>> others = new List<KeyValuePair<string, string>>(); // the names of the other quests that run, and how far they are
         static List<string> HudRuns { get { Runs(); return runsNow; } } static Quest HudQuest { get { Runs(); return QuestNext.Shown(runsNow.Count) ?? questNow; /* QHINT: nothing followed: whom to speak to next */ } }
@@ -109,14 +109,14 @@ namespace SpireTest
             float hs = HudS; Large(hs); if ((win == SpireTest.Win.None || win == SpireTest.Win.Talk || win == SpireTest.Win.Emotes || win == SpireTest.Win.Arrange) && Bag.News.Count > 0 && Put("news"))
             {
                 // where there is no room for all, the newest are seen
-                float y = H * .40f, x = W - 40; var back = Mx.A; int n = Bag.News.Count, from = Mathf.Max(0, n - HudPlan.NewsRows); for (int i = from; i < n; i++)
+                bool talk_ = win == SpireTest.Win.Talk; float y = talk_ ? 24 : H * .40f, x = W - 40; /* in a conversation: top left, where nothing else is */ var back = Mx.A; int n = Bag.News.Count, from = Mathf.Max(0, n - HudPlan.NewsRows); for (int i = from; i < n; i++)
                 {
-                    var g = Bag.News[i]; float a = Mathf.Clamp01((5 - g.t) * 2), k = 1 - Mathf.Clamp01(g.t * 5); bool pic = g.pic != null || g.code != 0; float w = GotWide(g), X = x - w + k * 60, Y = y + (i - from) * HudPlan.NewsRow; Mx.A = back * a * (1 - k); Mx.Card(X, Y, w, 54, new Color(.07f, .15f, .24f, .88f)); Mx.Box(X, Y + 10, 4, 34, Gear.RareC[g.rare], 2);
+                    var g = Bag.News[i]; float a = Mathf.Clamp01((5 - g.t) * 2), k = 1 - Mathf.Clamp01(g.t * 5); bool pic = g.pic != null || g.code != 0; float w = GotWide(g), X = talk_ ? 40 - k * 60 : x - w + k * 60, Y = y + (i - from) * HudPlan.NewsRow; Mx.A = back * a * (1 - k); Mx.Card(X, Y, w, 54, new Color(.07f, .15f, .24f, .88f)); Mx.Box(X, Y + 10, 4, 34, Gear.RareC[g.rare], 2);
                     if (g.pic != null) Mx.Item(g.pic, X + 12, Y + 3, 48); else if (g.code != 0) Mx.Piece(Bag.Class, g.code, X + 12, Y + 3, 48); Mx.Text(X + (pic ? 70 : 24), Y, w - (pic ? 82 : 36), 54, g.s, 20, g.rare > 0 ? Gear.RareC[g.rare] : Mx.Cream, TextAnchor.MiddleLeft, Mx.Bold);
                 }
                 Mx.A = back; Off();
             }
-            if (sayT > 0 && say != "" && win == SpireTest.Win.None && Put("say")) { SayPlaque(H * .19f); Off(); } Large(1 / hs); if (sayT > 0 && say != "" && win != SpireTest.Win.None) SayPlaque(H - 148); Mx.A = 1;
+            if (sayT > 0 && say != "" && win == SpireTest.Win.None && Put("say")) { SayPlaque(H * .19f); Off(); } Large(1 / hs); if (sayT > 0 && say != "" && win != SpireTest.Win.None) SayPlaque(win == SpireTest.Win.Talk ? 22 : H - 148); Mx.A = 1;
         }
         static void SayPlaque(float y) { float w = SayWide(say); Mx.A = Mathf.Clamp01(sayT * 3) * Mathf.Clamp01((2.2f - sayT) * 6); Mx.Nine("plaque", Cx - w / 2, y, w, 60, 60, 28, Color.white, 50, 24); Mx.Text(Cx - w / 2 + 30, y - 1, w - 60, 60, say, 25, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); }
         // the ribbon of a quest that is done stands below the notes. True: Ribbon_ has to be called at the end
@@ -146,7 +146,7 @@ namespace SpireTest
         readonly GUIContent said_ = new GUIContent(); string lineWas = "", typedWas, typedShown = ""; int lineKey = -1;
         float Tall(Row r) { if (r.tall > 0) return r.tall; st.font = body; st.fontSize = Menus.ChatSize(19); st.wordWrap = true; said_.text = r.s; r.tall = Mathf.Max(HudPlan.ChatRow, st.CalcHeight(said_, Menus.ChatWide)); st.wordWrap = false; return r.tall; }
         static float Clear_(Row r, float T) { return I.typing ? 1 : Mathf.Clamp01(11 - (T - r.at)); }
-        bool There { get { return st != null && Game.Now != Mode.Pick && !Hud.Open && (room != null || rows.Count > 0); } }
+        bool There { get { return st != null && Game.Now != Mode.Pick && !Hud.Open && (!Menus.Covers || typing) /* nothing of it lies over a conversation or a window (Owen) */ && (room != null || rows.Count > 0); } }
         /// tells the plan how much is said just now
         public static void Tell()
         {

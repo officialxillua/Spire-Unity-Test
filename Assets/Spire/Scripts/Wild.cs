@@ -21,7 +21,7 @@ namespace SpireTest
         static Vector3 On3(float x, float z) { return new Vector3(x, Isle.I.Floor(x, z), z); }
         public static WildK Kind(string n) { Load(); return Array.Find(F.kinds, k => k.n == n); }
         /// how high the ground is where something stands
-        public static float Y(float x, float z) { if (Cave.On) return Cave.Floor(x, z); return On && Isle.I ? Isle.I.Floor(x, z) : 0; }
+        public static float Y(float x, float z) { if (Cave.On) return Cave.Floor(x, z); return On && Isle.I && (!GateNight.On || Isle.Outside(new Vector3(x, 0, z))) ? Isle.I.Floor(x, z) : 0; }
         public static float Gap(int lv) { int d = lv - P.level; return d > 0 ? 1 + .12f * d : Mathf.Max(.65f, 1 + .04f * d); }
         /// somebody hit or was hit: the weapon stays out for a while
         public static void Stir() { Fought = Fight.T; if (On && P != null && !P.drawn && !Steed.Reins /* TWO */) P.drawn = true; }
@@ -29,7 +29,7 @@ namespace SpireTest
         // before the fight is reckoned
         public static void Tick(float dt)
         {
-            Here = null; if (P == null || Game.Now != Mode.City || !Isle.I) { if (On) Leave(); Giver.Hide(); return; } Load(); bool now = Cave.On || Isle.Outside(P.pos) && !Inside.On && !Inside.Auto; if (now && !On) { On = true; Fight.Active = true; Fight.Floor = 1; Fight.Wave = 0; look = 0; } else if (!now && On) Leave(); Giver.Tick(dt); if (!On) return;
+            Here = null; if (P == null || Game.Now != Mode.City || !Isle.I) { if (On) Leave(); Giver.Hide(); return; } Load(); bool now = Cave.On || (Isle.Outside(P.pos) || GateNight.On /* the fight is in the square */) && !Inside.On && !Inside.Auto; if (now && !On) { On = true; Fight.Active = true; Fight.Floor = 1; Fight.Wave = 0; look = 0; } else if (!now && On) Leave(); Giver.Tick(dt); Crystals.Offer(); if (!On) return;
             if (P.drawn && Fight.T - Fought > 16) { bool any = false; foreach (var f in Fight.Foes) if (f.Hunting) any = true; if (!any && Fight.Lock == null) P.drawn = false; } P.peace = !P.drawn || Steed.Reins; /* TWO: the one behind fights */
             look -= dt; if (look <= 0)
             {
@@ -54,7 +54,7 @@ namespace SpireTest
         }
         public static bool Loud, Quiet;
         /// the hero fell out here: he wakes where the road begins
-        public static bool Fell() { if (!On) return false; if (Cave.On) { Hud.Note("You fell. Somebody carries you out", 3.4f); Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; Cave.Carried(); }); return true; } Steed.Drop(); Hud.Note("You fell. Somebody carries you back to the road", 3.4f); Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; var a = new Vector3(0, 0, -94); float best = (P.pos - a).magnitude; foreach (var p in Isle.I.plan.places) { if (p.big == 0 || p.name == "The great tower") continue; var q = new Vector3(p.x, 0, p.z + 24); if (Isle.Outside(q) && (q - P.pos).magnitude < best) { best = (q - P.pos).magnitude; a = q; } } P.pos = a; Game.I.Keep(ref P.pos); Fight.Lock = null; }); return true; }
+        public static bool Fell() { if (!On) return false; if (GateNight.Fell()) return true; if (Cave.On) { Hud.Note("You fell. Somebody carries you out", 3.4f); Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; Cave.Carried(); }); return true; } Steed.Drop(); { float b_ = 1e9f; var w_ = Vector3.zero; bool near_ = Crystals.Wake(P.pos, ref b_, ref w_) && b_ < (P.pos - new Vector3(0, 0, -94)).magnitude; Hud.Note(near_ ? "You fell. The nearest clean light calls you back" : "You fell. Somebody carries you back to the road", 3.4f); } Fight.Later(3.4f, () => { P.down = false; P.hp = 60; P.drawn = false; P.inv = 3; var a = new Vector3(0, 0, -94); float best = (P.pos - a).magnitude; foreach (var p in Isle.I.plan.places) { if (p.big == 0 || p.name == "The great tower") continue; var q = new Vector3(p.x, 0, p.z + 24); if (Isle.Outside(q) && (q - P.pos).magnitude < best) { best = (q - P.pos).magnitude; a = q; } } Crystals.Wake(P.pos, ref best, ref a); /* a clean crystal that is nearer */ P.pos = a; Game.I.Keep(ref P.pos); Fight.Lock = null; }); return true; }
 
         // those who trade out in the open: Old Wen at Clover pond
         public static Person Wen { get { return wen; } } /* GIANT: he lends a hand at the line (Giants.cs) */
@@ -288,7 +288,7 @@ namespace SpireTest
             {
                 float D = (P.pos - o.p).magnitude; if (o.who == null) { if (D < 46 && wait <= 0 && street && (D < 8 || Calm.Newcomer()) /* Juno: Calm.cs */) { wait = .35f; o.who = Make(o.d, o.p, o.yaw); } continue; } if (D > 70 || !street && D > 30) { o.who.Destroy(); o.who = null; continue; } if (!street) { o.who.rig.root.gameObject.SetActive(false); continue; } bool near = D < 4.5f; if (near) o.who.Face(P.pos, dt); else o.who.Face(o.p + new Vector3(Mathf.Sin(o.yaw), 0, Mathf.Cos(o.yaw)), dt, 1.5f); o.who.Tick(dt, near); var v = P.pos - o.p; v.y = 0; if (v.magnitude < .55f && v.magnitude > .01f && !Steed.Riding) P.pos = o.p + v.normalized * .55f + Vector3.up * (P.pos.y - o.p.y);
                 // a mark over those who have something for the hero, or wait for a word
-                if (D < 40) { var id = Quests.Mark(o.d); if (id > 0) { var top = o.p + Vector3.up * (2.35f + .06f * Mathf.Sin(Time.time * 2.4f)); if (id == 1) { Fx.Strip(top + Vector3.up * .12f, top + Vector3.up * .52f, .035f, .085f, Fx.Gold, 1, 1, false); Fx.Dot(top, .13f, Fx.Gold, 1, false); } else { for (int i = -1; i < 2; i++) Fx.Dot(top + Cam.C.transform.right * i * .17f + Vector3.up * .1f, .13f, Fx.Teal, 1, false); } Fx.Dot(top + Vector3.up * .2f, .8f, id == 1 ? Fx.Gold : Fx.Teal, .22f); } }
+                if (D < 40) { var id = Quests.Mark(o.d); if (id > 0 && Quests.MarkMain(o.d)) Cine.Over(o.p + Vector3.up * (2.35f + .06f * Mathf.Sin(Time.time * 2.4f)), id == 2); else if (id > 0) { var top = o.p + Vector3.up * (2.35f + .06f * Mathf.Sin(Time.time * 2.4f)); if (id == 1) { Fx.Strip(top + Vector3.up * .12f, top + Vector3.up * .52f, .035f, .085f, Fx.Gold, 1, 1, false); Fx.Dot(top, .13f, Fx.Gold, 1, false); } else { for (int i = -1; i < 2; i++) Fx.Dot(top + Cam.C.transform.right * i * .17f + Vector3.up * .1f, .13f, Fx.Teal, 1, false); } Fx.Dot(top + Vector3.up * .2f, .8f, id == 1 ? Fx.Gold : Fx.Teal, .22f); } }
             }
         }
     }
@@ -296,18 +296,19 @@ namespace SpireTest
     // ---- somebody in need: the running quest says who and where, and what stands round them has to be beaten first ----
     public static class Rescue
     {
-        class Who { public string k, n, beast, prop; public float r, size = 1; public bool fem; public string[] by, cry; public string ty, end; }
+        class Who { public string k, n, beast, prop; public float r, size = 1; public bool fem; public int hollow; /* so many hollow guards stand round (GateNight.cs) */ public string[] by, cry; public string ty, end; }
         static readonly Who[] All = {
             new Who { k = "farmer", n = "Farmer Emmer", r = 13, by = new[] { "Boar", "Boar", "Striped piglet" }, cry = new[] { "Over here! They will not let me go!", "Help! Boars!", "I only wanted my hat back!" }, ty = "You came! I can walk, if you go first.", end = "The gate. I never thought I would love a wall so much." },
             new Who { k = "appr", n = "Linnea", fem = true, r = 14, by = new[] { "Brown bear" }, cry = new[] { "Is somebody there?", "Please, quietly, it is close!", "Help me!" }, ty = "I twisted my foot. Slowly, please.", end = "I can smell the bakery. Thank you, truly." },
             new Who { k = "trader", n = "Merchant Halvard", r = 14, prop = "cage", by = new[] { "Red goblin", "Goblin spearman" }, cry = new[] { "Untie me! They are arguing about recipes!", "Hey! You with the face! Help!", "I have gold! Well, I had gold!" }, ty = "My feet are free. Lead on, I am right behind you.", end = "Roofs! Doors! I will never complain about prices again." },
             new Who { k = "lost", n = "the lost traveller", fem = true, r = 9, by = new string[0], cry = new[] { "Hello? Which way is the city?", "I have passed this tree twice." }, ty = "Oh good, somebody who knows the way.", end = "So that is where they keep it. Thank you!" },
             new Who { k = "call", n = "Woodcutter Hale", r = 14, by = new[] { "Grey wolf", "Grey wolf", "Grey wolf" }, cry = new[] { "Up here! No, down here! Help!", "Wolves! More than two!", "My axe broke!" }, ty = "I owe you a tree. Let us go.", end = "Home. I will stay by the fire for a week." },
+            new Who { k = "tilda", n = "Lamplighter Tilda", fem = true, r = 15, hollow = 3, by = new string[0], cry = new[] { "Up here! Do not look at them, look at the lamp!", "They only stand there! That is the worst of it!", "I have counted to nine thousand!" }, ty = "Are they gone? Then I am coming down. Hold the ladder.", end = "Home. Somebody has to light the road again. Tomorrow. No. Tonight." },
             new Who { k = "fawn", n = "the fawn", beast = "q4", r = 12, prop = "bush", by = new[] { "Boar", "Boar" } }, new Who { k = "pup", n = "the wolf pup", beast = "q9", size = .5f, r = 14, by = new[] { "Grey wolf", "Grey wolf" } }, new Who { k = "kit", n = "the fox kit", beast = "q8", size = .68f, r = 11, prop = "cage", by = new[] { "Red fox" } },
             new Who { k = "cub", n = "the bear cub", beast = "q11", size = .4f, r = 15, prop = "log", by = new[] { "Grey wolf", "Grey wolf" } }, new Who { k = "pig", n = "the piglet", beast = "q0", r = 12, prop = "mud", by = new[] { "Boar", "Boar" } } };
-        static string key = ""; static Vector3 at; static Person who; static Quad beast; static GameObject cage; static float ang, voice; static readonly Dictionary<string, Mesh> shapes = new Dictionary<string, Mesh>(); static readonly List<Den> guards = new List<Den>(); static int line;
+        static bool round; static string key = ""; static Vector3 at; static Person who; static Quad beast; static GameObject cage; static float ang, voice; static readonly Dictionary<string, Mesh> shapes = new Dictionary<string, Mesh>(); static readonly List<Den> guards = new List<Den>(); static int line;
         public static void Reset() { key = ""; who = null; beast = null; cage = null; shapes.Clear(); guards.Clear(); Runs.Clear(); }
-        public static void Hide() { if (who != null) { who.Destroy(); who = null; } if (beast != null) { beast.Destroy(); beast = null; } if (cage) UnityEngine.Object.Destroy(cage); cage = null; key = ""; foreach (var d in guards) { if (d.f != null && d.f.Alive && !d.f.Hunting) { d.f.Remove(); Fight.Foes.Remove(d.f); d.f = null; } } guards.Clear(); Wild.Dens.RemoveAll(d => d.k == null || d.extra && (d.f == null || d.f.gone)); }
+        public static void Hide() { if (who != null) { who.Destroy(); who = null; } if (beast != null) { beast.Destroy(); beast = null; } if (cage) UnityEngine.Object.Destroy(cage); cage = null; key = ""; GateNight.Leave(); round = false; foreach (var d in guards) { if (d.f != null && d.f.Alive && !d.f.Hunting) { d.f.Remove(); Fight.Foes.Remove(d.f); d.f = null; } } guards.Clear(); Wild.Dens.RemoveAll(d => d.k == null || d.extra && (d.f == null || d.f.gone)); }
         static void Speak(Vector3 p, string s, float wait) { voice = wait; Pops.Say(p + Vector3.up * 2.2f, s, Pops.Good); Hearing.Voice(p); /* HEAR */ }
         public static void Tick(float dt)
         {
@@ -319,10 +320,11 @@ namespace SpireTest
             }
             float D = new Vector2(at.x - P.pos.x, at.z - P.pos.z).magnitude; if (D > 84) { if (who != null || beast != null) Hide(); return; }
             if (guards.Count == 0 && W.by.Length > 0) { int o = 0; foreach (var b in W.by) { var q = at + Quaternion.Euler(0, 40 + o++ * 125, 0) * Vector3.forward * 4.6f; Game.I.Keep(ref q); var k = Wild.Kind(b); if (k == null) continue; var d = new Den { k = Zones.Land(k, q), c = q, extra = true }; guards.Add(d); Wild.Dens.Add(d); Wild.Wake(d); } }
+            if (W.hollow > 0 && !round && D < 30) { round = true; GateNight.Stand(at, W.hollow); }
             if (W.beast != null) { if (beast == null) { beast = new Quad(W.beast); beast.size *= W.size; ang = UnityEngine.Random.value * 6; Prop(W.prop); } beast.Tick(at + Vector3.up * (W.prop == "mud" ? -.12f : .02f), ang + .5f * Mathf.Sin(Time.time * .5f), 0, dt); }
             else { if (who == null) { who = new Person(W.n, W.fem, null, at, UnityEngine.Random.value * 6); Prop(W.prop); } who.Face(P.pos, dt, 2); who.Tick(dt, true); if (voice <= 0 && D < 40) Speak(who.p, W.cry[line++ % W.cry.Length], 6); }
             if (cage && D < 1.35f && D > .01f && !Steed.Riding && W.prop != "mud") { var v = P.pos - at; v.y = 0; P.pos = at + v.normalized * 1.35f; Game.I.Keep(ref P.pos); }
-            Fx.Dot(at + Vector3.up * 2.7f, .5f + .08f * Mathf.Sin(Time.time * 3), Fx.Gold, .5f); if (D > 2.8f || Steed.Riding || P.down) return; bool clear = true; foreach (var f in Fight.Foes) if (f.Alive && (f.Hunting || guards.Exists(d => d.f == f)) && (f.pos - at).magnitude < W.r) clear = false;
+            Fx.Dot(at + Vector3.up * 2.7f, .5f + .08f * Mathf.Sin(Time.time * 3), Fx.Gold, .5f); if (D > 2.8f || Steed.Riding || P.down) return; bool clear = !GateNight.Near(at, W.r); foreach (var f in Fight.Foes) if (f.Alive && (f.Hunting || guards.Exists(d => d.f == f)) && (f.pos - at).magnitude < W.r) clear = false;
             Wild.Here = new Spot { p = at, r = 2.8f, say = clear ? "Free " + W.n : "Not while they are near", go = () =>
             {
                 if (!clear) return; P.Bow = .55f; Fx.Burst(at + Vector3.up, 20, new Color(.75f, .55f, .35f), 4); Sfx.Play("metal", .8f); if (cage) UnityEngine.Object.Destroy(cage); cage = null; if (beast != null) { Runs.Add(new Run { q = beast, p = at, a = Mathf.Atan2(at.x - P.pos.x, at.z - P.pos.z) }); beast = null; } else Speak(who.p, W.ty, 8); Quests.Do("free", n);

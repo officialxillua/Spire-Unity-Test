@@ -1,8 +1,22 @@
+# The campaign
+- A new beginning. Something at the very top of the great tower strikes the city, and hollow guards come down in the light. Hold Lantern Square through three nights
+- Purify the five crystals of Floor One. Each is harder than the last, and some have a warden. Clean them all to open the great tower
+- A clean crystal is a place where you wake up after a fall
+- A small tutorial in the first chapter
+- The main quest is always tracked, unless you stop tracking it in the journal
+- Press R for a thin line of light to your next step (F5 with the Hex rod). Or press Ctrl, point at the quest on the right and click Show the way
+- If you were in the first nine chapters, your current chapter starts again
+- An intro that tells how it all begins. You can watch it again in the journal (N), under Scenes
+- Short scenes when you first see a big place, and when the lord of a level of the Spire comes for the first time. Hold Space to skip
+- The campaign has its own sign and colour, a violet lantern. Side quests keep the gold star
+- Chapters now open with a title card
+
 # Weapons instead of classes
 - There are no classes any more. You have one hero, and the weapon in your hand decides your abilities
 - Had several heroes? They are one hero now. Every weapon keeps its level, and your marks, gear and houses are all there
 - Two main weapons on the Hero page. Y changes between them
 - Open your bag on the Hero page and drag gear onto its place
+- A new hero chooses a weapon and man or woman first, then the looks, then the name
 
 # Skills
 - One big skill tree for every weapon, with three columns. Your points come from fighting with that weapon
@@ -15,6 +29,9 @@
 - Look into your bank from anywhere
 
 # World
+- Giant fish now live only in the Broadmere. Pull one out and you get to see it leap
+- Five side quests have a short scene of their own
+- The lanterns in Lantern Square swing in the wind, and much harder when the ground shakes
 - Horse races. Open Races at Longstride Mounts, ride one of three tracks or lay your own
 - Press Ctrl and click a creature or a person to look at them
 
@@ -23,7 +40,8 @@
 - A Main menu button in the Esc menu
 
 # Fixed
-- No more flickering while the game starts
+- The chat no longer lies over a conversation or a window
+- No more flickering while the game starts, and your hero no longer blinks white after a loading screen
 - Since 0.1.5 your hero is saved online
 - A left click attacks by itself again. You no longer have to hold the right button
 - Footsteps are half as loud, and the Longsword run looks calmer

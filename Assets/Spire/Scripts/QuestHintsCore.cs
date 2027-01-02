@@ -28,8 +28,8 @@ namespace SpireTest
         static string Hour(HintS s) { var c = s.g.c; if (c != "night" && c != "day" || (c == "night") == s.night) return null; return (c == "night" ? "This counts only at night. " : "This counts only by day. ") + s.wait + (s.bed ? (s.wait == "" ? "" : " ") + "The Drowsy Lantern has a bed." : ""); }
         // somewhere else altogether
         static string Away(HintS s) { return s.spire ? "Not in here. Leave with Esc, Back to the city." : s.cave ? "Not in here. Go back outside first." : s.indoors ? "Not in here. Go out through the door first." : null; }
-        static string Star(HintS s) { return "Follow the gold star, about " + Metres(s.far) + "."; }
-        static string Go(HintS s, string to) { var a = Away(s); if (a != null) return a; return s.far < 0 ? null : string.IsNullOrEmpty(to) ? Star(s) : "Go to " + The(to) + ", about " + Metres(s.far) + ". Follow the gold star."; }
+        static string Star(HintS s) { return "Follow the sign on the compass, about " + Metres(s.far) + "."; }
+        static string Go(HintS s, string to) { var a = Away(s); if (a != null) return a; return s.far < 0 ? null : string.IsNullOrEmpty(to) ? Star(s) : "Go to " + The(to) + ", about " + Metres(s.far) + ". Follow the sign on the compass."; }
         static string Names(string[] w) { if (w == null || w.Length == 0 || w.Length > 3) return ""; return w.Length == 1 ? w[0] : w.Length == 2 ? w[0] + " or " + w[1] : w[0] + ", " + w[1] + " or " + w[2]; }
         static string Left(HintS s) { int n = s.g.n - s.have; return n + (n == 1 ? " second" : " seconds"); }
 
@@ -52,6 +52,8 @@ namespace SpireTest
                 case "visit": t = Hour(s) ?? Away(s) ?? (s.far > (g.r > 0 ? g.r : 9) ? Go(s, g.at) + (s.far < 40 ? " It counts by itself." : "") : "You are there. It counts in a moment."); break;
                 case "hold": t = Hour(s) ?? Away(s) ?? (s.far > (g.r > 0 ? g.r : 9) ? Go(s, g.at) : s.riding ? "Get off your horse first (" + s.horse + ")." : s.walks ? "Stand still here, then it counts." : "Stay like this, " + Left(s) + " more. If you leave, nothing is lost."); break;
                 case "bring": t = s.lacks != "" ? Lacks(s) : Hour(s) ?? Away(s) ?? (s.far > (g.r > 0 ? g.r : 9) ? "You have all you need. " + Go(s, g.at) : "You are there. It counts in a moment."); break;
+                case "siege": t = s.fights ? "Fight! They come down from the crystal." : Away(s) ?? (s.far > 26 ? Go(s, g.at) : "Stay in the square. They are coming."); break;
+                case "cleanse": t = At(s.here, "Purify ") || At(s.here, "Go on pur") ? "Press " + s.use + "." : s.fights ? "Stay close to the crystal, and drive them away from it." : Away(s) ?? (s.far > 9 ? Go(s, g.at) : s.riding ? "Get off your horse first (" + s.horse + ")." : "Stay close to the crystal."); break;
                 case "shop": t = Counter(s, false); break;
                 case "craft": case "craft5": t = Craft(s); break;
                 case "gather": t = Gather(s); break;

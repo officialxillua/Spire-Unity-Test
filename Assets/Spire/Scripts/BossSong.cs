@@ -18,7 +18,7 @@ namespace SpireTest
         static int Want(out bool rage)
         {
             rage = false; if (In.Robot || Game.I == null || Game.Now != Mode.Spire || QuietLevel.On || !Fight.Active || Fight.Won || Fight.P == null || Fight.P.down) return 0;
-            foreach (var f in Fight.Foes) if (f.boss && !f.clone && !f.passive && f.Alive) { rage = f.rage; return Fight.Floor >= 1 && Fight.Floor <= 10 ? Fight.Floor : 0; } return 0;
+            foreach (var f in Fight.Foes) if (f.boss && !f.clone && (!f.passive || Cine.On) && f.Alive) { rage = f.rage; return Fight.Floor >= 1 && Fight.Floor <= 10 ? Fight.Floor : 0; } return 0;
         }
         void Awake() { s = gameObject.AddComponent<AudioSource>(); s.playOnAwake = false; s.loop = true; s.spatialBlend = 0; s.volume = 0; s.priority = 20; }
         void Drop() { s.Stop(); var c = s.clip; s.clip = null; if (c) Resources.UnloadAsset(c); at = 0; v = 0; hot = 1; In_ = 0; failed = false; }

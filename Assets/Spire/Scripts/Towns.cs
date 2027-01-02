@@ -10,7 +10,7 @@ namespace SpireTest
     {
         [Serializable] class ManD { public string n, skin, hair, eye, dye, hs, say, trade, job; public int who, fem, shop = -1; public float x, z, a, off, L; public float[] W; } [Serializable] class CartD { public string nm, A, B, c; public int coat, fem; public float[] P; } [Serializable] public class LotD { public int room, price, g, s; public string n, t, town; /* the floor one can use, in square metres */ public float m; } [Serializable] public class SayD { public string n, t; }
         [Serializable] class FileD { public ManD[] people; public CartD[] wagons; public LotD[] lots; public SayD[] says; }
-        class Man { public ManD d; public Person who; public Vector3 p, was; public float a, said, spd; public bool here; } class Cart { public CartD d; public float[] S; public float l, lag, a, sp, turn, said; public Vector3 p; public bool there; public Transform t; public readonly Transform[] w = new Transform[4]; public Quad horse; public Person who; public ShopD shop; public int i; } class Fire { public Vector3 p; public float t; }
+        class Man { public ManD d; public Person who; public Vector3 p, was; public float a, said, spd; public bool here; /* the ground opens: how long he runs already, which way, and whether he is indoors */ public float ran, stuck; public Vector3 flee; public bool gone; } class Cart { public CartD d; public float[] S; public float l, lag, a, sp, turn, said; public Vector3 p; public bool there; public Transform t; public readonly Transform[] w = new Transform[4]; public Quad horse; public Person who; public ShopD shop; public int i; } class Fire { public Vector3 p; public float t; }
         static FileD F; static readonly List<Man> men = new List<Man>(); static readonly List<Cart> carts = new List<Cart>(); static readonly List<Fire> fires = new List<Fire>(); static float wait; static Mesh[] shape;
         static Hero P { get { return Game.I ? Game.I.hero : null; } }
         public static LotD[] Lots { get { Load(); return F.lots; } } public static string SayOf(string n) { Load(); var s = Array.Find(F.says, q => q.n == n); return s == null ? "" : s.t; }
@@ -86,9 +86,29 @@ namespace SpireTest
         // Juno: marks inside "Spire towns", so that Measure says which part of a newcomer is long: asking for his outfit's file, or making him
         static readonly Unity.Profiling.ProfilerMarker markAsk = new Unity.Profiling.ProfilerMarker("Spire towns: outfit asked for"), markMake = new Unity.Profiling.ProfilerMarker("Spire towns: person made");
         static bool Ready_(ManD d) { markAsk.Begin(); bool ok = Person.Ready(d.n, d.fem > 0, d.trade != "" ? Work(d.trade) : null); markAsk.End(); return ok; }
+        // ---- everybody runs (GateNight.cs). Away from the crack, round the corners of the houses, until nobody sees them any more ----
+        static readonly string[] Cries = { "RUN!", "Get indoors!", "The ground! The ground is open!", "What IS that?", "Leave the stall! Leave it!", "To the houses!", "Not that way!", "Mind the children!", "It is coming up!" }; static int cry; static float cryAt;
+        static void Runs(Man m, Hero me, float dt)
+        {
+            var w = m.who; if (w == null) return; if (m.gone) { if (w.rig.root && w.rig.root.gameObject.activeSelf) w.rig.root.gameObject.SetActive(false); return; }
+            var c = GateNight.Center; if (m.ran == 0) { float far = (m.p - c).magnitude; m.ran = -.15f - UnityEngine.Random.value * .9f - far * .012f; m.flee = m.p - c; m.flee.y = 0; if (m.flee.sqrMagnitude < 1) m.flee = Vector3.forward; m.flee = Quaternion.Euler(0, UnityEngine.Random.Range(-35f, 35f), 0) * m.flee.normalized; m.stuck = 0; }
+            if (m.ran < 0) { m.ran += dt; if (m.ran >= 0) { m.ran = .001f; if (Time.time > cryAt) { cryAt = Time.time + .55f; Pops.Say(m.p + Vector3.up * 2.2f, Cries[cry++ % Cries.Length], Pops.Bad); } } w.p = m.p; w.sp = 0; w.Face(c, dt, 7); w.Tick(dt); return; }
+            m.ran += dt; float v = 5.1f + Mathf.Repeat(m.d.x * 3.7f + m.d.z, 1.5f); var np = m.p + m.flee * v * dt; var off = np - me.pos; off.y = 0; if (off.sqrMagnitude < .8f) np += (off.sqrMagnitude > .001f ? off.normalized : Vector3.right) * v * dt; Game.I.Keep(ref np); float went = new Vector2(np.x - m.p.x, np.z - m.p.z).magnitude;
+            // a wall: along it, on the side that leads away, and round the next corner
+            if (went < v * dt * .55f) { m.stuck += dt; if (m.stuck > .05f) { m.stuck = 0; float side = Mathf.Repeat(m.d.x * 7.3f, 2) < 1 ? 1 : -1; m.flee = Quaternion.Euler(0, side * UnityEngine.Random.Range(28f, 62f), 0) * m.flee; } } else { m.stuck = 0; var away = m.p - c; away.y = 0; m.flee = Vector3.Slerp(m.flee, away.normalized, dt * .35f).normalized; }
+            m.p = np; m.spd = v; w.p = np; w.sp = Mathf.Lerp(w.sp, v, 1 - Mathf.Exp(-9 * dt)); float yaw = Mathf.Atan2(m.flee.x, m.flee.z); w.a += Mathf.DeltaAngle(w.a * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad * (1 - Mathf.Exp(-9 * dt)); w.Tick(dt);
+            if (m.ran > 3) { var s = Cam.C.WorldToViewportPoint(np + Vector3.up); bool seen = s.z > 0 && s.x > -.05f && s.x < 1.05f; if (!seen || m.ran > 11 || (np - c).sqrMagnitude > 50 * 50) m.gone = true; }
+        }
+        /// it is over: they come out again (the picture is dark just then)
+        public static void Calmed() { foreach (var m in men) { if (m.ran == 0) continue; m.ran = 0; m.gone = false; m.spd = 0; if (m.who != null) { m.who.sp = 0; Leaves(m); } } }
+        /// does this body belong to somebody of the town, who runs by himself?
+        public static bool Mine(Transform t) { foreach (var m in men) if (m.who != null && m.who.rig != null && m.who.rig.root && t.IsChildOf(m.who.rig.root)) return true; return false; }
+        /// how many run, and how many are out of sight already (for the test)
+        public static int There { get { int c = 0; foreach (var m in men) if (m.who != null) c++; return c; } }
+        public static string Fled() { int a = 0, b = 0, c = 0; foreach (var m in men) { if (m.who == null) continue; c++; if (m.gone) b++; else if (m.ran > 0) a++; } return c + " people, " + a + " run, " + b + " out of sight"; }
         static void One(Man m, Hero me, double T, float dt, bool free)
         {
-            var d = m.d; bool walks = d.W != null && d.W.Length > 5, go = false; float a = m.a; var p = new Vector3(d.x, 0, d.z); if (walks) go = Way(d, T, out p, out a); float D = new Vector2(p.x - me.pos.x, p.z - me.pos.z).magnitude; if (D > 70) { if (m.who != null) Leaves(m); /* Juno: was Destroy */ m.here = false; return; } p = On(p.x, p.z);
+            if (GateNight.Panic) { Runs(m, me, dt); return; } var d = m.d; bool walks = d.W != null && d.W.Length > 5, go = false; float a = m.a; var p = new Vector3(d.x, 0, d.z); if (walks) go = Way(d, T, out p, out a); float D = new Vector2(p.x - me.pos.x, p.z - me.pos.z).magnitude; if (D > 70) { if (m.who != null) Leaves(m); /* Juno: was Destroy */ m.here = false; return; } p = On(p.x, p.z);
             if (m.who == null && D <= 58) { var back = spare.Take(m); if (back != null) { m.who = back; m.p = p; Calm.Back++; } } // Juno: he was kept: he is shown again as he was (Person.Tick shows him)
             if (m.who == null) { if (D > 58 || wait > 0 || !Ready_(d) || D > 8 && !Calm.Newcomer() /* Juno: one newcomer a picture, none after a long one; whoever is close comes at once */) return; wait = .3f; markMake.Begin(); m.who = Make(d.n, d.fem > 0, d.trade != "" ? Work(d.trade) : null, d.skin, d.hair, d.eye, d.hs, p, a); markMake.End(); m.p = p; }
             var w = m.who; bool close = D < 5; m.said -= dt;

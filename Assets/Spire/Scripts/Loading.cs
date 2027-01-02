@@ -97,7 +97,7 @@ namespace SpireTest
             began = Time.realtimeSinceStartup; if (!on) { fade = Mathf.MoveTowards(fade, 0, Mathf.Min(Time.unscaledDeltaTime, .05f) / .6f); return; } if (In.Robot || !Game.I) { var a = act; End(false); fade = 0; if (a != null) Game.Next = a; return; } // a test sets its own rate
             if (!Game.Building) up += Mathf.Min(Time.unscaledDeltaTime, .25f); if (up > Wall) { Debug.LogWarning("Spire: the loading picture was taken away after " + Wall + " s of pictures. " + (g != null ? g.Says() : "") + ". " + place); var a = act; End(); if (a != null) Game.Next = a; return; } // whatever went wrong: nobody stays behind it
             if (act != null) { fade = Mathf.MoveTowards(fade, 1, Mathf.Min(Time.unscaledDeltaTime, .05f) / takes); if ((fade < 1 || painted < 2) && Time.unscaledTime - asked < 1 + takes) return; var a = act; act = null; try { a(); } catch (Exception e) { Debug.LogException(e); } }
-            var H = Game.I.hero; if (H != null) H.inv = Mathf.Max(H.inv, .1f);
+            var H = Game.I.hero; if (H != null) { H.inv = Mathf.Max(H.inv, .1f); Hero.Calmly = Time.unscaledTime + .4f; }
         }
 
         // ---- whoever is suddenly somewhere else ----

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SpireTest
 {
     [Serializable] public class RunS { public int v; public int[] old = new int[0]; /* a chapter: v 1, it runs in its new version; old: what had been done in the first version */ public int on, part, choice, pd; /* pd: so many parts have been paid for, also when it was given up */ public int[] a = new int[0]; }   // on: 0 not taken, 1 running, 2 to be decided, 3 done
-    [Serializable] public class QuestS { public int s, day; public RunS story = new RunS(); public RunS[] tales = new RunS[0], jobs = new RunS[0], own = new RunS[0], lv = new RunS[0]; public List<string> mem = new List<string>(); public int[] n = new int[0], step = new int[0]; public int jn; public string k = ""; public string[] seen = new string[0]; }
+    [Serializable] public class QuestS { public int s, day; public RunS story = new RunS(); public RunS[] tales = new RunS[0], jobs = new RunS[0], own = new RunS[0], lv = new RunS[0]; public List<string> mem = new List<string>(); public int[] n = new int[0], step = new int[0]; public int jn; public string k = ""; public string[] seen = new string[0]; /* act: 1, the errands of the first chapters have been sorted among the tales (Act I, 1 January) */ public int act; /* off: 1, the campaign is not tracked, by his own wish. trk: 1, k is from after the rule that the campaign is always tracked */ public int off, trk; }
     // one quest as the screen sees it
     public class Quest { public QuestD d; public bool many; public LineD[] say; public bool saddle; public Vector2 from; public bool gate { get { return from.x != 0 || from.y != 0; } } public string id, name, text, head, giver, brings; public GoalD[] goals; public int[] have; public int xp, marks, on, part, parts, time, noHurt; public string[] gifts; public ChoiceD[] choices; public int Done { get { int d = 0; for (int i = 0; i < goals.Length; i++) if (have[i] >= goals[i].n) d++; return d; } } public float Part { get { float a = 0; for (int i = 0; i < goals.Length; i++) a += Mathf.Min(1, have[i] / (float)goals[i].n); return goals.Length == 0 ? 1 : a / goals.Length; } } }
 
@@ -18,7 +18,9 @@ namespace SpireTest
         static string Key { get { return Who.P + "spire.unity." + Wield.One(Bag.Class) + ".quests"; } } // WEAPON
         public static QuestS Me { get { if (me == null || at != Bag.Class) Load(); return me; } }
         static void Load() { if (Wield.On && me != null) { at = Bag.Class; me.own = Wield.OwnOf(at); ClassQuests.Mine = me.own = Fill(me.own, ClassQuests.Many); return; } MD.Load(); at = Bag.Class; today = Today; wound = 0; var s = PlayerPrefs.GetString(Key, ""); me = null; if (s != "" && !In.Robot) try { me = JsonUtility.FromJson<QuestS>(s); } catch (Exception) { } if (me == null) me = new QuestS(); if (Wield.On) me.own = Wield.OwnOf(at); Mend(me); clock.Clear(); foreach (var id in Running) { var g = Get(id); if (g.time > 0 && g.on == 1) Array.Clear(g.have, 0, g.have.Length); } } // WEAPON
-        static void Mend(QuestS q) { ClassQuests.Mine = q.own = Fill(q.own, ClassQuests.Many); q.lv = Fill(q.lv, QuietLevel.Many); q.tales = Fill(q.tales, MD.F.tales.Length); if (q.story == null) q.story = new RunS(); Array.Resize(ref q.n, MD.F.feats.Length); Array.Resize(ref q.step, MD.F.feats.Length); int d = Today; int all = Jobs; if (q.day != d || q.jobs == null || q.jobs.Length != 3 || (q.jn == 0 ? 15 : q.jn) != all) { q.day = d; q.jobs = Fill(null, 3); } q.jn = all; }
+        // the errands that were chapters once and are tales now: whoever did them as chapters has done them
+        static readonly int[] Errands = { 2, 3, 4, 6 }; static void Sort(QuestS q) { if (q.act > 0) return; q.act = 1; for (int i = 0; i < Errands.Length; i++) { int t = Array.FindIndex(MD.F.tales, d => d.id == "e" + Errands[i]); if (t >= 0 && t < q.tales.Length && q.s > Errands[i]) q.tales[t].on = 3; } }
+        static void Mend(QuestS q) { ClassQuests.Mine = q.own = Fill(q.own, ClassQuests.Many); q.lv = Fill(q.lv, QuietLevel.Many); q.tales = Fill(q.tales, MD.F.tales.Length); Sort(q); if (q.story == null) q.story = new RunS(); Array.Resize(ref q.n, MD.F.feats.Length); Array.Resize(ref q.step, MD.F.feats.Length); int d = Today; int all = Jobs; if (q.day != d || q.jobs == null || q.jobs.Length != 3 || (q.jn == 0 ? 15 : q.jn) != all) { q.day = d; q.jobs = Fill(null, 3); } q.jn = all; }
         static RunS[] Fill(RunS[] a, int n) { var o = new RunS[n]; for (int i = 0; i < n; i++) o[i] = a != null && i < a.Length && a[i] != null ? a[i] : new RunS(); return o; }
         public static void Save() { if (Who.Between || me == null || In.Robot || Menus.Showing || !Heroes.Has(at)) return; if (Wield.On) Wield.Keep(me, at); else PlayerPrefs.SetString(Key, JsonUtility.ToJson(me)); PlayerPrefs.Save(); } public static void Bench(QuestS q) { me = q; at = Bag.Class; Mend(q); } public static void Forget() { me = null; at = ""; clock.Clear(); } // WEAPON
         static int Today { get { var d = DateTime.Now; return d.Year * 372 + (d.Month - 1) * 31 + d.Day; } }
@@ -46,7 +48,7 @@ namespace SpireTest
         // the switch was turned in the middle of a chapter: it goes on in the other version, and what was done in the one counts in the other
         static void Turned(QuestS q)
         {
-            var r = q.story; bool now = Anew(q.s); if (r.v == (now ? 1 : 0)) return; var first = MD.F.story[q.s].o; if (r.on == 0) { r.v = now ? 1 : 0; r.part = r.pd = 0; r.a = new int[0]; r.old = new int[0]; return; }
+            var r = q.story; bool now = Anew(q.s); int v_ = !now ? 0 : q.s < 9 ? 2 : 1; /* 2: the first act as it was told anew. Whoever was in the middle of an old chapter begins the new one at its beginning */ if (r.v == v_) return; if (v_ == 2) { r.v = 2; r.part = r.pd = r.choice = 0; r.a = new int[0]; r.old = new int[0]; if (r.on > 1) r.on = 1; return; } var first = MD.F.story[q.s].o; if (r.on == 0) { r.v = now ? 1 : 0; r.part = r.pd = 0; r.a = new int[0]; r.old = new int[0]; return; }
             if (now) { r.old = (int[])r.a.Clone(); r.a = new int[0]; }
             else
             {
@@ -79,25 +81,35 @@ namespace SpireTest
         public static List<string> Running { get { var L = new List<string>(); foreach (var id in All) { if (id == "s") { var g = Get(id); if (g != null && (g.on == 1 || g.on == 2)) L.Add(id); } else { int on = Run(id).on; if (on == 1 || on == 2) L.Add(id); } } return L; } }
         // who has something new, and what
         public static List<string> Offers(GiverD g) { var L = new List<string>(); foreach (var id in All) { var q = Get(id); if (q != null && q.on == 0 && q.giver == g.n && string.IsNullOrEmpty(q.d.hid) && (id[0] == 'c' ? ClassQuests.May(int.Parse(id.Substring(1))) : id[0] != 't' || Open(int.Parse(id.Substring(1))))) L.Add(id); } return L; }
-        public static Quest Followed { get { var L = Running; if (L.Count == 0) return null; if (!L.Contains(Me.k)) Me.k = L[0]; return Get(Me.k); } }
+        public static Quest Followed { get { var k = Pick(Running); return k == "" ? null : Get(k); } }
+        // Owen, 1 January: "make it so you always track the main quest unless you go and make it unactive". Me.k is only what somebody chose in the journal; as long as that runs it is shown, else the campaign, else whatever runs
+        public static string Pick(List<string> L) { var q = Me; if (q.trk == 0) { q.trk = 1; q.k = ""; } if (q.k != "" && L.Contains(q.k) && !(q.k == "s" && q.off == 1)) return q.k; if (q.off == 0 && L.Contains("s")) return "s"; foreach (var id in L) if (id != "s") return id; return ""; }
+        static int trackedAt = -1; static string tracked = ""; public static string Tracked { get { if (trackedAt != Time.frameCount) { trackedAt = Time.frameCount; tracked = Pick(Running); } return tracked; } }
+        /// the next chapter waits to be taken, and that is what is shown
+        public static bool Waits { get { var q = Me; if (q.off == 1 || q.s >= Chapters || q.story.on != 0) return false; if (q.k == "" || q.k == "s") return true; var r = Run(q.k); return r == null || r.on != 1 && r.on != 2; } }
+        /// the campaign is not tracked any more, until somebody tracks it again or takes the next chapter
+        public static void Untrack() { Me.off = 1; if (Me.k == "s") Me.k = ""; trackedAt = -1; QuestNext.Else(); Save(); }
         /// 1: this one has something new, 2: a running quest wants a word with them
         // Otto, round 4, step 01: all quests are gone through once for all givers, and no longer once for each of them. The answers are the same
         public static int Mark(GiverD g)
         {
             if (markAt != Time.frameCount / 20)
             {
-                markAt = Time.frameCount / 20; marks.Clear(); foreach (var o in MD.F.givers) marks[o.n] = 0;
+                markAt = Time.frameCount / 20; marks.Clear(); mains.Clear(); foreach (var o in MD.F.givers) marks[o.n] = 0;
                 foreach (var id in All)
                 {
                     var q = Get(id); if (q == null) continue; int k;
                     // something new (as in Offers)
-                    if (q.on == 0) { if (q.giver != null && marks.TryGetValue(q.giver, out k) && k == 0 && string.IsNullOrEmpty(q.d.hid) && (id[0] == 'c' ? ClassQuests.May(int.Parse(id.Substring(1))) : id[0] != 't' || Open(int.Parse(id.Substring(1))))) marks[q.giver] = 1; }
+                    if (q.on == 0) { if (q.giver != null && marks.TryGetValue(q.giver, out k) && k == 0 && string.IsNullOrEmpty(q.d.hid) && (id[0] == 'c' ? ClassQuests.May(int.Parse(id.Substring(1))) : id[0] != 't' || Open(int.Parse(id.Substring(1))))) { marks[q.giver] = 1; if (id == "s") mains.Add(q.giver); } }
                     // a running quest wants a word with somebody: that counts more
-                    else if (q.on == 1 || q.on == 2) for (int i = 0; i < q.goals.Length; i++) if (q.goals[i].e == "talk" && q.have[i] < q.goals[i].n && Due(q, i) && q.goals[i].w != null) foreach (var w in q.goals[i].w) if (w != null && marks.ContainsKey(w)) marks[w] = 2;
+                    else if (q.on == 1 || q.on == 2) for (int i = 0; i < q.goals.Length; i++) if (q.goals[i].e == "talk" && q.have[i] < q.goals[i].n && Due(q, i) && q.goals[i].w != null) foreach (var w in q.goals[i].w) if (w != null && marks.ContainsKey(w)) { marks[w] = 2; if (id == "s") mains.Add(w); }
                 }
             }
             int v; return marks.TryGetValue(g.n, out v) ? v : 0;
-        } static readonly Dictionary<string, int> marks = new Dictionary<string, int>(); static int markAt = -1;
+        }
+        /// the mark of this one is the campaign's (Cine.cs): ask Mark first
+        public static bool MarkMain(GiverD g) { return mains.Contains(g.n); } static readonly HashSet<string> mains = new HashSet<string>();
+        static readonly Dictionary<string, int> marks = new Dictionary<string, int>(); static int markAt = -1;
         /// whoever has to be freed or led home now. If several quests want that: the quest one follows, else whoever is being led, else the nearest one
         public static string Need(out GoalD g)
         {
@@ -111,8 +123,8 @@ namespace SpireTest
             }
             return needs = best;
         }
-        public static void Follow(string id) { QuestNext.Else(); /* QHINT */ Me.k = id; Save(); }
-        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; QuestNext.Else(); /* QHINT */ Me.k = id; Sfx.Play("level", .5f); Save(); }
+        public static void Follow(string id) { QuestNext.Else(); /* QHINT */ Me.k = id; if (id == "s") Me.off = 0; trackedAt = -1; Save(); }
+        public static void Accept(string id) { if (id == "s") Get(id); var r = Run(id); if (r.on != 0) return; r.on = 1; r.a = new int[0]; r.part = 0; QuestNext.Else(); /* QHINT */ if (id == "s") { Me.k = id; Me.off = 0; } else if (Me.off == 1 || Me.s >= Chapters) Me.k = id; /* else the campaign stays on the screen */ trackedAt = -1; Sfx.Play("level", .5f); Save(); }
         public static void Drop(string id) { var r = Run(id); r.on = 0; r.part = 0; r.a = new int[0]; clock.Remove(id); QuietLevel.Dropped(id); Save(); }
 
         // ---- the heart of it ----
@@ -144,7 +156,7 @@ namespace SpireTest
             var g = Get(id); var r = Run(id); clock.Remove(id); if (g.choices != null) { r.on = 2; Menus.Say(g.name + ": you have to decide (N)"); return; } if (g.many && g.part + 1 < g.parts) { r.part++; r.a = new int[0]; if (id == "s" && r.v > 0) { } /* the first 21 chapters pay what they always paid */ else if (id[0] != 'c' && id[0] != 'l' && g.part >= r.pd) { r.pd = g.part + 1; Pay(Mathf.RoundToInt(g.xp * .12f), 0, null); } Menus.Say(g.name + ", part " + (r.part + 1)); return; }
             Close(id, g);
         }
-        static void Close(string id, Quest g) { var q = Me; bool led = q.k == id || q.k == ""; /* QHINT */ if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); } else Run(id).on = 3; if (q.k == id) q.k = ""; QuestNext.Ended(id, g.d.id, led); /* QHINT: whom to speak to next */ Save(); }
+        static void Close(string id, Quest g) { var q = Me; bool led = Pick(Running) == id; trackedAt = -1; /* QHINT */ if (!string.IsNullOrEmpty(g.d.end)) Menus.Say(g.d.end); Pay(g.xp, g.marks, g.gifts); if (g.d.gf != null) foreach (var f in g.d.gf) { int k = Home.Find(f); if (k >= 0) { Home.Store(k, 1); Bag.Tell(f + ", for your house"); } } Menus.Main_ = id == "s"; Menus.Finished(g.brings ?? g.name, g.xp, g.marks, g.gifts); if (id == "s") { q.s++; q.story = new RunS(); } else Run(id).on = 3; if (q.k == id) q.k = ""; QuestNext.Ended(id, g.d.id, led); /* QHINT: whom to speak to next */ Save(); }
         public static void Choose(string id, int n) { var g = Get(id); if (g.on != 2 || id[0] == 'c' && ClassPlay.Wrong(g, n)) return; var c = g.choices[n]; if (!string.IsNullOrEmpty(c.pet) && !Bag.AddPet(c.pet)) return; /* no room for the animal: the answer can wait */ var r = Run(id); r.choice = n + 1; bool stays = g.part + 1 >= g.parts || g.many && g.d.p[g.part].keep > 0; if (!string.IsNullOrEmpty(c.r) && stays) Reply = c.r; /* in between, the next page says it: Thought */ if (!string.IsNullOrEmpty(g.d.id) && stays) { if (Me.mem == null) Me.mem = new List<string>(); Me.mem.RemoveAll(s => s.StartsWith(g.d.id + ":")); Me.mem.Add(g.d.id + ":" + (n + 1)); } if (c.m > 0) Bag.Marks(c.m); Pay(0, 0, c.i); if (g.many && g.part + 1 < g.parts) { r.on = 1; r.part++; r.a = new int[0]; Save(); return; } Close(id, g); }
 
         // ---- new quests, what was done and chosen, and what people say ----

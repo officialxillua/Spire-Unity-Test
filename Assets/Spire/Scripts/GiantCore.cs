@@ -73,10 +73,12 @@ namespace SpireTest
         /// the giants: each has its water and its way to pull. way 0: a steady heave. way 1: quick, and now and then it darts off: let it run. way 2: long hauls, hold on through each
         public static readonly Kind[] Kinds =
         {
-            new Kind { key = "giant_sallow", name = "Dame Sallow", water = "Clover pond", fish = "reedcarp", lv = 2, way = 0, beat = 2.0, says = "A carp as old as the pond, pale gold and slow." },
-            new Kind { key = "giant_hesper", name = "Hesper the Long", water = "Heron pond", fish = "coppereel", lv = 5, way = 1, beat = 1.6, says = "An eel as long as a boat, quick as a whip." },
+            new Kind { key = "giant_sallow", name = "Dame Sallow", water = "The Broadmere", fish = "reedcarp", lv = 2, way = 0, beat = 2.0, says = "A carp as old as the lake, pale gold and slow." },
+            new Kind { key = "giant_hesper", name = "Hesper the Long", water = "The Broadmere", fish = "coppereel", lv = 5, way = 1, beat = 1.6, says = "An eel as long as a boat, quick as a whip." },
             new Kind { key = "giant_merebell", name = "The Mere-Bell", water = "The Broadmere", fish = "bellbream", lv = 6, way = 2, beat = 2.6, says = "A bream as round as a church bell, from the deepest part of the mere." },
         };
+        /// giants live in the lake only (Owen, 1 January: "Dont let big fish be inside small ponds and rivers"). u, 0 to 1: which of those that live there
+        public static int Pick(string water, double u) { int n = 0; foreach (var k in Kinds) if (k.water == water) n++; if (n == 0) return -1; int at = Math.Min(n - 1, (int)(u * n)); for (int i = 0; i < Kinds.Length; i++) if (Kinds[i].water == water && at-- == 0) return i; return -1; }
         public static int KindOf(string water) { for (int i = 0; i < Kinds.Length; i++) if (Kinds[i].water == water) return i; return -1; }
         public static int KindOfKey(string key) { for (int i = 0; i < Kinds.Length; i++) if (Kinds[i].key == key) return i; return -1; }
 

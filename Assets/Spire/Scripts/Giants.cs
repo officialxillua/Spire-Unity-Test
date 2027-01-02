@@ -3,7 +3,7 @@
 // the fish on the bank in GiantFoe.cs. Fishing itself is as it was: Acts.cs calls in here at four places marked GIANT (the strike, the reeling, the body, the panel).
 // The angler: at a strike it may be a giant (Struck). Then the line is held in time with the beats shown in the panel (E), not reeled.
 // Everybody near: reads the call, walks up to the angler, E takes hold of the line, then the same beats.
-// Alone: at Clover pond Old Wen comes over and takes hold too, as long as no player does.
+// Alone: Old Wen comes over and takes hold too when he is near, as long as no player does. Since 1 January giants are only in the Broadmere, not in ponds and brooks (Owen), so that is hardly ever now.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,6 +15,10 @@ namespace SpireTest
         const float Near = 60, Reach = 3.4f, Leash = 45; const int Wen = -1, StandIn = -2;
         static GiantHost host; static NetRoom room; static readonly Dictionary<int, GiantSeen> seen = new Dictionary<int, GiantSeen>(); static GiantSeen mine; static Vector3 spot, stood; static double joinAt, sayAt, lastPress = -99; static int lastHow, said = -1, tickBeat = -1; static bool wen, wenOut; static Vector3 wenHome; static float standHit;
         /// for the developer: the next strike is a giant of this step (-1: not), it comes up to fight (-1 by chance, 0 no, 1 yes), a stand-in pulls with me
+#if UNITY_EDITOR
+        /// a test pulls by itself, in time
+        public static bool Bot; static int botN = -1;
+#endif
         public static int NextStep = -1, NextBoss = -1; public static bool Stand;
         static double Now { get { return Time.timeAsDouble; } } static int Me { get { return room != null ? room.Me : 1; } } static int I(float v) { return Mathf.RoundToInt(v); }
         /// the angler holds a giant on his line
@@ -56,7 +60,7 @@ namespace SpireTest
         // ---- the strike (Acts.cs, Angler.Press): is it a giant? ----
         public static bool Struck(string water, Vector3 at)
         {
-            if (host != null || mine != null || !Outdoors || Fight.P == null) return false; int kind = GiantRules.KindOf(water); if (kind < 0) return false; bool forced = NextStep >= 0;
+            if (host != null || mine != null || !Outdoors || Fight.P == null) return false; int kind = GiantRules.Pick(water, UnityEngine.Random.value); if (kind < 0) return false; bool forced = NextStep >= 0;
             if (!forced)
             {
                 int c = Catches(), was = PlayerPrefs.GetInt("giant.catches", -1000); long when; long.TryParse(PlayerPrefs.GetString("giant.when", "0"), out when); if (was > c) was = -1000; /* another hero */
@@ -71,7 +75,7 @@ namespace SpireTest
         static void HostRose()
         {
             var P = Fight.P; var to = spot - P.pos; to.y = 0; float D = to.magnitude; if (D > .1f) to /= D; else to = P.Fwd; var bank = P.pos + to * Mathf.Min(2.4f, D * .4f); /* at the angler's feet, where everybody can stand */ host.Bx = I(bank.x * 100); host.Bz = I(bank.z * 100); host.Byaw = I(Mathf.Atan2(-to.x, -to.z) * 100);
-            Angler.GiantOver(2, null); Hud.Note(GiantRules.Kinds[host.Kind].name + " comes up to fight!", 3.2f); Sfx.Play("splash", .9f, .6f, bank);
+            GiantFilm.Show(host.Kind, host.Cm, GiantRules.Kinds[host.Kind].name, "It comes up to fight", spot); Angler.GiantOver(2, null); Hud.Note(GiantRules.Kinds[host.Kind].name + " comes up to fight!", 3.2f); Sfx.Play("splash", .9f, .6f, bank);
         }
         static readonly List<Vector3> aims = new List<Vector3>();
         // a blow begins: at whom? Somebody near the bank, mostly the nearest
@@ -82,9 +86,9 @@ namespace SpireTest
         }
         static void HostEnded()
         {
-            string s = GiantRules.Why(host.Why); var K = GiantRules.Kinds[host.Kind]; bool pull = Angler.On; wen = false;
+            string s = GiantRules.Why(host.Why); var K = GiantRules.Kinds[host.Kind]; bool pull = Angler.On; wen = false; float film_ = host.Why == 0 && pull && GiantFilm.Show(host.Kind, host.Cm, K.name, "You pulled it out. " + host.Cm + " cm", spot) ? GiantFilm.Long : 0; /* he pulls it out of the water: a short scene */
             if (host.Why <= 1) { Reward(host.Kind, host.Step, host.Cm, true, host.Why == 1); s = K.name + ", " + host.Cm + " cm. " + s; if (pull) Angler.GiantOver(1, null); } else if (pull) Angler.GiantOver(0, null);
-            Hud.Note(s, 3.6f); if (host.Why > 1) Sfx.Play("cork", .6f, .7f);
+            Hud.Note(s, 3.6f + film_); if (host.Why > 1) Sfx.Play("cork", .6f, .7f);
         }
 
         // ---- reeling (Acts.cs, Angler.Run): the line is not reeled, it is held ----
@@ -113,7 +117,11 @@ namespace SpireTest
             if (wenOut && !(wen && host != null && host.Phase == GiantPhase.Pull)) { var w0 = Wild.Wen; if (w0 == null) wenOut = false; else { w0.Follow(wenHome, dt, .15f); if (Flat(w0.p, wenHome) < .5f) { wenOut = false; w0.sp = 0; } } } /* Old Wen walks back to his place */
             if (host != null && host.Phase == GiantPhase.Pull)
             {
-                if (!Angler.On || P.down) { host.Drop(Now); return; } double t = host.T(Now); if (press) Pressed(host.Mine.Press(t)); host.Mine.Held(t, down); Beats(host.Kind, host.Seed, t);
+                if (!Angler.On || P.down) { host.Drop(Now); return; } double t = host.T(Now);
+#if UNITY_EDITOR
+                if (Bot) { double o_; int n_ = GiantRules.Nearest(host.Kind, t, out o_), k_ = GiantRules.BeatKind(host.Kind, host.Seed, n_); press = k_ != GiantRules.Run && botN != n_ && o_ > -.04 && o_ < .3; if (press) botN = n_; down = k_ == GiantRules.Hold && o_ > -.04 && o_ < 1.05; }
+#endif
+                if (press) Pressed(host.Mine.Press(t)); host.Mine.Held(t, down); Beats(host.Kind, host.Seed, t);
                 // alone at Clover pond: Old Wen comes over and takes hold
                 var w = Wild.Wen; int others = host.Holding - 1 - (wen ? 1 : 0) - (jerry ? 1 : 0) /* JERRY: half a helper does not keep Old Wen away */; if (!wen && others == 0 && w != null && t > 4 && Flat(w.p, P.pos) < 34) { wen = true; if (!wenOut) { wenOut = true; wenHome = w.p; } host.Ghost(Wen, .8, Now); Hud.Note("Old Wen comes running and takes hold of your line", 3); } else if (wen && others > 0) { wen = false; host.GhostOff(Wen); }
                 if (wen && w != null) { w.Follow(P.pos - P.Fwd * .9f, dt, .5f); if (w.sp < .15f) w.Face(spot, dt, 6); } return;
@@ -188,7 +196,7 @@ namespace SpireTest
         static void One(int key, int nr, int kind, int step, GiantPhase ph, float line, Vector3 at, Vector3 shore, double t, int seed, Vector3 bank, float byaw, float age, int hp, int max, int atk, int akind, float atkAge, float ayaw, int why, int cm, float dt)
         {
             Show s; if (!shows.TryGetValue(key, out s)) shows[key] = s = new Show(); if (s.nr != nr) { End(s); s.nr = nr; s.beat = -1; s.endT = 0; } s.on = true; var me = Fight.P;
-            if (s.body == null) { if (ph != GiantPhase.Pull && ph != GiantPhase.Rises && ph != GiantPhase.Bank) return; s.body = new GiantBody(kind, cm > 0 ? cm : GiantRules.Cm(step, .5)); var to = shore - at; to.y = 0; s.body.Place(at + Vector3.down * s.body.High, Mathf.Atan2(to.z, -to.x), 0, 0); }
+            if (Cine.Is("giant")) { if (s.body != null) s.body.Place(at + Vector3.down * (s.body.High * 2 + 1), s.body.Yaw, 0, 0); return; } /* the scene has a fish of its own (GiantFilm.cs) */ if (s.body == null) { if (ph != GiantPhase.Pull && ph != GiantPhase.Rises && ph != GiantPhase.Bank) return; s.body = new GiantBody(kind, cm > 0 ? cm : GiantRules.Cm(step, .5)); var to = shore - at; to.y = 0; s.body.Place(at + Vector3.down * s.body.High, Mathf.Atan2(to.z, -to.x), 0, 0); }
             if (ph == GiantPhase.Pull)
             {
                 double off; int n = GiantRules.Nearest(kind, t, out off); int k = GiantRules.BeatKind(kind, seed, n); bool surge = k == GiantRules.Run ? Math.Abs(off) < .7 : off > -.2 && off < .5; s.body.Swim(at, shore, line, surge, dt);

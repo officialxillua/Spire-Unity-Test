@@ -1,4 +1,4 @@
-// The way into the world: the characters somebody has made, and the making of a new one in three steps. Class, looks (the creator itself is Hud.Pick with PeopleStage), name.
+// The way into the world: the characters somebody has made, and the making of a new one in three steps. The weapon and man or woman first (Owen, 1 January: "make it so you can choose your weapon and gender before you customize"), then looks (the creator itself is Hud.Pick with PeopleStage), then the name.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,14 +18,14 @@ namespace SpireTest
         public static void Go(Step s) { if (Making == Step.Looks && s != Step.Looks && !In.Robot) PeopleStage.Apply(); Making = s; age = 0; Clear(); doomed = null; Hud.Tab = s == Step.Looks ? 1 : 0; if (s == Step.Name) { typing = "hero"; field = draft; most = Heroes.Long; } }
         public static bool Editing { get { return editing; } }
         public static void Edit() { editing = true; Go(Step.Looks); }
-        public static void Create() { editing = false; draft = ""; Go(Wield.On ? Step.Name : Step.Class); int i = Array.FindIndex(DB.Classes, c => Heroes.Of(c.id) == null); if (i >= 0 && Heroes.Of(DB.Classes[Game.I.classI].id) != null) Game.Next = () => Game.I.Choose(i, Game.I.female); } // WEAPON
-        public static void LooksDone() { if (editing) { editing = false; var h = Game.I; Go(Step.List); Game.Next = () => { h.Save(); Heroes.Touch(); h.Choose(h.classI, h.female); }; Say("Looks saved"); } else Go(Wield.On ? Step.Class : Step.Name); } // WEAPON
+        public static void Create() { editing = false; draft = ""; Go(Step.Class); int i = Array.FindIndex(DB.Classes, c => Heroes.Of(c.id) == null); if (i >= 0 && Heroes.Of(DB.Classes[Game.I.classI].id) != null) Game.Next = () => Game.I.Choose(i, Game.I.female); } // WEAPON
+        public static void LooksDone() { if (editing) { editing = false; var h = Game.I; Go(Step.List); Game.Next = () => { h.Save(); Heroes.Touch(); h.Choose(h.classI, h.female); }; Say("Looks saved"); } else Go(Step.Name); } // WEAPON
         // Escape, and the button that says so
         public static void StepBack()
         {
             if (doomed != null) { doomed = typing = null; return; } switch (Making)
             {
-                case Step.Name when Wield.On: case Step.Class when !Wield.On: Go(Step.List); var l = Heroes.Last; if (l != null) Game.Next = () => Game.I.Choose(l.i, l.fem); break; case Step.Name: case Step.Class: Go(Step.Looks); break; case Step.Looks: if (editing) LooksDone(); else Go(Wield.On ? Step.Name : Step.Class); break; default: Open(Win.Main); break; // WEAPON
+                case Step.Class: Go(Step.List); var l = Heroes.Last; if (l != null) Game.Next = () => Game.I.Choose(l.i, l.fem); break; case Step.Name: Go(Step.Looks); break; case Step.Looks: if (editing) LooksDone(); else Go(Step.Class); break; default: Open(Win.Main); break; // WEAPON
             }
         }
         /// for the pictures
@@ -36,14 +36,14 @@ namespace SpireTest
         static void Roster() { Mx.Pic(Hud.Fader, 640, 0, -640, H, new Color(.04f, .09f, .17f, .88f)); Mx.Pic(Hud.Fader, W - 700, 0, 700, H, new Color(.04f, .09f, .17f, .90f)); Mx.Img("clouds", 0, H - W * .1875f + 70, W, W * .1875f, new Color(.75f, .85f, 1, .16f)); if (doomed != null || Loading.On) Mx.Dim = true; if (Making == Step.Class) ClassStep(); else if (Making == Step.Name) NameStep(); else ListStep(); Mx.Dim = false; if (doomed != null) Doom_(); }
         static void Top(string s, string sub) { Mx.Head(60, 34, 700, s, 44, Mx.Cream); Mx.Text(64, 94, 700, 30, sub, 19, Mx.Soft); }
         // where one stands on the way to a new hero
-        public static readonly string[] StepNames = { "Class", "Looks", "Name" }; static string StepName(int i) { return Wield.On ? i == 0 ? "Name" : i == 2 ? "Weapon" : StepNames[i] : StepNames[i]; } // WEAPON
+        public static readonly string[] StepNames = { "Class", "Looks", "Name" }; static string StepName(int i) { return Wield.On && i == 0 ? "Weapon" : StepNames[i]; } // WEAPON
         static void Trail(int on) { float gap = 170, x0 = Cx - gap; for (int i = 0; i < 3; i++) { float x = x0 + i * gap, r = i == on ? 25 : 20; if (i > 0) Mx.Line(x - gap + 34, 50, gap - 68, Mx.Of(Mx.Gold, i <= on ? .9f : .35f)); Mx.Img("disc", x - r, 50 - r, r * 2, r * 2); if (i <= on) Mx.Img("discfill", x - r * .84f, 50 - r * .84f, r * 1.68f, r * 1.68f, Mx.Of(Mx.Warm(Mx.Accent), i == on ? 1 : .6f)); Mx.Text(x - r, 50 - r, r * 2, r * 2, (i + 1).ToString(), 20, Mx.Cream, TextAnchor.MiddleCenter, Mx.Bold); Mx.Text(x - 70, 78, 140, 26, StepName(i), 18, i == on ? Mx.Gold : Mx.Soft, TextAnchor.MiddleCenter, i == on ? Mx.Bold : null); } } // WEAPON
 
         static void ListStep()
         {
             var G = Game.I; var L = Heroes.List; if (L.Count == 0)
             {
-                Top("Your characters", "Everybody begins with one"); float pw = 620, ph = 330, px = Cx - pw / 2, py = H / 2 - ph / 2; Mx.Plate(px, py, pw, ph, .95f); Mx.Sign("hero", Cx - 32, py + 34, 64, Mx.Lit(Mx.Accent)); Mx.Head(px, py + 106, pw, "No characters yet", 34, Mx.Cream, TextAnchor.UpperCenter); Mx.Text(px + 50, py + 158, pw - 100, 56, Wield.On ? "Give your hero a name and a face, take a weapon, and walk into the city." : "Choose a class, give your hero a face and a name, and walk into the city.", 19, Mx.Soft, TextAnchor.UpperCenter, null, true); // WEAPON
+                Top("Your characters", "Everybody begins with one"); float pw = 620, ph = 330, px = Cx - pw / 2, py = H / 2 - ph / 2; Mx.Plate(px, py, pw, ph, .95f); Mx.Sign("hero", Cx - 32, py + 34, 64, Mx.Lit(Mx.Accent)); Mx.Head(px, py + 106, pw, "No characters yet", 34, Mx.Cream, TextAnchor.UpperCenter); Mx.Text(px + 50, py + 158, pw - 100, 56, Wield.On ? "Take a weapon, give your hero a face and a name, and walk into the city." : "Choose a class, give your hero a face and a name, and walk into the city.", 19, Mx.Soft, TextAnchor.UpperCenter, null, true); // WEAPON
                 if (Mx.Btn(Cx - 190, py + ph - 92, 380, 62, "Create a character", true, true, 25, "play")) Create(); if (Mx.Btn(60, H - 92, 200, 50, "Main menu", false, true, 19)) StepBack(); return;
             }
             Top("Your characters", L.Count == 1 ? "One hero" : L.Count + " heroes"); var me = Heroes.Of(DB.Classes[G.classI].id); if (me == null) { var l = L[0]; if (Game.Next == null) Game.Next = () => G.Choose(l.i, l.fem); me = l; }
@@ -72,7 +72,7 @@ namespace SpireTest
 
         static void ClassStep()
         {
-            var G = Game.I; var K = DB.Classes; var c = K[G.classI]; var has = Heroes.Of(c.id); Top("New character", Wield.On ? "Choose your first weapon" : "Choose a class"); Trail(Wield.On ? 2 : 0); // WEAPON
+            var G = Game.I; var K = DB.Classes; var c = K[G.classI]; var has = Heroes.Of(c.id); Top("New character", Wield.On ? "Choose your first weapon, and man or woman" : "Choose a class"); Trail(0); // WEAPON
             float LX = 60, y0 = 146, h = Mathf.Min(66, (H - y0 - 120) / K.Length); for (int i = 0; i < K.Length; i++)
             {
                 var q = Heroes.Of(K[i].id); bool on = G.classI == i, o = Mx.Point(LX, y0 + i * h, 400, h - 8); var kc = Mx.Lit(Looks.Hex(K[i].color)); float e = Mx.Ease(LX, y0 + i * h, o || on), dx = 14 * e, z = h - 14, a = q != null ? .55f : 1; Mx.Card(LX + dx, y0 + i * h, 400, h - 8, on ? Color.Lerp(Mx.Warm(Looks.Hex(K[i].color)), Mx.Night2, .15f) : new Color(.09f, .19f, .29f, .72f + .25f * e)); Mx.CardRim(LX + dx, y0 + i * h, 400, h - 8, on ? Mx.Gold : Mx.Of(kc, .30f + .5f * e));
@@ -82,7 +82,7 @@ namespace SpireTest
             float w = 560, x = W - w - 50, y = 130, hh = H - 250; Mx.Page(x, y, w, hh); float X = x + 40, ww = w - 80, foot = y + hh - 28; y += 28; Mx.Head(X, y, ww, c.name, 42, Mx.Ink); y += 58; Mx.Text(X, y, ww, 28, c.role, 19, Mx.InkGold, TextAnchor.MiddleLeft, Mx.Bold); y += 34; float th = Mx.Tall(c.blurb, 19, ww); Mx.Text(X, y, ww, th, c.blurb, 19, Mx.InkSoft, TextAnchor.UpperLeft, null, true); y += th + 12;
             int n = c.skills.Length, over = -1; float rh = Mathf.Min(54, (foot - y - 128) / n); for (int i = 0; i < n; i++) { float Y = y + i * rh; bool o = Mx.Point(X - 8, Y, ww + 16, rh - 4); if (o) over = i; if (o || sel == i) Mx.Card(X - 8, Y, ww + 16, rh - 4, new Color(.86f, .70f, .42f, .5f)); Mx.Pic(Mx.Skill(G.classI, i), X, Y + 3, rh - 10, rh - 10, Color.white, 7); Mx.Text(X + rh + 6, Y, ww - rh - 140, rh - 4, c.skills[i].name, 19, Mx.Ink, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(X + ww - 134, Y, 134, rh - 4, c.skills[i].lv <= 1 ? "from the start" : "" /* TREE: nothing waits for a level any more */, 16, Mx.InkSoft, TextAnchor.MiddleRight); if (Mx.Hit(X - 8, Y, ww + 16, rh - 4)) sel = i; }
             int sh = over >= 0 ? over : sel >= 0 && sel < n ? sel : 0; Mx.Rule(x + 40, foot - 114, w - 80, Mx.Of(Mx.InkGold, .8f)); Mx.Text(X, foot - 98, ww, 28, c.skills[sh].name, 19, Mx.InkGold, TextAnchor.MiddleLeft, Mx.Bold); Mx.Text(X, foot - 70, ww, 72, c.skills[sh].desc, 17, Mx.InkSoft, TextAnchor.UpperLeft, null, true);
-            Bodies(); if (has != null) Mx.Text(W - 610, H - 122, 560, 26, has.name + " is your " + c.name + ". One hero for each class", 17, Mx.Gold, TextAnchor.MiddleCenter); if (Wield.On) { if (Mx.Btn(W - 410, H - 92, 360, 62, "Create", true, Heroes.Wrong(draft) == null, 24, "play")) Born(); } else if (Mx.Btn(W - 410, H - 92, 360, 62, "Next: looks", true, has == null, 24, "play")) Go(Step.Looks); if (Mx.Btn(60, H - 92, 200, 50, "Back", false, true, 19)) StepBack(); // WEAPON
+            Bodies(); if (has != null) Mx.Text(W - 610, H - 122, 560, 26, has.name + " is your " + c.name + ". One hero for each class", 17, Mx.Gold, TextAnchor.MiddleCenter); if (Mx.Btn(W - 410, H - 92, 360, 62, "Next: looks", true, has == null, 24, "play")) Go(Step.Looks); if (Mx.Btn(60, H - 92, 200, 50, "Back", false, true, 19)) StepBack(); // WEAPON
             if (!Mx.Dragging && Mx.Over(520, 140, W - 1160, H - 260) && Mx.TakeClick()) Hud.TurnBy(true);
         }
         static void Born() { var G = Game.I; var c = DB.Classes[G.classI]; string n = draft; typing = null; Game.Next = () => { if (!Heroes.Make(c.id, n, G.female)) { Say("That did not work"); return; } Bag.Forget(); Quests.Forget(); if (!In.Robot) PeopleStage.Apply(); G.Fresh_(); Go(Step.List); Say(Heroes.Clean(n) + " is ready"); }; } // WEAPON: the same as the button of NameStep
@@ -90,8 +90,8 @@ namespace SpireTest
 
         static void NameStep()
         {
-            var G = Game.I; var c = DB.Classes[G.classI]; Top("New character", Wield.On ? "How shall the others call you" : c.name); Trail(Wield.On ? 0 : 2); float w = 480, h = 330, x = W - w - 90, y = H / 2 - h / 2, X = x + 38, ww = w - 76; Mx.Plate(x, y, w, h, .95f); Mx.Head(X, y + 28, ww, "Name your hero", 32, Mx.Cream); Mx.Text(X, y + 78, ww, 28, "This is how the others see you", 18, Mx.Soft); Field("hero", X, y + 120, ww, ref draft, Heroes.Long, "A name"); // WEAPON
-            string wrong = Heroes.Wrong(draft); Mx.Text(X, y + 176, ww, 28, draft.Trim() == "" ? "3 to 18 letters" : wrong ?? "A good name", 17, draft.Trim() == "" ? Mx.Soft : wrong != null ? Mx.Gold : Mx.Mint, TextAnchor.MiddleLeft); if (Wield.On) { if (Mx.Btn(X, y + h - 100, ww, 64, "Next: looks", true, wrong == null, 26, "play")) Go(Step.Looks); } else if (Mx.Btn(X, y + h - 100, ww, 64, "Create", true, wrong == null, 26, "play")) { string n = draft; typing = null; Game.Next = () => { if (!Heroes.Make(c.id, n, G.female)) { Say("That did not work"); return; } Bag.Forget(); Quests.Forget(); if (!In.Robot) PeopleStage.Apply(); G.Fresh_(); Go(Step.List); Say(Heroes.Clean(n) + " is ready"); }; } // WEAPON
+            var G = Game.I; var c = DB.Classes[G.classI]; Top("New character", Wield.On ? "How shall the others call you" : c.name); Trail(2); float w = 480, h = 330, x = W - w - 90, y = H / 2 - h / 2, X = x + 38, ww = w - 76; Mx.Plate(x, y, w, h, .95f); Mx.Head(X, y + 28, ww, "Name your hero", 32, Mx.Cream); Mx.Text(X, y + 78, ww, 28, "This is how the others see you", 18, Mx.Soft); Field("hero", X, y + 120, ww, ref draft, Heroes.Long, "A name"); // WEAPON
+            string wrong = Heroes.Wrong(draft); Mx.Text(X, y + 176, ww, 28, draft.Trim() == "" ? "3 to 18 letters" : wrong ?? "A good name", 17, draft.Trim() == "" ? Mx.Soft : wrong != null ? Mx.Gold : Mx.Mint, TextAnchor.MiddleLeft); if (Mx.Btn(X, y + h - 100, ww, 64, "Create", true, wrong == null, 26, "play")) Born(); // WEAPON
             if (Mx.Btn(60, H - 92, 200, 50, "Back", false, true, 19)) StepBack(); if (!Mx.Dragging && Mx.Over(520, 140, W - 1140, H - 260) && Mx.TakeClick()) Hud.TurnBy(true);
         }
     }
